@@ -90,6 +90,7 @@ button,select{font:inherit;color:inherit}
 .lg{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 5px 0 12px;vertical-align:middle}
 .lg.q{background:var(--crit)} .lg.e{background:var(--amber)}
 .leaflet-container{font-family:var(--body)}
+.dark-tiles{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.6)}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--panel-2);color:var(--ink)}
 .leaflet-control-attribution{background:rgba(11,16,22,.8)!important;color:var(--muted)!important}
 .leaflet-control-attribution a{color:var(--cyan)!important}

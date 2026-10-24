@@ -151,11 +151,11 @@
       const main = all.filter((a) => !MINOR.includes(a.effect)).sort((a, b) => b.sev - a.sev);
       const minor = all.length - main.length;
       $("#transit-alerts").innerHTML = main.length ? main.slice(0, 8).map((a) => {
-        const lvl = SEVERE.includes(a.effect) ? "crit" : a.sev >= 5 ? "warn" : "info";
-        return `<li><div><span class="tag ${lvl}">${esc(a.effect.replace(/_/g, " ").toLowerCase())}</span>${a.routes.map((r) => `<span class="tag info">${esc(r === "Green-E" ? "E" : r)}</span>`).join("")}</div><div>${esc(a.text)}</div></li>`;
+        const lvl = SEVERE.includes(a.effect) && a.life !== "ONGOING" ? "crit" : SEVERE.includes(a.effect) || a.sev >= 5 ? "warn" : "info";
+        return `<li><div><span class="tag ${lvl}">${esc(a.effect.replace(/_/g, " ").toLowerCase())}</span>${a.life === "ONGOING" ? `<span class="tag info">ongoing</span>` : ""}${a.routes.map((r) => `<span class="tag info">${esc(r === "Green-E" ? "E" : r)}</span>`).join("")}</div><div>${esc(a.text)}</div></li>`;
       }).join("") + (minor ? `<li class="muted">+ ${minor} accessibility or minor notices</li>` : "")
         : `<li><span class="tag ok">good service</span> No delays or disruptions on your routes.</li>`;
-      const worst = main.some((a) => SEVERE.includes(a.effect)) ? "crit" : main.some((a) => a.effect === "DELAY" || a.effect === "DETOUR" || a.sev >= 5) ? "warn" : "ok";
+      const worst = main.some((a) => SEVERE.includes(a.effect) && a.life !== "ONGOING") ? "crit" : main.some((a) => a.effect === "DELAY" || a.effect === "DETOUR" || a.sev >= 5 || SEVERE.includes(a.effect)) ? "warn" : "ok";
       setStat("transit", worst === "ok" ? "Normal" : worst === "crit" ? "Disrupted" : "Delays", main.length ? main.length + " active alert" + (main.length > 1 ? "s" : "") : "Good service", worst);
       fail("alerts", false);
     } catch (e) {
@@ -195,7 +195,7 @@
         ${r.now ? `<div class="now"><span class="temp">${esc(r.now.temperature)}°${esc(r.now.temperatureUnit || "F")}</span><span>${esc(r.now.shortForecast)}</span><span class="muted">Wind ${esc(r.now.windSpeed)} ${esc(r.now.windDirection || "")}</span></div>` : `<div class="muted">Forecast unavailable right now.</div>`}
         ${al}
         ${r.periods.length ? `<div class="fc">${r.periods.map((pd) => `<div><span class="muted">${esc(pd.name)}</span><b>${esc(pd.temperature)}°</b>${esc(pd.shortForecast)}</div>`).join("")}</div>` : ""}
-        <div class="aqi">Air quality: ${r.aqi != null ? `<span class="tag ${lvl}">AQI ${Math.round(r.aqi)}</span>${esc(cat)}${r.pm != null ? ` · PM2.5 ${(+r.pm).toFixed(1)} µg/m³` : ""}` : `<span class="muted">unavailable</span>`}</div></div>`;
+        <div class="aqi">Air quality: ${r.aqi != null ? `<span class="tag ${lvl}">AQI ${Math.round(r.aqi)}</span>${esc(cat)} <span class="muted">· regional estimate</span>` : `<span class="muted">unavailable</span>`}</div></div>`;
     }).join("");
     const alertsKnown = res.filter((r) => r.alerts);
     const allAlerts = alertsKnown.flatMap((r) => r.alerts);
@@ -214,9 +214,9 @@
   function initMap() {
     if (!window.L) { $("#map").innerHTML = `<p class="muted" style="padding:12px">The map library didn't load. The lists below still update.</p>`; return; }
     map = L.map("map", { worldCopyJump: true, minZoom: 1, zoomControl: true }).setView([25, 10], 2);
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
-      subdomains: "abcd", maxZoom: 10,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 10, className: "dark-tiles",
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
     }).addTo(map);
     quakeLayer = L.layerGroup().addTo(map);
     eventLayer = L.layerGroup().addTo(map);
