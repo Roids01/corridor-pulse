@@ -17,6 +17,10 @@ A live command center for the Chelsea to Brigham Circle corridor, plus a global 
 
 Conflict items are news headlines matched by GDELT, not verified events.
 
+## Economy simulator
+
+`simulator/index.html` (at `/simulator/`) is **A Thousand Households**, an agent-based economy of 1,000 households, 50 firms, a bank, a government and a central bank. Choose **Chelsea & Boston, with map** to place them across the corridor's 13 neighbourhoods, with real median incomes, renter shares and starting rents. It runs entirely in the browser; saved economies are kept in the visitor's browser.
+
 ## Hourly collector
 
 `netlify/functions/collect.mjs` runs every hour (at :17) on Netlify. It fetches MBTA alerts, NWS alerts, air quality, USGS earthquakes, the Kp index and GDELT conflict reporting, then saves:

@@ -1,0 +1,788 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>A Thousand Households</title>
+<meta name="description" content="An agent-based economy of a thousand households, with a live map of the Chelsea to Brigham Circle corridor.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font-size:14px;font-family:system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}.backlink{display:inline-block;margin-bottom:6px;font-size:14px;color:var(--accent);text-decoration:none}.backlink:hover{text-decoration:underline}</style>
+<style>
+/* Layout: a ledger book left open on the desk — levers in the margin, six running accounts on the page, the people behind the numbers underneath. Green ink for the economy, red ink for trouble, as in old account books. */
+:root{
+  --bg:#f2f4f1; --surface:#ffffff; --ink:#17201c; --muted:#5b6a62; --line:#dbe2dc; --grid:#e8ece8;
+  --accent:#1d6b55; --accent-soft:#d9ebe4; --red:#b3372d; --band:rgba(179,55,45,.08); --mark:#8a6d1f; --serA:#13805f; --serB:#7a4fc9; --serB-soft:#ece5f8;
+  --f-display:"Instrument Serif", Georgia, "Times New Roman", serif;
+  --f-body:"IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1412;--surface:#171e1b;--ink:#e5ebe7;--muted:#93a39a;--line:#28332e;--grid:#212b27;--accent:#5cc4a2;--accent-soft:#1e3a31;--red:#ef7b6d;--band:rgba(239,123,109,.10);--mark:#d9b45a;--serA:#2f9a78;--serB:#8f6fdc;--serB-soft:#2c2540;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1412;--surface:#171e1b;--ink:#e5ebe7;--muted:#93a39a;--line:#28332e;--grid:#212b27;--accent:#5cc4a2;--accent-soft:#1e3a31;--red:#ef7b6d;--band:rgba(239,123,109,.10);--mark:#d9b45a;--serA:#2f9a78;--serB:#8f6fdc;--serB-soft:#2c2540;color-scheme:dark}
+html,body{background:var(--bg);color:var(--ink)}
+body{font-family:var(--f-body);font-size:15px;line-height:1.5}
+*{box-sizing:border-box}
+.app{max-width:1320px;margin:0 auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:18px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px}
+h1{font-family:var(--f-display);font-weight:400;font-size:clamp(36px,5vw,56px);line-height:1;margin:0;letter-spacing:-.01em}
+h1 em{color:var(--accent)}
+.lede{margin:6px 0 0;color:var(--muted);max-width:64ch}
+.run{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.clock{font-family:var(--f-mono);font-size:14px;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px 12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+button{font-family:var(--f-body);font-size:14px;font-weight:500;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px 12px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--accent)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--surface);min-width:84px}
+select{font-family:var(--f-body);font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+.layout{display:grid;grid-template-columns:290px minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:980px){.layout{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.panel h2,.section h2{font-family:var(--f-display);font-weight:400;font-size:24px;margin:0;line-height:1.1}
+.lbl{font-size:11.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.ctl{display:flex;flex-direction:column;gap:4px}
+.ctl .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.ctl label{font-weight:500}
+.ctl output{font-family:var(--f-mono);font-size:13px;color:var(--accent);font-variant-numeric:tabular-nums}
+.ctl small{color:var(--muted);font-size:12.5px;line-height:1.35}
+input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=range]:disabled{opacity:.4}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent;padding:6px}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.shocks{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.shocks button{text-align:left;font-size:13px;line-height:1.25;padding:8px 9px}
+.shocks button span{display:block;font-size:11.5px;color:var(--muted)}
+.charts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:1180px){.charts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.charts{grid-template-columns:minmax(0,1fr)}}
+.chart{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 12px 6px;min-width:0;display:flex;flex-direction:column;gap:2px}
+.chart .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.chart .t{font-weight:600;font-size:14px}
+.chart .v{font-family:var(--f-mono);font-size:22px;font-variant-numeric:tabular-nums;line-height:1.1}
+.chart .v.bad{color:var(--red)}
+.chart .s{font-size:12.5px;color:var(--muted);min-height:18px}
+.chart canvas{width:100%;height:150px;display:block;cursor:crosshair;touch-action:pan-y}
+.legendline{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:8px}
+.legendline i{display:inline-block;width:14px;height:10px;vertical-align:-1px;margin-right:5px}
+.section{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px;align-items:start}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0;display:flex;flex-direction:column;gap:10px}
+.card .facts{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:14px}
+.card .facts dt{color:var(--muted)} .card .facts dd{margin:0;font-family:var(--f-mono);font-size:13.5px;font-variant-numeric:tabular-nums}
+.timeline{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.timeline li{display:grid;grid-template-columns:68px minmax(0,1fr);gap:8px}
+.timeline time{font-family:var(--f-mono);font-size:12px;color:var(--muted);padding-top:2px}
+.log{display:flex;flex-direction:column;gap:6px;font-size:14px;max-height:330px;overflow:auto}
+.log div{display:grid;grid-template-columns:68px minmax(0,1fr);gap:8px}
+.log time{font-family:var(--f-mono);font-size:12px;color:var(--muted);padding-top:2px}
+.log .bad{color:var(--red)} .log .shock{color:var(--mark);font-weight:600} .log .good{color:var(--accent)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.explain{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+.explain summary{cursor:pointer;font-family:var(--f-display);font-size:24px}
+.explain .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px 28px;margin-top:12px}
+.explain h3{font-size:14px;margin:0 0 4px}
+.explain p{margin:0;color:var(--muted);font-size:14px;max-width:62ch}
+.tablewrap{overflow-x:auto;margin-top:10px}
+table{border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;min-width:560px;width:100%}
+th,td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;font-family:var(--f-mono)}
+th{font-family:var(--f-body);font-weight:600;color:var(--muted);text-align:right}
+th:first-child,td:first-child{text-align:left}
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-family:var(--f-mono);font-size:12.5px;padding:5px 8px;border-radius:5px;z-index:5;white-space:nowrap}
+.tip[hidden]{display:none}
+.scenbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.scenbar .msg{font-size:13.5px;color:var(--muted);flex:1 1 200px;min-width:0}
+.compare{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;background:var(--serB-soft);border:1px solid var(--serB);border-radius:10px;padding:10px 14px}
+.compare[hidden],.branch[hidden]{display:none}
+.compare p{margin:0;font-size:14px;min-width:0;flex:1 1 280px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-weight:600}
+.chip i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.chip.a i{background:var(--serA)} .chip.b i{background:var(--serB)}
+.branch{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.branch button{border:0;border-radius:0;background:transparent;padding:7px;display:flex;align-items:center;justify-content:center;gap:6px}
+.branch button[aria-pressed="true"]{background:var(--bg);font-weight:600}
+.chart .v small{font-size:13px;color:var(--muted);margin-left:2px}
+.chart .v .b{color:var(--serB)}
+.saved{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.saved li{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.saved li div{min-width:0}
+.saved b{display:block;font-weight:600;overflow-wrap:anywhere}
+.saved small{color:var(--muted);font-size:12.5px}
+.saved .acts{display:flex;gap:6px;flex:none}
+.saved .acts button{padding:5px 9px;font-size:13px}
+.namebox{display:flex;gap:6px}
+.namebox input{flex:1;min-width:0;font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+.facts a{color:var(--accent)}
+.note{font-size:13px;color:var(--muted);margin:0}
+.mapcard{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.mapcard[hidden]{display:none}
+.maphead{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.maphead h2{font-family:var(--f-display);font-weight:400;font-size:24px;margin:0}
+.metrics{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.metrics button{border:0;border-radius:0;background:transparent;padding:6px 10px;font-size:13px}
+.metrics button+button{border-left:1px solid var(--line)}
+.metrics button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+#map{width:100%;height:clamp(320px,52vh,520px);display:block;cursor:pointer;touch-action:pan-y}
+.maplegend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:12.5px;color:var(--muted)}
+.maplegend i{display:inline-block;width:120px;height:10px;border-radius:3px}
+.maplegend .k{display:inline-flex;align-items:center;gap:5px}
+.maplegend .dot{display:inline-block;width:7px;height:7px;border-radius:50%}
+.maplegend .dot.u{background:var(--red)} .maplegend .dot.e{background:var(--ink);opacity:.35;border-radius:1px;width:5px;height:5px}
+.maplegend .sq{display:inline-block;width:7px;height:7px;background:var(--ink);opacity:.7}
+.maplegend .ln{display:inline-block;width:16px;height:0;border-top:2px solid var(--red)}
+#zone-card[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <a class="backlink" href="/">← Corridor Pulse</a>
+      <h1>A Thousand <em>Households</em></h1>
+      <p class="lede">An agent-based economy. A thousand households, fifty firms, one bank, a government and a central bank each follow simple rules every month. Booms, recessions, inflation and inequality are not programmed in. They emerge.</p>
+    </div>
+    <div class="run">
+      <select id="s-place" aria-label="Place"><option value="simple">A simple economy</option><option value="corridor">Chelsea & Boston, with map</option><option value="chelsea">Chelsea, MA</option><option value="boston">Boston</option><option value="us">United States</option></select>
+      <span class="clock" id="clock">Year 1 · Jan</span>
+      <button class="primary" id="b-play">Pause</button>
+      <button id="b-step">Step a month</button>
+      <select id="s-speed" aria-label="Speed"><option value="2">Slow</option><option value="6" selected>Steady</option><option value="20">Fast</option></select>
+      <button id="b-reset">New economy</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="panel" aria-label="Policy levers">
+      <h2>Policy</h2>
+      <div class="branch" id="branch" role="group" aria-label="Which economy your changes apply to" hidden><button id="br-a" aria-pressed="true"><span class="chip a"><i></i>Edit A</span></button><button id="br-b" aria-pressed="false"><span class="chip b"><i></i>Edit B</span></button></div>
+      <div class="ctl"><span class="lbl">Central bank</span>
+        <div class="seg" role="group" aria-label="Interest rate setting"><button id="cb-auto" aria-pressed="true">Automatic</button><button id="cb-man" aria-pressed="false">You set it</button></div>
+        <div class="top"><label for="c-rate">Interest rate</label><output id="o-rate"></output></div>
+        <input type="range" id="c-rate" min="0" max="15" step="0.25">
+        <small id="cb-note">Automatic follows a Taylor rule: it raises rates when inflation runs above 2% and cuts them when unemployment rises.</small></div>
+      <div class="ctl"><div class="top"><label for="c-incomeTax">Income tax</label><output id="o-incomeTax"></output></div><input type="range" id="c-incomeTax" min="0" max="60" step="1"></div>
+      <div class="ctl"><div class="top"><label for="c-corpTax">Corporate tax</label><output id="o-corpTax"></output></div><input type="range" id="c-corpTax" min="0" max="50" step="1"></div>
+      <div class="ctl"><div class="top"><label for="c-gov">Government spending</label><output id="o-gov"></output></div><input type="range" id="c-gov" min="0" max="40" step="1"><small>Share of the economy’s full-employment output the government buys.</small></div>
+      <div class="ctl"><div class="top"><label for="c-benefit">Unemployment benefit</label><output id="o-benefit"></output></div><input type="range" id="c-benefit" min="0" max="90" step="5"><small>Share of the average wage, paid for up to a year.</small></div>
+      <div class="ctl"><div class="top"><label for="c-ubi">Universal basic income</label><output id="o-ubi"></output></div><input type="range" id="c-ubi" min="0" max="50" step="5"><small>Paid monthly to every household, as a share of the average wage.</small></div>
+      <div class="ctl"><div class="top"><label for="c-minWage">Minimum wage</label><output id="o-minWage"></output></div><input type="range" id="c-minWage" min="0" max="100" step="5"><small>As a share of the average wage. Firms won’t hire anyone who earns them less than this.</small></div>
+      <div class="ctl"><span class="lbl">Shocks</span>
+        <div class="shocks">
+          <button data-shock="energy">Energy crisis<span>Energy costs triple for a year</span></button>
+          <button data-shock="pandemic">Pandemic<span>Spending and work fall for 8 months</span></button>
+          <button data-shock="bank">Bank losses<span>The bank loses 75% of its capital</span></button>
+          <button data-shock="stimulus">Stimulus checks<span>Every household gets a payment</span></button>
+          <button data-shock="boom">Technology boom<span>Productivity jumps for a year</span></button>
+          <button data-shock="bailout">Bail out the bank<span>Government restores its capital</span></button>
+        </div></div>
+      <button id="b-defaults">Restore default policy</button>
+    </aside>
+
+    <main style="min-width:0;display:flex;flex-direction:column;gap:12px">
+      <div class="scenbar"><button id="b-save">Save this economy</button><button id="b-compare">Compare a policy</button><select id="s-rewind" aria-label="Go back to an earlier year"><option value="">Go back to…</option></select><span class="msg" id="scen-msg" role="status"></span></div>
+      <div class="compare" id="compare" hidden><p id="cmp-text"></p><div class="row"><button id="b-keepA">Keep A</button><button id="b-keepB">Keep B</button></div></div>
+      <section class="mapcard" id="mapcard" hidden aria-label="Map of the corridor">
+        <div class="maphead"><h2>The corridor</h2><div class="metrics" role="group" aria-label="Colour neighbourhoods by"><button data-metric="unemp" aria-pressed="true">Unemployment</button><button data-metric="income" aria-pressed="false">Income</button><button data-metric="rent" aria-pressed="false">Rent</button><button data-metric="burden" aria-pressed="false">Rent burden</button><button data-metric="moves" aria-pressed="false">Moving</button></div></div>
+        <canvas id="map" aria-label="Map of Chelsea and Boston neighbourhoods from East Boston to Mission Hill, shaded by the chosen measure, with a dot for every household"></canvas>
+        <div class="maplegend" id="maplegend"></div>
+        <p class="note">Hover a neighbourhood for its numbers, or click it to follow it. Each dot is a household, standing for about 120 real ones.</p>
+      </section>
+      <div class="charts" id="charts"></div>
+      <div class="legendline"><span><i style="background:var(--band)"></i>Recession</span><span><i style="border-left:2px dashed var(--mark);width:2px"></i>Shock</span><span>Hover or tap a chart to read any month.</span></div>
+    </main>
+  </div>
+
+  <div class="section">
+    <div class="card" id="zone-card" hidden></div>
+    <div class="card" id="place-card"></div>
+    <div class="card" id="saved-card"><h2>Saved economies</h2><div id="saved-body"><p class="note">Loading…</p></div></div>
+    <div class="card" id="hh-card"></div>
+    <div class="card" id="firm-card"></div>
+    <div class="card"><h2>Chronicle</h2><div class="log" id="log"></div></div>
+  </div>
+
+  <details class="explain">
+    <summary>How the economy works</summary>
+    <div class="cols">
+      <div><h3>Households</h3><p>Each has a skill level drawn from a realistic spread. They look for work, accept jobs that pay at least what they hope for (a hope that shrinks the longer they are unemployed), and spend from their income while trying to keep about five months of income saved. Higher interest rates make them want bigger savings. Fear of unemployment makes them spend less. The top tenth own the firms and collect profits.</p></div>
+      <div><h3>Firms</h3><p>Each firm guesses next month’s demand from recent sales, hires or lays off to match, and sets its price as a markup over its real labour and energy costs, raising the markup when stock sells out and cutting it when goods pile up. Wages follow a Phillips curve: they rise faster when jobs are hard to fill. Firms that run out of cash ask the bank for credit. Refused three months in a row, they go bankrupt, and new firms take their place.</p></div>
+      <div><h3>Bank, government, central bank</h3><p>The bank lends to firms and tightens credit when its capital runs low, so bankruptcies can snowball. The government taxes, buys goods, pays benefits and borrows the difference. The central bank sets the interest rate, automatically by a Taylor rule or by your hand. If the bank becomes insolvent, the government rescues it.</p></div>
+      <div><h3>What this is, and isn’t</h3><p>This is a laboratory for intuition, not a forecast. Real economies have far more sectors, trade, housing, and expectations that this model simplifies. But the mechanisms are real ones economists study, and you will see recessions arrive without any shock at all, inflation outrun a timid central bank, and an unfunded basic income push prices up until taxes pay for it.</p></div>
+    </div>
+    <details style="margin-top:14px"><summary style="font-family:var(--f-body);font-size:14px;font-weight:600">Show the numbers, year by year</summary><div class="tablewrap" id="table"></div></details>
+  </details>
+</div>
+<div class="tip" id="tip" hidden></div>
+
+<script>
+(() => {
+'use strict';
+// ===== Agent-based economy model =====
+const NH=1000, NF0=50, MONEY=5000; // one model unit of money = $5,000
+const fmt$=v=>'$'+Math.round(v*((CUR&&CUR.money)||MONEY)).toLocaleString('en-US');
+const DEFAULTS={auto:true,rate:3,incomeTax:15,corpTax:21,gov:20,benefit:40,ubi:0,minWage:40};
+let CUR=null;
+function rnd(){let a=CUR.seed=(CUR.seed+0x6D2B79F5)|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}
+function gauss(){let u=0,v=0;while(!u)u=rnd();while(!v)v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+const clampv=(v,a,b)=>Math.max(a,Math.min(b,v));
+function newModel(opts){opts=opts||{};const sigma=opts.sigma||0.45;const ZD=opts.zones||null;
+  const M={seed:(opts.seed>>>0)||((Math.random()*4294967296)>>>0),sigma,place:opts.place||'us',t:0,A:1,hh:[],firms:[],fid:1,bank:{capital:0},gov:{debt:0},r:0.03,cpi:1,cpiHist:[1],
+    energy:0.08,shock:{energy:0,pandemic:0,boom:0},hist:{gdp:[],ngdp:[],infl:[],unemp:[],rate:[],gini:[],debt:[],bankr:[],wage:[],credit:[]},
+    events:[],marks:[],recession:[],inRec:false,bankrMonth:0,piE:0.02/12,lastRateLogged:0.03};CUR=M;
+  // neighbourhoods: households are spread across zones in proportion to real household counts
+  let zoneOf=null;
+  if(ZD){const tot=ZD.reduce((a,z)=>a+z.hh,0);const raw=ZD.map(z=>z.hh/tot*NH),cnt=raw.map(Math.floor);let left=NH-cnt.reduce((a,b)=>a+b,0);
+    raw.map((v,i)=>[v-cnt[i],i]).sort((a,b)=>b[0]-a[0]).slice(0,left).forEach(([,i])=>cnt[i]++);
+    zoneOf=[];cnt.forEach((c,i)=>{for(let k=0;k<c;k++)zoneOf.push(i);});
+    const medAll=ZD.reduce((a,z)=>a+z.median*z.hh,0)/tot;
+    M.zones=ZD.map((z,i)=>({id:z.id,name:z.name,units:Math.max(2,Math.round(cnt[i]*1.06)),factor:z.median/medAll,renter:z.renter,rent$:z.rent,jobs:z.jobs,rentU:0,rent0:0,demand:0,leaving:0,movedIn:0,movedOut:0,displacedOut:0,yrDisplaced:0}));}
+  for(let i=0;i<NH;i++){const zf=zoneOf?M.zones[zoneOf[i]].factor:1;const skill=Math.min(12,zf*Math.exp(gauss()*sigma-sigma*sigma/2));M.hh.push({id:i,skill,savings:0,emp:null,wage:0,unemp:0,owner:false,res:0,story:[],lastWage:0,div:0,zone:zoneOf?zoneOf[i]:-1,renter:false,size:1,burden:0,bm:0});}
+  if(zoneOf){const mean=M.hh.reduce((a,h)=>a+h.skill,0)/NH;for(const h of M.hh){h.skill/=mean;h.size=clampv(Math.pow(h.skill,0.4),0.6,1.8);}}
+  const bySkill=M.hh.slice().sort((a,b)=>b.skill-a.skill);bySkill.slice(0,100).forEach(h=>h.owner=true);
+  for(let i=0;i<NF0;i++){const f=newFirm(M,1,0.68);if(M.zones)f.zone=jobZone(M,(i+0.5)/NF0);M.firms.push(f);}
+  const order=shuffle(M.hh.slice());let k=0;
+  for(const h of order){if(k>=NH*0.95)break;const f=M.firms[k%NF0];hire(M,f,h,true);k++;}
+  for(const f of M.firms){f.L=f.workers.reduce((a,h)=>a+h.skill,0);f.expD=f.L*M.A;f.lastSales=f.expD;f.inv=f.expD*0.3;const wb=f.workers.reduce((a,h)=>a+h.wage,0);f.cash=wb*2;f.debt=wb*3;}
+  M.bank.capital=M.firms.reduce((a,f)=>a+f.debt,0)*0.13;
+  for(const h of M.hh)h.savings=(h.wage||0.68*h.skill)*4*(h.owner?6:1)*(0.6+rnd()*0.8);
+  M.lastNGDP=M.firms.reduce((a,f)=>a+f.expD,0);M.ngdpTrend=M.lastNGDP;M.potential=M.hh.reduce((a,h)=>a+h.skill,0)*0.95;
+  // dollars per model unit: line the median household's income up with the real median
+  M.money=opts.median?opts.median/12/medianOf(M.hh.map(h=>(h.wage||0.68*h.skill)*1.08)):(opts.money||MONEY);
+  if(M.zones){for(const z of M.zones){z.rentU=z.rent$/M.money;z.rent0=z.rentU;}
+    for(const h of M.hh){const z=M.zones[h.zone];h.renter=!h.owner&&rnd()<z.renter/(1-0.1);if(h.owner&&rnd()<z.renter*0.5)h.renter=true;}
+    // about a quarter of renters (the lowest-paid in each neighbourhood) live in subsidised housing and pay 30% of income
+    M.zones.forEach((z,i)=>{const rs=M.hh.filter(h=>h.zone===i&&h.renter).sort((a,b)=>a.skill-b.skill);rs.slice(0,Math.round(rs.length*0.25)).forEach(h=>h.sub=true);});
+    const avg=M.zones.reduce((a,z)=>a+z.rentU,0)/M.zones.length;for(const z of M.zones)z.rel=z.rentU/avg;}
+  M.moves=[];
+  return M;}
+function medianOf(a){const s=a.slice().sort((x,y)=>x-y);return s[Math.floor(s.length/2)]||1;}
+function jobZone(M,u){let c=0;for(let i=0;i<M.zones.length;i++){c+=M.zones[i].jobs;if(u<=c)return i;}return M.zones.length-1;}
+function newFirm(M,p,w){return{zone:-1,id:M.fid++,p:p*(0.97+rnd()*0.06),w:w*(0.97+rnd()*0.06),inv:0,cash:0,debt:0,workers:[],L:0,expD:0,lastSales:0,vac:0,unfilled:0,age:0,rev:0,revAvg:0,out:0,sold:0,unmet:0,wb:0,energyCost:0,story:[]};}
+function story(o,t,txt){o.story.push({t,txt});if(o.story.length>8)o.story.shift();}
+function hire(M,f,h,init){h.emp=f.id;h.firm=f;f.workers.push(h);h.unemp=0;h.wage=Math.max(f.w*h.skill,M.mw||0);if(!init){story(h,M.t,'Hired by Firm '+f.id+' at '+fmt$(h.wage)+' a month');}}
+function fire(M,h,why){const f=h.firm;if(f){f.workers=f.workers.filter(x=>x!==h);}h.lastWage=h.wage;h.emp=null;h.firm=null;h.wage=0;h.unemp=0;story(h,M.t,why);}
+function avgWagePerSkill(M){let w=0,l=0;for(const f of M.firms){w+=f.w*f.L;l+=f.L;}return l?w/l:0.68;}
+function avgMonthlyWage(M){let s=0,n=0;for(const h of M.hh)if(h.emp!==null){s+=h.wage;n++;}return n?s/n:0.68;}
+function gini(arr){const a=arr.map(v=>Math.max(0,v)).sort((x,y)=>x-y);const n=a.length;let cum=0,s=0;for(let i=0;i<n;i++){cum+=a[i];s+=cum;}if(!cum)return 0;return(n+1-2*s/cum)/n;}
+function logEv(M,txt,kind){M.events.unshift({t:M.t,txt,kind:kind||''});if(M.events.length>60)M.events.pop();}
+
+function step(M,P){CUR=M;
+  M.t++;const t=M.t;
+  // ---- shocks ----
+  const sh=M.shock;
+  const energyMult=1+2*Math.max(0,sh.energy)/12*(sh.energy>0?1:0);
+  if(sh.energy>0)sh.energy--;
+  const pand=sh.pandemic>0;if(sh.pandemic>0)sh.pandemic--;
+  if(sh.boom>0){M.A*=1.008;sh.boom--;}
+  M.A*=1.0012;
+  M.energy*=1+M.piE; // energy price follows inflation
+  const energyPrice=M.energy*(sh.energyLevel=energyMult);
+  const u=M.hist.unemp.length?M.hist.unemp[M.hist.unemp.length-1]/100:0.05;
+  const infl=M.hist.infl.length?M.hist.infl[M.hist.infl.length-1]/100:0.02;
+  // ---- central bank ----
+  if(P.auto){const H=M.hist.infl,ii=H.length>=3?(H[H.length-1]+H[H.length-2]+H[H.length-3])/300:infl;const target=Math.max(0,0.02+ii+0.5*(ii-0.02)+1.0*(0.05-u));M.r+=0.08*(target-M.r);}
+  else M.r=P.rate/100;
+  M.r=clampv(M.r,0,0.2);
+  if(Math.abs(M.r-M.lastRateLogged)>=0.0075){logEv(M,(M.r>M.lastRateLogged?'Central bank raises':'Central bank cuts')+' rates to '+(M.r*100).toFixed(2)+'%','rate');M.lastRateLogged=M.r;}
+  // expected inflation: anchored partly on the 2% target
+  M.piE=(0.5*infl+0.5*0.02)/12;
+  const aws=avgWagePerSkill(M);M.mw=P.minWage/100*aws;
+  // ---- firms plan ----
+  for(const f of M.firms){f.age++;
+    f.expD=0.55*f.expD+0.45*f.lastSales;
+    const target=Math.max(0,f.expD*1.06-f.inv*0.5);
+    const need=target/M.A;f.L=f.workers.reduce((a,h)=>a+h.skill,0);
+    if(f.L<need*0.97){f.vac=need-f.L;}
+    else{f.vac=0;if(f.L>need*1.15){const ws=shuffle(f.workers.slice());const floor=Math.max(need*1.05,f.L*0.92);for(const h of ws){if(f.L<=floor)break;f.L-=h.skill;fire(M,h,'Laid off by Firm '+f.id);}}}
+    // wages
+    // wage Phillips curve: expected inflation + productivity + labour-market slack, plus pressure from unfilled jobs
+    let g=M.piE+0.0012+0.005*(0.06-u)/0.05;if(f.unfilled>0.3)g+=0.0015;f.w*=1+clampv(g,-0.008,0.012);
+    // prices
+    const unitCost=(f.out>0.5&&f.wb>0?f.wb/f.out:f.w/M.A)+energyPrice;
+    // normal-cost pricing: a markup over unit cost, nudged by how fast stock is moving
+    const invRatio=f.inv/Math.max(0.01,f.lastSales);
+    const markup=clampv(1.18*(1+0.2*(0.35-invRatio)),1.08,1.3);
+    f.p+=0.12*(unitCost*markup-f.p);f.p*=1+(rnd()-0.5)*0.006;}
+  // ---- separations (churn) ----
+  for(const h of M.hh){if(h.emp!==null&&rnd()<0.015){fire(M,h,'Left Firm '+h.firm.id+' to look for something better');}}
+  // ---- labour market ----
+  const benefitAmt=P.benefit/100*avgMonthlyWage(M);
+  const hiring=M.firms.filter(f=>f.vac>0);for(const f of M.firms)f.unfilled=f.vac;
+  const seekers=shuffle(M.hh.filter(h=>h.emp===null));
+  for(const h of seekers){if(!hiring.length)break;if(pand&&rnd()<0.5)continue;
+    h.res=Math.max(benefitAmt*0.9,(h.lastWage||aws*h.skill)*0.95*Math.pow(0.96,h.unemp));
+    for(let k=0;k<3;k++){const f=hiring[Math.floor(rnd()*hiring.length)];if(f.unfilled<=0)continue;
+      const offer=Math.max(f.w*h.skill,M.mw);if(offer<h.res)continue;
+      if(offer>f.p*M.A*h.skill*0.85)continue; // not productive enough at this wage
+      hire(M,f,h);f.unfilled-=h.skill;break;}}
+  // ---- production & wages ----
+  const sick=pand?0.12:0;let wageTax=0;
+  for(const f of M.firms){f.L=f.workers.reduce((a,h)=>a+h.skill,0);if(!isFinite(f.L)){console.warn('NaN L',f.id,f.workers.length);}const out=M.A*f.L*(1-sick);f.inv=f.inv*0.97+out;f.out=out;
+    let wb=0;for(const h of f.workers){h.wage=Math.max(f.w*h.skill,M.mw);wb+=h.wage;}f.wb=wb;f.energyCost=energyPrice*out;f.cash-=wb+f.energyCost;f.rev=0;f.sold=0;f.unmet=0;}
+  // energy is produced at home: half its revenue pays energy workers, half goes to owners
+  {const en=M.firms.reduce((a,f)=>a+f.energyCost,0),own=M.hh.filter(h=>h.owner);for(const h of M.hh)h.div=(h.div||0)+en*0.5/NH;for(const h of own)h.div+=en*0.5/own.length;}
+  // ---- household income ----
+  const ubiAmt=P.ubi/100*avgMonthlyWage(M);let taxes=0,transfers=0;const depRate=Math.max(0,M.r-0.02)*0.6/12;let depInt=0;
+  for(const h of M.hh){let gross=0;
+    if(h.emp!==null)gross+=h.wage;else{h.unemp++;if(h.unemp<=12)transfers+=benefitAmt,h.savings+=benefitAmt;if(h.unemp===6)story(h,t,'Six months without work');}
+    gross+=h.div||0;h.div=0;const di=h.savings>0?h.savings*depRate:0;depInt+=di;gross+=di;
+    const tax=gross*P.incomeTax/100;taxes+=tax;h.gross=gross+ubiAmt+(h.emp===null&&h.unemp<=12?benefitAmt:0);h.inc=gross-tax+ubiAmt+(h.emp===null&&h.unemp<=12?benefitAmt:0);h.savings+=gross-tax+ubiAmt;transfers+=ubiAmt;}
+  // ---- housing: renters pay rent, the overburdened move, better-off renters move up ----
+  if(M.zones)housing(M,P,t);
+  // ---- consumption ----
+  const conf=clampv(1-2.2*(u-0.05),0.7,1.06),rateEff=clampv(1-0.8*(M.r-0.03),0.9,1.03),bufferMult=clampv(5+25*(M.r-0.03),3.5,8);
+  const sellers=M.firms;let spentAll=0;
+  for(const h of shuffle(M.hh.slice())){
+    h.perm=h.perm===undefined?h.inc:0.88*h.perm+0.12*h.inc;
+    let budget=(0.97*h.perm+0.045*(h.savings-bufferMult*h.perm))*conf*rateEff*(pand?0.82:1);
+    budget=Math.max(budget,Math.min(Math.max(0,h.savings),0.3*aws));budget=Math.min(budget,Math.max(0,h.savings));
+    if(budget<=0){continue;}
+    let left=budget;
+    for(let round=0;round<2&&left>0.0001;round++){const picks=[];for(let k=0;k<4;k++)picks.push(sellers[Math.floor(rnd()*sellers.length)]);picks.sort((a,b)=>a.p-b.p);
+      for(const f of picks){if(left<=0.0001)break;const want=left/f.p;if(f.inv<=0)continue;const q=Math.min(f.inv,want);f.inv-=q;f.sold+=q;f.rev+=q*f.p;left-=q*f.p;}if(round===1&&left>0.0001){const f=picks[0];f.unmet+=left/f.p*0.5;}}
+    const spent=budget-left;h.savings-=spent;spentAll+=spent;
+    if(h.savings<0.05*aws&&!h.broke){h.broke=true;story(h,t,'Savings ran out');}else if(h.savings>aws)h.broke=false;}
+  // ---- government purchases ----
+  let G=P.gov/100*M.potential*M.A*M.cpi+(M.carry||0),gLeft=G;
+  for(let k=0;k<200&&gLeft>0.0001;k++){const f=sellers[Math.floor(rnd()*sellers.length)];if(f.inv<=0)continue;const q=Math.min(f.inv,gLeft/f.p,G/30/f.p);f.inv-=q;f.sold+=q;f.rev+=q*f.p;gLeft-=q*f.p;}
+  const gSpent=G-gLeft;
+  // ---- firm accounts, credit, bankruptcy ----
+  const loans0=M.firms.reduce((a,f)=>a+f.debt,0);const capRatio=loans0?M.bank.capital/loans0:1;
+  const approve=capRatio>=0.1?0.97:capRatio>=0.05?0.3+(capRatio-0.05)/0.05*0.67:0.08;
+  let corp=0,bankIncome=0,losses=0,bankruptNow=[];const owners=M.hh.filter(h=>h.owner);
+  for(const f of M.firms){f.cash+=f.rev;f.lastSales=f.sold+f.unmet;f.revAvg=f.revAvg?0.8*f.revAvg+0.2*f.rev:f.rev;
+    const rate=M.r+0.02+0.03*Math.min(2,f.debt/Math.max(0.01,f.revAvg*6));const interest=f.debt*rate/12;f.cash-=interest;bankIncome+=interest;
+    const profit=f.rev-f.wb-f.energyCost-interest;if(profit>0){const ct=profit*P.corpTax/100;f.cash-=ct;corp+=ct;}
+    const buffer=2*f.wb+0.01;
+    if(f.cash>buffer*1.5){const div=0.4*(f.cash-buffer*1.5);f.cash-=div;const each=div/owners.length;for(const o of owners)o.div=(o.div||0)+each;}
+    const debtTarget=f.revAvg*1.5;if(f.debt>debtTarget&&f.cash>buffer){const rp=Math.min(f.debt-debtTarget,0.05*(f.cash-buffer));f.debt-=rp;f.cash-=rp;}
+    if(f.cash<0){const need=-f.cash+0.5*f.wb;const lev=(f.debt+need)/Math.max(0.01,f.revAvg*6);
+      if(lev<1.6&&rnd()<approve){f.debt+=need;f.cash+=need;f.distress=0;if(need>f.wb*1.5)story(f,t,'Borrowed '+fmt$(need)+' to cover costs');}
+      else{f.distress=(f.distress||0)+1;
+        if(f.distress>=3)bankruptNow.push(f);
+        else{story(f,t,'Refused credit; cutting staff');const ws=shuffle(f.workers.slice());const cut=Math.ceil(ws.length*0.2);for(const h of ws.slice(0,cut))fire(M,h,'Laid off as Firm '+f.id+' ran short of cash');f.w*=0.98;}}}
+    else f.distress=0;}
+  for(const f of bankruptNow){losses+=Math.max(0,f.debt-Math.max(0,f.cash))*0.5;for(const h of f.workers.slice())fire(M,h,'Firm '+f.id+' went bankrupt');story(f,t,'Went bankrupt');M.firms=M.firms.filter(x=>x!==f);M.dead=(M.dead||[]);M.dead.push(f);if(M.dead.length>20)M.dead.shift();}
+  M.bankrMonth=bankruptNow.length;
+  if(bankruptNow.length>=3)logEv(M,bankruptNow.length+' firms went bankrupt this month','bad');
+  // ---- entry ----
+  for(let k=0;k<3;k++)if(M.firms.length<NF0&&capRatio>0.05&&rnd()<0.25+0.02*(NF0-M.firms.length)){const f=newFirm(M,M.cpi,aws);const avgS=M.firms.reduce((a,x)=>a+x.lastSales,0)/Math.max(1,M.firms.length);
+    f.expD=avgS*0.5;f.lastSales=f.expD;f.cash=aws*20;f.debt=f.cash;if(M.zones)f.zone=jobZone(M,rnd());M.firms.push(f);story(f,t,'Founded with a bank loan'+(M.zones?' in '+M.zones[f.zone].name:''));}
+  // ---- bank ----
+  M.bank.capital+=bankIncome-depInt-losses;
+  for(const h of M.hh){} // deposit interest already credited
+  const loans1=M.firms.reduce((a,f)=>a+f.debt,0);
+  if(M.bank.capital>0.12*loans1){const ex=M.bank.capital-0.12*loans1;M.bank.capital-=ex*0.5;const each=ex*0.5/owners.length;for(const o of owners)o.div=(o.div||0)+each;}
+  if(M.bank.capital<0.02*loans1){const need=0.08*loans1-M.bank.capital;M.bank.capital+=need;M.gov.debt+=need;logEv(M,'The bank is insolvent. The government steps in to rescue it','bad');}
+  // ---- government ----
+  const govInt=Math.max(0,M.gov.debt)*M.r/12;
+  if(govInt>0){let tot=0;for(const h of M.hh)tot+=Math.max(0,h.savings);for(const h of M.hh)if(h.savings>0)h.div=(h.div||0)+govInt*h.savings/tot;}
+  const surplus=taxes+corp-(gSpent+transfers+govInt);M.gov.debt-=surplus;
+  {const ng=M.hist.ngdp.length?M.hist.ngdp.slice(-12).reduce((a,b)=>a+b,0)*12/Math.min(12,M.hist.ngdp.length):1;M.carry=(surplus>0&&M.gov.debt/ng<0.6)?surplus*0.8:0;}
+  // ---- statistics ----
+  let rev=0,q=0;for(const f of M.firms){rev+=f.rev;q+=f.sold;}
+  if(q>0){const p=rev/q;M.cpi=0.5*M.cpi+0.5*p;}
+  M.cpiHist.push(M.cpi);
+  const c12=M.cpiHist.length>12?M.cpiHist[M.cpiHist.length-13]:M.cpiHist[0];
+  const inflNow=(M.cpi/c12-1)*(M.cpiHist.length>12?1:12/Math.max(1,M.cpiHist.length-1));
+  const unempNow=M.hh.filter(h=>h.emp===null).length/NH;
+  M.lastNGDP=rev;M.ngdpTrend=M.ngdpTrend*0.92+rev*0.08;
+  const H=M.hist;H.gdp.push(q/M.A*0+q);H.ngdp.push(rev);H.infl.push(inflNow*100);H.unemp.push(unempNow*100);H.rate.push(M.r*100);
+  H.gini.push(gini(M.hh.map(h=>h.savings)));const ng12=H.ngdp.slice(-12).reduce((a,b)=>a+b,0)*(12/Math.min(12,H.ngdp.length));
+  H.debt.push(M.gov.debt/ng12*100);H.bankr.push(bankruptNow.length);H.wage.push(avgMonthlyWage(M)/M.cpi);H.credit.push(capRatio*100);
+  // recession detection: 3-month real output vs 6 months earlier
+  if(H.gdp.length>9){const a=H.gdp.slice(-3).reduce((x,y)=>x+y,0),b=H.gdp.slice(-9,-6).reduce((x,y)=>x+y,0);
+    const fall=a<b*0.985;if(fall&&!M.inRec){M.inRec=true;M.recession.push([t,t]);logEv(M,'Recession: output is falling','bad');}
+    else if(M.inRec){if(a>b*1.0){M.inRec=false;logEv(M,'Recession over: output growing again','good');}else M.recession[M.recession.length-1][1]=t;}
+    if(M.inRec)M.recession[M.recession.length-1][1]=t;}
+  if(inflNow>0.06&&!M.hotInfl){M.hotInfl=true;logEv(M,'Inflation above 6%','bad');}else if(inflNow<0.04)M.hotInfl=false;
+  if(unempNow>0.1&&!M.hiU){M.hiU=true;logEv(M,'Unemployment above 10%','bad');}else if(unempNow<0.08)M.hiU=false;
+}
+function housing(M,P,t){const Z=M.zones;let pool=0;const occ=Z.map(()=>0);for(const h of M.hh)occ[h.zone]++;
+  for(const z of Z){z.demand=0;z.leaving=0;}
+  for(const h of M.hh){if(!h.renter){h.burden=0;continue;}const z=Z[h.zone],rent=h.sub?0.3*Math.max(0,h.gross||0):z.rentU*h.size;
+    const gross=Math.max(0.01,h.inc+rent*0+(P.incomeTax/100)*(h.wage||0));
+    h.savings-=rent;h.inc-=rent;pool+=rent;h.burden=rent/Math.max(0.01,h.gross||0.01);
+    if(h.burden>0.5)h.bm++;else h.bm=Math.max(0,h.bm-1);}
+  // rent goes to landlords: half to shareholders, half spread over homeowners
+  const sh=M.hh.filter(h=>h.owner),ho=M.hh.filter(h=>!h.renter);for(const h of sh)h.div=(h.div||0)+pool*0.5/Math.max(1,sh.length);for(const h of ho)h.div=(h.div||0)+pool*0.5/Math.max(1,ho.length);
+  const vac=i=>Z[i].units-occ[i];
+  const move=(h,to,why,displaced)=>{const from=h.zone;occ[from]--;occ[to]++;Z[from].leaving++;Z[from].movedOut++;Z[to].movedIn++;if(displaced){Z[from].displacedOut++;Z[from].yrDisplaced++;}h.zone=to;h.bm=0;
+    M.moves.push({h:h.id,from,to,t,displaced:!!displaced});if(M.moves.length>80)M.moves.shift();story(h,t,why);};
+  for(const h of shuffle(M.hh.filter(x=>x.renter))){const z=Z[h.zone],inc=Math.max(0.01,h.gross||0.01);
+    if(h.sub)continue;
+    if(h.bm>=4){// priced out: look for somewhere affordable with a vacancy
+      let best=-1,bv=1e9;for(let i=0;i<Z.length;i++){if(i===h.zone||vac(i)<=0)continue;const r=Z[i].rentU*h.size;if(r<bv){bv=r;best=i;}}
+      if(best>=0&&bv<z.rentU*h.size*0.97){move(h,best,'Priced out of '+z.name+', where rent took '+Math.round(h.burden*100)+'% of income. Moved to '+Z[best].name,true);}
+      continue;}
+    const r=rnd();
+    if(h.burden<0.22&&r<0.006){// moving up: wants a pricier, more central neighbourhood
+      const opts=[];for(let i=0;i<Z.length;i++){if(i===h.zone)continue;const rr=Z[i].rentU*h.size;if(rr>z.rentU*h.size*1.05&&rr/inc<0.33){Z[i].demand++;if(vac(i)>0)opts.push(i);}}
+      if(opts.length){const to=opts[Math.floor(rnd()*opts.length)];move(h,to,'Moved up from '+z.name+' to '+Z[to].name,false);}}
+    else if(r<0.009){const to=Math.floor(rnd()*Z.length);if(to!==h.zone&&vac(to)>0&&Z[to].rentU*h.size/inc<0.4)move(h,to,'Moved from '+z.name+' to '+Z[to].name,false);}}
+  // rents respond to vacancy and to people trying to get in
+  const avgR=Z.reduce((a,z)=>a+z.rentU,0)/Z.length;
+  for(let i=0;i<Z.length;i++){const z=Z[i],v=vac(i)/z.units,press=(z.demand-z.leaving*0.3)/z.units;
+    let g=M.piE+0.004*(0.06-v)/0.06+0.15*press+0.01*((z.rel||1)*avgR/z.rentU-1);z.rentU*=1+clampv(g,-0.01,0.012);z.occ=occ[i];z.vacancy=v;}
+  if(t%12===0){const top=Z.slice().sort((a,b)=>b.yrDisplaced-a.yrDisplaced)[0];const tot=Z.reduce((a,z)=>a+z.yrDisplaced,0);
+    if(tot>0)logEv(M,tot+' households were priced out of their neighbourhood this year'+(top.yrDisplaced?', most from '+top.name:''),tot>=10?'bad':'');
+    for(const z of Z)z.yrDisplaced=0;}}
+function applyShock(M,kind){CUR=M;const t=M.t;
+  if(kind==='energy'){M.shock.energy=12;logEv(M,'Energy price triples','shock');}
+  if(kind==='pandemic'){M.shock.pandemic=8;logEv(M,'Pandemic: people stay home, many cannot work','shock');}
+  if(kind==='bank'){M.bank.capital*=0.25;logEv(M,'Bank loses most of its capital','shock');}
+  if(kind==='stimulus'){const amt=1.5*avgMonthlyWage(M);for(const h of M.hh){h.savings+=amt;}M.gov.debt+=amt*NH;logEv(M,'Stimulus checks sent to every household','shock');}
+  if(kind==='boom'){M.shock.boom=12;logEv(M,'New technology lifts productivity','shock');}
+  if(kind==='bailout'){const loans=M.firms.reduce((a,f)=>a+f.debt,0);const need=Math.max(0,0.13*loans-M.bank.capital);M.bank.capital+=need;M.gov.debt+=need;logEv(M,'Government recapitalizes the bank','shock');}
+  M.marks.push({t,kind});}
+
+// ---- save / restore ----
+const HH_KEYS=['skill','savings','wage','unemp','lastWage','perm','div','inc','res','zone','size','burden','bm','gross'];
+const F_KEYS=['zone','id','p','w','inv','cash','debt','L','expD','lastSales','vac','unfilled','age','rev','revAvg','out','sold','unmet','wb','energyCost','distress'];
+const M_KEYS=['carry','seed','sigma','place','money','t','t0','A','fid','r','cpi','energy','piE','lastRateLogged','mw','ngdpTrend','lastNGDP','potential','inRec','hotInfl','hiU','bankrMonth'];
+function serialize(M,compact){const R=compact?(v=>v==null||!isFinite(v)?0:+(+v).toPrecision(6)):(v=>v==null?0:v);
+  const o={v:2};for(const k of M_KEYS)o[k]=M[k]===undefined?null:M[k];
+  o.cpiHist=M.cpiHist.slice(-13);o.shock=Object.assign({},M.shock);o.bank=Object.assign({},M.bank);o.gov=Object.assign({},M.gov);
+  o.hh={};for(const k of HH_KEYS)o.hh[k]=M.hh.map(h=>R(h[k]));
+  o.hh.emp=M.hh.map(h=>h.emp===null?-1:h.emp);o.hh.owner=M.hh.map(h=>h.owner?1:0);o.hh.broke=M.hh.map(h=>h.broke?1:0);o.hh.renter=M.hh.map(h=>h.renter?1:0);o.hh.sub=M.hh.map(h=>h.sub?1:0);if(M.zones)o.zones=M.zones.map(z=>Object.assign({},z));
+  o.firms=M.firms.map(f=>F_KEYS.map(k=>R(f[k])));
+  o.hist={};for(const k in M.hist)o.hist[k]=M.hist[k].map(compact?(v=>+(+v).toPrecision(5)):(v=>v));
+  o.events=M.events.slice(0,compact?30:60).map(e=>Object.assign({},e));o.marks=M.marks.map(m=>Object.assign({},m));o.recession=M.recession.map(r=>r.slice());
+  if(!compact)o.stories={hh:M.hh.map(h=>h.story.map(s=>Object.assign({},s))),firms:M.firms.map(f=>f.story.map(s=>Object.assign({},s)))};
+  return o;}
+function deserialize(o){const M={hh:[],firms:[],dead:[],hist:{}};for(const k of M_KEYS)M[k]=o[k];
+  M.cpiHist=o.cpiHist.slice();M.shock=Object.assign({},o.shock);M.bank=Object.assign({},o.bank);M.gov=Object.assign({},o.gov);
+  const n=o.hh.skill.length;for(let i=0;i<n;i++){const h={id:i,emp:null,firm:null,owner:!!o.hh.owner[i],broke:!!o.hh.broke[i],renter:!!(o.hh.renter&&o.hh.renter[i]),sub:!!(o.hh.sub&&o.hh.sub[i]),story:o.stories?o.stories.hh[i].map(s=>Object.assign({},s)):[]};for(const k of HH_KEYS)h[k]=o.hh[k]?o.hh[k][i]:undefined;M.hh.push(h);}
+  M.firms=o.firms.map((arr,j)=>{const f={workers:[],story:o.stories&&o.stories.firms[j]?o.stories.firms[j].map(s=>Object.assign({},s)):[]};(o.v>=2?F_KEYS:F_KEYS.slice(1)).forEach((k,i)=>f[k]=arr[i]);if(f.zone===undefined)f.zone=-1;return f;});
+  const byId=new Map(M.firms.map(f=>[f.id,f]));
+  o.hh.emp.forEach((id,i)=>{if(id>=0){const f=byId.get(id);if(f){const h=M.hh[i];h.emp=id;h.firm=f;f.workers.push(h);}}});
+  for(const k in o.hist)M.hist[k]=o.hist[k].slice();
+  M.events=o.events.map(e=>Object.assign({},e));M.marks=o.marks.map(m=>Object.assign({},m));M.recession=o.recession.map(r=>r.slice());
+  if(o.zones)M.zones=o.zones.map(z=>Object.assign({},z));M.moves=[];
+  for(const k of ['zone','size','burden','bm'])for(const h of M.hh)if(h[k]===undefined||h[k]===null)h[k]=k==='zone'?-1:k==='size'?1:0;
+  return M;}
+const cloneModel=M=>deserialize(serialize(M,false));
+if(typeof module!=='undefined')module.exports={newModel,step,applyShock,DEFAULTS,NH,serialize,deserialize,cloneModel};
+
+// households, median income (ACS), renter share, typical rent ($/mo)
+const CORRIDOR=[
+ {id:'chelsea',name:'Chelsea',hh:13716,median:72179,renter:0.74,rent:1956,jobs:0.08},
+ {id:'eastboston',name:'East Boston',hh:16925,median:71520,renter:0.747,rent:2000,jobs:0.08},
+ {id:'charlestown',name:'Charlestown',hh:9278,median:140846,renter:0.514,rent:2500,jobs:0.04},
+ {id:'northend',name:'North End',hh:5732,median:107574,renter:0.752,rent:2300,jobs:0.02},
+ {id:'westend',name:'West End',hh:3742,median:135210,renter:0.808,rent:3000,jobs:0.05},
+ {id:'beaconhill',name:'Beacon Hill',hh:4981,median:123570,renter:0.641,rent:2400,jobs:0.02},
+ {id:'downtown',name:'Downtown',hh:4946,median:109697,renter:0.61,rent:3330,jobs:0.26},
+ {id:'backbay',name:'Back Bay',hh:9814,median:110403,renter:0.704,rent:3000,jobs:0.14},
+ {id:'southend',name:'South End',hh:16082,median:100978,renter:0.657,rent:2900,jobs:0.06},
+ {id:'fenway',name:'Fenway',hh:11172,median:44284,renter:0.912,rent:2440,jobs:0.06},
+ {id:'longwood',name:'Longwood',hh:223,median:55000,renter:0.915,rent:2440,jobs:0.13},
+ {id:'missionhill',name:'Mission Hill',hh:6211,median:50087,renter:0.915,rent:1890,jobs:0.02},
+ {id:'roxbury',name:'Roxbury',hh:20616,median:37884,renter:0.755,rent:2200,jobs:0.04}];
+if(typeof module!=='undefined')module.exports={CORRIDOR};
+
+const GEO=[{"id":"chelsea","name":"Chelsea","polys":[[[-71.04142,42.40138],[-71.04058,42.40197],[-71.0395,42.4037],[-71.03839,42.405],[-71.03344,42.41338],[-71.0332,42.41423],[-71.03135,42.41252],[-71.03142,42.41172],[-71.03045,42.4117],[-71.02924,42.41057],[-71.02711,42.40778],[-71.02683,42.40643],[-71.026,42.40579],[-71.0249,42.4059],[-71.02385,42.40532],[-71.02328,42.40554],[-71.02286,42.40512],[-71.02244,42.40549],[-71.02062,42.40519],[-71.02038,42.40487],[-71.0212,42.40425],[-71.02116,42.40384],[-71.02085,42.40351],[-71.01888,42.40372],[-71.01809,42.40336],[-71.01783,42.40288],[-71.01704,42.40272],[-71.01377,42.40296],[-71.01156,42.40191],[-71.0094,42.40118],[-71.00938,42.40085],[-71.00963,42.40017],[-71.0134,42.3974],[-71.01609,42.3959],[-71.01779,42.3907],[-71.02051,42.38764],[-71.02243,42.38637],[-71.02771,42.38404],[-71.03199,42.3846],[-71.03323,42.38491],[-71.03498,42.38588],[-71.03951,42.38685],[-71.04326,42.38359],[-71.0443,42.38321],[-71.04728,42.38528],[-71.04819,42.38569],[-71.0553,42.3871],[-71.0507,42.392],[-71.05,42.39347],[-71.05039,42.394],[-71.05209,42.3949],[-71.05299,42.3962],[-71.05278,42.39674],[-71.05193,42.3974],[-71.05068,42.39765],[-71.04997,42.39751],[-71.04821,42.39662],[-71.04571,42.39836],[-71.04543,42.39804],[-71.04516,42.39806],[-71.04431,42.39857],[-71.04424,42.39878],[-71.04445,42.39901],[-71.0447,42.39886],[-71.04482,42.39898],[-71.04142,42.40138]]]},{"id":"eastboston","name":"East Boston","polys":[[[-70.99546,42.39393],[-70.99493,42.3935],[-70.9939,42.39308],[-70.99433,42.39299],[-70.99456,42.39265],[-70.99439,42.39251],[-70.99382,42.3926],[-70.99239,42.39239],[-70.98992,42.39288],[-70.98883,42.39276],[-70.98746,42.39229],[-70.98718,42.39155],[-70.98791,42.39006],[-70.98792,42.38916],[-70.98763,42.38859],[-70.98677,42.38768],[-70.98671,42.38714],[-70.98782,42.38722],[-70.98864,42.38753],[-70.9901,42.38753],[-70.99118,42.38703],[-70.99173,42.3864],[-70.99332,42.38645],[-70.99454,42.38597],[-70.99472,42.38552],[-70.9951,42.38537],[-70.99514,42.38501],[-70.99514,42.38429],[-70.9947,42.38413],[-70.99502,42.384],[-70.99467,42.38368],[-70.99575,42.3837],[-70.9952,42.38336],[-70.99519,42.38292],[-70.99464,42.38283],[-70.99484,42.382],[-70.99522,42.38212],[-70.99521,42.38183],[-70.99552,42.3815],[-70.99594,42.38156],[-70.99693,42.38115],[-70.99873,42.38169],[-71.00163,42.38329],[-71.00347,42.38393],[-71.00457,42.38405],[-71.00462,42.3837],[-71.00478,42.38371],[-71.00475,42.38386],[-71.00538,42.38407],[-71.00713,42.38441],[-71.00887,42.38444],[-71.01002,42.3837],[-71.01053,42.38305],[-71.01082,42.38234],[-71.01094,42.38079],[-71.01117,42.38046],[-71.0118,42.38042],[-71.01238,42.38087],[-71.01322,42.38083],[-71.01348,42.38037],[-71.01322,42.37986],[-71.01331,42.37949],[-71.01412,42.37946],[-71.0151,42.37912],[-71.01585,42.38034],[-71.01625,42.38035],[-71.01961,42.37751],[-71.01946,42.37713],[-71.01871,42.37647],[-71.01572,42.37517],[-71.01576,42.37479],[-71.0162,42.37427],[-71.01311,42.37197],[-71.0119,42.37156],[-71.01085,42.37211],[-71.01012,42.3728],[-71.01046,42.37351],[-71.00876,42.37508],[-71.00907,42.37552],[-71.00851,42.37577],[-71.00706,42.37844],[-71.00656,42.37883],[-71.00517,42.37924],[-71.00048,42.37775],[-71.00008,42.37777],[-71.00612,42.37605],[-71.01036,42.36504],[-71.00069,42.3647],[-71.00062,42.36458],[-71.00158,42.36462],[-71.0018,42.36364],[-71.00086,42.36276],[-71.00018,42.36247],[-70.99923,42.36171],[-70.99848,42.36157],[-70.99806,42.361],[-70.99695,42.36116],[-70.99664,42.36151],[-70.99606,42.36131],[-70.99417,42.36145],[-70.99366,42.36187],[-70.99303,42.36151],[-70.9914,42.3615],[-70.98931,42.36209],[-70.98835,42.36197],[-70.98767,42.36163],[-70.98708,42.36095],[-70.98656,42.35957],[-70.98676,42.35937],[-70.98626,42.35797],[-70.98632,42.35764],[-70.99126,42.35399],[-70.99174,42.35383],[-70.9931,42.35412],[-70.99453,42.35404],[-70.99688,42.35572],[-70.9974,42.35563],[-70.99777,42.35524],[-70.99847,42.35525],[-70.99859,42.35543],[-70.998,42.35545],[-70.99718,42.35598],[-70.99814,42.35664],[-70.99908,42.35696],[-71.0005,42.35696],[-71.00298,42.35656],[-71.00496,42.35563],[-71.00597,42.35569],[-71.00647,42.35504],[-71.0062,42.35448],[-71.00571,42.35409],[-71.00499,42.35415],[-71.00441,42.35505],[-71.00364,42.35511],[-71.00336,42.35495],[-71.00454,42.35194],[-71.005,42.34893],[-71.00479,42.34707],[-71.00773,42.3467],[-71.01683,42.35252],[-71.02639,42.35716],[-71.02643,42.3577],[-71.02743,42.35768],[-71.02822,42.35807],[-71.02628,42.36233],[-71.02619,42.36397],[-71.02681,42.36477],[-71.0278,42.36512],[-71.02862,42.36406],[-71.02826,42.36391],[-71.02856,42.36353],[-71.02944,42.36339],[-71.02981,42.36315],[-71.02996,42.36369],[-71.03059,42.36365],[-71.03072,42.36295],[-71.03133,42.36298],[-71.03139,42.36246],[-71.03146,42.36389],[-71.03168,42.36392],[-71.03173,42.36323],[-71.03194,42.36333],[-71.03198,42.36236],[-71.03213,42.36269],[-71.03241,42.36273],[-71.03257,42.36127],[-71.03251,42.3627],[-71.03358,42.36277],[-71.03375,42.36049],[-71.03396,42.36048],[-71.03367,42.36331],[-71.03396,42.36345],[-71.03572,42.36144],[-71.03407,42.3635],[-71.0344,42.36407],[-71.03493,42.36386],[-71.03615,42.36432],[-71.03727,42.36279],[-71.03752,42.36295],[-71.03638,42.36456],[-71.03738,42.36501],[-71.03798,42.36462],[-71.03902,42.36518],[-71.03943,42.36521],[-71.04067,42.36384],[-71.04182,42.36438],[-71.04065,42.3658],[-71.04236,42.3664],[-71.04176,42.36725],[-71.04213,42.36742],[-71.04294,42.36701],[-71.0428,42.36756],[-71.04206,42.36861],[-71.04293,42.36868],[-71.04284,42.36895],[-71.04325,42.36906],[-71.04305,42.36932],[-71.04343,42.36948],[-71.0436,42.36915],[-71.04378,42.36923],[-71.04349,42.3695],[-71.04438,42.3697],[-71.044,42.37034],[-71.04448,42.37057],[-71.04467,42.3704],[-71.04498,42.37052],[-71.04478,42.371],[-71.04499,42.37113],[-71.04488,42.37132],[-71.04572,42.37152],[-71.04561,42.3717],[-71.04456,42.37134],[-71.04443,42.37151],[-71.04536,42.37216],[-71.0444,42.37174],[-71.0439,42.37187],[-71.04515,42.37249],[-71.04412,42.37218],[-71.04391,42.37249],[-71.04482,42.37293],[-71.04467,42.37313],[-71.04269,42.37246],[-71.04196,42.37314],[-71.04222,42.37323],[-71.04206,42.37348],[-71.04117,42.37415],[-71.04148,42.37445],[-71.0415,42.37478],[-71.04192,42.37503],[-71.04175,42.3756],[-71.04233,42.37578],[-71.04224,42.37598],[-71.04128,42.37581],[-71.04115,42.37645],[-71.04304,42.37668],[-71.04134,42.37663],[-71.04133,42.37702],[-71.04329,42.37701],[-71.04157,42.3773],[-71.04162,42.37746],[-71.04205,42.37746],[-71.04219,42.37794],[-71.0428,42.37791],[-71.04287,42.37862],[-71.04253,42.37868],[-71.04323,42.37863],[-71.04325,42.37881],[-71.04127,42.37906],[-71.04152,42.37926],[-71.04321,42.37916],[-71.04151,42.37937],[-71.04156,42.37984],[-71.04317,42.37978],[-71.04177,42.37995],[-71.04182,42.38042],[-71.04313,42.38038],[-71.04179,42.38052],[-71.04208,42.38075],[-71.04221,42.38216],[-71.04057,42.38229],[-71.0405,42.38267],[-71.04023,42.38267],[-71.04019,42.38371],[-71.04006,42.38341],[-71.03952,42.38334],[-71.03948,42.38394],[-71.03903,42.38396],[-71.03901,42.38441],[-71.03886,42.38441],[-71.03887,42.38408],[-71.03867,42.38407],[-71.03843,42.38445],[-71.03833,42.38406],[-71.03732,42.38401],[-71.03732,42.38522],[-71.03716,42.38417],[-71.03681,42.38417],[-71.03668,42.38453],[-71.03615,42.3845],[-71.03582,42.3841],[-71.03539,42.38406],[-71.03519,42.38479],[-71.03352,42.3844],[-71.03336,42.38329],[-71.03268,42.38282],[-71.03134,42.3828],[-71.0307,42.38312],[-71.03008,42.38303],[-71.02989,42.38359],[-71.029,42.38355],[-71.02845,42.3828],[-71.02721,42.38271],[-71.02729,42.38325],[-71.02702,42.38358],[-71.02473,42.38449],[-71.02277,42.3855],[-71.0222,42.38589],[-71.02227,42.386],[-71.02211,42.38592],[-71.02103,42.38639],[-71.01992,42.38633],[-71.01955,42.38649],[-71.01798,42.38827],[-71.01801,42.38853],[-71.01771,42.3886],[-71.01659,42.38994],[-71.01667,42.39012],[-71.01637,42.39019],[-71.01484,42.39207],[-71.01574,42.39305],[-71.01569,42.3939],[-71.01429,42.39514],[-71.01181,42.39575],[-71.00894,42.39519],[-71.00586,42.39389],[-71.00141,42.39674],[-70.99831,42.39693],[-70.99648,42.39631],[-70.99546,42.39393]]]},{"id":"charlestown","name":"Charlestown","polys":[[[-71.07416,42.3905],[-71.07243,42.3878],[-71.06985,42.38644],[-71.07034,42.38609],[-71.06982,42.38571],[-71.06831,42.38533],[-71.0678,42.38565],[-71.06614,42.38547],[-71.06496,42.38488],[-71.06459,42.38523],[-71.0637,42.38516],[-71.06489,42.3855],[-71.06357,42.38538],[-71.06361,42.38515],[-71.06334,42.38504],[-71.06425,42.3838],[-71.06392,42.38361],[-71.0634,42.38355],[-71.0621,42.38521],[-71.06046,42.38505],[-71.06048,42.38488],[-71.06129,42.38498],[-71.06226,42.38343],[-71.06207,42.38341],[-71.06136,42.38411],[-71.06106,42.38401],[-71.06146,42.3833],[-71.06109,42.38327],[-71.05991,42.3848],[-71.0596,42.38466],[-71.06067,42.38324],[-71.06004,42.38323],[-71.05881,42.3849],[-71.05091,42.3841],[-71.05094,42.38396],[-71.05027,42.38389],[-71.05039,42.38376],[-71.05023,42.3836],[-71.04921,42.38377],[-71.04799,42.38318],[-71.04748,42.38246],[-71.04752,42.38176],[-71.04925,42.38212],[-71.04977,42.38155],[-71.04733,42.38117],[-71.04767,42.37992],[-71.05148,42.38063],[-71.05215,42.37978],[-71.05089,42.37941],[-71.05078,42.37959],[-71.05013,42.37955],[-71.04815,42.37923],[-71.0475,42.37694],[-71.04766,42.3769],[-71.04915,42.37806],[-71.04928,42.37788],[-71.04809,42.37683],[-71.04898,42.37751],[-71.04964,42.37676],[-71.04997,42.37604],[-71.04872,42.37522],[-71.04892,42.37506],[-71.04964,42.37553],[-71.05015,42.37532],[-71.05033,42.37548],[-71.05071,42.37519],[-71.04868,42.37341],[-71.04899,42.3731],[-71.05057,42.37449],[-71.05074,42.3739],[-71.04921,42.37256],[-71.04934,42.3724],[-71.05079,42.37366],[-71.05119,42.37326],[-71.04963,42.37188],[-71.04999,42.37167],[-71.05157,42.37306],[-71.0521,42.37273],[-71.05052,42.37135],[-71.05072,42.37123],[-71.05463,42.3744],[-71.05458,42.37405],[-71.05282,42.37243],[-71.05303,42.37233],[-71.05376,42.37297],[-71.05397,42.37284],[-71.0543,42.37312],[-71.05447,42.37302],[-71.05334,42.37203],[-71.05345,42.3719],[-71.05575,42.37373],[-71.05594,42.3736],[-71.05418,42.37181],[-71.05478,42.37171],[-71.05689,42.37272],[-71.05771,42.37219],[-71.05609,42.37139],[-71.05765,42.37067],[-71.05914,42.37136],[-71.05964,42.37136],[-71.06,42.37111],[-71.05958,42.37068],[-71.06019,42.3706],[-71.0601,42.37041],[-71.06123,42.36959],[-71.06108,42.36889],[-71.06062,42.36885],[-71.06187,42.3685],[-71.06207,42.36869],[-71.06164,42.36876],[-71.06179,42.36925],[-71.06197,42.36924],[-71.06182,42.36937],[-71.06459,42.36946],[-71.06712,42.37182],[-71.07247,42.37266],[-71.07566,42.3802],[-71.0807,42.38104],[-71.08097,42.38232],[-71.07971,42.38292],[-71.07426,42.39057],[-71.07416,42.3905]],[[-71.06741,42.39348],[-71.07115,42.38983],[-71.07063,42.39052],[-71.07135,42.39147],[-71.07121,42.39194],[-71.07058,42.39248],[-71.06985,42.39252],[-71.06891,42.39375],[-71.06904,42.39388],[-71.06736,42.3953],[-71.06686,42.39498],[-71.06697,42.39425],[-71.06741,42.39348]]]},{"id":"northend","name":"North End","polys":[[[-71.052,42.36883],[-71.05169,42.36869],[-71.05115,42.36935],[-71.05091,42.36924],[-71.05179,42.36814],[-71.05121,42.368],[-71.05025,42.36887],[-71.05001,42.36872],[-71.05133,42.36753],[-71.05093,42.36715],[-71.04982,42.36785],[-71.04935,42.36704],[-71.0504,42.36684],[-71.05037,42.36666],[-71.04923,42.36683],[-71.04914,42.36657],[-71.04959,42.36649],[-71.04908,42.36634],[-71.0491,42.36615],[-71.05004,42.36603],[-71.05004,42.36582],[-71.04978,42.36569],[-71.04979,42.36538],[-71.04877,42.3653],[-71.04879,42.3649],[-71.05042,42.36515],[-71.05088,42.36507],[-71.05087,42.36486],[-71.04924,42.36453],[-71.04944,42.3638],[-71.04967,42.36381],[-71.04972,42.36355],[-71.0484,42.36353],[-71.0483,42.36319],[-71.04903,42.36343],[-71.04907,42.36286],[-71.04924,42.36285],[-71.04901,42.36279],[-71.0491,42.36253],[-71.05082,42.363],[-71.05066,42.36251],[-71.05234,42.36142],[-71.05276,42.36093],[-71.05721,42.36337],[-71.05833,42.3644],[-71.05854,42.36684],[-71.05902,42.36758],[-71.05881,42.36762],[-71.05869,42.36795],[-71.05817,42.36797],[-71.05835,42.36823],[-71.05806,42.3684],[-71.05824,42.36821],[-71.0581,42.36807],[-71.05727,42.36874],[-71.05659,42.36893],[-71.05512,42.36893],[-71.05506,42.36908],[-71.05349,42.3687],[-71.0533,42.36893],[-71.05285,42.36865],[-71.05201,42.36967],[-71.05169,42.36953],[-71.05219,42.36892],[-71.052,42.36883]]]},{"id":"westend","name":"West End","polys":[[[-71.06885,42.36719],[-71.06688,42.36632],[-71.06507,42.36586],[-71.06336,42.36416],[-71.06382,42.36289],[-71.06377,42.36123],[-71.0708,42.36111],[-71.07309,42.36134],[-71.07314,42.36237],[-71.07273,42.36421],[-71.07163,42.36487],[-71.07096,42.36503],[-71.07041,42.36489],[-71.07009,42.36556],[-71.07032,42.36573],[-71.06885,42.36719]]]},{"id":"beaconhill","name":"Beacon Hill","polys":[[[-71.07141,42.36118],[-71.06285,42.36123],[-71.06288,42.3588],[-71.0627,42.35801],[-71.0632,42.35771],[-71.06202,42.35654],[-71.06334,42.35517],[-71.06415,42.35359],[-71.06454,42.35237],[-71.0675,42.35249],[-71.07068,42.35189],[-71.07251,42.35546],[-71.07304,42.35528],[-71.07328,42.35582],[-71.07505,42.35533],[-71.07565,42.3568],[-71.07512,42.35719],[-71.07439,42.35719],[-71.07407,42.35768],[-71.07369,42.35771],[-71.07364,42.35808],[-71.07346,42.35796],[-71.07312,42.35881],[-71.07336,42.35878],[-71.07313,42.35903],[-71.07351,42.35928],[-71.07321,42.35995],[-71.07359,42.35942],[-71.07328,42.36051],[-71.07328,42.36006],[-71.07305,42.3602],[-71.07309,42.36134],[-71.07141,42.36118]]]},{"id":"downtown","name":"Downtown","polys":[[[-71.05838,42.34982],[-71.05972,42.35014],[-71.05929,42.35131],[-71.0588,42.35193],[-71.05791,42.35237],[-71.05588,42.35184],[-71.05706,42.34952],[-71.05838,42.34982]],[[-71.06478,42.36881],[-71.06222,42.36797],[-71.06158,42.36819],[-71.06188,42.3683],[-71.06167,42.36849],[-71.06199,42.36848],[-71.06058,42.36871],[-71.06092,42.3686],[-71.0606,42.3685],[-71.06086,42.36843],[-71.0606,42.36835],[-71.06092,42.36809],[-71.06084,42.36725],[-71.06064,42.36713],[-71.05933,42.36775],[-71.05902,42.36758],[-71.05854,42.36684],[-71.05833,42.3644],[-71.05721,42.36337],[-71.05276,42.36093],[-71.05234,42.36142],[-71.05066,42.36251],[-71.04911,42.36206],[-71.04796,42.3622],[-71.04788,42.36194],[-71.04867,42.36181],[-71.0486,42.36155],[-71.04943,42.36138],[-71.04951,42.36168],[-71.05051,42.36198],[-71.05063,42.3618],[-71.05083,42.36187],[-71.05078,42.36062],[-71.04931,42.36066],[-71.04912,42.36034],[-71.0477,42.36062],[-71.04766,42.36003],[-71.05072,42.35964],[-71.05071,42.35921],[-71.04846,42.35957],[-71.04844,42.35896],[-71.04874,42.35891],[-71.04867,42.35871],[-71.04934,42.35861],[-71.04958,42.35894],[-71.05032,42.35882],[-71.05017,42.35823],[-71.04944,42.35835],[-71.04947,42.35764],[-71.04975,42.35757],[-71.04968,42.35733],[-71.04909,42.35748],[-71.04895,42.35718],[-71.04986,42.35685],[-71.04922,42.35685],[-71.04922,42.35655],[-71.04986,42.35655],[-71.05001,42.35608],[-71.04948,42.35619],[-71.05068,42.35446],[-71.05098,42.35464],[-71.05119,42.35437],[-71.05094,42.35407],[-71.0517,42.35292],[-71.05185,42.35297],[-71.05223,42.35254],[-71.05206,42.35239],[-71.05535,42.34747],[-71.05525,42.34735],[-71.05577,42.34708],[-71.05568,42.34698],[-71.05625,42.34614],[-71.05927,42.34524],[-71.05918,42.34506],[-71.05956,42.34499],[-71.05964,42.34474],[-71.06094,42.3457],[-71.06076,42.34627],[-71.05924,42.34642],[-71.05791,42.34734],[-71.05741,42.34816],[-71.0589,42.34859],[-71.05838,42.34982],[-71.05706,42.34952],[-71.05588,42.35184],[-71.05791,42.35237],[-71.05939,42.35252],[-71.06261,42.35237],[-71.063,42.35091],[-71.06406,42.34842],[-71.06663,42.34877],[-71.06646,42.34917],[-71.06686,42.35095],[-71.0699,42.35015],[-71.07068,42.35189],[-71.0675,42.35249],[-71.06454,42.35237],[-71.06415,42.35359],[-71.06334,42.35517],[-71.06202,42.35654],[-71.0632,42.35771],[-71.0627,42.35801],[-71.06288,42.3588],[-71.06285,42.36123],[-71.06377,42.36123],[-71.06385,42.3622],[-71.06377,42.36308],[-71.06336,42.36416],[-71.06494,42.36578],[-71.06702,42.36637],[-71.06843,42.36706],[-71.06812,42.36738],[-71.06662,42.368],[-71.06503,42.36838],[-71.06531,42.3688],[-71.06588,42.36877],[-71.06478,42.36881]],[[-71.05791,42.35237],[-71.0591,42.35162],[-71.05972,42.35014],[-71.05838,42.34982],[-71.0589,42.34859],[-71.05741,42.34816],[-71.0581,42.34715],[-71.05924,42.34642],[-71.06009,42.34624],[-71.06115,42.34631],[-71.06586,42.3474],[-71.06834,42.34774],[-71.06663,42.34877],[-71.06406,42.34842],[-71.063,42.35091],[-71.06261,42.35237],[-71.06018,42.35256],[-71.05791,42.35237]]]},{"id":"backbay","name":"Back Bay","polys":[[[-71.07569,42.35691],[-71.07579,42.35681],[-71.07565,42.3568],[-71.07505,42.35533],[-71.07328,42.35582],[-71.07304,42.35528],[-71.07251,42.35546],[-71.0699,42.35015],[-71.07333,42.34741],[-71.07603,42.34707],[-71.07699,42.34655],[-71.08314,42.34153],[-71.08586,42.34345],[-71.08814,42.34807],[-71.09166,42.34796],[-71.09167,42.35023],[-71.08948,42.35084],[-71.09011,42.35211],[-71.08824,42.35244],[-71.08612,42.353],[-71.0863,42.3531],[-71.08588,42.35321],[-71.08593,42.35305],[-71.08472,42.35334],[-71.08524,42.35347],[-71.08457,42.3541],[-71.0764,42.35632],[-71.07581,42.35665],[-71.07583,42.35677],[-71.07606,42.35666],[-71.07569,42.35691]]]},{"id":"southend","name":"South End","polys":[[[-71.06834,42.34774],[-71.06586,42.3474],[-71.06076,42.34627],[-71.06269,42.34156],[-71.06508,42.33701],[-71.06529,42.33624],[-71.0652,42.33538],[-71.0682,42.3351],[-71.06931,42.33458],[-71.07208,42.33257],[-71.07976,42.33878],[-71.08139,42.34033],[-71.08314,42.34153],[-71.07632,42.34696],[-71.07333,42.34741],[-71.07281,42.34782],[-71.06834,42.34774]],[[-71.06663,42.34877],[-71.06834,42.34774],[-71.07281,42.34782],[-71.0699,42.35015],[-71.06686,42.35095],[-71.06646,42.34917],[-71.06663,42.34877]]]},{"id":"fenway","name":"Fenway","polys":[[[-71.11011,42.35207],[-71.1086,42.35208],[-71.10699,42.35167],[-71.10388,42.35144],[-71.10047,42.35167],[-71.09828,42.3511],[-71.09718,42.35101],[-71.09533,42.35116],[-71.09439,42.35105],[-71.09202,42.35193],[-71.09011,42.35211],[-71.08948,42.35084],[-71.09167,42.35023],[-71.09166,42.34796],[-71.08814,42.34807],[-71.08586,42.34345],[-71.08331,42.34165],[-71.0905,42.33574],[-71.0956,42.33769],[-71.09811,42.33672],[-71.09832,42.33717],[-71.09722,42.3384],[-71.09972,42.33955],[-71.10081,42.34035],[-71.10324,42.34274],[-71.10407,42.34331],[-71.10555,42.34387],[-71.10714,42.34705],[-71.10655,42.34979],[-71.11098,42.35032],[-71.11065,42.35221],[-71.11011,42.35207]]]},{"id":"longwood","name":"Longwood","polys":[[[-71.09811,42.33672],[-71.10479,42.3342],[-71.10745,42.33583],[-71.10898,42.33456],[-71.11093,42.33567],[-71.11098,42.33595],[-71.11071,42.33631],[-71.11156,42.33738],[-71.11088,42.33888],[-71.11066,42.34027],[-71.11018,42.34096],[-71.10955,42.34149],[-71.10845,42.34185],[-71.10803,42.34248],[-71.10651,42.34311],[-71.10555,42.34387],[-71.10407,42.34331],[-71.10324,42.34274],[-71.10081,42.34035],[-71.09972,42.33955],[-71.09722,42.3384],[-71.09832,42.33717],[-71.09811,42.33672]]]},{"id":"missionhill","name":"Mission Hill","polys":[[[-71.09043,42.33576],[-71.09437,42.33239],[-71.09587,42.33083],[-71.09718,42.32878],[-71.09831,42.3263],[-71.10153,42.32641],[-71.1043,42.3261],[-71.10557,42.32614],[-71.1086,42.32747],[-71.11065,42.32889],[-71.11129,42.33007],[-71.11404,42.32947],[-71.11356,42.3305],[-71.11325,42.3324],[-71.11219,42.3338],[-71.1105,42.33539],[-71.10898,42.33456],[-71.10745,42.33583],[-71.10497,42.33424],[-71.10464,42.33421],[-71.0956,42.33769],[-71.09043,42.33576]]]},{"id":"roxbury","name":"Roxbury","polys":[[[-71.08314,42.34153],[-71.08139,42.34033],[-71.07976,42.33878],[-71.07108,42.33178],[-71.06641,42.32625],[-71.06723,42.32437],[-71.0693,42.31662],[-71.07319,42.30872],[-71.07415,42.30747],[-71.07741,42.30444],[-71.0783,42.30321],[-71.07855,42.30338],[-71.07882,42.3031],[-71.08009,42.3026],[-71.08308,42.30465],[-71.0853,42.30545],[-71.08908,42.3076],[-71.09295,42.3106],[-71.09333,42.31129],[-71.09352,42.31217],[-71.0939,42.31269],[-71.09476,42.3131],[-71.09823,42.31554],[-71.09865,42.32481],[-71.09796,42.32727],[-71.09681,42.32945],[-71.09587,42.33083],[-71.09437,42.33239],[-71.08368,42.34137],[-71.08331,42.34165],[-71.08314,42.34153]]]}];
+
+// ===== Corridor map =====
+const MAPM={metric:'unemp',sel:-1,hover:-1,dots:null,firmPts:null,proj:null,paths:null,seenMoves:0,trails:[],w:0,h:0,dprw:0};
+const METRICS={
+  unemp:{label:'Unemployment',fmt:v=>v.toFixed(1)+'%'},
+  income:{label:'Income',fmt:v=>withScale(()=>fmt$(v))+'/mo'},
+  rent:{label:'Rent',fmt:v=>withScale(()=>fmt$(v))+'/mo'},
+  burden:{label:'Rent burden',fmt:v=>Math.round(v)+'%'},
+  moves:{label:'Moving',fmt:v=>(v>0?'+':'')+Math.round(v)}};
+function zoneStats(M){const Z=M.zones;if(!Z)return[];return Z.map((z,i)=>{const hs=M.hh.filter(h=>h.zone===i);const rs=hs.filter(h=>h.renter&&!h.sub);
+  const un=hs.filter(h=>h.emp===null).length;const inc=hs.map(h=>h.gross||0).sort((a,b)=>a-b);
+  const jobs=M.firms.filter(f=>f.zone===i).reduce((a,f)=>a+f.workers.length,0);
+  return{i,name:z.name,n:hs.length,units:z.units,unemp:hs.length?un/hs.length*100:0,income:inc[Math.floor(inc.length/2)]||0,rent:z.rentU,rentChg:(z.rentU/z.rent0-1)*100,
+    burden:rs.length?rs.filter(h=>h.burden>0.3).length/rs.length*100:0,renters:hs.filter(h=>h.renter).length,sub:hs.filter(h=>h.sub).length,jobs,firms:M.firms.filter(f=>f.zone===i).length,
+    moves:z.movedIn-z.movedOut,movedIn:z.movedIn,movedOut:z.movedOut,displaced:z.displacedOut,vacancy:(z.vacancy||0)*100};});}
+function projector(W,H){const pts=[];for(const z of GEO)for(const p of z.polys)for(const q of p)pts.push(q);
+  const lat0=42.36,k0=Math.cos(lat0*Math.PI/180);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const[lo,la]of pts){const x=lo*k0,y=-la;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
+  const pad=18,s=Math.min((W-2*pad)/(x1-x0),(H-2*pad)/(y1-y0)),ox=(W-(x1-x0)*s)/2,oy=(H-(y1-y0)*s)/2;
+  return([lo,la])=>[ox+(lo*k0-x0)*s,oy+(-la-y0)*s];}
+function inPoly(x,y,poly){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const[xi,yi]=poly[i],[xj,yj]=poly[j];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))c=!c;}return c;}
+function zoneIndexOfGeo(gi){return A.M.zones?A.M.zones.findIndex(z=>z.id===GEO[gi].id):-1;}
+function randomIn(zi,seed){const g=GEO.find(x=>x.id===A.M.zones[zi].id);if(!g)return[0,0];const polys=g.polys.map(p=>p.map(MAPM.proj));
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const p of polys)for(const[x,y]of p){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
+  let s=seed>>>0||1;const r=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};
+  for(let k=0;k<400;k++){const x=x0+r()*(x1-x0),y=y0+r()*(y1-y0);if(polys.some(p=>inPoly(x,y,p)))return[x,y];}return[(x0+x1)/2,(y0+y1)/2];}
+function layoutMap(){const cv=$('map');const r=cv.getBoundingClientRect();if(!r.width)return false;
+  if(r.width===MAPM.w&&r.height===MAPM.h&&MAPM.paths)return true;
+  MAPM.w=r.width;MAPM.h=r.height;MAPM.proj=projector(r.width,r.height);
+  MAPM.paths=GEO.map(z=>{const p=new Path2D();for(const poly of z.polys){poly.forEach((q,i)=>{const[x,y]=MAPM.proj(q);i?p.lineTo(x,y):p.moveTo(x,y);});p.closePath();}return p;});
+  MAPM.cent=GEO.map(z=>{let best=null,ba=0;for(const poly of z.polys){const P=poly.map(MAPM.proj);let a=0,cx=0,cy=0;for(let i=0,j=P.length-1;i<P.length;j=i++){const f=P[j][0]*P[i][1]-P[i][0]*P[j][1];a+=f;cx+=(P[j][0]+P[i][0])*f;cy+=(P[j][1]+P[i][1])*f;}a/=2;if(Math.abs(a)>ba){ba=Math.abs(a);best=[cx/(6*a),cy/(6*a)];}}return best||[0,0];});
+  MAPM.dots=null;MAPM.firmPts=null;return true;}
+function placeDots(){const M=A.M;MAPM.dots=M.hh.map(h=>({zone:h.zone,p:randomIn(h.zone,h.id*7919+h.zone*31+1)}));MAPM.firmPts={};MAPM.seenMoves=M.moves.length?M.moves[M.moves.length-1].t:0;MAPM.trails=[];}
+function rampCol(t){const dark=TOK.isDark;const a=dark?[26,46,40]:[230,242,236],b=dark?[120,214,180]:[15,90,69];t=Math.max(0,Math.min(1,t));return'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join(',')+')';}
+function metricRange(stats,m){const v=stats.map(s=>s[m]);if(m==='moves'){const a=Math.max(1,...v.map(Math.abs));return[-a,a];}let lo=Math.min(...v),hi=Math.max(...v);if(m==='unemp'||m==='burden')lo=0;if(hi-lo<1e-9)hi=lo+1;return[lo,hi];}
+function drawMap(now){const card=$('mapcard');if(card.hidden||!A.M.zones)return;if(!layoutMap())return;const cv=$('map');const dpr=Math.min(2,window.devicePixelRatio||1);
+  if(cv.width!==Math.round(MAPM.w*dpr)){cv.width=Math.round(MAPM.w*dpr);cv.height=Math.round(MAPM.h*dpr);}
+  const ctx=cv.getContext&&cv.getContext('2d');if(!ctx)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,MAPM.w,MAPM.h);
+  const M=A.M;if(!MAPM.dots||MAPM.dots.length!==M.hh.length)placeDots();
+  // new moves become trails
+  for(const mv of M.moves){if(mv.t>MAPM.seenMoves){const from=MAPM.dots[mv.h].p,to=randomIn(mv.to,mv.h*104729+mv.t);MAPM.dots[mv.h]={zone:mv.to,p:to};MAPM.trails.push({a:from,b:to,t0:now,displaced:mv.displaced});}}
+  if(M.moves.length)MAPM.seenMoves=Math.max(MAPM.seenMoves,M.moves[M.moves.length-1].t);
+  for(let i=0;i<M.hh.length;i++){const h=M.hh[i];if(MAPM.dots[i].zone!==h.zone)MAPM.dots[i]={zone:h.zone,p:randomIn(h.zone,h.id*7919+h.zone*31+1)};}
+  const stats=zoneStats(M),m=MAPM.metric,[lo,hi]=metricRange(stats,m);MAPM.stats=stats;
+  GEO.forEach((g,gi)=>{const zi=zoneIndexOfGeo(gi);const s=stats[zi];let col;
+    if(m==='moves'){const t=s.moves/hi;col=t>=0?rampCol(0.15+0.85*t):(TOK.isDark?'rgb('+[Math.round(26+90*-t),Math.round(46+20*-t),Math.round(40+20*-t)].join(',')+')':'rgb('+[Math.round(230-40*-t),Math.round(236-110*-t),Math.round(232-110*-t)].join(',')+')');}
+    else col=rampCol(0.1+0.9*(s[m]-lo)/(hi-lo));
+    ctx.fillStyle=col;ctx.fill(MAPM.paths[gi]);ctx.strokeStyle=TOK['--surface'];ctx.lineWidth=1.5;ctx.stroke(MAPM.paths[gi]);});
+  if(MAPM.sel>=0||MAPM.hover>=0){for(const zi of [MAPM.hover,MAPM.sel]){if(zi<0)continue;const gi=GEO.findIndex(g=>g.id===M.zones[zi].id);ctx.strokeStyle=TOK['--ink'];ctx.lineWidth=zi===MAPM.sel?2.5:1.5;ctx.stroke(MAPM.paths[gi]);}}
+  // firms
+  ctx.fillStyle=TOK['--ink'];ctx.globalAlpha=0.7;
+  for(const f of M.firms){if(f.zone<0)continue;let p=MAPM.firmPts[f.id];if(!p)p=MAPM.firmPts[f.id]=randomIn(f.zone,f.id*2654435761+3);const s=2+Math.min(7,Math.sqrt(f.workers.length));ctx.fillRect(p[0]-s/2,p[1]-s/2,s,s);}
+  ctx.globalAlpha=1;
+  // households
+  for(let i=0;i<M.hh.length;i++){const h=M.hh[i],[x,y]=MAPM.dots[i].p;if(h.emp===null){ctx.fillStyle=TOK['--red'];ctx.beginPath();ctx.arc(x,y,2.1,0,7);ctx.fill();}else{ctx.fillStyle=TOK['--ink'];ctx.globalAlpha=0.28;ctx.fillRect(x-0.9,y-0.9,1.8,1.8);ctx.globalAlpha=1;}}
+  // trails
+  MAPM.trails=MAPM.trails.filter(tr=>now-tr.t0<2600);
+  for(const tr of MAPM.trails){const k=(now-tr.t0)/2600;const[ax,ay]=tr.a,[bx,by]=tr.b;const mx=(ax+bx)/2,my=(ay+by)/2-Math.hypot(bx-ax,by-ay)*0.25;
+    ctx.strokeStyle=tr.displaced?TOK['--red']:TOK['--mark'];ctx.globalAlpha=(1-k)*0.9;ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(ax,ay);ctx.quadraticCurveTo(mx,my,bx,by);ctx.stroke();
+    const e=Math.min(1,k*1.6),px=(1-e)*(1-e)*ax+2*(1-e)*e*mx+e*e*bx,py=(1-e)*(1-e)*ay+2*(1-e)*e*my+e*e*by;ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.arc(px,py,2.6,0,7);ctx.fill();ctx.globalAlpha=1;}
+  // labels
+  ctx.font='600 11px "IBM Plex Sans", sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  GEO.forEach((g,gi)=>{const zi=zoneIndexOfGeo(gi);if(M.zones[zi].id==='longwood'&&MAPM.w<520)return;const[cx,cy]=MAPM.cent[gi];const name=M.zones[zi].name;
+    ctx.lineWidth=3;ctx.strokeStyle=TOK['--surface'];ctx.globalAlpha=.85;ctx.strokeText(name,cx,cy);ctx.globalAlpha=1;ctx.fillStyle=TOK['--ink'];ctx.fillText(name,cx,cy);});
+  renderMapLegend(lo,hi);}
+function renderMapLegend(lo,hi){const m=MAPM.metric,f=METRICS[m].fmt;const el=$('maplegend');const key=m+lo.toFixed(2)+hi.toFixed(2)+(TOK.isDark?1:0);if(el.dataset.key===key)return;el.dataset.key=key;
+  const stops=[0,.25,.5,.75,1].map(t=>m==='moves'?(t<0.5?'':rampCol(0.15+0.85*(t-0.5)*2)):rampCol(0.1+0.9*t));
+  const grad=m==='moves'?'linear-gradient(90deg,'+(TOK.isDark?'rgb(116,66,60)':'rgb(190,126,122)')+','+(TOK.isDark?'rgb(26,46,40)':'rgb(230,236,232)')+','+rampCol(1)+')':'linear-gradient(90deg,'+stops.join(',')+')';
+  el.innerHTML='<span>'+(m==='moves'?'More leaving':esc(f(lo)))+'</span><i style="background:'+grad+'"></i><span>'+(m==='moves'?'More arriving':esc(f(hi)))+'</span>'+
+   '<span class="k"><b class="dot u"></b>Out of work</span><span class="k"><b class="dot e"></b>Working</span><span class="k"><b class="sq"></b>Firm</span><span class="k"><b class="ln"></b>Priced out, moving</span>';}
+function zoneAt(e){const cv=$('map'),r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;const ctx=cv.getContext&&cv.getContext('2d');if(!ctx||!MAPM.paths)return-1;const dpr=cv.width/Math.max(1,MAPM.w);ctx.setTransform(dpr,0,0,dpr,0,0);
+  for(let gi=0;gi<GEO.length;gi++){if(ctx.isPointInPath(MAPM.paths[gi],x*dpr,y*dpr))return zoneIndexOfGeo(gi);}return-1;}
+function mapTip(e,zi){const tip=$('tip');if(zi<0){tip.hidden=true;return;}const s=(MAPM.stats||zoneStats(A.M))[zi];tip.hidden=false;
+  tip.textContent=s.name+' · '+METRICS.unemp.fmt(s.unemp)+' out of work · rent '+METRICS.rent.fmt(s.rent)+' · '+Math.round(s.burden)+'% burdened';
+  const w=tip.offsetWidth;tip.style.left=Math.min(window.innerWidth-w-8,e.clientX+12)+'px';tip.style.top=(e.clientY-36)+'px';}
+function renderZoneCard(){const el=$('zone-card');const M=A.M;if(!M.zones||MAPM.sel<0){el.hidden=true;return;}el.hidden=false;const s=zoneStats(M)[MAPM.sel],z=M.zones[MAPM.sel],src=CORRIDOR[MAPM.sel];
+  const recent=M.hh.filter(h=>h.zone===MAPM.sel||M.moves.some(mv=>mv.h===h.id&&mv.from===MAPM.sel)).flatMap(h=>h.story.filter(st=>/Moved|Priced/.test(st.txt)&&st.txt.includes(z.name)).map(st=>({t:st.t,txt:st.txt}))).sort((a,b)=>b.t-a.t).slice(0,4);
+  el.innerHTML='<h2>'+esc(z.name)+'</h2><dl class="facts"><dt>Households</dt><dd>'+s.n+' of '+s.units+' homes filled</dd><dt>Out of work</dt><dd>'+s.unemp.toFixed(1)+'%</dd><dt>Median income</dt><dd>'+withScale(()=>fmt$(s.income))+'/mo before tax</dd><dt>Typical rent</dt><dd>'+withScale(()=>fmt$(s.rent))+'/mo ('+(s.rentChg>=0?'+':'')+s.rentChg.toFixed(0)+'% since start)</dd><dt>Rent-burdened</dt><dd>'+Math.round(s.burden)+'% of market renters pay over 30%</dd><dt>Subsidised</dt><dd>'+s.sub+' households</dd><dt>Jobs here</dt><dd>'+s.jobs+' at '+s.firms+' firm'+(s.firms===1?'':'s')+'</dd><dt>Moves</dt><dd>'+s.movedIn+' in · '+s.movedOut+' out · '+s.displaced+' priced out</dd></dl>'+
+    '<p class="note"><b style="color:var(--ink)">Real starting point:</b> median household income $'+src.median.toLocaleString('en-US')+' a year, '+Math.round(src.renter*100)+'% renters, '+src.hh.toLocaleString('en-US')+' households.</p>'+
+    (recent.length?'<ol class="timeline">'+recent.map(r=>'<li><time>'+when(r.t)+'</time><span>'+esc(r.txt)+'</span></li>').join('')+'</ol>':'')+'<div class="row"><button data-zone-close="1">Close</button></div>';}
+
+// ===== Dashboard =====
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const when=t=>t<=0?'Start':'Y'+(Math.floor((t-1)/12)+1)+' '+MON[(t-1)%12];
+const whenLong=t=>t<=0?'the start':'Year '+(Math.floor((t-1)/12)+1)+', '+MON[(t-1)%12];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// ---------- places (sourced figures) ----------
+const PLACES={
+ simple:{name:'A simple economy',sigma:0.45,median:null,money:5000,facts:null},
+ us:{name:'United States',sigma:0.5,median:83730,facts:[['Median household income','$83,730 a year (2024)'],['Income inequality (Gini)','about 0.48']],
+   src:[['Census Bureau, Income in the United States: 2024','https://www.census.gov/library/publications/2025/demo/p60-286.html']],
+   note:'Dollar amounts start at the national median. The model’s skill spread is a modest stand-in for real inequality.'},
+ boston:{name:'Boston',sigma:0.55,median:97344,facts:[['Median household income','$97,344 a year (2024)'],['Income inequality (Gini)','0.543, among the 10 highest of major US cities (2012–2017)'],['Poverty rate','16.6%'],['Homeownership','35.7%'],['Population','666,442']],
+   src:[['Data USA: Boston, MA','https://datausa.io/profile/geo/boston-ma'],['Patch: Boston among top 10 cities for income inequality','https://patch.com/massachusetts/boston/boston-among-top-10-us-cities-income-inequality']],
+   note:'Dollar amounts start at Boston’s median income, and Boston gets a wider skill spread than the US for its higher inequality. Housing and the regional economy are not modelled yet.'},
+ corridor:{name:'Chelsea & Boston corridor',sigma:0.25,zones:true,median:null,facts:null},
+ chelsea:{name:'Chelsea, MA',sigma:0.5,median:72179,facts:[['Median household income','$72,179 a year (2020–2024)'],['Poverty rate','20.7%'],['Homeownership','26.0%'],['Median gross rent','$1,956 a month'],['Population','40,130 (2025 estimate)'],['Largest industries','Health care, construction, food service']],
+   src:[['Census QuickFacts: Chelsea city, MA','https://census.gov/quickfacts/fact/table/chelseacitymassachusetts,US/PST045219'],['Data USA: Chelsea, MA','https://datausa.io/profile/geo/chelsea-ma/']],
+   note:'Dollar amounts start at Chelsea’s median income. No published inequality figure for Chelsea turned up, so it uses the national skill spread. Rent and housing are not modelled yet: three in four Chelsea households rent, which is the obvious next step.'}
+};
+let place='simple';
+// ---------- state ----------
+let A=null,B=null,editing='A',forkT=0,playing=true,acc=0,hoverT=null,followHH=null,followFirm=null,dirty=true,checkpoints=[];
+const cur=()=>editing==='B'&&B?B:A;
+function median(a){const s=a.slice().sort((x,y)=>x-y);return s[Math.floor(s.length/2)]||1;}
+function warm(){const pl=PLACES[place],P=Object.assign({},DEFAULTS);
+  let opts={sigma:pl.sigma,place,money:pl.money||5000};
+  if(pl.zones){const tot=CORRIDOR.reduce((a,z)=>a+z.hh,0);opts.zones=CORRIDOR;opts.median=CORRIDOR.reduce((a,z)=>a+z.median*z.hh,0)/tot;}
+  const M=newModel(opts);
+  for(let i=0;i<36;i++)step(M,P);
+  for(const k in M.hist)M.hist[k]=[];M.events=[];M.marks=[];M.recession=[];M.inRec=false;M.t=0;M.cpiHist=M.cpiHist.slice(-13);
+  for(const h of M.hh)h.story=[];for(const f of M.firms)f.story=[];
+  if(pl.median&&!pl.zones){const gross=M.hh.map(h=>(h.inc||0)/(1-P.incomeTax/100));M.money=pl.median/12/median(gross);}
+  if(M.zones)for(const z of M.zones){z.movedIn=0;z.movedOut=0;z.displacedOut=0;z.yrDisplaced=0;z.rent0=z.rentU;}M.moves=[];
+  return{M,P};}
+function reset(){MAPM.sel=-1;MAPM.dots=null;A=warm();B=null;editing='A';checkpoints=[];logStart();step(A.M,A.P);checkpoint();followHH=null;followFirm=null;pickHH();pickFirm();updateCompareUI();renderRewind();dirty=true;renderAll();}
+function logStart(){A.M.events.unshift({t:0,txt:PLACES[place].name+': a new economy opens for business',kind:'good'});}
+function checkpoint(){const M=A.M;if(checkpoints.length&&checkpoints[checkpoints.length-1].t===M.t)return;checkpoints.push({t:M.t,data:serialize(M,true),P:Object.assign({},A.P)});if(checkpoints.length>45)checkpoints.splice(1,1);renderRewind();}
+// ---------- charts ----------
+const CH=[
+ {k:'gdp',t:'Output',fmt:v=>v.toFixed(0),sub:M=>{const H=M.hist.gdp;if(H.length<13)return'Real goods and services, first month = 100';const g=(H.at(-1)/H.at(-13)-1)*100;return(g>=0?'+':'')+g.toFixed(1)+'% over the past year';}},
+ {k:'infl',t:'Inflation',fmt:v=>v.toFixed(1)+'%',ref:2,refLabel:'2% target',bad:v=>v>5||v<-1,sub:()=>'Prices compared with a year ago'},
+ {k:'unemp',t:'Unemployment',fmt:v=>v.toFixed(1)+'%',bad:v=>v>8,min0:true,sub:M=>Math.round(M.hist.unemp.at(-1)*10)+' of 1,000 people out of work'},
+ {k:'rate',t:'Interest rate',fmt:v=>v.toFixed(2)+'%',min0:true,sub:()=>A.P.auto?'Set by the central bank':'Set by you'},
+ {k:'gini',t:'Wealth inequality',fmt:v=>v.toFixed(2),min0:true,sub:M=>{const s=M.hh.map(h=>Math.max(0,h.savings)).sort((a,b)=>b-a);const tot=s.reduce((a,b)=>a+b,0)||1;return'Gini index. Top 10% hold '+Math.round(s.slice(0,100).reduce((a,b)=>a+b,0)/tot*100)+'% of savings';}},
+ {k:'debt',t:'Government debt',fmt:v=>v.toFixed(0)+'%',sub:M=>'Share of a year’s output'+(M.hist.debt.at(-1)<0?' (a surplus held as savings)':'')}
+];
+const chartEls=[];
+function buildCharts(){const box=$('charts');box.innerHTML='';
+  CH.forEach(c=>{const d=document.createElement('div');d.className='chart';d.innerHTML='<div class="hd"><span class="t">'+c.t+'</span><span class="v" id="v-'+c.k+'"></span></div><div class="s" id="s-'+c.k+'"></div><canvas id="cv-'+c.k+'" aria-label="'+c.t+' over time"></canvas>';box.appendChild(d);
+    const cv=d.querySelector('canvas');chartEls.push({c,cv});
+    const move=e=>{const r=cv.getBoundingClientRect();const v=view();const idx=Math.round((e.clientX-r.left-v.pad)/(r.width-v.pad-14)*(v.n-1));hoverT=Math.max(v.start,Math.min(v.start+v.n-1,v.start+idx));showTip(e,c);drawCharts();};
+    cv.addEventListener('pointermove',move);cv.addEventListener('pointerdown',move);
+    cv.addEventListener('pointerleave',()=>{hoverT=null;$('tip').hidden=true;drawCharts();});});}
+function view(){const n=A.M.hist.gdp.length,w=240,start=Math.max(0,n-w);return{start,n:Math.max(2,n-start),pad:34};}
+function series(c,M){const H=M.hist[c.k];if(c.k==='gdp'){const b=A.M.hist.gdp[0]||1;return H.map(v=>v/b*100);}return H;}
+let TOK={};function readTok(){const cs=getComputedStyle(document.documentElement);['--ink','--muted','--line','--grid','--accent','--red','--band','--mark','--surface','--serA','--serB'].forEach(k=>TOK[k]=cs.getPropertyValue(k).trim());const m=/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(TOK['--surface']||'');TOK.isDark=m?(parseInt(m[1],16)+parseInt(m[2],16)+parseInt(m[3],16))<300:false;MAPM.dots=MAPM.dots;dirty=true;}
+function niceTicks(lo,hi){const span=hi-lo||1,step0=span/3,mag=Math.pow(10,Math.floor(Math.log10(step0))),n=step0/mag,st=(n<1.5?1:n<3.5?2:n<7.5?5:10)*mag;const out=[];for(let v=Math.ceil(lo/st)*st;v<=hi+1e-9;v+=st)out.push(+v.toFixed(6));return out;}
+function drawChart({c,cv}){const dpr=Math.min(2,window.devicePixelRatio||1),r=cv.getBoundingClientRect();if(!r.width)return;
+  if(cv.width!==Math.round(r.width*dpr)||cv.height!==Math.round(r.height*dpr)){cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);}
+  const ctx=cv.getContext&&cv.getContext('2d');if(!ctx)return;ctx.setTransform(dpr,0,0,dpr,0,0);const W=r.width,H=r.height;ctx.clearRect(0,0,W,H);
+  const v=view(),SA=series(c,A.M).slice(v.start),SB=B?series(c,B.M).slice(v.start):null;if(!SA.length)return;
+  const all=SB?SA.concat(SB.slice(Math.max(0,forkT-1-v.start))):SA;
+  let lo=Math.min(...all),hi=Math.max(...all);if(c.ref!==undefined){lo=Math.min(lo,c.ref);hi=Math.max(hi,c.ref);}if(c.min0)lo=Math.min(0,lo);if(hi-lo<1e-6){hi+=1;lo-=c.min0?0:1;}const pv=(hi-lo)*0.1;hi+=pv;if(!c.min0||lo<0)lo-=pv;
+  const pad=v.pad,right=B?14:8,x=i=>pad+i/(Math.max(1,v.n-1))*(W-pad-right),y=val=>6+(1-(val-lo)/(hi-lo))*(H-26);
+  ctx.fillStyle=TOK['--band'];for(const[a,b]of A.M.recession){const ia=a-1-v.start,ib=b-1-v.start;if(ib<0)continue;ctx.fillRect(x(Math.max(0,ia)),6,Math.max(2,x(ib)-x(Math.max(0,ia))),H-26);}
+  ctx.font='11px "IBM Plex Mono", monospace';ctx.fillStyle=TOK['--muted'];ctx.textAlign='right';ctx.textBaseline='middle';
+  for(const tv of niceTicks(lo,hi)){const yy=Math.round(y(tv))+.5;ctx.strokeStyle=TOK['--grid'];ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(pad,yy);ctx.lineTo(W-right,yy);ctx.stroke();ctx.fillText(c.k==='gini'?tv.toFixed(2):(Math.abs(tv)>=100?tv.toFixed(0):+tv.toFixed(2))+'',pad-5,yy);}
+  if(lo<0&&hi>0){ctx.strokeStyle=TOK['--muted'];ctx.globalAlpha=.5;ctx.beginPath();ctx.moveTo(pad,Math.round(y(0))+.5);ctx.lineTo(W-right,Math.round(y(0))+.5);ctx.stroke();ctx.globalAlpha=1;}
+  ctx.textAlign='center';ctx.textBaseline='alphabetic';
+  for(let t=v.start+1;t<=v.start+v.n;t++){if((t-1)%12===0){const yr=Math.floor((t-1)/12)+1;if(v.n>120&&yr%2===0&&yr!==1)continue;ctx.fillText('Y'+yr,x(t-1-v.start),H-4);}}
+  if(c.ref!==undefined){ctx.strokeStyle=TOK['--muted'];ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(pad,y(c.ref));ctx.lineTo(W-right,y(c.ref));ctx.stroke();ctx.setLineDash([]);ctx.textAlign='left';ctx.fillText(c.refLabel,pad+4,y(c.ref)-5);}
+  ctx.strokeStyle=TOK['--mark'];ctx.setLineDash([3,3]);for(const m of A.M.marks){const i=m.t-1-v.start;if(i<0)continue;ctx.beginPath();ctx.moveTo(x(i),6);ctx.lineTo(x(i),H-20);ctx.stroke();}ctx.setLineDash([]);
+  if(B){const i=forkT-1-v.start;if(i>=0){ctx.strokeStyle=TOK['--muted'];ctx.globalAlpha=.6;ctx.beginPath();ctx.moveTo(x(i),6);ctx.lineTo(x(i),H-20);ctx.stroke();ctx.globalAlpha=1;}}
+  const line=(S,from,col)=>{ctx.strokeStyle=col;ctx.lineWidth=2;ctx.lineJoin='round';ctx.beginPath();let started=false;for(let i=Math.max(0,from);i<S.length;i++){started?ctx.lineTo(x(i),y(S[i])):ctx.moveTo(x(i),y(S[i]));started=true;}ctx.stroke();const li=S.length-1;ctx.fillStyle=col;ctx.beginPath();ctx.arc(x(li),y(S[li]),3.5,0,7);ctx.fill();};
+  line(SA,0,B?TOK['--serA']:TOK['--accent']);
+  if(SB){line(SB,forkT-1-v.start,TOK['--serB']);ctx.font='600 11px "IBM Plex Sans", sans-serif';ctx.fillStyle=TOK['--ink'];ctx.textAlign='left';ctx.textBaseline='middle';
+    let ya=y(SA.at(-1)),yb=y(SB.at(-1));if(Math.abs(ya-yb)<11){const m=(ya+yb)/2;if(ya<=yb){ya=m-6;yb=m+6;}else{ya=m+6;yb=m-6;}}ctx.fillText('A',x(SA.length-1)+5,ya);ctx.fillText('B',x(SB.length-1)+5,yb);}
+  if(hoverT!==null){const i=hoverT-v.start;if(i>=0&&i<SA.length){ctx.strokeStyle=TOK['--ink'];ctx.globalAlpha=.4;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x(i),6);ctx.lineTo(x(i),H-20);ctx.stroke();ctx.globalAlpha=1;
+    const dot=(S,col)=>{ctx.fillStyle=TOK['--surface'];ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x(i),y(S[i]),4.5,0,7);ctx.fill();ctx.stroke();};dot(SA,B?TOK['--serA']:TOK['--accent']);if(SB&&i>=forkT-1-v.start&&i<SB.length)dot(SB,TOK['--serB']);}}}
+function showTip(e,c){const i=hoverT;const SA=series(c,A.M);if(i==null||i>=SA.length)return;const tip=$('tip');tip.hidden=false;
+  let txt=when(i+1)+' · '+c.t+' '+(B?'A ':'')+c.fmt(SA[i]);if(B&&i>=forkT-1){const SB=series(c,B.M);if(i<SB.length)txt+='  B '+c.fmt(SB[i]);}tip.textContent=txt;
+  const w=tip.offsetWidth;tip.style.left=Math.min(window.innerWidth-w-8,e.clientX+12)+'px';tip.style.top=(e.clientY-36)+'px';}
+function drawCharts(){for(const ce of chartEls)drawChart(ce);}
+function renderValues(){for(const c of CH){const S=series(c,A.M);if(!S.length)continue;const v=S.at(-1);const el=$('v-'+c.k);
+    if(B){const vb=series(c,B.M).at(-1);el.innerHTML='<small>A</small> '+esc(c.fmt(v))+' <small>B</small> <span class="b">'+esc(c.fmt(vb))+'</span>';el.classList.remove('bad');}
+    else{el.textContent=c.fmt(v);el.classList.toggle('bad',!!(c.bad&&c.bad(v)));}
+    $('s-'+c.k).textContent=c.sub(A.M);}
+  $('clock').textContent='Year '+(Math.floor((A.M.t-1)/12)+1)+' · '+MON[(A.M.t-1)%12];}
+// ---------- people ----------
+const pct=(M,h)=>{const s=M.hh.map(x=>x.skill).sort((a,b)=>a-b);return Math.round(s.indexOf(h.skill)/s.length*100);};
+function pickHH(kind){const M=A.M;let pool=M.hh;if(kind==='jobless')pool=M.hh.filter(h=>h.emp===null);if(kind==='owner')pool=M.hh.filter(h=>h.owner);if(!pool.length)pool=M.hh;followHH=pool[Math.floor(Math.random()*pool.length)];renderHH();}
+function pickFirm(){const M=A.M;followFirm=M.firms[Math.floor(Math.random()*M.firms.length)];renderFirm();}
+const withScale=fn=>{const prev=CUR;CUR=A.M;try{return fn();}finally{CUR=prev;}};
+function renderHH(){const M=A.M;let h=followHH;if(!h||!M.hh.includes(h))h=followHH=M.hh[Math.floor(Math.random()*M.hh.length)];const f=h.firm;
+  withScale(()=>{$('hh-card').innerHTML='<h2>Household '+(h.id+1)+(B?' <small style="font-family:var(--f-body);font-size:13px;color:var(--muted)">in A</small>':'')+'</h2><dl class="facts"><dt>Skill</dt><dd>'+pct(M,h)+'th percentile'+(h.owner?' · owns shares':'')+'</dd><dt>Work</dt><dd>'+(f?'Firm '+f.id+', '+fmt$(h.wage)+'/mo':'Unemployed '+h.unemp+' month'+(h.unemp===1?'':'s'))+'</dd><dt>Savings</dt><dd>'+fmt$(Math.max(0,h.savings))+'</dd><dt>Takes home</dt><dd>'+fmt$(h.inc||0)+'/mo</dd></dl>'+
+   '<ol class="timeline">'+(h.story.length?h.story.slice().reverse().map(s=>'<li><time>'+when(s.t)+'</time><span>'+esc(s.txt)+'</span></li>').join(''):'<li><time>'+when(M.t)+'</time><span>Nothing has changed for this household yet.</span></li>')+'</ol>'+
+   '<div class="row"><button data-hh="any">Another household</button><button data-hh="jobless">Someone out of work</button><button data-hh="owner">A shareholder</button></div>';});}
+function renderFirm(){const M=A.M;let f=followFirm;if(!f||(!M.firms.includes(f)&&!(M.dead||[]).includes(f)))f=followFirm=M.firms[0];const alive=M.firms.includes(f);
+  withScale(()=>{$('firm-card').innerHTML='<h2>Firm '+f.id+(alive?'':' <small style="font-family:var(--f-body);font-size:14px;color:var(--red)">bankrupt</small>')+'</h2><dl class="facts"><dt>Workers</dt><dd>'+f.workers.length+'</dd><dt>Price</dt><dd>'+(f.p/M.cpi*100).toFixed(0)+' (market = 100)</dd><dt>Sales</dt><dd>'+fmt$(f.rev||0)+'/mo</dd><dt>Cash · debt</dt><dd>'+fmt$(f.cash)+' · '+fmt$(f.debt)+'</dd></dl>'+
+   '<ol class="timeline">'+(f.story.length?f.story.slice().reverse().map(s=>'<li><time>'+when(s.t)+'</time><span>'+esc(s.txt)+'</span></li>').join(''):'<li><time>'+when(M.t)+'</time><span>Business as usual.</span></li>')+'</ol>'+
+   '<div class="row"><button data-firm="any">Another firm</button>'+(M.dead&&M.dead.length?'<button data-firm="dead">A firm that failed</button>':'')+'</div>';});}
+function renderLog(){let ev=A.M.events.slice(0,40).map(e=>Object.assign({b:false},e));
+  if(B)ev=ev.concat(B.M.events.filter(e=>e.t>=forkT).slice(0,25).map(e=>Object.assign({b:true},e))).sort((a,b)=>b.t-a.t||(a.b-b.b));
+  $('log').innerHTML=ev.slice(0,50).map(e=>'<div><time>'+when(e.t)+'</time><span class="'+e.kind+'">'+(B?'<b>'+(e.b?'B':'A')+'</b> · ':'')+esc(e.txt)+'</span></div>').join('');}
+function renderTable(){const det=$('table').closest('details');if(!det.open)return;const H=A.M.hist,rows=[];for(let t=12;t<=H.gdp.length;t+=12){const i=t-1;rows.push('<tr><td>Year '+(t/12)+'</td><td>'+(H.gdp[i]/(H.gdp[0]||1)*100).toFixed(0)+'</td><td>'+H.infl[i].toFixed(1)+'%</td><td>'+H.unemp[i].toFixed(1)+'%</td><td>'+H.rate[i].toFixed(2)+'%</td><td>'+H.gini[i].toFixed(2)+'</td><td>'+H.debt[i].toFixed(0)+'%</td></tr>');}
+  $('table').innerHTML='<table><thead><tr><th>End of</th><th>Output</th><th>Inflation</th><th>Unemployment</th><th>Rate</th><th>Gini</th><th>Debt</th></tr></thead><tbody>'+(rows.join('')||'<tr><td colspan="7">The first full year is still under way.</td></tr>')+'</tbody></table>';}
+function renderPlace(){const pl=PLACES[place],M=A.M;let h='<h2>'+esc(pl.name)+'</h2>';
+  if(pl.zones){h+='<p class="note">Thirteen neighbourhoods from Chelsea and East Boston through downtown to Mission Hill and Roxbury. Households start where real households live, with each neighbourhood\u2019s real median income and share of renters. Renters pay their neighbourhood\u2019s rent; when rent takes more than half their income for months, they move somewhere cheaper. About a quarter of renters, the lowest-paid, are in subsidised housing.</p>'+
+    '<p class="note"><b style="color:var(--ink)">Data:</b> incomes, households and renter shares from the BPDA\u2019s <a href="https://www.bostonplans.org/getattachment/e8629081-b656-4c43-b38a-b0cb5e7e3b4b" target="_blank" rel="noopener">Boston in Context: Neighborhoods</a> (2017\u20132021 ACS) and <a href="https://census.gov/quickfacts/fact/table/chelseacitymassachusetts/PST045223" target="_blank" rel="noopener">Census QuickFacts for Chelsea</a> (2020\u20132024). Starting rents for Boston neighbourhoods are one-bedroom asking rents from <a href="https://www.boston.com/renting/2020/01/23/median-rent-every-boston-neighborhood/" target="_blank" rel="noopener">Zumper via Boston.com</a> (winter 2020); Chelsea uses its census median rent. Where jobs are is an estimate. Boundaries: City of Boston neighbourhoods via Code for Germany\u2019s Click That \u2018Hood, and Chelsea\u2019s ZIP code 02150.</p>';
+    $('place-card').innerHTML=h;return;}
+  if(!pl.facts){h+='<p class="note">A textbook economy with a modest spread of skills. One unit of money is shown as $5,000. Pick the United States, Boston or Chelsea above to start from real census figures instead.</p>';}
+  else{h+='<dl class="facts">'+pl.facts.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl>';
+    const takeHome=median(M.hh.map(h=>h.inc||0));
+    if(place==='chelsea'||place==='boston')h+='<p class="note"><button data-goto="corridor">See Chelsea and Boston on the map</button></p>';
+    h+='<p class="note"><b style="color:var(--ink)">In the simulation now:</b> median take-home pay '+withScale(()=>fmt$(takeHome))+' a month, unemployment '+M.hist.unemp.at(-1).toFixed(1)+'%.</p><p class="note">'+esc(pl.note)+'</p><p class="note">Sources: '+pl.src.map(([t,u])=>'<a href="'+u+'" target="_blank" rel="noopener">'+esc(t)+'</a>').join(' · ')+'</p>';}
+  $('place-card').innerHTML=h;}
+function renderAll(){renderValues();drawCharts();renderLog();renderHH();renderFirm();renderTable();renderPlace();$('mapcard').hidden=!A.M.zones;MAPM.w=0;renderZoneCard();}
+// ---------- controls ----------
+const SL=[['incomeTax','%'],['corpTax','%'],['gov','%'],['benefit','%'],['ubi','%'],['minWage','%']];
+function syncControls(){const br=cur(),P=br.P;for(const[k,u]of SL){$('c-'+k).value=P[k];$('o-'+k).textContent=P[k]+u;}
+  $('c-rate').value=P.auto?br.M.r*100:P.rate;$('o-rate').textContent=(P.auto?(br.M.r*100).toFixed(2):(+P.rate).toFixed(2))+'%';$('c-rate').disabled=P.auto;
+  $('cb-auto').setAttribute('aria-pressed',String(P.auto));$('cb-man').setAttribute('aria-pressed',String(!P.auto));
+  $('cb-note').textContent=P.auto?'Automatic follows a Taylor rule: it raises rates when inflation runs above 2% and cuts them when unemployment rises.':'You hold the rate where you set it, whatever happens.';
+  $('br-a').setAttribute('aria-pressed',String(editing==='A'));$('br-b').setAttribute('aria-pressed',String(editing==='B'));}
+for(const[k,u]of SL)$('c-'+k).addEventListener('input',e=>{cur().P[k]=+e.target.value;$('o-'+k).textContent=cur().P[k]+u;updateCompareUI();});
+$('c-rate').addEventListener('input',e=>{cur().P.rate=+e.target.value;$('o-rate').textContent=(+e.target.value).toFixed(2)+'%';updateCompareUI();});
+$('cb-auto').onclick=()=>{cur().P.auto=true;syncControls();updateCompareUI();};
+$('cb-man').onclick=()=>{const br=cur();br.P.auto=false;br.P.rate=Math.round(br.M.r*400)/4;syncControls();updateCompareUI();};
+$('b-defaults').onclick=()=>{cur().P=Object.assign({},DEFAULTS);syncControls();updateCompareUI();};
+$('br-a').onclick=()=>{editing='A';syncControls();};$('br-b').onclick=()=>{editing='B';syncControls();};
+document.querySelectorAll('[data-shock]').forEach(b=>b.onclick=()=>{applyShock(A.M,b.dataset.shock);if(B)applyShock(B.M,b.dataset.shock);dirty=true;renderAll();});
+$('b-play').onclick=()=>{playing=!playing;$('b-play').textContent=playing?'Pause':'Play';};
+$('b-step').onclick=()=>{advance();};
+$('b-reset').onclick=()=>{reset();syncControls();say('A new economy for '+PLACES[place].name+'.');};
+$('s-place').onchange=e=>{place=e.target.value;reset();syncControls();say('A new economy for '+PLACES[place].name+', starting from its census figures.');};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-hh],[data-firm]');if(!b)return;if(b.dataset.hh)pickHH(b.dataset.hh);else if(b.dataset.firm==='dead'){followFirm=A.M.dead[Math.floor(Math.random()*A.M.dead.length)];renderFirm();}else pickFirm();});
+$('table').closest('details').addEventListener('toggle',renderTable);
+document.addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea'))return;if(e.key===' '){e.preventDefault();$('b-play').click();}});
+let sayT=null;function say(t){$('scen-msg').textContent=t;clearTimeout(sayT);sayT=setTimeout(()=>{if($('scen-msg').textContent===t)$('scen-msg').textContent='';},6000);}
+// ---------- compare ----------
+const LABEL={incomeTax:'income tax',corpTax:'corporate tax',gov:'government spending',benefit:'unemployment benefit',ubi:'basic income',minWage:'minimum wage'};
+function policyDiff(){if(!B)return[];const out=[];for(const k in LABEL)if(A.P[k]!==B.P[k])out.push(LABEL[k]+' '+B.P[k]+'% (A: '+A.P[k]+'%)');
+  if(A.P.auto!==B.P.auto||(!A.P.auto&&A.P.rate!==B.P.rate))out.push('interest rate '+(B.P.auto?'automatic':B.P.rate+'%')+' (A: '+(A.P.auto?'automatic':A.P.rate+'%')+')');return out;}
+function updateCompareUI(){const on=!!B;$('compare').hidden=!on;$('branch').hidden=!on;$('b-compare').disabled=on;$('s-rewind').disabled=on;
+  $('b-save').textContent=on?'Save '+editing:'Save this economy';
+  if(on){const d=policyDiff();$('cmp-text').innerHTML='<span class="chip a"><i></i>A</span> and <span class="chip b"><i></i>B</span> split at '+whenLong(forkT)+' with the same people and the same luck. '+(d.length?'In B: '+esc(d.join('; '))+'.':'Change B’s policy in the panel to see where the two futures part ways.')+' Shocks hit both.';}}
+$('b-compare').onclick=()=>{B={M:cloneModel(A.M),P:Object.assign({},A.P)};forkT=A.M.t;editing='B';updateCompareUI();syncControls();dirty=true;renderAll();say('Now editing B. Change a policy and watch the lines split.');};
+function keep(which){if(!B)return;if(which==='B'){A=B;checkpoints=checkpoints.filter(c=>c.t<=forkT);}B=null;editing='A';followHH=null;followFirm=null;updateCompareUI();syncControls();renderRewind();dirty=true;renderAll();say('Kept '+which+'. The other future is gone.');}
+$('b-keepA').onclick=()=>keep('A');$('b-keepB').onclick=()=>keep('B');
+// ---------- rewind ----------
+function renderRewind(){const s=$('s-rewind');s.innerHTML='<option value="">Go back to…</option>'+checkpoints.slice(0,-0||undefined).filter(c=>c.t<A.M.t).map(c=>'<option value="'+c.t+'">'+whenLong(c.t)+'</option>').join('');}
+$('s-rewind').onchange=e=>{const t=+e.target.value;if(!e.target.value)return;const cp=checkpoints.find(c=>c.t===t);if(!cp)return;
+  const M=deserialize(cp.data);M.dead=[];A={M,P:Object.assign({},cp.P)};checkpoints=checkpoints.filter(c=>c.t<=t);followHH=null;followFirm=null;syncControls();renderRewind();dirty=true;renderAll();say('Back to '+whenLong(t)+'. Policy restored to what it was then. Personal stories start fresh from here.');};
+// ---------- saved economies ----------
+const Store={mode:'pending',db:null,uid:null,
+  async init(){try{if(window.claude&&typeof window.claude.use==='function'){const[db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);if(db&&user){const id=await user.id();if(id){this.db=db;this.uid=id;this.mode='db';return;}}}}catch(e){}
+    try{localStorage.setItem('ath-test','1');localStorage.removeItem('ath-test');this.mode='local';}catch(e){this.mode='none';}},
+  idx(){return this.db.doc('data/users/'+this.uid+'/scenarios');},
+  item(id){return this.db.doc('data/users/'+this.uid+'/scenarios/items/'+id);},
+  async list(){if(this.mode==='db'){const s=await this.idx().get();return s.exists?((s.data()||{}).list||[]):[];}
+    if(this.mode==='local'){try{return JSON.parse(localStorage.getItem('ath-index')||'[]');}catch(e){return[];}}return[];},
+  async save(meta,body){if(this.mode==='db'){await this.item(meta.id).set({body});const l=await this.list();l.unshift(meta);await this.idx().set({list:l.slice(0,40)});return;}
+    if(this.mode==='local'){localStorage.setItem('ath-sc-'+meta.id,body);const l=await this.list();l.unshift(meta);localStorage.setItem('ath-index',JSON.stringify(l.slice(0,40)));return;}throw{code:'none'};},
+  async load(id){if(this.mode==='db'){const s=await this.item(id).get();return s.exists?s.data().body:null;}return localStorage.getItem('ath-sc-'+id);},
+  async remove(id){if(this.mode==='db'){await this.item(id).delete();const l=(await this.list()).filter(m=>m.id!==id);await this.idx().set({list:l});return;}
+    localStorage.removeItem('ath-sc-'+id);const l=(await this.list()).filter(m=>m.id!==id);localStorage.setItem('ath-index',JSON.stringify(l));}};
+let savedList=[],confirmDel=null,busySave=false;
+async function refreshSaved(){try{savedList=await Store.list();}catch(e){savedList=[];}renderSaved();}
+function renderSaved(){const b=$('saved-body');if(Store.mode==='pending'){b.innerHTML='<p class="note">Loading…</p>';return;}
+  if(Store.mode==='none'){b.innerHTML='<p class="note">Saving isn’t available in this view. Open the page from your claude.ai account to save economies.</p>';return;}
+  const where=Store.mode==='db'?'They are private to you and follow you to any device where you’re signed in to claude.ai.':'They are kept in this browser only.';
+  b.innerHTML=(savedList.length?'<ul class="saved">'+savedList.map(m=>'<li><div><b>'+esc(m.name)+'</b><small>'+esc(PLACES[m.place]?PLACES[m.place].name:'')+' · '+esc(whenLong(m.t))+' · saved '+new Date(m.at).toLocaleDateString()+'</small></div><div class="acts">'+
+      (confirmDel===m.id?'<button data-del-yes="'+m.id+'">Delete</button><button data-del-no="1">Keep</button>':'<button data-load="'+m.id+'">Load</button><button data-del="'+m.id+'" aria-label="Delete '+esc(m.name)+'">✕</button>')+'</div></li>').join('')+'</ul>':'<p class="note">Nothing saved yet. Save an economy to come back to it later, or to try a different policy from the same moment.</p>')+
+    '<p class="note">'+where+'</p>';}
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-load],[data-del],[data-del-yes],[data-del-no],#b-save,#nb-save,#nb-cancel');if(!t)return;
+  if(t.id==='b-save'){if(Store.mode==='none'||Store.mode==='pending'){say('Saving isn’t ready in this view yet.');return;}const br=cur();const d=policyDiff();
+    const def=PLACES[place].name+', '+whenLong(br.M.t)+(B?' ('+editing+(editing==='B'&&d.length?': '+d[0]:'')+')':'');
+    $('scen-msg').innerHTML='<span class="namebox"><input id="nb-name" aria-label="Name for this economy" maxlength="80" value="'+esc(def)+'"><button id="nb-save" class="primary">Save</button><button id="nb-cancel">Cancel</button></span>';clearTimeout(sayT);const inp=$('nb-name');inp.focus();inp.select();
+    inp.addEventListener('keydown',ev=>{if(ev.key==='Enter')$('nb-save').click();if(ev.key==='Escape')$('nb-cancel').click();});return;}
+  if(t.id==='nb-cancel'){$('scen-msg').textContent='';return;}
+  if(t.id==='nb-save'){if(busySave)return;busySave=true;const br=cur();const name=($('nb-name').value||'Untitled economy').trim().slice(0,80);
+    const body=JSON.stringify({place,P:br.P,data:serialize(br.M,true)});
+    if(body.length>250000){say('This economy is too large to save. Try saving earlier in its history.');busySave=false;return;}
+    const meta={id:'s'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36),name,place,t:br.M.t,at:Date.now()};
+    $('scen-msg').textContent='Saving…';
+    try{await Store.save(meta,body);say('Saved “'+name+'”.');await refreshSaved();}
+    catch(err){say(err&&err.code==='quota_exceeded'?'Your saved space is full. Delete an old economy and try again.':'Couldn’t save just now. Check your connection and try again.');}
+    busySave=false;return;}
+  if(t.dataset.load){const id=t.dataset.load;say('Loading…');try{const body=await Store.load(id);if(!body){say('That economy couldn’t be found.');return;}
+      const o=JSON.parse(body);place=o.place in PLACES?o.place:'simple';$('s-place').value=place;const M=deserialize(o.data);M.dead=[];A={M,P:Object.assign({},DEFAULTS,o.P)};B=null;editing='A';checkpoints=[];checkpoint();followHH=null;followFirm=null;
+      updateCompareUI();syncControls();renderRewind();dirty=true;renderAll();const m=savedList.find(x=>x.id===id);say('Loaded “'+(m?m.name:'economy')+'”. Personal stories start fresh from here.');}
+    catch(err){say('Couldn’t load that economy just now.');}return;}
+  if(t.dataset.del){confirmDel=t.dataset.del;renderSaved();return;}
+  if(t.dataset.delNo){confirmDel=null;renderSaved();return;}
+  if(t.dataset.delYes){const id=t.dataset.delYes;confirmDel=null;try{await Store.remove(id);say('Deleted.');}catch(err){say('Couldn’t delete that just now.');}await refreshSaved();}});
+// ---------- loop ----------
+function advance(){step(A.M,A.P);if(B)step(B.M,B.P);if(A.M.t%12===0)checkpoint();dirty=true;}
+let last=performance.now(),uiAcc=0,slow=0;
+function frame(now){const dt=Math.min(0.25,(now-last)/1000);last=now;
+  if(playing){acc+=dt*(+$('s-speed').value);let n=0;while(acc>=1&&n<10){advance();acc-=1;n++;}}
+  uiAcc+=dt;if(dirty&&uiAcc>0.12){uiAcc=0;dirty=false;renderValues();drawCharts();renderLog();const br=cur();if(br.P.auto){$('o-rate').textContent=(br.M.r*100).toFixed(2)+'%';$('c-rate').value=br.M.r*100;}
+    slow+=1;if(slow%8===0){renderHH();renderFirm();renderTable();renderPlace();renderZoneCard();if(!B)renderRewind();}}
+  if(A.M.zones)drawMap(now);
+  requestAnimationFrame(frame);}
+if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',readTok);
+new MutationObserver(readTok).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+window.addEventListener('resize',()=>{dirty=true;});
+document.querySelectorAll('[data-metric]').forEach(b=>b.onclick=()=>{MAPM.metric=b.dataset.metric;document.querySelectorAll('[data-metric]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));});
+$('map').addEventListener('pointermove',e=>{const zi=zoneAt(e);MAPM.hover=zi;mapTip(e,zi);});
+$('map').addEventListener('pointerleave',()=>{MAPM.hover=-1;$('tip').hidden=true;});
+$('map').addEventListener('click',e=>{const zi=zoneAt(e);MAPM.sel=zi===MAPM.sel?-1:zi;renderZoneCard();});
+document.addEventListener('click',e=>{if(e.target.closest('[data-zone-close]')){MAPM.sel=-1;renderZoneCard();}});
+document.addEventListener('click',e=>{const g=e.target.closest('[data-goto]');if(!g)return;place=g.dataset.goto;$('s-place').value=place;reset();syncControls();say('A new economy for Chelsea and Boston, with the map.');$('mapcard').scrollIntoView({behavior:'smooth',block:'start'});});
+window.addEventListener('resize',()=>{MAPM.w=0;});
+readTok();buildCharts();reset();syncControls();renderSaved();requestAnimationFrame(frame);
+Store.init().then(refreshSaved);
+window.__eco={get A(){return A;},get B(){return B;},step:()=>advance(),Store,get checkpoints(){return checkpoints;}};
+
+})();
+</script>
+</body>
+</html>
