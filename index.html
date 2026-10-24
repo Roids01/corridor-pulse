@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Corridor Pulse</title>
+<meta name="description" content="Live command center for the Chelsea to Brigham Circle corridor, with local conditions and global events.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="bar">
+  <div class="brand"><span class="dot" id="live-dot"></span><b>Corridor Pulse</b><span class="sub">Chelsea → Brigham Circle · Global watch</span></div>
+  <div class="clocks"><div><span class="k">Boston</span><span class="t" id="clock-local">--:--</span></div><div><span class="k">UTC</span><span class="t" id="clock-utc">--:--</span></div></div>
+</header>
+
+<section class="strip" id="strip" aria-label="Status summary"></section>
+
+<main class="grid">
+  <section class="panel span-8" id="p-transit">
+    <div class="ph"><h2>Commute</h2><span class="upd" id="u-transit"></span></div>
+    <div class="boards" id="boards"></div>
+    <h3 class="subh">Service alerts</h3>
+    <ul class="alerts" id="transit-alerts"><li class="muted">Loading…</li></ul>
+  </section>
+
+  <section class="panel span-4" id="p-weather">
+    <div class="ph"><h2>Weather and air</h2><span class="upd" id="u-weather"></span></div>
+    <div id="weather"></div>
+  </section>
+
+  <section class="panel span-12" id="p-map">
+    <div class="ph"><h2>Global map</h2><span class="legend"><i class="lg q"></i>Earthquake M4.5+<i class="lg e"></i>Natural event</span></div>
+    <div id="map" role="img" aria-label="World map of recent earthquakes and natural events"></div>
+  </section>
+
+  <section class="panel span-6" id="p-conflict">
+    <div class="ph"><h2>Conflict reporting · 24h</h2><span class="upd" id="u-conflict"></span></div>
+    <div id="conflict-chart"></div>
+    <ul class="feed" id="conflict"><li class="muted">Loading…</li></ul>
+    <p class="note">Headlines matched by GDELT's worldwide news monitoring. Unverified reporting, not confirmed events.</p>
+  </section>
+
+  <section class="panel span-6" id="p-hazards">
+    <div class="ph"><h2>Earthquakes and disasters</h2><span class="upd" id="u-hazards"></span></div>
+    <h3 class="subh">Earthquakes, last 24 hours</h3>
+    <ul class="feed" id="quakes"><li class="muted">Loading…</li></ul>
+    <h3 class="subh">Open natural events</h3>
+    <ul class="feed" id="eonet"><li class="muted">Loading…</li></ul>
+    <h3 class="subh">Space weather</h3>
+    <div id="kp"></div>
+  </section>
+</main>
+
+<footer class="foot">Sources: MBTA V3 API, National Weather Service, Open-Meteo, USGS, NASA EONET, GDELT Project, NOAA SWPC. Map data © OpenStreetMap contributors, © CARTO.</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

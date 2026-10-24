@@ -1,0 +1,347 @@
+/* Corridor Pulse: live command center. Every panel fetches its own public source
+   in the browser and fails on its own, so one outage never blanks the screen. */
+(function () {
+  "use strict";
+  const C = window.CONFIG;
+  const $ = (s) => document.querySelector(s);
+  const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+  const STAT = {};
+  const FAIL = {};
+
+  async function getJSON(url, ms = 15000) {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), ms);
+    try {
+      const r = await fetch(url, { signal: ctl.signal, headers: { Accept: "application/json, application/geo+json, application/vnd.api+json" } });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const txt = await r.text();
+      return JSON.parse(txt);
+    } finally { clearTimeout(t); }
+  }
+  const timeStr = (d) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
+  function stamp(id, ok, err) {
+    const el = $(id); if (!el) return;
+    el.className = "upd" + (ok ? "" : " err");
+    el.textContent = ok ? "Updated " + timeStr(new Date()) : "Source unavailable · retrying" + (err ? " (" + err + ")" : "");
+  }
+  function ago(ms) {
+    const m = Math.round((Date.now() - ms) / 60000);
+    if (m < 60) return m + " min ago";
+    const h = Math.round(m / 60);
+    return h < 48 ? h + " h ago" : Math.round(h / 24) + " d ago";
+  }
+  function loop(fn, sec) { fn(); setInterval(fn, sec * 1000); }
+
+  /* ---------- clocks and status strip ---------- */
+  function clocks() {
+    const now = new Date();
+    $("#clock-local").textContent = now.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, timeZone: "America/New_York" });
+    $("#clock-utc").textContent = now.toISOString().slice(11, 19);
+  }
+  function renderStrip() {
+    const order = ["transit", "nws", "aqi", "quakes", "conflict", "kp"];
+    const names = { transit: "Transit", nws: "Local weather alerts", aqi: "Air quality", quakes: "Earthquakes 24h", conflict: "Conflict reporting", kp: "Space weather" };
+    $("#strip").innerHTML = order.map((k) => {
+      const s = STAT[k] || { v: "…", s: "Loading", lvl: "" };
+      return `<div class="stat ${s.lvl}"><div class="k">${names[k]}</div><div class="v">${esc(s.v)}</div><div class="s">${esc(s.s)}</div></div>`;
+    }).join("");
+    const failing = Object.values(FAIL).filter(Boolean).length;
+    $("#live-dot").className = "dot" + (failing >= 2 ? " stale" : "");
+  }
+  function setStat(k, v, s, lvl) { STAT[k] = { v, s, lvl }; renderStrip(); }
+  function fail(k, bad) { FAIL[k] = bad; }
+
+  /* ---------- MBTA ---------- */
+  const MB = "https://api-v3.mbta.com";
+  function mb(path, params) {
+    const q = new URLSearchParams(params || {});
+    if (C.mbta.apiKey) q.set("api_key", C.mbta.apiKey);
+    return MB + path + "?" + q.toString();
+  }
+  const routeInfo = {};
+  const boards = C.mbta.boards.map((b) => ({ ...b, ...store.get("cp-board-" + b.route, {}), stops: [], preds: [], err: null }));
+
+  async function loadRoutes() {
+    try {
+      const j = await getJSON(mb("/routes", { "filter[id]": boards.map((b) => b.route).join(","), "fields[route]": "direction_destinations,direction_names,long_name,short_name" }));
+      (j.data || []).forEach((r) => { routeInfo[r.id] = r.attributes || {}; });
+    } catch (e) { /* destinations are a nicety */ }
+  }
+  async function loadStops(b) {
+    try {
+      const j = await getJSON(mb("/stops", { "filter[route]": b.route, "filter[direction_id]": b.direction, "fields[stop]": "name" }));
+      b.stops = (j.data || []).map((s) => ({ id: s.id, name: (s.attributes || {}).name || s.id }));
+      if (!b.stop || !b.stops.some((s) => s.id === b.stop)) {
+        const m = b.stops.find((s) => s.name.toLowerCase().includes((b.defaultStop || "").toLowerCase()));
+        b.stop = (m || b.stops[0] || {}).id;
+      }
+    } catch (e) { b.err = "stops"; }
+  }
+  async function loadPreds(b) {
+    if (!b.stop) return;
+    try {
+      const j = await getJSON(mb("/predictions", {
+        "filter[stop]": b.stop, "filter[route]": b.route, "filter[direction_id]": b.direction,
+        sort: "departure_time", include: "trip", "page[limit]": 6,
+        "fields[prediction]": "arrival_time,departure_time,status", "fields[trip]": "headsign"
+      }));
+      const trips = {};
+      (j.included || []).forEach((i) => { if (i.type === "trip") trips[i.id] = (i.attributes || {}).headsign; });
+      const now = Date.now();
+      b.preds = (j.data || []).map((p) => {
+        const a = p.attributes || {};
+        const t = a.departure_time || a.arrival_time;
+        const tripId = p.relationships && p.relationships.trip && p.relationships.trip.data && p.relationships.trip.data.id;
+        return { t: t ? Date.parse(t) : null, status: a.status, hs: trips[tripId] || "" };
+      }).filter((p) => p.status || (p.t && p.t > now - 30000)).slice(0, 4);
+      b.err = null;
+    } catch (e) { b.err = "predictions"; }
+  }
+  function destName(b) {
+    const r = routeInfo[b.route];
+    return r && r.direction_destinations ? r.direction_destinations[b.direction] : (b.direction ? "Inbound" : "Outbound");
+  }
+  function renderBoards() {
+    $("#boards").innerHTML = boards.map((b, i) => {
+      const cls = b.route === "Blue" || b.route === "Green-E" ? b.route : "bus";
+      const list = b.err && !b.preds.length ? `<li><span class="muted">Can't reach the MBTA right now.</span><span></span></li>`
+        : b.preds.length ? b.preds.map((p) => {
+          let m = p.status || "";
+          if (!m && p.t) { const min = Math.round((p.t - Date.now()) / 60000); m = min <= 0 ? "Now" : min + " min"; }
+          return `<li><span class="hs">${esc(p.hs || destName(b))}</span><span class="m ${m === "Now" ? "now" : ""}">${esc(m)}</span></li>`;
+        }).join("") : `<li><span class="muted">No predictions right now</span><span></span></li>`;
+      return `<div class="board"><div class="board-h"><b><span class="rt ${cls}"></span>${esc(b.label)}</b>
+        <button class="dir" data-dir="${i}" title="Switch direction">To ${esc(destName(b))} ⇄</button></div>
+        <label class="muted" for="stop-${i}" style="font-size:11px;letter-spacing:.08em;text-transform:uppercase">Stop</label>
+        <select id="stop-${i}" data-stop="${i}">${b.stops.map((s) => `<option value="${esc(s.id)}" ${s.id === b.stop ? "selected" : ""}>${esc(s.name)}</option>`).join("") || "<option>Loading…</option>"}</select>
+        <ul class="preds">${list}</ul></div>`;
+    }).join("");
+  }
+  function saveBoard(b) { store.set("cp-board-" + b.route, { stop: b.stop, direction: b.direction }); }
+  document.addEventListener("change", async (e) => {
+    const i = e.target.dataset.stop; if (i === undefined) return;
+    const b = boards[+i]; b.stop = e.target.value; saveBoard(b); b.preds = []; renderBoards(); await loadPreds(b); renderBoards();
+  });
+  document.addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-dir]"); if (!btn) return;
+    const b = boards[+btn.dataset.dir]; b.direction = b.direction ? 0 : 1; b.preds = []; b.stops = [];
+    renderBoards(); await loadStops(b); saveBoard(b); renderBoards(); await loadPreds(b); renderBoards();
+  });
+  async function transitTick() {
+    await Promise.all(boards.map(loadPreds));
+    renderBoards();
+    const bad = boards.every((b) => b.err);
+    stamp("#u-transit", !bad); fail("transit", bad);
+  }
+
+  const MINOR = ["ELEVATOR_CLOSURE", "ESCALATOR_CLOSURE", "ACCESS_ISSUE", "PARKING_CLOSURE", "PARKING_ISSUE", "FACILITY_ISSUE", "BIKE_ISSUE", "AMBER_ALERT", "POLICE_ACTION", "SUMMARY", "EXTRA_SERVICE", "SCHEDULE_CHANGE", "SERVICE_CHANGE", "STOP_MOVE", "STOP_MOVED", "TRACK_CHANGE", "CANCELLATION", "OTHER_EFFECT"];
+  const SEVERE = ["SUSPENSION", "SHUTTLE", "NO_SERVICE", "STATION_CLOSURE", "STOP_CLOSURE"];
+  async function alertsTick() {
+    try {
+      const j = await getJSON(mb("/alerts", { "filter[route]": C.mbta.alertRoutes.join(","), "filter[datetime]": "NOW", "fields[alert]": "header,short_header,effect,severity,informed_entity,lifecycle" }));
+      const all = (j.data || []).map((a) => {
+        const x = a.attributes || {};
+        const routes = [...new Set((x.informed_entity || []).map((ie) => ie.route).filter((r) => r && C.mbta.alertRoutes.includes(r)))];
+        return { effect: x.effect || "", sev: x.severity || 0, text: x.short_header || x.header || "", routes, life: x.lifecycle };
+      });
+      const main = all.filter((a) => !MINOR.includes(a.effect)).sort((a, b) => b.sev - a.sev);
+      const minor = all.length - main.length;
+      $("#transit-alerts").innerHTML = main.length ? main.slice(0, 8).map((a) => {
+        const lvl = SEVERE.includes(a.effect) ? "crit" : a.sev >= 5 ? "warn" : "info";
+        return `<li><div><span class="tag ${lvl}">${esc(a.effect.replace(/_/g, " ").toLowerCase())}</span>${a.routes.map((r) => `<span class="tag info">${esc(r === "Green-E" ? "E" : r)}</span>`).join("")}</div><div>${esc(a.text)}</div></li>`;
+      }).join("") + (minor ? `<li class="muted">+ ${minor} accessibility or minor notices</li>` : "")
+        : `<li><span class="tag ok">good service</span> No delays or disruptions on your routes.</li>`;
+      const worst = main.some((a) => SEVERE.includes(a.effect)) ? "crit" : main.some((a) => a.effect === "DELAY" || a.effect === "DETOUR" || a.sev >= 5) ? "warn" : "ok";
+      setStat("transit", worst === "ok" ? "Normal" : worst === "crit" ? "Disrupted" : "Delays", main.length ? main.length + " active alert" + (main.length > 1 ? "s" : "") : "Good service", worst);
+      fail("alerts", false);
+    } catch (e) {
+      $("#transit-alerts").innerHTML = `<li class="muted">Can't load MBTA alerts right now.</li>`;
+      setStat("transit", "—", "Alerts unavailable", ""); fail("alerts", true);
+    }
+  }
+
+  /* ---------- NWS weather + Open-Meteo air quality ---------- */
+  const NWS = "https://api.weather.gov";
+  const aqiCat = (v) => v == null ? ["—", ""] : v <= 50 ? ["Good", "ok"] : v <= 100 ? ["Moderate", "warn"] : v <= 150 ? ["Unhealthy for sensitive groups", "warn"] : v <= 200 ? ["Unhealthy", "crit"] : ["Very unhealthy", "crit"];
+  async function placeWeather(p) {
+    const out = { p, alerts: [], periods: [], now: null, aqi: null, pm: null, err: [] };
+    try {
+      let pts = store.get("cp-nws-" + p.id, null);
+      if (!pts) { const j = await getJSON(`${NWS}/points/${p.lat.toFixed(4)},${p.lon.toFixed(4)}`); pts = { f: j.properties.forecast, h: j.properties.forecastHourly }; store.set("cp-nws-" + p.id, pts); }
+      const [f, h] = await Promise.all([getJSON(pts.f), getJSON(pts.h)]);
+      out.periods = ((f.properties || {}).periods || []).slice(0, 3);
+      out.now = ((h.properties || {}).periods || [])[0] || null;
+    } catch (e) { out.err.push("forecast"); store.set("cp-nws-" + p.id, null); }
+    try {
+      const a = await getJSON(`${NWS}/alerts/active?point=${p.lat.toFixed(4)},${p.lon.toFixed(4)}`);
+      out.alerts = (a.features || []).map((x) => x.properties || {});
+    } catch (e) { out.err.push("alerts"); out.alerts = null; }
+    try {
+      const q = await getJSON(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${p.lat}&longitude=${p.lon}&current=us_aqi,pm2_5&timezone=America%2FNew_York`);
+      out.aqi = (q.current || {}).us_aqi; out.pm = (q.current || {}).pm2_5;
+    } catch (e) { out.err.push("air"); }
+    return out;
+  }
+  async function weatherTick() {
+    const res = await Promise.all(C.places.map(placeWeather));
+    $("#weather").innerHTML = res.map((r) => {
+      const [cat, lvl] = aqiCat(r.aqi);
+      const al = r.alerts && r.alerts.length ? r.alerts.map((a) => `<div style="margin-top:6px"><span class="tag ${/Warning/i.test(a.event) ? "crit" : "warn"}">${esc(a.event)}</span><span class="muted">${esc(a.headline || "")}</span></div>`).join("") : "";
+      return `<div class="place"><h3>${esc(r.p.name)}</h3>
+        ${r.now ? `<div class="now"><span class="temp">${esc(r.now.temperature)}°${esc(r.now.temperatureUnit || "F")}</span><span>${esc(r.now.shortForecast)}</span><span class="muted">Wind ${esc(r.now.windSpeed)} ${esc(r.now.windDirection || "")}</span></div>` : `<div class="muted">Forecast unavailable right now.</div>`}
+        ${al}
+        ${r.periods.length ? `<div class="fc">${r.periods.map((pd) => `<div><span class="muted">${esc(pd.name)}</span><b>${esc(pd.temperature)}°</b>${esc(pd.shortForecast)}</div>`).join("")}</div>` : ""}
+        <div class="aqi">Air quality: ${r.aqi != null ? `<span class="tag ${lvl}">AQI ${Math.round(r.aqi)}</span>${esc(cat)}${r.pm != null ? ` · PM2.5 ${(+r.pm).toFixed(1)} µg/m³` : ""}` : `<span class="muted">unavailable</span>`}</div></div>`;
+    }).join("");
+    const alertsKnown = res.filter((r) => r.alerts);
+    const allAlerts = alertsKnown.flatMap((r) => r.alerts);
+    const uniq = [...new Set(allAlerts.map((a) => a.event))];
+    if (!alertsKnown.length) setStat("nws", "—", "Unavailable", "");
+    else setStat("nws", uniq.length ? uniq.length + " active" : "None", uniq.length ? uniq.slice(0, 2).join(", ") : "No watches or warnings", uniq.some((e) => /Warning/i.test(e)) ? "crit" : uniq.length ? "warn" : "ok");
+    const aqis = res.map((r) => r.aqi).filter((v) => v != null);
+    if (aqis.length) { const w = Math.max(...aqis); const [cat, lvl] = aqiCat(w); setStat("aqi", "AQI " + Math.round(w), cat + " (worst on corridor)", lvl); }
+    else setStat("aqi", "—", "Unavailable", "");
+    const bad = res.every((r) => r.err.length >= 3);
+    stamp("#u-weather", !bad); fail("weather", bad);
+  }
+
+  /* ---------- map ---------- */
+  let map = null, quakeLayer = null, eventLayer = null;
+  function initMap() {
+    if (!window.L) { $("#map").innerHTML = `<p class="muted" style="padding:12px">The map library didn't load. The lists below still update.</p>`; return; }
+    map = L.map("map", { worldCopyJump: true, minZoom: 1, zoomControl: true }).setView([25, 10], 2);
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+      subdomains: "abcd", maxZoom: 10,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
+    }).addTo(map);
+    quakeLayer = L.layerGroup().addTo(map);
+    eventLayer = L.layerGroup().addTo(map);
+    C.places.forEach((p) => L.circleMarker([p.lat, p.lon], { radius: 4, color: "#58c4d8", weight: 2, fillOpacity: 1 }).addTo(map).bindPopup(esc(p.name)));
+  }
+
+  /* ---------- USGS earthquakes ---------- */
+  async function quakesTick() {
+    try {
+      const j = await getJSON("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson");
+      const qs = (j.features || []).map((f) => ({ ...(f.properties || {}), c: (f.geometry || {}).coordinates || [] })).filter((q) => q.mag != null);
+      qs.sort((a, b) => b.mag - a.mag);
+      $("#quakes").innerHTML = qs.length ? qs.slice(0, 8).map((q) => {
+        const col = q.mag >= 7 ? "var(--crit)" : q.mag >= 6 ? "var(--warn)" : "var(--ink)";
+        return `<li><div class="row"><span class="mag" style="color:${col}">${q.mag.toFixed(1)}</span><a href="${esc(q.url)}" target="_blank" rel="noopener">${esc(q.place || "Unknown location")}</a></div>
+          <span class="meta">${ago(q.time)}${q.tsunami ? " · tsunami flag" : ""}${q.alert ? " · PAGER " + esc(q.alert) : ""}${q.c[2] != null ? " · depth " + Math.round(q.c[2]) + " km" : ""}</span></li>`;
+      }).join("") : `<li class="muted">No M4.5+ earthquakes in the last 24 hours.</li>`;
+      if (quakeLayer) {
+        quakeLayer.clearLayers();
+        qs.forEach((q) => { if (q.c.length < 2) return;
+          L.circleMarker([q.c[1], q.c[0]], { radius: Math.max(3, (q.mag - 4) * 4), color: "#ff5c62", weight: 1, fillOpacity: .45 })
+            .bindPopup(`<b>M${q.mag.toFixed(1)}</b><br>${esc(q.place || "")}<br><span style="opacity:.7">${ago(q.time)}</span>`).addTo(quakeLayer); });
+      }
+      const big = qs.filter((q) => q.mag >= 6).length;
+      setStat("quakes", qs.length + " M4.5+", qs.length ? "Largest M" + qs[0].mag.toFixed(1) : "Quiet", qs.some((q) => q.mag >= 7) ? "crit" : big ? "warn" : "ok");
+      stamp("#u-hazards", true); fail("quakes", false);
+    } catch (e) { $("#quakes").innerHTML = `<li class="muted">USGS feed unavailable right now.</li>`; setStat("quakes", "—", "Unavailable", ""); stamp("#u-hazards", false); fail("quakes", true); }
+  }
+
+  /* ---------- NASA EONET natural events ---------- */
+  async function eonetTick() {
+    try {
+      const j = await getJSON("https://eonet.gsfc.nasa.gov/api/v3/events?status=open&days=14&limit=80");
+      const ev = (j.events || []).map((e) => {
+        const geo = e.geometry || []; const g = geo[geo.length - 1] || {};
+        let c = g.coordinates || [];
+        while (Array.isArray(c[0])) c = c[0];
+        return { title: e.title, cat: ((e.categories || [])[0] || {}).title || "Event", date: Date.parse(g.date || 0), c, link: ((e.sources || [])[0] || {}).url };
+      }).filter((e) => e.c.length >= 2);
+      ev.sort((a, b) => b.date - a.date);
+      $("#eonet").innerHTML = ev.length ? ev.slice(0, 8).map((e) => `<li><div><span class="tag warn">${esc(e.cat)}</span>${e.link ? `<a href="${esc(e.link)}" target="_blank" rel="noopener">${esc(e.title)}</a>` : esc(e.title)}</div><span class="meta">${e.date ? ago(e.date) : ""}</span></li>`).join("") : `<li class="muted">No open events reported.</li>`;
+      if (eventLayer) {
+        eventLayer.clearLayers();
+        ev.forEach((e) => L.circleMarker([e.c[1], e.c[0]], { radius: 4, color: "#f2a43a", weight: 1, fillOpacity: .7 }).bindPopup(`<b>${esc(e.cat)}</b><br>${esc(e.title)}`).addTo(eventLayer));
+      }
+      fail("eonet", false);
+    } catch (e) { $("#eonet").innerHTML = `<li class="muted">NASA EONET unavailable right now.</li>`; fail("eonet", true); }
+  }
+
+  /* ---------- NOAA SWPC planetary K index ---------- */
+  async function kpTick() {
+    try {
+      const j = await getJSON("https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json");
+      let rows = Array.isArray(j) ? j : [];
+      let last;
+      if (Array.isArray(rows[0])) { const hdr = rows[0]; const ki = hdr.indexOf("Kp"); const ti = hdr.indexOf("time_tag"); const r = rows[rows.length - 1]; last = { kp: parseFloat(r[ki >= 0 ? ki : 1]), t: r[ti >= 0 ? ti : 0] }; }
+      else { const r = rows[rows.length - 1] || {}; last = { kp: parseFloat(r.Kp ?? r.kp_index ?? r.estimated_kp), t: r.time_tag }; }
+      if (!isFinite(last.kp)) throw new Error("no Kp");
+      const g = last.kp >= 9 ? "G5" : last.kp >= 8 ? "G4" : last.kp >= 7 ? "G3" : last.kp >= 6 ? "G2" : last.kp >= 5 ? "G1" : null;
+      const lvl = last.kp >= 7 ? "crit" : last.kp >= 5 ? "warn" : "ok";
+      $("#kp").innerHTML = `<div class="kp"><span class="v">Kp ${last.kp.toFixed(1)}</span><span class="tag ${lvl}">${g ? g + " geomagnetic storm" : "No storm"}</span><span class="muted">${last.kp >= 6 ? "Aurora possible at New England latitudes." : "Quiet to unsettled conditions."}</span></div>`;
+      setStat("kp", "Kp " + last.kp.toFixed(1), g ? g + " storm" : "Quiet", lvl); fail("kp", false);
+    } catch (e) { $("#kp").innerHTML = `<span class="muted">NOAA space weather unavailable right now.</span>`; setStat("kp", "—", "Unavailable", ""); fail("kp", true); }
+  }
+
+  /* ---------- GDELT conflict reporting ---------- */
+  const GD = "https://api.gdeltproject.org/api/v2/doc/doc";
+  const gdDate = (s) => { const m = /^(\d{4})(\d{2})(\d{2})T?(\d{2})(\d{2})(\d{2})/.exec(s || ""); return m ? Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]) : null; };
+  function spark(points) {
+    const W = 600, H = 70, L = 4, R = 4, T = 6, B = 16;
+    if (points.length < 2) return "";
+    const max = Math.max(...points.map((p) => p.v)) || 1;
+    const x = (i) => L + (W - L - R) * i / (points.length - 1);
+    const y = (v) => T + (H - T - B) * (1 - v / max);
+    const d = points.map((p, i) => (i ? "L" : "M") + x(i).toFixed(1) + "," + y(p.v).toFixed(1)).join("");
+    const first = new Date(points[0].t), last = new Date(points[points.length - 1].t);
+    const lab = (dt) => dt.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+    return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Seven-day volume of conflict reporting">
+      <path d="${d}L${x(points.length - 1)},${H - B}L${x(0)},${H - B}Z" fill="#f2a43a" opacity=".12"/>
+      <path d="${d}" fill="none" stroke="#f2a43a" stroke-width="2" vector-effect="non-scaling-stroke"/>
+      <text x="${L}" y="${H - 3}">${lab(first)}</text><text x="${W - R}" y="${H - 3}" text-anchor="end">${lab(last)} · share of global news coverage</text></svg>`;
+  }
+  async function conflictTick() {
+    const q = C.conflictQuery + " sourcelang:english";
+    try {
+      const j = await getJSON(`${GD}?query=${encodeURIComponent(q)}&mode=artlist&format=json&maxrecords=50&timespan=24h&sort=datedesc`, 20000);
+      const seen = new Set();
+      const arts = (j.articles || []).filter((a) => { const k = (a.title || "").toLowerCase().slice(0, 60); if (!k || seen.has(k)) return false; seen.add(k); return true; });
+      $("#conflict").innerHTML = arts.length ? arts.slice(0, 12).map((a) => {
+        const t = gdDate(a.seendate);
+        return `<li><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.title)}</a><span class="meta">${esc(a.domain || "")}${a.sourcecountry ? " · " + esc(a.sourcecountry) : ""}${t ? " · " + ago(t) : ""}</span></li>`;
+      }).join("") : `<li class="muted">No matching reports in the last 24 hours.</li>`;
+      stamp("#u-conflict", true); fail("conflict", false);
+    } catch (e) { $("#conflict").innerHTML = `<li class="muted">GDELT is unavailable right now. It limits requests, so this retries in a few minutes.</li>`; stamp("#u-conflict", false); fail("conflict", true); }
+    await new Promise((r) => setTimeout(r, 6000)); // GDELT asks for at least 5 s between requests
+    try {
+      const t = await getJSON(`${GD}?query=${encodeURIComponent(q)}&mode=timelinevol&format=json&timespan=7d`, 20000);
+      const series = ((t.timeline || [])[0] || {}).data || [];
+      const pts = series.map((d) => ({ t: gdDate(d.date), v: +d.value || 0 })).filter((p) => p.t);
+      $("#conflict-chart").innerHTML = spark(pts);
+      if (pts.length > 8) {
+        const recent = pts.slice(-Math.max(1, Math.round(pts.length / 7)));
+        const avg = (a) => a.reduce((s, p) => s + p.v, 0) / a.length;
+        const ratio = avg(recent) / (avg(pts) || 1);
+        const lvl = ratio >= 1.5 ? "crit" : ratio >= 1.15 ? "warn" : "ok";
+        setStat("conflict", ratio >= 1.15 ? "Elevated" : ratio <= 0.85 ? "Below normal" : "Normal", `Last day ${ratio.toFixed(1)}× the 7-day average`, lvl);
+      }
+    } catch (e) { if (!STAT.conflict) setStat("conflict", "—", "Unavailable", ""); }
+  }
+
+  /* ---------- start ---------- */
+  async function startTransit() {
+    await loadRoutes();
+    await Promise.all(boards.map(loadStops));
+    renderBoards();
+    loop(transitTick, C.refresh.transit);
+    loop(alertsTick, 60);
+  }
+  renderStrip();
+  loop(clocks, 1);
+  initMap();
+  startTransit();
+  loop(weatherTick, C.refresh.weather);
+  loop(quakesTick, C.refresh.global);
+  loop(eonetTick, C.refresh.global);
+  loop(kpTick, C.refresh.global);
+  loop(conflictTick, C.refresh.global);
+})();
