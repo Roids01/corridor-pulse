@@ -289,7 +289,6 @@
 
   /* ---------- GDELT conflict reporting ---------- */
   const GD = "https://api.gdeltproject.org/api/v2/doc/doc";
-  let CONFLICT_COUNT = null;
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const gdDate = (s) => { const m = /^(\d{4})(\d{2})(\d{2})T?(\d{2})(\d{2})(\d{2})/.exec(s || ""); return m ? Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]) : null; };
   function spark(points) {
@@ -306,22 +305,46 @@
       <path d="${d}" fill="none" stroke="#f2a43a" stroke-width="2" vector-effect="non-scaling-stroke"/>
       <text x="${L}" y="${H - 3}">${lab(first)}</text><text x="${W - R}" y="${H - 3}" text-anchor="end">${lab(last)} · share of global news coverage</text></svg>`;
   }
+  function renderArticles(arts) {
+    $("#conflict").innerHTML = arts.length ? arts.slice(0, 12).map((a) => `<li><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.title)}</a><span class="meta">${esc(a.domain || "")}${a.country ? " · " + esc(a.country) : ""}${a.seen ? " · " + ago(a.seen) : ""}</span></li>`).join("")
+      : `<li class="muted">No matching reports in the last 24 hours.</li>`;
+  }
+  function conflictStat(ratio, count) {
+    if (ratio != null) {
+      const lvl = ratio >= 1.5 ? "crit" : ratio >= 1.15 ? "warn" : "ok";
+      setStat("conflict", ratio >= 1.15 ? "Elevated" : ratio <= 0.85 ? "Below normal" : "Normal", `Last day ${ratio.toFixed(1)}× the 7-day average`, lvl);
+    } else if (count != null) setStat("conflict", count + " reports", "Last 24 h · trend unavailable", "");
+    else if (!STAT.conflict) setStat("conflict", "—", "Unavailable", "");
+  }
+  const RELEVANT = /\b(air ?strikes?|missiles?|shell(ing|ed|s)?|drones?|rockets?|bomb(s|ing|ed)?|strikes?|attacks?|offensive|troops|soldiers|militar(y|ia)|war|clash(es)?|killed|fighting|artillery|invasion|ceasefire|frontline|insurgents?|militants?|gunmen)\b/i;
+  const JUNK = /page \d+ of \d+|\bstocks?\b|\bshares\b|crude|oil price|box office|\bsports?\b/i;
   async function conflictTick() {
+    // Prefer the hourly server snapshot: it's steadier than asking GDELT from every browser.
+    const snap = PULSE && PULSE.latest && PULSE.latest.conflict;
+    const fresh = snap && Date.now() - Date.parse(PULSE.latest.t) < 2 * 3600e3;
+    if (fresh && (snap.articles.length || snap.timeline.length)) {
+      renderArticles(snap.articles);
+      if (snap.timeline.length) $("#conflict-chart").innerHTML = spark(snap.timeline);
+      conflictStat(snap.ratio, snap.count);
+      $("#u-conflict").className = "upd"; $("#u-conflict").textContent = "Hourly snapshot · " + ago(Date.parse(PULSE.latest.t));
+      fail("conflict", false);
+      return;
+    }
     const q = C.conflictQuery + " sourcelang:english";
+    let count = null, ratio = null;
     try {
       const j = await getJSON(`${GD}?query=${encodeURIComponent(q)}&mode=artlist&format=json&maxrecords=100&timespan=24h&sort=datedesc`, 20000);
       const seen = new Set();
-      const RELEVANT = /\b(air ?strikes?|missiles?|shell(ing|ed|s)?|drones?|rockets?|bomb(s|ing|ed)?|strikes?|attacks?|offensive|troops|soldiers|militar(y|ia)|war|clash(es)?|killed|fighting|artillery|invasion|ceasefire|frontline|insurgents?|militants?|gunmen)\b/i;
-      const JUNK = /page \d+ of \d+|\bstocks?\b|\bshares\b|crude|oil price|box office|\bsports?\b/i;
-      const arts = (j.articles || []).filter((a) => { const title = a.title || ""; const k = title.toLowerCase().slice(0, 60); if (!k || seen.has(k) || !RELEVANT.test(title) || JUNK.test(title)) return false; seen.add(k); return true; });
-      CONFLICT_COUNT = arts.length;
-      $("#conflict").innerHTML = arts.length ? arts.slice(0, 12).map((a) => {
-        const t = gdDate(a.seendate);
-        return `<li><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.title)}</a><span class="meta">${esc(a.domain || "")}${a.sourcecountry ? " · " + esc(a.sourcecountry) : ""}${t ? " · " + ago(t) : ""}</span></li>`;
-      }).join("") : `<li class="muted">No matching reports in the last 24 hours.</li>`;
+      const arts = (j.articles || []).filter((a) => { const title = a.title || ""; const k = title.toLowerCase().slice(0, 60); if (!k || seen.has(k) || !RELEVANT.test(title) || JUNK.test(title)) return false; seen.add(k); return true; })
+        .map((a) => ({ title: a.title, url: a.url, domain: a.domain, country: a.sourcecountry, seen: gdDate(a.seendate) }));
+      count = arts.length; renderArticles(arts);
       stamp("#u-conflict", true); fail("conflict", false);
-    } catch (e) { $("#conflict").innerHTML = `<li class="muted">GDELT is unavailable right now. It limits requests, so this retries in a few minutes.</li>`; stamp("#u-conflict", false); fail("conflict", true); }
-    await new Promise((r) => setTimeout(r, 6000)); // GDELT asks for at least 5 s between requests
+    } catch (e) {
+      if (snap && snap.articles.length) { renderArticles(snap.articles); $("#u-conflict").textContent = "Last snapshot · " + ago(Date.parse(PULSE.latest.t)); }
+      else { $("#conflict").innerHTML = `<li class="muted">GDELT is unavailable right now. It limits requests, so this retries in a few minutes.</li>`; stamp("#u-conflict", false); }
+      fail("conflict", true);
+    }
+    await wait(6000); // GDELT asks for at least 5 s between requests
     try {
       const url = `${GD}?query=${encodeURIComponent(q)}&mode=timelinevol&format=json&timespan=7d`;
       let t;
@@ -332,15 +355,55 @@
       if (pts.length > 8) {
         const recent = pts.slice(-Math.max(1, Math.round(pts.length / 7)));
         const avg = (a) => a.reduce((s, p) => s + p.v, 0) / a.length;
-        const ratio = avg(recent) / (avg(pts) || 1);
-        const lvl = ratio >= 1.5 ? "crit" : ratio >= 1.15 ? "warn" : "ok";
-        setStat("conflict", ratio >= 1.15 ? "Elevated" : ratio <= 0.85 ? "Below normal" : "Normal", `Last day ${ratio.toFixed(1)}× the 7-day average`, lvl);
+        ratio = avg(recent) / (avg(pts) || 1);
       }
     } catch (e) {
       console.warn("GDELT timeline", e);
-      if (CONFLICT_COUNT != null) setStat("conflict", CONFLICT_COUNT + " reports", "Last 24 h · trend unavailable", "");
-      else if (!STAT.conflict) setStat("conflict", "—", "Unavailable", "");
+      if (snap && snap.timeline.length) { $("#conflict-chart").innerHTML = spark(snap.timeline); ratio = snap.ratio; }
     }
+    conflictStat(ratio, count ?? (snap ? snap.count : null));
+  }
+
+  /* ---------- hourly history (Netlify collector) ---------- */
+  let PULSE = null;
+  async function pulseTick() {
+    try { PULSE = await getJSON("/api/pulse?days=7", 10000); } catch (e) { PULSE = PULSE || null; }
+    renderTrends();
+  }
+  function mini(rows, key, color, fmt) {
+    const pts = rows.map((r) => ({ t: Date.parse(r.t), v: r[key] })).filter((p) => p.v != null && isFinite(p.v));
+    if (pts.length < 2) return { svg: "", pts };
+    const W = 300, H = 60, T = 4, B = 4;
+    const lo = Math.min(...pts.map((p) => p.v), 0), hi = Math.max(...pts.map((p) => p.v)) || 1;
+    const t0 = pts[0].t, t1 = pts[pts.length - 1].t || t0 + 1;
+    const x = (t) => (W * (t - t0)) / (t1 - t0 || 1);
+    const y = (v) => T + (H - T - B) * (1 - (v - lo) / (hi - lo || 1));
+    const d = pts.map((p, i) => (i ? "L" : "M") + x(p.t).toFixed(1) + "," + y(p.v).toFixed(1)).join("");
+    const last = pts[pts.length - 1];
+    return { pts, svg: `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}L${x(last.t)},${H - B}L0,${H - B}Z" fill="${color}" opacity=".12"/><path d="${d}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke"/><circle cx="${x(last.t)}" cy="${y(last.v)}" r="3" fill="${color}"/></svg>` };
+  }
+  function renderTrends() {
+    const el = $("#trends"); if (!el) return;
+    const rows = (PULSE && PULSE.history) || [];
+    const upd = $("#u-trends");
+    if (!PULSE) { upd.className = "upd err"; upd.textContent = "Collector not reachable"; el.innerHTML = `<p class="muted">Trends appear once the hourly collector is running on Netlify.</p>`; return; }
+    upd.className = "upd"; upd.textContent = PULSE.latest ? "Collector ran " + ago(Date.parse(PULSE.latest.t)) : "Waiting for first run";
+    if (rows.length < 3) { el.innerHTML = `<p class="muted">Collecting history: ${rows.length} of 24 hours so far. Trends fill in over the first day, and comparisons to a typical week after 7 days.</p>`; return; }
+    const defs = [
+      ["ta", "Transit alerts (today's)", "var(--warn)", (v) => String(Math.round(v))],
+      ["cv", "Conflict coverage", "var(--amber)", (v) => v.toFixed(2) + "%"],
+      ["qc", "Earthquakes M4.5+ in 24 h", "var(--crit)", (v) => String(Math.round(v))],
+      ["aqi", "Worst AQI on corridor", "var(--ok)", (v) => String(Math.round(v))],
+      ["kp", "Kp index", "var(--cyan)", (v) => v.toFixed(1)]
+    ];
+    el.innerHTML = defs.map(([k, label, color, fmt]) => {
+      const m = mini(rows, k, color, fmt);
+      if (!m.pts.length) return `<div class="trend"><div class="k">${label}</div><div class="muted">No data yet</div></div>`;
+      const now = m.pts[m.pts.length - 1].v, avg = m.pts.reduce((s, p) => s + p.v, 0) / m.pts.length;
+      const diff = avg ? (now - avg) / avg : 0;
+      const cmp = Math.abs(diff) < 0.15 ? "about typical" : diff > 0 ? Math.round(diff * 100) + "% above average" : Math.round(-diff * 100) + "% below average";
+      return `<div class="trend"><div class="k">${label}</div><div class="tv">${fmt(now)} <span class="muted">${cmp}</span></div>${m.svg}<div class="meta">7-day avg ${fmt(avg)} · ${m.pts.length} h of data</div></div>`;
+    }).join("");
   }
 
   /* ---------- start ---------- */
@@ -359,5 +422,5 @@
   loop(quakesTick, C.refresh.global);
   loop(eonetTick, C.refresh.global);
   loop(kpTick, C.refresh.global);
-  loop(conflictTick, C.refresh.global);
+  pulseTick().then(() => { loop(conflictTick, C.refresh.global); setInterval(pulseTick, 600 * 1000); });
 })();

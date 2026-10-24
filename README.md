@@ -17,6 +17,19 @@ A live command center for the Chelsea to Brigham Circle corridor, plus a global 
 
 Conflict items are news headlines matched by GDELT, not verified events.
 
+## Hourly collector
+
+`netlify/functions/collect.mjs` runs every hour (at :17) on Netlify. It fetches MBTA alerts, NWS alerts, air quality, USGS earthquakes, the Kp index and GDELT conflict reporting, then saves:
+
+- `latest`: the full snapshot, used by the conflict panel so browsers don't each have to ask GDELT
+- `history`: one compact row per hour, kept for 31 days, used by the Trends panel
+
+Both live in Netlify Blobs (store `pulse`). `netlify/functions/pulse.mjs` serves them at `/api/pulse?days=7`. Shared logic is in `netlify/lib/core.mjs`.
+
+To run it right away instead of waiting for the hour: Netlify → **Logs → Functions → collect** (or the Functions list) and use **Run now** if your plan shows it, or just wait for :17.
+
+Optional: add an `MBTA_API_KEY` environment variable in Netlify (Site configuration → Environment variables) for the collector.
+
 ## Settings
 
 Edit `config.js` to change places, MBTA routes, the default stops, the conflict search terms, or refresh intervals. Stop and direction choices on the commute boards are remembered in each viewer's browser.

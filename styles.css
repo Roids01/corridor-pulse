@@ -102,9 +102,17 @@ button,select{font:inherit;color:inherit}
 .kp{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .kp .v{font-family:var(--mono);font-size:26px;font-weight:600}
 
+.trends{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.trend{background:var(--panel-2);border:1px solid var(--line);padding:8px 10px;min-width:0}
+.trend .k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.trend .tv{font-family:var(--mono);font-size:18px;font-weight:600;margin:2px 0 4px}
+.trend .tv .muted{font-family:var(--body);font-size:12px;font-weight:400}
+.trend .spark{height:50px}
+.trend .meta{font-family:var(--mono);font-size:11px;color:var(--muted)}
 .foot{color:var(--muted);font-size:12px;margin-top:16px}
 
 @media (max-width:1000px){
+  .trends{grid-template-columns:repeat(2,minmax(0,1fr))}
   .span-8,.span-4,.span-6{grid-column:span 12}
   .strip{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
