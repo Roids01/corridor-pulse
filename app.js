@@ -155,8 +155,13 @@
         return `<li><div><span class="tag ${lvl}">${esc(a.effect.replace(/_/g, " ").toLowerCase())}</span>${a.life === "ONGOING" ? `<span class="tag info">ongoing</span>` : ""}${a.routes.map((r) => `<span class="tag info">${esc(r === "Green-E" ? "E" : r)}</span>`).join("")}</div><div>${esc(a.text)}</div></li>`;
       }).join("") + (minor ? `<li class="muted">+ ${minor} accessibility or minor notices</li>` : "")
         : `<li><span class="tag ok">good service</span> No delays or disruptions on your routes.</li>`;
-      const worst = main.some((a) => SEVERE.includes(a.effect) && a.life !== "ONGOING") ? "crit" : main.some((a) => a.effect === "DELAY" || a.effect === "DETOUR" || a.sev >= 5 || SEVERE.includes(a.effect)) ? "warn" : "ok";
-      setStat("transit", worst === "ok" ? "Normal" : worst === "crit" ? "Disrupted" : "Delays", main.length ? main.length + " active alert" + (main.length > 1 ? "s" : "") : "Good service", worst);
+      const LONG = ["ONGOING", "UPCOMING", "ONGOING_UPCOMING"];
+      const today = main.filter((a) => !LONG.includes(a.life));
+      const longTerm = main.length - today.length;
+      const worst = today.some((a) => SEVERE.includes(a.effect)) ? "crit" : today.length ? "warn" : "ok";
+      const sub = today.length ? today.length + " active alert" + (today.length > 1 ? "s" : "") + (longTerm ? " · " + longTerm + " long-term" : "")
+        : longTerm ? longTerm + " long-term change" + (longTerm > 1 ? "s" : "") + ", no delays" : "Good service";
+      setStat("transit", worst === "ok" ? "Normal" : worst === "crit" ? "Disrupted" : "Delays", sub, worst);
       fail("alerts", false);
     } catch (e) {
       $("#transit-alerts").innerHTML = `<li class="muted">Can't load MBTA alerts right now.</li>`;
@@ -284,6 +289,8 @@
 
   /* ---------- GDELT conflict reporting ---------- */
   const GD = "https://api.gdeltproject.org/api/v2/doc/doc";
+  let CONFLICT_COUNT = null;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const gdDate = (s) => { const m = /^(\d{4})(\d{2})(\d{2})T?(\d{2})(\d{2})(\d{2})/.exec(s || ""); return m ? Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]) : null; };
   function spark(points) {
     const W = 600, H = 70, L = 4, R = 4, T = 6, B = 16;
@@ -302,9 +309,12 @@
   async function conflictTick() {
     const q = C.conflictQuery + " sourcelang:english";
     try {
-      const j = await getJSON(`${GD}?query=${encodeURIComponent(q)}&mode=artlist&format=json&maxrecords=50&timespan=24h&sort=datedesc`, 20000);
+      const j = await getJSON(`${GD}?query=${encodeURIComponent(q)}&mode=artlist&format=json&maxrecords=100&timespan=24h&sort=datedesc`, 20000);
       const seen = new Set();
-      const arts = (j.articles || []).filter((a) => { const k = (a.title || "").toLowerCase().slice(0, 60); if (!k || seen.has(k)) return false; seen.add(k); return true; });
+      const RELEVANT = /\b(air ?strikes?|missiles?|shell(ing|ed|s)?|drones?|rockets?|bomb(s|ing|ed)?|strikes?|attacks?|offensive|troops|soldiers|militar(y|ia)|war|clash(es)?|killed|fighting|artillery|invasion|ceasefire|frontline|insurgents?|militants?|gunmen)\b/i;
+      const JUNK = /page \d+ of \d+|\bstocks?\b|\bshares\b|crude|oil price|box office|\bsports?\b/i;
+      const arts = (j.articles || []).filter((a) => { const title = a.title || ""; const k = title.toLowerCase().slice(0, 60); if (!k || seen.has(k) || !RELEVANT.test(title) || JUNK.test(title)) return false; seen.add(k); return true; });
+      CONFLICT_COUNT = arts.length;
       $("#conflict").innerHTML = arts.length ? arts.slice(0, 12).map((a) => {
         const t = gdDate(a.seendate);
         return `<li><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.title)}</a><span class="meta">${esc(a.domain || "")}${a.sourcecountry ? " · " + esc(a.sourcecountry) : ""}${t ? " · " + ago(t) : ""}</span></li>`;
@@ -313,7 +323,9 @@
     } catch (e) { $("#conflict").innerHTML = `<li class="muted">GDELT is unavailable right now. It limits requests, so this retries in a few minutes.</li>`; stamp("#u-conflict", false); fail("conflict", true); }
     await new Promise((r) => setTimeout(r, 6000)); // GDELT asks for at least 5 s between requests
     try {
-      const t = await getJSON(`${GD}?query=${encodeURIComponent(q)}&mode=timelinevol&format=json&timespan=7d`, 20000);
+      const url = `${GD}?query=${encodeURIComponent(q)}&mode=timelinevol&format=json&timespan=7d`;
+      let t;
+      try { t = await getJSON(url, 25000); } catch (e1) { await wait(15000); t = await getJSON(url, 25000); }
       const series = ((t.timeline || [])[0] || {}).data || [];
       const pts = series.map((d) => ({ t: gdDate(d.date), v: +d.value || 0 })).filter((p) => p.t);
       $("#conflict-chart").innerHTML = spark(pts);
@@ -324,7 +336,11 @@
         const lvl = ratio >= 1.5 ? "crit" : ratio >= 1.15 ? "warn" : "ok";
         setStat("conflict", ratio >= 1.15 ? "Elevated" : ratio <= 0.85 ? "Below normal" : "Normal", `Last day ${ratio.toFixed(1)}× the 7-day average`, lvl);
       }
-    } catch (e) { if (!STAT.conflict) setStat("conflict", "—", "Unavailable", ""); }
+    } catch (e) {
+      console.warn("GDELT timeline", e);
+      if (CONFLICT_COUNT != null) setStat("conflict", CONFLICT_COUNT + " reports", "Last 24 h · trend unavailable", "");
+      else if (!STAT.conflict) setStat("conflict", "—", "Unavailable", "");
+    }
   }
 
   /* ---------- start ---------- */
