@@ -72,7 +72,7 @@ function rampCol(t){const R=(TOK.isDark?SEQ_D:SEQ_L).map(hexRgb);t=clampv(t,0,1)
 function divCol(t){const mid=hexRgb(TOK.isDark?'#383835':'#f0efec'),pos=hexRgb(TOK.isDark?'#3987e5':'#256abf'),neg=hexRgb(TOK.isDark?'#e66767':'#e34948');t=clampv(t,-1,1);return'rgb('+mix(mid,t>=0?pos:neg,Math.abs(t)).join(',')+')';}
 const DIVERGING={moves:1,growth:1};
 // ---- what to show: remembered per viewer ----
-const LAYERS={dots:true,firms:true,buildings:true,colleges:true,transit:true,moves:true,labels:true};
+const LAYERS={dots:true,firms:true,buildings:true,d3:false,colleges:true,transit:true,moves:true,labels:true};
 try{Object.assign(LAYERS,JSON.parse(localStorage.getItem('ath-layers')||'{}'));}catch(e){}
 function saveLayers(){try{localStorage.setItem('ath-layers',JSON.stringify(LAYERS));}catch(e){}MAPM.baseKey=null;}
 function drawMap(now){const card=$('mapcard');if(card.hidden||!A.M.zones)return;if(!layoutMap())return;const cv=$('map');const dpr=Math.min(2,window.devicePixelRatio||1);
@@ -133,9 +133,9 @@ function drawRoutes(ctx,M){if(typeof TRANSIT_ROUTES==='undefined')return;const n
     for(const poly of r.pts){ctx.beginPath();poly.forEach((q,i)=>{const[x,y]=MAPM.proj(q);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();}}
   ctx.setLineDash([]);ctx.globalAlpha=1;}
 function drawSchematic(ctx,M){drawRoutes(ctx,M);}
-function transitLegend(){const M=A.M;if(!M.transit)return'';const N=netOf(M),ls=Object.keys(N.lines),kind=l=>N.lines[l].kind;
+function transitLegend(){const M=A.M;if(!M.transit)return'';const full=l=>{const x=M.loads&&M.loads[l];return x>0.95?' · '+Math.round(x*100)+'% full':'';};const N=netOf(M),ls=Object.keys(N.lines),kind=l=>N.lines[l].kind;
   const nBus=ls.filter(l=>isBus(M,l)&&!isSL(l)).length,nSL=ls.filter(isSL).length,nCR=ls.filter(l=>/^CR-/.test(l)).length,nF=ls.filter(l=>kind(l)==='ferry').length;
-  const items=[['Red',lineState(M,'Red')||lineState(M,'Mattapan'),'Red Line'],['Orange',lineState(M,'Orange'),'Orange Line'],['Blue',lineState(M,'Blue'),'Blue Line'],['Green',anyOf(M,l=>/^Green/.test(l)),'Green Line'],
+  const items=[['Red',lineState(M,'Red')||lineState(M,'Mattapan'),'Red Line'+full('Red')],['Orange',lineState(M,'Orange'),'Orange Line'+full('Orange')],['Blue',lineState(M,'Blue'),'Blue Line'+full('Blue')],['Green',anyOf(M,l=>/^Green/.test(l)),'Green Line'],
     ['SL3',anyOf(M,isSL),'Silver Line'+(nSL>1?' ('+nSL+' routes)':'')],['CR',anyCR(M),'Commuter rail'+(nCR>1?' ('+nCR+' lines)':'')],['bus',anyOf(M,l=>isBus(M,l)&&!isSL(l)&&l!=='local'),'MBTA buses ('+nBus+' routes)'],['ferry',anyOf(M,l=>N.lines[l]&&kind(l)==='ferry'),'Ferries'+(nF>1?' ('+nF+' routes)':'')]]
     .filter(([l])=>l==='ferry'?nF:l==='CR'?nCR:l==='SL3'?nSL:l==='bus'?nBus:l==='Green'?ls.some(x=>/^Green/.test(x)):ls.includes(l));
   return items.map(([l,st,nm])=>'<span class="k"><b class="tl" style="background:'+(st?'var(--red)':TCOL[l])+'"></b>'+esc(nm)+(st?' · '+stateText(st)+(st.months?', '+st.months+' mo left':''):'')+'</span>').join('')+
@@ -150,10 +150,33 @@ function crane(ctx,x,y,S,H,now,id,col,sc){ctx.strokeStyle=col;ctx.lineWidth=Math
   ctx.beginPath();ctx.moveTo(mx,y);ctx.lineTo(mx,top);ctx.moveTo(mx+S*0.4,top);ctx.lineTo(mx-S*1.3,top);ctx.stroke();
   const hook=mx-S*0.9,sway=Math.sin(now/700+id)*S*0.08,drop=top+Math.min(H*0.6,S*2)*(0.4+0.3*Math.sin(now/1100+id*1.7));ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(hook,top);ctx.lineTo(hook+sway,drop);ctx.stroke();ctx.fillStyle=col;ctx.fillRect(hook+sway-1.5,drop,3,3);}
 const tallH=(S,fl)=>S*clampv(0.55+0.2*(fl||4),1,7.5);
-function drawBuildings(ctx,M,now){if(!M.zones)return;const sc=bldScale(),S=6.5*sc,tNow=M.t;const seen=MAPM.bseen||(MAPM.bseen=new Map());
-  const ink=TOK['--ink'],mark=TOK['--mark'],acc=TOK['--accent'],surf=TOK['--surface'],many=GEOS().length>30,showStock=!many||sc>=1.1;
+// ---- 3D-style buildings: boxes rising from the ground, lit at night where people are home or offices are in use ----
+const B3={home:[['#ddd3c4','#bfb3a2','#efe8dc'],['#585d66','#464a52','#6b717b']],stockhome:[['#d6cdbf','#b9ae9f','#e9e3d8'],['#4f545c','#3f434a','#61666f']],
+  office:[['#6f8fb4','#56769a','#93add0'],['#4d6788','#3d536f','#6380a3']],stock:[['#7f9bbd','#6683a6','#a3bad6'],['#56708f','#455b75','#6c88a9']],lab:[['#4f9c93','#3d8077','#78bdb4'],['#3d7a73','#2f615b','#559c94']],conv:[['#7f9bbd','#6683a6','#a3bad6'],['#56708f','#455b75','#6c88a9']]};
+function drawBuildings3D(ctx,M,now){if(!M.zones)return;const sc=bldScale(),S=6.5*sc,many=GEOS().length>30,showStock=!many||sc>=1.1,dk=TOK.isDark?1:0,night=CITY.on?darkness(CITY.clock):0;
+  const items=collectBuildings(M,showStock,showStock);for(const it of items){const q=MAPM.proj(it.g);it.x=q[0];it.y=q[1];}items.sort((a,b)=>a.y-b.y);
   ctx.save();ctx.lineJoin='miter';
-  const items=[];
+  for(const it of items){const{x,y}=it,w=(it.kind==='stock'?1.15:it.kind==='lab'?1.6:it.kind==='office'?1.1:it.kind==='stockhome'?1.25:1)*S,H=it.kind==='lab'?S*clampv(0.6+0.25*it.fl,1,3):tallH(S,it.fl)*(it.kind==='stockhome'?0.8:1);
+    if(x<-60||y<-60||x>MAPM.w+60||y>MAPM.h+H+60)continue;const dx=w*0.45,dy=-w*0.3,cols=(B3[it.kind]||B3.home)[dk];
+    const h=it.p!==undefined?H*it.p:H;
+    if(it.p!==undefined){ctx.strokeStyle=TOK['--ink'];ctx.globalAlpha=0.3;ctx.setLineDash([2,2]);ctx.lineWidth=1;ctx.strokeRect(x-w/2,y-H,w,H);ctx.setLineDash([]);ctx.globalAlpha=1;}
+    // side, top, front
+    ctx.fillStyle=cols[1];ctx.beginPath();ctx.moveTo(x+w/2,y);ctx.lineTo(x+w/2+dx,y+dy);ctx.lineTo(x+w/2+dx,y-h+dy);ctx.lineTo(x+w/2,y-h);ctx.closePath();ctx.fill();
+    ctx.fillStyle=cols[2];ctx.beginPath();ctx.moveTo(x-w/2,y-h);ctx.lineTo(x+w/2,y-h);ctx.lineTo(x+w/2+dx,y-h+dy);ctx.lineTo(x-w/2+dx,y-h+dy);ctx.closePath();ctx.fill();
+    ctx.fillStyle=cols[0];ctx.fillRect(x-w/2,y-h,w,h);ctx.strokeStyle=dk?'#1c2026':'#8c8273';ctx.globalAlpha=0.35;ctx.lineWidth=0.6;ctx.strokeRect(x-w/2,y-h,w,h);ctx.globalAlpha=1;
+    // windows: lit at night where people are home; offices and labs only where they're in use, and only some after hours
+    if(S>=6&&h>S*0.8){const rows=Math.max(1,Math.min(14,Math.round(h/(S*0.5)))),cols2=w>=S*1.2?3:2,isHome=it.kind==='home'||it.kind==='stockhome'||it.kind==='conv',occ=it.occ===undefined?0.95:it.occ;
+      const litP=night>0.2?(isHome?0.55*occ:0.18*occ):isHome?0:0.35*occ*(CITY.on&&CITY.clock>8*60&&CITY.clock<18*60?1:0.6),day=night<=0.2;
+      for(let r=0;r<rows;r++)for(let c=0;c<cols2;c++){const k=Math.abs(Math.sin(it.id*12.9898+r*78.233+c*37.719))%1,on=k<litP;
+        ctx.fillStyle=on?'#ffd86b':day?(dk?'#2b3442':'#c9d6e4'):(dk?'#1a1f27':'#2b3442');ctx.globalAlpha=on?1:day?0.7:0.85;
+        ctx.fillRect(x-w/2+w*(0.16+c*(0.68/(cols2-1||1)))-w*0.06,y-h+(r+0.35)*(h/(rows+0.3)),Math.max(1,w*0.13),Math.max(1,h/(rows+0.3)*0.45));}ctx.globalAlpha=1;}
+    if(it.kind==='lab'){ctx.fillStyle=cols[2];ctx.fillRect(x-w*0.3,y-h-S*0.3,S*0.35,S*0.3);}
+    if(it.kind==='conv'){ctx.fillStyle=TOK['--accent'];ctx.beginPath();ctx.moveTo(x-w/2-1,y-h);ctx.lineTo(x,y-h-S*0.6);ctx.lineTo(x+w/2+1,y-h);ctx.fill();}
+    if(it.p!==undefined){crane(ctx,x,y,w,H,now,it.id,TOK['--mark'],sc);hitAdd(x-w/2,y-H,x+w/2,y,(it.kind==='home'?'New homes':it.kind==='lab'?'New lab building':'New office tower')+' going up in '+it.zone.name+', '+it.fl+' floors, '+Math.round(it.p*100)+'% built');}
+    else if(it.kind!=='stockhome')hitAdd(x-w/2,y-h,x+w/2+dx,y,(it.kind==='home'?'New homes':it.kind==='conv'?'Offices turned into homes':it.kind==='lab'?'Lab building':'Office tower')+' in '+it.zone.name+', '+it.fl+' floors'+(it.kind==='office'||it.kind==='lab'||it.kind==='stock'?' · '+Math.round((1-(it.zone.wvac||0))*100)+'% of office space in use here':''));}
+  ctx.restore();}
+// everything standing or going up: the office district, new offices and labs, new homes and conversions (and, for the 3D view, the existing homes)
+function collectBuildings(M,showStock,homes){  const items=[];
   M.zones.forEach((z,zi)=>{const occ=1-(z.wvac||0);
     // the existing office district: a few towers, lit where offices are in use
     if(showStock&&z.ws0){const per=(M.nh0||M.nh)/40,n=Math.min(9,Math.round(z.ws0/per));const core=CORE_POINT[z.id];
@@ -163,6 +186,13 @@ function drawBuildings(ctx,M,now){if(!M.zones)return;const sc=bldScale(),S=6.5*s
     for(const b of z.wpipe||[])items.push({g:bldPos(zi,b.id),kind:b.kind,fl:b.fl,id:b.id,p:clampv(1-b.m/WS_MONTHS,0.05,1),zone:z});
     for(const b of z.blds||[])items.push({g:bldPos(zi,b.id),kind:b.conv?'conv':'home',fl:b.fl||4,id:b.id,t:b.t,zone:z,done:true});
     for(const b of z.pipe||[])if(typeof b==='object')items.push({g:bldPos(zi,b.id),kind:'home',fl:b.fl||4,id:b.id,p:clampv(1-b.m/BUILD_MONTHS,0.05,1),zone:z});});
+  if(homes)M.zones.forEach((z,zi)=>{const per=(M.nh0||M.nh)/(GEOS().length>30?220:70),n=Math.min(16,Math.max(1,Math.round((z.n0||0)/per))),dense=TALL[z.id]||CORE_POINT[z.id]||z.cat==='rapid';
+    for(let k=0;k<n;k++){const fl=GEOS().length>30?(dense?4+(k*5+zi)%5:z.cat==='rail'?2+(k+zi)%3:2+(k+zi)%2):(dense?5+(k*7+zi*3)%8:3+(k*3+zi)%4);items.push({g:bldPos(zi,50000+k),kind:'stockhome',fl,occ:z.occ&&z.units?z.occ/z.units:0.95,id:zi*1000+k+7,zone:z});}});
+  return items;}
+function drawBuildings(ctx,M,now){if(LAYERS.d3){drawBuildings3D(ctx,M,now);return;}if(!M.zones)return;const sc=bldScale(),S=6.5*sc,tNow=M.t;const seen=MAPM.bseen||(MAPM.bseen=new Map());
+  const ink=TOK['--ink'],mark=TOK['--mark'],acc=TOK['--accent'],surf=TOK['--surface'],many=GEOS().length>30,showStock=!many||sc>=1.1;
+  ctx.save();ctx.lineJoin='miter';
+  const items=collectBuildings(M,showStock,false);
   // draw back to front so nearer (lower) buildings overlap farther ones
   for(const it of items){const q=MAPM.proj(it.g);it.x=q[0];it.y=q[1];}
   items.sort((a,b)=>a.y-b.y);
@@ -225,6 +255,9 @@ function zoneLines(M,zi){const N=netOf(M),id=M.zones[zi].id,ls=new Set();for(con
   const key=bus.filter(l=>{const L=N.lines[l];return L.bus==='key'||L.bus==='sl'||l==='SL3';}),other=bus.length-key.length;
   const parts=[...new Set(rail)],sl=key.filter(l=>/^SL/.test(l)),kb=key.filter(l=>!/^SL/.test(l));if(sl.length)parts.push('Silver Line '+sl.join(', '));
   if(kb.length)parts.push((kb.length>1?'routes ':'route ')+kb.join(', ')+(other?' and '+other+' more bus routes':''));else if(other)parts.push(other+' bus route'+(other>1?'s':''));
+  // the stations and piers in this place
+  if(typeof TRANSIT_STATIONS!=='undefined'&&typeof zoneAtLL==='function'){const nm=[];for(const st of TRANSIT_STATIONS){if(nm.length>=8)break;const g=GEOS().find(x=>x.id===id);if(g&&g.polys.some(p=>inPoly(st.x,st.y,p))&&!nm.includes(st.n))nm.push(st.n);}if(nm.length)parts.push('stations: '+nm.join(', '));}
+  const crowded=[...ls].filter(l=>(M.loads&&M.loads[l]||0)>0.95).map(l=>lineName(M,l)+' '+Math.round(M.loads[l]*100)+'% full');if(crowded.length)parts.push('crowded in the rush: '+crowded.join(', '));
   return parts.join('; ');}
 function renderZoneCard(){const el=$('zone-card');const M=A.M;if(!M.zones||MAPM.sel<0){el.hidden=true;return;}el.hidden=false;const s=zoneStats(M)[MAPM.sel],z=M.zones[MAPM.sel],src=ZDATA()[MAPM.sel],gb=M.net==='gb';
   const recent=M.hh.filter(h=>h.zone===MAPM.sel||M.moves.some(mv=>mv.h===h.uid&&mv.from===MAPM.sel)).flatMap(h=>h.story.filter(st=>/Moved|Priced/.test(st.txt)&&st.txt.includes(z.name)).map(st=>({t:st.t,txt:st.txt}))).sort((a,b)=>b.t-a.t).slice(0,4);

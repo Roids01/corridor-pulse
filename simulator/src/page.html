@@ -66,6 +66,7 @@ table.ind{width:100%;min-width:0;border-collapse:collapse;font-size:13px;table-l
 .maphead{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
 .cityhud{position:absolute;bottom:8px;right:8px;z-index:3;max-width:min(380px,calc(100% - 64px));background:color-mix(in srgb,var(--surface) 92%,transparent);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12.5px;line-height:1.4;color:var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.12);pointer-events:auto}
 .cityhud .ch-time{font-family:var(--f-mono);font-size:20px;font-variant-numeric:tabular-nums}.cityhud .ch-time span{font-family:var(--f-sans,inherit);font-size:12px;color:var(--muted);margin-left:6px}.cityhud .ch-mut{color:var(--muted)}
+.cityhud .ch-follow{margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}
 .cityhud .ch-btns{display:flex;gap:4px;margin-top:6px}.cityhud .ch-btns button{padding:3px 8px;font-size:12px}.cityhud .ch-btns button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
 #b-city[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
 .maptools{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
@@ -236,8 +237,9 @@ th:first-child,td:first-child{text-align:left}
         <label class="chk"><input type="checkbox" id="c-convert"> Turn empty offices into homes</label><small>Where more than 15% of office space sits empty, owners convert a building a year into apartments.</small></div>
       <div class="ctl"><span class="lbl">Skills</span>
         <label class="chk"><input type="checkbox" id="c-training"> Job training for people out of work</label><small>After three months without work, people can take a six-month course that raises their skills. The state pays.</small></div>
-      <div class="ctl" id="transit-policy" hidden><span class="lbl">Transit</span>
+      <div class="ctl" id="transit-policy" hidden><span class="lbl">Transit and roads</span>
         <label class="chk"><input type="checkbox" id="c-freeFares"> Fare-free transit</label><small>Riders stop paying $90 a month; the government covers it.</small>
+        <label class="chk"><input type="checkbox" id="c-cordon"> <span id="cordon-label">Congestion charge downtown</span></label><small id="cordon-note">Drivers pay $12 each weekday to drive into downtown, the North End, the West End, Beacon Hill and Back Bay. Fewer drive, traffic eases, and the money goes to the state.</small>
         <label class="chk"><input type="checkbox" id="c-busLanes"> <span id="lanes-label">Bus lanes on Route 111 and SL3</span></label><small id="lanes-note">Buses between Chelsea, East Boston and downtown run 30% faster.</small>
         <div id="p3a" hidden><label class="chk"><input type="checkbox" id="c-mbta3a"> Build under the MBTA Communities law</label><small>Each town zones for multifamily homes near transit (25% of its housing in subway towns, 15% on commuter rail, 10% next door, 5% in small towns), and builders slowly use that room. Boston isn’t covered by the law.</small></div></div>
       <div class="ctl" id="town-policy" hidden><span class="lbl">Towns and climate</span>
@@ -263,7 +265,7 @@ th:first-child,td:first-child{text-align:left}
             <optgroup label="Towns and climate"><option value="flood">Flood risk</option><option value="svc" class="gbonly">Town services</option><option value="school" class="gbonly">Schools</option></optgroup>
           </select></label>
           <div class="chips" role="group" aria-label="Show on the map"><span class="lbl2">Show</span>
-            <label><input type="checkbox" data-layer="dots"> Households</label><label><input type="checkbox" data-layer="firms"> Firms</label><label><input type="checkbox" data-layer="buildings"> Buildings</label><label><input type="checkbox" data-layer="colleges"> Colleges</label><label><input type="checkbox" data-layer="transit"> Transit</label><label><input type="checkbox" data-layer="moves"> Moves</label><label><input type="checkbox" data-layer="labels"> Names</label></div>
+            <label><input type="checkbox" data-layer="dots"> Households</label><label><input type="checkbox" data-layer="firms"> Firms</label><label><input type="checkbox" data-layer="buildings"> Buildings</label><label><input type="checkbox" data-layer="d3"> 3D</label><label><input type="checkbox" data-layer="colleges"> Colleges</label><label><input type="checkbox" data-layer="transit"> Transit</label><label><input type="checkbox" data-layer="moves"> Moves</label><label><input type="checkbox" data-layer="labels"> Names</label></div>
           <button id="b-city" aria-pressed="false" title="Watch a day in the life of the region">▶ City view</button>
           <button id="b-full" aria-label="Full-screen map" title="Full-screen map">⤢</button>
         </div></div>

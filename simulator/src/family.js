@@ -1,5 +1,7 @@
 // ===== Follow a family: one household’s story, with its income and rent over the years =====
 let fam=null;
+// follow a particular household (from the city view)
+function famFollow(h){const M=A.M;fam={id:h.uid,t0:M.t,log:[],events:[{t:M.t,txt:'We start following this household'+(M.zones?' in '+M.zones[h.zone].name:'')+'.'}],seen:new Set(h.story.map(s=>s.t+'|'+s.txt))};famRecord();renderFam(true);const c=$('fam-card');if(c)c.scrollIntoView({behavior:'smooth',block:'nearest'});}
 function famPick(kind){const M=A.M;let pool=M.hh;
   if(kind==='chelsea'&&M.zones){const ci=M.zones.findIndex(z=>z.id==='chelsea');if(ci>=0)pool=M.hh.filter(h=>h.zone===ci&&h.renter&&!h.owner);}
   else if(kind!=='any')pool=M.hh.filter(h=>h.renter&&!h.owner);

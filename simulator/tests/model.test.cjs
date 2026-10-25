@@ -127,8 +127,9 @@ test("evictions, the rent cap and childcare behave sensibly", () => {
   const plain = go({}), counsel = go({ counsel: true }), capped = go({ rentcap: true }), care = go({ childcare: true });
   assert.ok(plain.ev > 0, "some renters are evicted");
   assert.ok(counsel.ev < plain.ev, `eviction protections mean fewer evictions (${counsel.ev} vs ${plain.ev})`);
-  const paid = (M) => { const r = M.hh.filter((h) => h.renter && !h.sub); return mean(r.map((h) => h.rentL)); };
-  assert.ok(paid(capped.M) < paid(plain.M), "sitting tenants pay less under the cap");
+  // what tenants pay against the going rate where they live
+  const paid = (M) => { const r = M.hh.filter((h) => h.renter && !h.sub); return mean(r.map((h) => h.rentL / M.zones[h.zone].rentU)); };
+  assert.ok(paid(capped.M) < paid(plain.M) - 0.005, "sitting tenants pay less than the going rate under the cap");
   assert.ok(care.cut < plain.cut, `subsidised childcare means fewer parents cut back (${care.cut} vs ${plain.cut})`);
   assert.ok(base.hh.every((h) => !h.pt || h.kids.some((a) => a < 5)), "only parents of small children work part-time");
 });
@@ -150,4 +151,20 @@ test("the page's scripts fit together (no clashing names)", async () => {
     const js = html.match(/<script>\n([\s\S]*?)<\/script>/)[1];
     assert.doesNotThrow(() => new Function(js), "the bundle parses");
   }
+});
+
+test("roads, a congestion charge and crowded trains", () => {
+  const base = run("corridor", { seed: 51, months: 36 });
+  assert.ok(base.driveShare > 0.1 && base.driveShare < 0.8, `some corridor commuters drive (${(base.driveShare * 100).toFixed(0)}%)`);
+  const go = (P) => { const M = S.cloneModel(base), pol = Object.assign({}, S.DEFAULTS, P); for (let t = 0; t < 6; t++) S.step(M, pol); return M; };
+  const plain = go({}), charged = go({ cordon: true });
+  assert.ok(charged.driveShare < plain.driveShare, `the charge means fewer drive (${(charged.driveShare * 100).toFixed(0)}% vs ${(plain.driveShare * 100).toFixed(0)}%)`);
+  assert.ok(charged.transit.jam < plain.transit.jam, "and the roads are less congested");
+  assert.ok(Object.keys(base.loads || {}).length > 3 && Object.values(base.loads).every(Number.isFinite), "rush-hour loads are measured");
+  // a crowded line makes boarding take longer
+  const M = S.cloneModel(base), l = Object.keys(M.loads)[0];
+  const before = S.transitGraph(M).adj.flat().filter((e) => e[2] === "board").reduce((a, e) => a + e[1], 0);
+  M.crowd = Object.assign({}, M.crowd, { [l]: ((M.crowd && M.crowd[l]) || 1) + 2 });
+  const after = S.transitGraph(M).adj.flat().filter((e) => e[2] === "board").reduce((a, e) => a + e[1], 0);
+  assert.ok(after > before);
 });

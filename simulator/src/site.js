@@ -19,7 +19,7 @@
     map.on('move zoom resize viewreset',()=>{MAPM.viewKey=null;});
     map.on('mousemove',e=>{const zi=zoneAtXY(e.containerPoint.x,e.containerPoint.y);MAPM.hover=zi;const v=vehicleNear(e.containerPoint);if(v){showVehicleTip(e.originalEvent,v);}else mapTip(e.originalEvent,zi);leafEl.style.cursor=zi>=0?'pointer':'';});
     map.on('mouseout',()=>{MAPM.hover=-1;$('tip').hidden=true;});
-    map.on('click',e=>{const zi=zoneAtXY(e.containerPoint.x,e.containerPoint.y);MAPM.sel=zi===MAPM.sel?-1:zi;renderZoneCard();});
+    map.on('click',e=>{if(cityPick(e.containerPoint.x,e.containerPoint.y))return;const zi=zoneAtXY(e.containerPoint.x,e.containerPoint.y);MAPM.sel=zi===MAPM.sel?-1:zi;renderZoneCard();});
     startMBTA();}
   window.__onMapShown=()=>{setTimeout(()=>{ensure();if(map){map.invalidateSize();if((A.M.net||'corridor')!==netShown){fitNet();MB.vehicles=[];MB.alerts=[];poll();pollAlerts();renderAlerts();}MAPM.viewKey=null;}},0);};
   window.__onMapShown();
