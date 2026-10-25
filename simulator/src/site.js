@@ -32,7 +32,7 @@
   const pick=f=>RD.filter(f).map(r=>[r.id,r.name,r.mode==='bus'?(r.kind==='sl'?'#7C878E':'#FFC72C'):r.mode==='rail'?'#80276C':r.color]);
   const ROUTES=pick(r=>r.cor.length&&(r.mode==='subway'||r.kind==='key'||r.kind==='sl'));
   const ROUTES_GB=pick(r=>r.mode==='subway'||r.mode==='rail'||r.kind==='key'||r.kind==='sl');
-  const routes=()=>A.M.net==='gb'?ROUTES_GB:ROUTES;
+  const routes=()=>A.M.net==='gb'||A.M.net==='ma'?ROUTES_GB:ROUTES;
   const COL=Object.fromEntries(ROUTES.concat(ROUTES_GB).map(r=>[r[0],r[2]])),NAME=Object.fromEntries(ROUTES.concat(ROUTES_GB).map(r=>[r[0],r[1]]));
   const key=(window.CONFIG&&window.CONFIG.mbta&&window.CONFIG.mbta.apiKey)||'';
   const api=(path,params)=>{const q=new URLSearchParams(params);if(key)q.set('api_key',key);return fetch('https://api-v3.mbta.com'+path+'?'+q,{headers:{Accept:'application/vnd.api+json'}}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();});};
@@ -65,7 +65,7 @@
   MAPM.extra={
     under(ctx){updLegend();drawSchematic(ctx,A.M);return;ctx.lineCap='round';ctx.lineJoin='round';
       for(const s of MB.shapes){const st=lineState(A.M,s.route);ctx.strokeStyle=st?TOK['--red']:(COL[s.route]||'#888');ctx.setLineDash(st?[7,6]:[]);ctx.globalAlpha=st?0.9:0.75;ctx.lineWidth=s.route==='111'||s.route==='SL3'?2.5:4;ctx.beginPath();s.pts.forEach((q,i)=>{const[x,y]=MAPM.proj(q);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();}ctx.setLineDash([]);ctx.globalAlpha=1;},
-    over(ctx){if(!MB.on)return;const gb=A.M.net==='gb';for(const v of MB.vehicles){if(gb&&/^CR-/.test(v.route)&&MAPM.leaf&&MAPM.leaf.getZoom()<10)continue;const[x,y]=MAPM.proj([v.lon,v.lat]);const c=COL[v.route]||'#888';
+    over(ctx){if(!MB.on)return;const gb=A.M.net==='gb'||A.M.net==='ma';for(const v of MB.vehicles){if(gb&&/^CR-/.test(v.route)&&MAPM.leaf&&MAPM.leaf.getZoom()<10)continue;const[x,y]=MAPM.proj([v.lon,v.lat]);const c=COL[v.route]||'#888';
       ctx.save();ctx.translate(x,y);ctx.rotate((v.bearing||0)*Math.PI/180);ctx.fillStyle=c;ctx.strokeStyle='#fff';ctx.lineWidth=2;
       ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(5,-3);ctx.lineTo(-5,-3);ctx.closePath();ctx.fill();
       ctx.beginPath();ctx.arc(0,0,gb?4:5.5,0,7);ctx.fill();ctx.stroke();ctx.restore();}}};

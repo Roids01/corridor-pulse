@@ -19,14 +19,14 @@ const secs = (t) => { const [h, m, s] = t.split(":").map(Number); return h * 360
 
 // ---- zones: towns and corridor neighbourhoods ----
 const ctx = {}; vm.createContext(ctx);
-vm.runInContext(src("data/greater-boston.js") + "\n" + src("data/corridor-geo.js") + "\n;this.GEO_GB=GEO_GB;this.GEO=GEO;", ctx);
+vm.runInContext(src("data/greater-boston.js") + "\n" + src("data/corridor-geo.js") + "\n" + src("data/massachusetts.js") + "\n;this.GEO_GB=GEO_GB;this.GEO=GEO;this.GEO_MA=GEO_MA;", ctx);
 function inPoly(x, y, poly) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) c = !c; } return c; }
 const prep = (geo) => geo.map((g) => { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const p of g.polys) for (const [x, y] of p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return { id: g.id, polys: g.polys, bb: [x0, x1, y0, y1] }; });
-const ZG = { gb: prep(ctx.GEO_GB), cor: prep(ctx.GEO) };
+const ZG = { gb: prep(ctx.GEO_GB), cor: prep(ctx.GEO), ma: prep(ctx.GEO_MA) };
 // the zone a stop is in; piers and terminals just off the coast count for the nearest zone within about 600 m
 // about 60 points spread evenly over each zone, where people might live
 const SAMPLES = {};
-for (const key of ["gb", "cor"]) { SAMPLES[key] = {}; for (const z of ZG[key]) { const [x0, x1, y0, y1] = z.bb; let n = 10, pts = [];
+for (const key of ["gb", "cor", "ma"]) { SAMPLES[key] = {}; for (const z of ZG[key]) { const [x0, x1, y0, y1] = z.bb; let n = 10, pts = [];
   for (let tries = 0; tries < 6 && pts.length < 50; tries++, n = Math.round(n * 1.6)) { pts = []; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const x = x0 + (i + 0.5) / n * (x1 - x0), y = y0 + (j + 0.5) / n * (y1 - y0); if (z.polys.some((p) => inPoly(x, y, p))) pts.push([x, y]); } }
   SAMPLES[key][z.id] = pts.length ? pts : [[(x0 + x1) / 2, (y0 + y1) / 2]]; } }
 const zoneOf = (Z, x, y) => { for (const z of Z) { const b = z.bb; if (x < b[0] || x > b[1] || y < b[2] || y > b[3]) continue; if (z.polys.some((p) => inPoly(x, y, p))) return z.id; }
@@ -106,7 +106,7 @@ for (const [rid, list] of byRoute) {
   // the stops each place has on this route, and the average walk to the nearest one from homes spread over the place
   // (capped: beyond about 12-15 minutes people take a bus, bike or drive to the station)
   const acc = {}, stn = [];
-  for (const key of ["gb", "cor"]) { const byZ = {}; for (const x of reps) for (const [, sid] of x.st) { const s0 = stops.get(sid); if (!s0) continue; const p = s0.parent_station && stops.get(s0.parent_station) || s0; const z = zoneOf(ZG[key], +p.stop_lon, +p.stop_lat); if (!z) continue; (byZ[z] = byZ[z] || new Map()).set(p.stop_id, p); }
+  for (const key of ["gb", "cor", "ma"]) { const byZ = {}; for (const x of reps) for (const [, sid] of x.st) { const s0 = stops.get(sid); if (!s0) continue; const p = s0.parent_station && stops.get(s0.parent_station) || s0; const z = zoneOf(ZG[key], +p.stop_lon, +p.stop_lat); if (!z) continue; (byZ[z] = byZ[z] || new Map()).set(p.stop_id, p); }
     acc[key] = {}; const cap = mode === "rail" || mode === "ferry" ? 12 : 15;
     for (const [z, m] of Object.entries(byZ)) { const ps = [...m.values()].map((p) => [+p.stop_lon, +p.stop_lat]); let tot = 0; const S = SAMPLES[key][z] || [];
       for (const q of S) { let d = 1e9; for (const p of ps) d = Math.min(d, Math.hypot((p[0] - q[0]) * 81.9, (p[1] - q[1]) * 111.2)); tot += Math.min(cap, d * 1.3 / 4.8 * 60); }
@@ -114,7 +114,7 @@ for (const [rid, list] of byRoute) {
       if (mode !== "bus") for (const p of m.values()) stn.push(p); } }
   for (const p of stn) { const k = p.stop_id; const e = STN.get(k) || STN.set(k, { n: p.stop_name, x: +(+p.stop_lon).toFixed(5), y: +(+p.stop_lat).toFixed(5), l: [] }).get(k); if (!e.l.includes(id)) e.l.push(id); }
   out.push({ id, gid: rid, name, long: r.route_long_name, mode, kind, color: "#" + r.route_color, wait, peak: Math.round(trips2h / 2 * 10) / 10,
-    pts: polys, gb: mergeHops(reps.map((x) => hops("gb", x.st))), cor: mergeHops(reps.map((x) => hops("cor", x.st))), acc });
+    pts: polys, gb: mergeHops(reps.map((x) => hops("gb", x.st))), cor: mergeHops(reps.map((x) => hops("cor", x.st))), ma: mergeHops(reps.map((x) => hops("ma", x.st))), acc });
 }
 const order = { rapid: 0, rail: 1, ferry: 2, key: 3, sl: 4, ct: 5, local: 6, express: 7 };
 out.sort((a, b) => order[a.kind] - order[b.kind] || a.id.localeCompare(b.id, "en", { numeric: true }));

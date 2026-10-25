@@ -182,3 +182,15 @@ test("hospitals, nurses and nursing school", () => {
   assert.ok(r1.nursesNeeded > p1.nursesNeeded * 1.1 && r1.nurseGap > p1.nurseGap, "staffing ratios raise how many nurses hospitals need, so more posts sit empty");
   assert.ok(Number.isFinite(ratios.nurseGap));
 });
+
+test("all of Massachusetts runs, with every town and a believable economy", () => {
+  const M = run("ma", { seed: 71, months: 48 });
+  assert.equal(M.zones.length, 351);
+  const u = mean(M.hist.unemp.slice(24));
+  assert.ok(u > 1.5 && u < 9, `statewide unemployment ${u.toFixed(1)}%`);
+  assert.ok(M.firms.some((f) => f.name === "Baystate Medical Center"), "hospitals beyond Greater Boston are named");
+  assert.ok(M.campuses.some((c) => c.zone === M.zones.findIndex((z) => z.id === "amherst")), "UMass Amherst is on the map");
+  const sp = M.zones.findIndex((z) => z.id === "springfield"), w = M.hh.filter((h) => h.zone === sp && h.emp !== null);
+  assert.ok(w.length > 30 && w.filter((h) => h.firm.zone === sp || S.commute(M, h) < 80).length >= 0.95 * w.length, "Springfield's workers have jobs within reach (a few hybrid workers keep a job in Boston)");
+  assert.ok(Object.keys(S.MA_ZONES).length && M.driveShare > 0.7, "most cross-town commuters drive outside Boston");
+});

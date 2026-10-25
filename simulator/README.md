@@ -10,6 +10,9 @@ An agent-based economy that runs in the browser. Nothing about booms, recessions
 | United States, Boston, Chelsea | 1,000 | 50 | Real median income and industry mix |
 | Chelsea & Boston corridor | 2,000 | 100 | 13 neighbourhoods from Chelsea to Mission Hill, with every MBTA route through them from the MBTA's Fall 2026 schedule |
 | Greater Boston | 4,000 | 200 | Boston and the 177 MBTA Communities: every subway, commuter rail, bus and ferry route from the MBTA's Fall 2026 schedule, regional buses and roads |
+| Massachusetts | 6,000 | 300 | All 351 cities and towns: the MBTA network plus local buses and roads everywhere else, hospitals and colleges from Pittsfield to Nantucket |
+
+**Massachusetts** (`src/data/massachusetts.js`, built by `tools/ma_build.py`) adds the 174 towns beyond the MBTA Communities. Outside the MBTA area most commuters drive (about 90% statewide); towns without MBTA service are linked to their neighbours by roads and slower local buses (regional transit authorities aren't modelled route by route). The islands keep a few employers of their own and reach the mainland by ferry. Each household stands for about 450 real ones, so small hill towns hold only a handful and their numbers are noisy; the map blends them toward the state average. Statewide, skill differences between towns are damped (`SKILL_EXP_MA`) so poorer cities like Springfield aren't priced out of every job. On this map the transit network and crowding are refreshed every six months rather than every three, and the page rests between months so it keeps drawing.
 
 ## How a month works (`src/model.js`, `step`)
 
@@ -146,6 +149,16 @@ node 4_routes.mjs       # writes ../src/data/routes.js from the MBTA schedule in
 **Transit** comes from the MBTA's own GTFS schedule (`fetch_inputs.sh` downloads it; the built page uses the Fall 2026 feed, version D). For a weekday, `4_routes.mjs` takes every subway, commuter rail, bus and ferry route that runs between 7 and 9 in the morning; for each pattern that runs then (branches, expresses and short trips included) it follows one mid-rush trip stop by stop, noting which town or neighbourhood each stop is in and the scheduled minutes between them. The wait to board is half the rush-hour headway, capped at 15 minutes (people time their trips to infrequent service). Routes that don't run in the rush (the CapeFLYER, event trains, seasonal boats) are left out. In Greater Boston, neighbouring towns that no MBTA bus links are joined by slower regional buses and rides.
 
 `wiki_income.csv` is the income table as copied; edits there flow through to the towns.
+
+### Regenerating the Massachusetts map
+
+```sh
+cd simulator/tools
+python3 ma_build.py     # all 351 towns: boundaries, incomes, households, jobs, neighbours, roads -> ../src/data/massachusetts.js
+node 4_routes.mjs       # also writes the statewide (ma) hops and walking times
+```
+
+For the 112 towns with a 2023 ACS income row, incomes are used as published; for the other 239, `ma_build.py` estimates median income from home values, renter share and rent burden with a regression trained on the published towns (typical error about 7% on held-out towns), lowered for the Cape and Islands and the big college towns where seasonal homes or students skew home values.
 
 ## Limits
 

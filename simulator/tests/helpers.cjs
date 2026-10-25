@@ -1,13 +1,13 @@
 // Loads the simulation scripts in Node the same way the page does (as one shared scope).
 const fs = require("node:fs"), path = require("node:path"), vm = require("node:vm");
 const SRC = path.join(__dirname, "..", "src");
-const FILES = ["data/greater-boston.js", "data/colleges.js", "data/routes.js", "data/hospitals.js", "model.js", "data/corridor.js", "data/history.js"];
+const FILES = ["data/greater-boston.js", "data/massachusetts.js", "data/colleges.js", "data/routes.js", "data/hospitals.js", "model.js", "data/corridor.js", "data/history.js"];
 
 function load() {
   const ctx = { console, Math, JSON, Object, Array, Set, Map, Float64Array, Number, String, isFinite, Infinity, NaN, process: undefined };
   vm.createContext(ctx);
   const code = FILES.map((f) => fs.readFileSync(path.join(SRC, f), "utf8")).join("\n") +
-    "\n;({SECTORS,newModel,step,applyShock,applyLive,crowding,transitGraph,dijkstraPrev,travelTimes,DEFAULTS,serialize,deserialize,cloneModel,commute,histApply,histUnemp,histInfl,HIST_MONTHS,GB_ZONES,CORRIDOR})";
+    "\n;({SECTORS,newModel,step,applyShock,applyLive,crowding,transitGraph,dijkstraPrev,travelTimes,DEFAULTS,serialize,deserialize,cloneModel,commute,histApply,histUnemp,histInfl,HIST_MONTHS,GB_ZONES,MA_ZONES,CORRIDOR})";
   return vm.runInContext(code, ctx, { filename: "simulation-bundle.js" });
 }
 const S = load();
@@ -18,7 +18,8 @@ const zoneOpts = (Z, extra) => {
 const PLACES = {
   simple: () => ({ sigma: 0.45 }),
   corridor: () => zoneOpts(S.CORRIDOR, { sigma: 0.25, nh: 2000 }),
-  gb: () => zoneOpts(S.GB_ZONES, { sigma: 0.3, nh: 4000, net: "gb", renterSkew: true })
+  gb: () => zoneOpts(S.GB_ZONES, { sigma: 0.3, nh: 4000, net: "gb", renterSkew: true }),
+  ma: () => zoneOpts(S.MA_ZONES, { sigma: 0.32, nh: 6000, net: "ma", renterSkew: true })
 };
 function run(place, { seed = 1, months = 120, P = {}, each } = {}) {
   const pol = Object.assign({}, S.DEFAULTS, P);

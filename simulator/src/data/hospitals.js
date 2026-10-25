@@ -1,5 +1,5 @@
 // ===== Hospitals =====
-// Acute-care and rehabilitation hospitals in the simulated places: name, approximate staffed beds (rounded; published figures vary by year
+// Acute-care and rehabilitation hospitals in the simulated places (Greater Boston, and more across the state for the Massachusetts map): name, approximate staffed beds (rounded; published figures vary by year
 // and count), the town (Greater Boston) and, inside the corridor, the neighbourhood. Positions are given for the corridor's hospitals.
 // The model gives these names to the health-care employers in each place, largest first; the rest are clinics, practices and care homes.
 const HOSPITALS=[
@@ -41,5 +41,23 @@ const HOSPITALS=[
  {n:'Charlton Memorial Hospital',s:'Charlton Memorial',beds:320,town:'fallriver'},
  {n:'Sturdy Memorial Hospital',s:'Sturdy Memorial',beds:125,town:'attleboro'},
  {n:'UMass Memorial HealthAlliance-Clinton Hospital',s:'HealthAlliance-Clinton',beds:130,town:'leominster'},
- {n:'UMass Memorial-Marlborough Hospital',s:'Marlborough Hospital',beds:80,town:'marlborough'}
+ {n:'UMass Memorial-Marlborough Hospital',s:'Marlborough Hospital',beds:80,town:'marlborough'},
+ // beyond Greater Boston (the Massachusetts map)
+ {n:'Baystate Medical Center',s:'Baystate',beds:720,town:'springfield'},
+ {n:'Mercy Medical Center',s:'Mercy',beds:300,town:'springfield'},
+ {n:'Holyoke Medical Center',s:'Holyoke Medical Center',beds:200,town:'holyoke'},
+ {n:'Cooley Dickinson Hospital',s:'Cooley Dickinson',beds:140,town:'northampton'},
+ {n:'Baystate Franklin Medical Center',s:'Baystate Franklin',beds:90,town:'greenfield'},
+ {n:'Baystate Noble Hospital',s:'Baystate Noble',beds:85,town:'westfield'},
+ {n:'Baystate Wing Hospital',s:'Baystate Wing',beds:75,town:'palmer'},
+ {n:'Berkshire Medical Center',s:'Berkshire Medical Center',beds:300,town:'pittsfield'},
+ {n:'Fairview Hospital',s:'Fairview',beds:25,town:'greatbarrington'},
+ {n:'Cape Cod Hospital',s:'Cape Cod Hospital',beds:260,town:'barnstable'},
+ {n:'Falmouth Hospital',s:'Falmouth Hospital',beds:95,town:'falmouth'},
+ {n:"Martha's Vineyard Hospital",s:"Martha's Vineyard Hospital",beds:25,town:'oakbluffs'},
+ {n:'Nantucket Cottage Hospital',s:'Nantucket Cottage',beds:20,town:'nantucket'},
+ {n:'Harrington Hospital',s:'Harrington',beds:100,town:'southbridge'},
+ {n:'Heywood Hospital',s:'Heywood',beds:130,town:'gardner'},
+ {n:'Athol Hospital',s:'Athol Hospital',beds:25,town:'athol'},
+ {n:'Milford Regional Medical Center',s:'Milford Regional',beds:150,town:'milford'}
 ];

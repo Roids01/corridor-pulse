@@ -51,7 +51,29 @@ const COLLEGES=[
  {n:'Wheaton College',t:'college',s:1800,lat:41.9670,lon:-71.1830,gb:'norton'},
  {n:'Massasoit Community College',t:'cc',s:6000,lat:42.0640,lon:-71.0010,gb:'brockton'},
  {n:'Bristol Community College',t:'cc',s:6500,lat:41.7160,lon:-71.1200,gb:'fallriver'},
- {n:'Massachusetts Maritime Academy',t:'college',s:1700,lat:41.7400,lon:-70.6200,gb:'bourne'}];
+ {n:'Massachusetts Maritime Academy',t:'college',s:1700,lat:41.7400,lon:-70.6200,gb:'bourne'},
+ // beyond Greater Boston (the Massachusetts map)
+ {n:'UMass Amherst',t:'research',s:32000,lat:42.3868,lon:-72.5301,gb:'amherst'},
+ {n:'Amherst College',t:'college',s:1900,lat:42.3709,lon:-72.5170,gb:'amherst'},
+ {n:'Hampshire College',t:'college',s:700,lat:42.3249,lon:-72.5310,gb:'amherst'},
+ {n:'Smith College',t:'college',s:2500,lat:42.3181,lon:-72.6387,gb:'northampton'},
+ {n:'Mount Holyoke College',t:'college',s:2200,lat:42.2552,lon:-72.5743,gb:'southhadley'},
+ {n:'Williams College',t:'college',s:2100,lat:42.7128,lon:-73.2037,gb:'williamstown'},
+ {n:'MCLA',t:'college',s:1000,lat:42.6963,lon:-73.1063,gb:'northadams'},
+ {n:'Berkshire Community College',t:'cc',s:1700,lat:42.4384,lon:-73.2826,gb:'pittsfield'},
+ {n:'Springfield College',t:'college',s:3000,lat:42.1043,lon:-72.5571,gb:'springfield'},
+ {n:'Western New England University',t:'college',s:3700,lat:42.1150,lon:-72.5180,gb:'springfield'},
+ {n:'American International College',t:'college',s:2500,lat:42.1159,lon:-72.5543,gb:'springfield'},
+ {n:'Springfield Technical Community College',t:'cc',s:4500,lat:42.1046,lon:-72.5786,gb:'springfield'},
+ {n:'Holyoke Community College',t:'cc',s:4500,lat:42.1891,lon:-72.6553,gb:'holyoke'},
+ {n:'Westfield State University',t:'college',s:4500,lat:42.1335,lon:-72.7951,gb:'westfield'},
+ {n:'Greenfield Community College',t:'cc',s:1500,lat:42.5938,lon:-72.6316,gb:'greenfield'},
+ {n:'Mount Wachusett Community College',t:'cc',s:3000,lat:42.5953,lon:-71.9863,gb:'gardner'},
+ {n:'Cape Cod Community College',t:'cc',s:3000,lat:41.6862,lon:-70.3048,gb:'barnstable'},
+ {n:'Massachusetts Maritime Academy',t:'college',s:1600,lat:41.7409,lon:-70.6218,gb:'bourne'},
+ {n:'UMass Dartmouth',t:'research',s:7000,lat:41.6286,lon:-71.0065,gb:'dartmouth'},
+ {n:'Bristol Community College',t:'cc',s:6000,lat:41.7231,lon:-71.1166,gb:'fallriver'}
+];
 // where offices and labs cluster: the share of new workspace that is lab space, by place
 const LAB_SHARE={cambridge:0.6,longwood:0.8,fenway:0.35,boston:0.3,watertown:0.5,waltham:0.4,lexington:0.5,bedford:0.4,somerville:0.4,woburn:0.3,burlington:0.3,charlestown:0.3,downtown:0.15,backbay:0.1,worcester:0.2,lowell:0.2,newton:0.15,needham:0.2};
 // a point in the business district where office towers stand, when it is not the centre of the area
