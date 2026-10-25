@@ -4,5 +4,10 @@
   "type": "module",
   "dependencies": {
     "@netlify/blobs": "11.1.3"
+  },
+  "scripts": {
+    "build:sim": "node simulator/build.mjs",
+    "test": "node --test netlify/lib/*.test.mjs simulator/tests/*.test.cjs",
+    "test:sim": "node --test simulator/tests/*.test.cjs"
   }
 }

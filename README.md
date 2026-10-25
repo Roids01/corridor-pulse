@@ -19,7 +19,9 @@ Conflict items are news headlines matched by GDELT, not verified events.
 
 ## Economy simulator
 
-`simulator/index.html` (at `/simulator/`) is **A Thousand Households**, an agent-based economy of 1,000 households, 50 firms, a bank, a government and a central bank. Choose **Chelsea & Boston, with map** to place them across the corridor's 13 neighbourhoods, with real median incomes, renter shares and starting rents. It runs entirely in the browser; saved economies are kept in the visitor's browser.
+`simulator/index.html` (at `/simulator/`) is **A Thousand Households**, an agent-based economy you can run for a simple textbook economy, the United States, Boston, Chelsea, the Chelsea–Boston corridor (13 neighbourhoods) or Greater Boston (Boston and the 177 MBTA Communities). Thousands of households in nine industries live, work, commute, rent, age, move and vote with their feet; you can throw shocks at it, change policies, compare futures and ask **What did it do?** for a plain-English report. It runs entirely in the browser. On this site it also shows the street map, live MBTA vehicles and alerts, and the collector's latest weather warnings and economic numbers.
+
+How it works, how to build and test it, and where every number comes from: [simulator/README.md](simulator/README.md).
 
 ## Hourly collector
 
@@ -63,22 +65,10 @@ chromium-browser --kiosk --noerrdialogs --disable-infobars https://YOUR-SITE.net
 - ACLED conflict events (needs an ACLED account) and shipping chokepoints
 - Telegram alerts for severe weather, transit disruptions and big earthquakes
 
-### Transit and the economy
-In the Chelsea and Boston corridor, households only take jobs they can reach in about an hour by the Blue Line, Green Line E, Route 111, Silver Line 3, commuter rail or other buses. Long commutes lower productivity and lead people to quit, and movers prefer homes near their jobs. You can shut lines down (shuttle buses take over), try fare-free transit or bus lanes, and color the map by commute time. On the site, current MBTA service alerts appear under the map with a **Simulate this** button that applies the disruption to the model.
+## Development
 
-### Greater Boston: the 177 MBTA Communities
-Pick **Greater Boston** in the simulator to run the economy across Boston and all 177 cities and towns covered by the MBTA Communities law. Each town starts from its real households, income, renter share and jobs; most households own a car, and the rest depend on the subway, commuter rail and buses. You can shut down the Red, Orange, Blue or Green Line, call a commuter rail strike, or turn on **Build under the MBTA Communities law** to see what new multifamily homes near transit do to rents. Data: MassGIS (via xixierin/mbta-typologies), Census ACS (via reframe-biker/mahousing), MAPC DataCommon (ES-202 jobs). Starting rents, car ownership and travel times are estimates.
-
-### Industries, the harbor, and "What did it do?"
-The simulator now has eight industries (health care, education, tech and finance, shops and restaurants, construction, manufacturing, maritime, and government and other services), each selling to households, the government and the rest of the world. Greater Boston runs with 4,000 households and the Chelsea & Boston corridor with 2,000. Maritime shocks (a nor'easter, a fishing collapse, an offshore wind port) and harbor ferries are included. After any shock, or while comparing two policies, **What did it do?** writes a plain-English report: what changed, which industries and places were hit, and why. Each effect is measured against the same economy without the shock and against a twin with different luck, and only changes both agree on are reported.
-
-### Towns, climate, history and sharing
-- **Logan Airport and tourism** is now its own industry, with a travel slump and a tourism boom.
-- **Builders** put up homes where rents beat costs and zoning leaves room; the MBTA Communities law adds room near transit.
-- **Town budgets** in Greater Boston: property tax under Proposition 2½ pays for schools and services, with an optional override policy. Good schools and job training raise skills.
-- **Climate**: rising seas, coastal floods (a 100-year storm shock) and a seawall policy, with a flood-risk map layer.
-- **Follow a family**: one household's 20-year story with its income and rent.
-- **History check**: Greater Boston replayed from 2019 to 2024 with COVID-19, relief checks and the 2022 energy shock, compared with real unemployment and inflation.
-- **Share**: a short code (or a link on this site) rebuilds exactly the same economy, same seed, same policies and shocks at the same moments.
-- **Live data**: the hourly collector now also fetches Massachusetts unemployment and Boston-area prices from the BLS once a day; the simulator shows them with current storm warnings and offers to simulate the storm.
-- **Guided tour** for first-time visitors.
+```sh
+npm install          # @netlify/blobs for the functions
+npm test             # collector and simulator tests
+npm run build:sim    # rebuild simulator/index.html from simulator/src
+```

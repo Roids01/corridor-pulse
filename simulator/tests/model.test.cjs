@@ -1,0 +1,92 @@
+// Run with: npm run test:sim   (or: node --test simulator/tests/)
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { S, run, mean } = require("./helpers.cjs");
+
+const after = (M, k) => M.hist.unemp.slice(k);
+
+test("each place settles into a believable economy", () => {
+  for (const [place, months] of [["simple", 180], ["corridor", 180], ["gb", 120]]) {
+    const M = run(place, { seed: 3, months });
+    const u = mean(after(M, 36)), infl = mean(M.hist.infl.slice(36));
+    assert.ok(u > 1 && u < 14, `${place}: unemployment ${u.toFixed(1)}% should be between 1% and 14%`);
+    assert.ok(infl > -4 && infl < 10, `${place}: inflation ${infl.toFixed(1)}% should be between -4% and 10%`);
+    assert.ok(M.hist.gdp.every(Number.isFinite), `${place}: output stays finite`);
+  }
+});
+
+test("population changes slowly and households have ages, children and retirees", () => {
+  const M = run("corridor", { seed: 5, months: 120 });
+  const ratio = M.hh.length / M.nh0, retired = M.hh.filter((h) => h.ret).length / M.hh.length;
+  assert.ok(ratio > 0.85 && ratio < 1.2, `population ratio ${ratio.toFixed(2)}`);
+  assert.ok(retired > 0.12 && retired < 0.4, `retired share ${retired.toFixed(2)}`);
+  assert.ok(M.hh.every((h) => h.age >= 17 && h.age < 110 && Array.isArray(h.kids)));
+  assert.ok((M.arrivals || 0) > 0, "some newcomers arrive");
+  assert.equal(new Set(M.hh.map((h) => h.uid)).size, M.hh.length, "household ids are unique");
+  assert.ok(M.hh.every((h, i) => h.id === i), "array positions are kept in step");
+});
+
+test("the same seed and the same events give the same economy", () => {
+  const events = (M, t, P) => { if (t === 20) { P.seas = true; S.applyShock(M, "blue"); } if (t === 40) S.applyShock(M, "flood"); };
+  const a = run("corridor", { seed: 11, months: 60, each: events });
+  const b = run("corridor", { seed: 11, months: 60, each: events });
+  assert.deepEqual(a.hist.unemp, b.hist.unemp);
+  assert.equal(a.hist.gdp.at(-1), b.hist.gdp.at(-1));
+});
+
+test("copies of an economy never share state with the original", () => {
+  const solo = run("corridor", { seed: 7, months: 50 });
+  const M = S.newModel(Object.assign({ seed: 7 }, require("./helpers.cjs").PLACES.corridor()));
+  const P = Object.assign({}, S.DEFAULTS);let copies = [];
+  for (let t = 0; t < 50; t++) {
+    if (t === 20) { copies = [S.cloneModel(M), S.cloneModel(M)]; copies[1].seed ^= 99; S.applyShock(copies[0], "flood"); }
+    S.step(M, P); for (const c of copies) S.step(c, P);
+  }
+  assert.deepEqual(M.hist.unemp, solo.hist.unemp, "stepping copies must not disturb the original");
+});
+
+test("a saved economy restores and keeps running", () => {
+  const M = run("gb", { seed: 2, months: 30 });
+  const back = S.deserialize(JSON.parse(JSON.stringify(S.serialize(M, true))));
+  assert.equal(back.hh.length, M.hh.length);
+  assert.equal(back.firms.length, M.firms.length);
+  assert.ok(back.hh.every((h) => typeof h.age === "number" && typeof h.uid === "number"));
+  const P = Object.assign({}, S.DEFAULTS);
+  for (let t = 0; t < 12; t++) S.step(back, P);
+  assert.ok(Number.isFinite(back.hist.gdp.at(-1)));
+});
+
+test("saves from before ages and industries still load", () => {
+  const M = run("simple", { seed: 4, months: 24 });
+  const o = JSON.parse(JSON.stringify(S.serialize(M, true)));
+  for (const k of ["age", "uid", "size0"]) delete o.hh[k];
+  delete o.hh.kids; delete o.hh.ret; delete o.mix; delete o.hshare; o.v = 2; o.firms = o.firms.map((f) => f.slice(1, -1));
+  const back = S.deserialize(o);
+  const P = Object.assign({}, S.DEFAULTS);
+  for (let t = 0; t < 6; t++) S.step(back, P);
+  assert.ok(Number.isFinite(back.hist.gdp.at(-1)));
+});
+
+test("shocks and policies move things the right way", () => {
+  // a Green Line shutdown makes commutes longer in the months that follow
+  const base = run("corridor", { seed: 9, months: 40 });
+  const shut = S.cloneModel(base), keep = S.cloneModel(base), P = Object.assign({}, S.DEFAULTS);
+  S.applyShock(shut, "greene");
+  const avgCommute = (M) => { const w = M.hh.filter((h) => h.emp !== null); return mean(w.map((h) => Math.min(150, S.commute(M, h)))); };
+  S.step(shut, P); S.step(keep, P);
+  assert.ok(avgCommute(shut) > avgCommute(keep), "shuttle buses lengthen commutes");
+  // the MBTA Communities law leads to more homes being built
+  const b0 = run("gb", { seed: 12, months: 72 }), b1 = run("gb", { seed: 12, months: 72, P: { mbta3a: true } });
+  assert.ok((b1.builtAll || 0) > (b0.builtAll || 0), "more homes get built under the law");
+});
+
+test("the 2019-2024 replay roughly tracks what happened", () => {
+  const P = Object.assign({}, S.DEFAULTS);
+  const M = run("gb", { seed: 5, months: 36 });
+  for (const k in M.hist) M.hist[k] = []; M.t = 0; M.cpiHist = M.cpiHist.slice(-13);
+  const u = [];
+  for (let k = 0; k < S.HIST_MONTHS; k++) { S.histApply(M, P); S.step(M, P); u.push(M.hist.unemp.at(-1)); }
+  const pre = mean(u.slice(0, 12)), peak = Math.max(...u.slice(14, 20)), late = mean(u.slice(36, 48));
+  assert.ok(peak - pre > 5, `the 2020 shutdown should push unemployment up sharply (got +${(peak - pre).toFixed(1)})`);
+  assert.ok(late < pre + 2, "and it should come back down by 2022");
+});

@@ -1,0 +1,18 @@
+/* Styles used only on the Netlify page: the Leaflet street map, live MBTA toggles and alerts. */
+:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font-size:14px;font-family:system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}
+.backlink{display:inline-block;margin-bottom:6px;font-size:14px;color:var(--accent);text-decoration:none}.backlink:hover{text-decoration:underline}
+.mapwrap{position:relative;height:clamp(340px,58vh,600px);isolation:isolate;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+#leaf{position:absolute;inset:0;background:var(--bg)}
+#map.over{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:450}
+.nostreets .leaflet-tile-pane{opacity:0}
+.alerts{display:flex;flex-direction:column;gap:6px;font-size:13px;margin-top:8px}.alerts:empty{display:none}
+.alerts .alert{display:flex;gap:10px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+.alerts .alert i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.alerts button{flex:none;font-size:12.5px;padding:5px 9px}
+.maptoggles{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:13px;color:var(--muted)}
+.maptoggles label{display:inline-flex;gap:6px;align-items:center;color:var(--ink)}
+.maptoggles input{accent-color:var(--accent);width:16px;height:16px}
+.maplegend.transit{margin-top:-2px}
+.leaflet-container{font-family:var(--f-body)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.82) contrast(.9) saturate(.6)}}
+:root[data-theme="dark"] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.82) contrast(.9) saturate(.6)}

@@ -1,0 +1,30 @@
+// Loads the simulation scripts in Node the same way the page does (as one shared scope).
+const fs = require("node:fs"), path = require("node:path"), vm = require("node:vm");
+const SRC = path.join(__dirname, "..", "src");
+const FILES = ["data/greater-boston.js", "model.js", "data/corridor.js", "data/history.js"];
+
+function load() {
+  const ctx = { console, Math, JSON, Object, Array, Set, Map, Float64Array, Number, String, isFinite, Infinity, NaN, process: undefined };
+  vm.createContext(ctx);
+  const code = FILES.map((f) => fs.readFileSync(path.join(SRC, f), "utf8")).join("\n") +
+    "\n;({SECTORS,newModel,step,applyShock,DEFAULTS,serialize,deserialize,cloneModel,commute,histApply,histUnemp,histInfl,HIST_MONTHS,GB_ZONES,CORRIDOR})";
+  return vm.runInContext(code, ctx, { filename: "simulation-bundle.js" });
+}
+const S = load();
+const zoneOpts = (Z, extra) => {
+  const tot = Z.reduce((a, z) => a + z.hh, 0);
+  return Object.assign({ zones: Z, median: Z.reduce((a, z) => a + z.median * z.hh, 0) / tot }, extra);
+};
+const PLACES = {
+  simple: () => ({ sigma: 0.45 }),
+  corridor: () => zoneOpts(S.CORRIDOR, { sigma: 0.25, nh: 2000 }),
+  gb: () => zoneOpts(S.GB_ZONES, { sigma: 0.3, nh: 4000, net: "gb", renterSkew: true })
+};
+function run(place, { seed = 1, months = 120, P = {}, each } = {}) {
+  const pol = Object.assign({}, S.DEFAULTS, P);
+  const M = S.newModel(Object.assign({ seed }, PLACES[place]()));
+  for (let t = 0; t < months; t++) { if (each) each(M, t, pol); S.step(M, pol); }
+  return M;
+}
+const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+module.exports = { S, run, PLACES, mean };

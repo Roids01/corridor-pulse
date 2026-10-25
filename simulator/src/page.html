@@ -1,0 +1,255 @@
+<title>A Thousand Households</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a ledger book left open on the desk — levers in the margin, six running accounts on the page, the people behind the numbers underneath. Green ink for the economy, red ink for trouble, as in old account books. */
+:root{
+  --bg:#f2f4f1; --surface:#ffffff; --ink:#17201c; --muted:#5b6a62; --line:#dbe2dc; --grid:#e8ece8;
+  --accent:#1d6b55; --accent-soft:#d9ebe4; --red:#b3372d; --band:rgba(179,55,45,.08); --mark:#8a6d1f; --serA:#13805f; --serB:#7a4fc9; --serB-soft:#ece5f8;
+  --f-display:"Instrument Serif", Georgia, "Times New Roman", serif;
+  --f-body:"IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1412;--surface:#171e1b;--ink:#e5ebe7;--muted:#93a39a;--line:#28332e;--grid:#212b27;--accent:#5cc4a2;--accent-soft:#1e3a31;--red:#ef7b6d;--band:rgba(239,123,109,.10);--mark:#d9b45a;--serA:#2f9a78;--serB:#8f6fdc;--serB-soft:#2c2540;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1412;--surface:#171e1b;--ink:#e5ebe7;--muted:#93a39a;--line:#28332e;--grid:#212b27;--accent:#5cc4a2;--accent-soft:#1e3a31;--red:#ef7b6d;--band:rgba(239,123,109,.10);--mark:#d9b45a;--serA:#2f9a78;--serB:#8f6fdc;--serB-soft:#2c2540;color-scheme:dark}
+html,body{background:var(--bg);color:var(--ink)}
+body{font-family:var(--f-body);font-size:15px;line-height:1.5}
+*{box-sizing:border-box}
+.app{max-width:1320px;margin:0 auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:18px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px}
+h1{font-family:var(--f-display);font-weight:400;font-size:clamp(36px,5vw,56px);line-height:1;margin:0;letter-spacing:-.01em}
+h1 em{color:var(--accent)}
+.lede{margin:6px 0 0;color:var(--muted);max-width:64ch}
+.run{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.clock{font-family:var(--f-mono);font-size:14px;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px 12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+button{font-family:var(--f-body);font-size:14px;font-weight:500;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px 12px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--accent)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--surface);min-width:84px}
+select{font-family:var(--f-body);font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+.layout{display:grid;grid-template-columns:290px minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:980px){.layout{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.panel h2,.section h2{font-family:var(--f-display);font-weight:400;font-size:24px;margin:0;line-height:1.1}
+.lbl{font-size:11.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.ctl{display:flex;flex-direction:column;gap:4px}
+.ctl .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.ctl label{font-weight:500}
+.ctl output{font-family:var(--f-mono);font-size:13px;color:var(--accent);font-variant-numeric:tabular-nums}
+.ctl small{color:var(--muted);font-size:12.5px;line-height:1.35}
+input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=range]:disabled{opacity:.4}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent;padding:6px}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.shocks{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.shocks button{text-align:left;font-size:13px;line-height:1.25;padding:8px 9px}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;margin-top:6px}
+.maplegend .tl{display:inline-block;width:16px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.reportbar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--surface);font-size:14px}
+.report .rhead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}.report h3{font-size:14px;margin:14px 0 4px}.rlist{margin:6px 0 0;padding-left:20px;font-size:14px;line-height:1.5}.rlist li{margin:3px 0}
+table.ind{width:100%;min-width:0;border-collapse:collapse;font-size:13px;table-layout:fixed}table.ind th:first-child{width:58%;white-space:normal}table.ind.hist th:first-child{width:18%}table.ind.hist .num{white-space:normal}table.ind th,table.ind td{overflow-wrap:anywhere}table.ind th,table.ind td{padding:4px 4px;border-bottom:1px solid var(--line);text-align:left;font-weight:400}table.ind thead th{color:var(--muted);font-size:12px}table.ind th[scope=row]{color:var(--ink)}table.ind .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}table.ind th i.b{display:block;height:5px;border-radius:2px;background:var(--accent);margin-top:4px;opacity:.85}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.gbonly[hidden]{display:none}
+.spark{width:100%;height:110px;display:block}
+.histchart{width:100%;height:220px;display:block}
+.livebox{border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin-top:8px;font-size:13px}
+.codebox{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.codebox input{flex:1;min-width:0;font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}
+.tour{position:fixed;z-index:1000;max-width:340px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:14px 16px;font-size:14px;line-height:1.45}.tour h3{margin:0 0 6px;font-size:16px}.tour .row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}.tour small{color:var(--muted)}
+.tour-hl{outline:3px solid var(--accent)!important;outline-offset:3px;border-radius:6px;position:relative;z-index:999}
+.shocks button span{display:block;font-size:11.5px;color:var(--muted)}
+.charts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:1180px){.charts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.charts{grid-template-columns:minmax(0,1fr)}}
+.chart{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 12px 6px;min-width:0;display:flex;flex-direction:column;gap:2px}
+.chart .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.chart .t{font-weight:600;font-size:14px}
+.chart .v{font-family:var(--f-mono);font-size:22px;font-variant-numeric:tabular-nums;line-height:1.1}
+.chart .v.bad{color:var(--red)}
+.chart .s{font-size:12.5px;color:var(--muted);min-height:18px}
+.chart canvas{width:100%;height:150px;display:block;cursor:crosshair;touch-action:pan-y}
+.legendline{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:8px}
+.legendline i{display:inline-block;width:14px;height:10px;vertical-align:-1px;margin-right:5px}
+.section{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px;align-items:start}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0;display:flex;flex-direction:column;gap:10px}
+.card .facts{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:14px}
+.card .facts dt{color:var(--muted)} .card .facts dd{margin:0;font-family:var(--f-mono);font-size:13.5px;font-variant-numeric:tabular-nums}
+.timeline{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.timeline li{display:grid;grid-template-columns:68px minmax(0,1fr);gap:8px}
+.timeline time{font-family:var(--f-mono);font-size:12px;color:var(--muted);padding-top:2px}
+.log{display:flex;flex-direction:column;gap:6px;font-size:14px;max-height:330px;overflow:auto}
+.log div{display:grid;grid-template-columns:68px minmax(0,1fr);gap:8px}
+.log time{font-family:var(--f-mono);font-size:12px;color:var(--muted);padding-top:2px}
+.log .bad{color:var(--red)} .log .shock{color:var(--mark);font-weight:600} .log .good{color:var(--accent)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.explain{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+.explain summary{cursor:pointer;font-family:var(--f-display);font-size:24px}
+.explain .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px 28px;margin-top:12px}
+.explain h3{font-size:14px;margin:0 0 4px}
+.explain p{margin:0;color:var(--muted);font-size:14px;max-width:62ch}
+.tablewrap{overflow-x:auto;margin-top:10px}
+table{border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;min-width:560px;width:100%}
+th,td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;font-family:var(--f-mono)}
+th{font-family:var(--f-body);font-weight:600;color:var(--muted);text-align:right}
+th:first-child,td:first-child{text-align:left}
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-family:var(--f-mono);font-size:12.5px;padding:5px 8px;border-radius:5px;z-index:5;white-space:nowrap}
+.tip[hidden]{display:none}
+.scenbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.scenbar .msg{font-size:13.5px;color:var(--muted);flex:1 1 200px;min-width:0}
+.compare{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;background:var(--serB-soft);border:1px solid var(--serB);border-radius:10px;padding:10px 14px}
+.compare[hidden],.branch[hidden]{display:none}
+.compare p{margin:0;font-size:14px;min-width:0;flex:1 1 280px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-weight:600}
+.chip i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.chip.a i{background:var(--serA)} .chip.b i{background:var(--serB)}
+.branch{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.branch button{border:0;border-radius:0;background:transparent;padding:7px;display:flex;align-items:center;justify-content:center;gap:6px}
+.branch button[aria-pressed="true"]{background:var(--bg);font-weight:600}
+.chart .v small{font-size:13px;color:var(--muted);margin-left:2px}
+.chart .v .b{color:var(--serB)}
+.saved{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.saved li{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.saved li div{min-width:0}
+.saved b{display:block;font-weight:600;overflow-wrap:anywhere}
+.saved small{color:var(--muted);font-size:12.5px}
+.saved .acts{display:flex;gap:6px;flex:none}
+.saved .acts button{padding:5px 9px;font-size:13px}
+.namebox{display:flex;gap:6px}
+.namebox input{flex:1;min-width:0;font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+.facts a{color:var(--accent)}
+.note{font-size:13px;color:var(--muted);margin:0}
+.mapcard{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.mapcard[hidden]{display:none}
+.maphead{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.maphead h2,.report h2{font-family:var(--f-display);font-weight:400;font-size:24px;margin:0}
+.metrics{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.metrics button{border:0;border-radius:0;background:transparent;padding:6px 10px;font-size:13px}
+.metrics button+button{border-left:1px solid var(--line)}
+.metrics button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+#map{width:100%;height:clamp(320px,52vh,520px);display:block;cursor:pointer;touch-action:pan-y}
+.mapbox{position:relative}.zoomctl{position:absolute;top:8px;left:8px;display:flex;flex-direction:column;gap:4px;z-index:2}.zoomctl[hidden]{display:none}
+.zoomctl button{width:32px;height:32px;padding:0;font-size:17px;line-height:1;background:var(--surface);border:1px solid var(--line);border-radius:6px;color:var(--ink)}
+.mapbox.gb #map{height:clamp(380px,70vh,720px);cursor:grab}
+.maplegend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:12.5px;color:var(--muted)}
+.maplegend i{display:inline-block;width:120px;height:10px;border-radius:3px}
+.maplegend .k{display:inline-flex;align-items:center;gap:5px}
+.maplegend .dot{display:inline-block;width:7px;height:7px;border-radius:50%}
+.maplegend .dot.u{background:var(--red)} .maplegend .dot.e{background:var(--ink);opacity:.35;border-radius:1px;width:5px;height:5px}
+.maplegend .sq{display:inline-block;width:7px;height:7px;background:var(--ink);opacity:.7}
+.maplegend .ln{display:inline-block;width:16px;height:0;border-top:2px solid var(--red)}
+#zone-card[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="app">
+  <header>
+    <div>
+      <h1>A Thousand <em>Households</em></h1>
+      <p class="lede">An agent-based economy. Thousands of households, hundreds of firms in nine industries, one bank, town and state governments and a central bank each follow simple rules every month. Booms, recessions, inflation and inequality are not programmed in. They emerge.</p>
+    </div>
+    <div class="run">
+      <select id="s-place" aria-label="Place"><option value="simple">A simple economy</option><option value="corridor">Chelsea & Boston, with map</option><option value="gb">Greater Boston: the 177 MBTA Communities, with map</option><option value="chelsea">Chelsea, MA</option><option value="boston">Boston</option><option value="us">United States</option></select>
+      <span class="clock" id="clock">Year 1 · Jan</span>
+      <button class="primary" id="b-play">Pause</button>
+      <button id="b-step">Step a month</button>
+      <select id="s-speed" aria-label="Speed"><option value="2">Slow</option><option value="6" selected>Steady</option><option value="20">Fast</option></select>
+      <button id="b-reset">New economy</button>
+      <button id="b-tour">Take the tour</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="panel" aria-label="Policy levers">
+      <h2>Policy</h2>
+      <div class="branch" id="branch" role="group" aria-label="Which economy your changes apply to" hidden><button id="br-a" aria-pressed="true"><span class="chip a"><i></i>Edit A</span></button><button id="br-b" aria-pressed="false"><span class="chip b"><i></i>Edit B</span></button></div>
+      <div class="ctl"><span class="lbl">Central bank</span>
+        <div class="seg" role="group" aria-label="Interest rate setting"><button id="cb-auto" aria-pressed="true">Automatic</button><button id="cb-man" aria-pressed="false">You set it</button></div>
+        <div class="top"><label for="c-rate">Interest rate</label><output id="o-rate"></output></div>
+        <input type="range" id="c-rate" min="0" max="15" step="0.25">
+        <small id="cb-note">Automatic follows a Taylor rule: it raises rates when inflation runs above 2% and cuts them when unemployment rises.</small></div>
+      <div class="ctl"><div class="top"><label for="c-incomeTax">Income tax</label><output id="o-incomeTax"></output></div><input type="range" id="c-incomeTax" min="0" max="60" step="1"></div>
+      <div class="ctl"><div class="top"><label for="c-corpTax">Corporate tax</label><output id="o-corpTax"></output></div><input type="range" id="c-corpTax" min="0" max="50" step="1"></div>
+      <div class="ctl"><div class="top"><label for="c-gov">Government spending</label><output id="o-gov"></output></div><input type="range" id="c-gov" min="0" max="40" step="1"><small>Share of the economy’s full-employment output the government buys.</small></div>
+      <div class="ctl"><div class="top"><label for="c-benefit">Unemployment benefit</label><output id="o-benefit"></output></div><input type="range" id="c-benefit" min="0" max="90" step="5"><small>Share of the average wage, paid for up to a year.</small></div>
+      <div class="ctl"><div class="top"><label for="c-ubi">Universal basic income</label><output id="o-ubi"></output></div><input type="range" id="c-ubi" min="0" max="50" step="5"><small>Paid monthly to every household, as a share of the average wage.</small></div>
+      <div class="ctl"><div class="top"><label for="c-minWage">Minimum wage</label><output id="o-minWage"></output></div><input type="range" id="c-minWage" min="0" max="100" step="5"><small>As a share of the average wage. Firms won’t hire anyone who earns them less than this.</small></div>
+      <div class="ctl"><span class="lbl">Shocks</span>
+        <div class="shocks">
+          <button data-shock="energy">Energy crisis<span>Energy costs triple for a year</span></button>
+          <button data-shock="pandemic">Pandemic<span>Spending and work fall for 8 months</span></button>
+          <button data-shock="bank">Bank losses<span>The bank loses 75% of its capital</span></button>
+          <button data-shock="stimulus">Stimulus checks<span>Every household gets a payment</span></button>
+          <button data-shock="boom">Technology boom<span>Productivity jumps for a year</span></button>
+          <button data-shock="bailout">Bail out the bank<span>Government restores its capital</span></button>
+          <button data-shock="techbust">Tech downturn<span>Outside demand for tech falls 40%</span></button>
+          <button data-shock="travel">Travel slump<span>Logan and hotels lose two thirds</span></button>
+          <button data-shock="tourboom">Tourism boom<span>Half again as many visitors</span></button>
+          <button data-shock="research">Research funding cut<span>Hospitals and universities lose 25%</span></button>
+        </div>
+        <div class="shocks" id="transit-shocks" hidden style="margin-top:6px">
+        </div></div>
+      <div class="ctl"><span class="lbl">People and work</span>
+        <div class="top"><label for="c-arrivals">Newcomers from abroad</label><output id="o-arrivals"></output></div>
+        <div class="seg" role="group" aria-label="Newcomers from abroad"><button data-arr="0" aria-pressed="false">Few</button><button data-arr="1" aria-pressed="true">Typical</button><button data-arr="2" aria-pressed="false">Many</button></div>
+        <small>People arrive when there are jobs and empty homes. Newcomers from abroad tend to settle first in places like Chelsea, East Boston, Lynn and Lawrence.</small>
+        <label class="chk"><input type="checkbox" id="c-remote"> Remote and hybrid work</label><small>Office jobs go to the office two or three days a week: shorter commutes, farther moves, and less lunch money downtown.</small></div>
+      <div class="ctl"><span class="lbl">Skills</span>
+        <label class="chk"><input type="checkbox" id="c-training"> Job training for people out of work</label><small>After three months without work, people can take a six-month course that raises their skills. The state pays.</small></div>
+      <div class="ctl" id="transit-policy" hidden><span class="lbl">Transit</span>
+        <label class="chk"><input type="checkbox" id="c-freeFares"> Fare-free transit</label><small>Riders stop paying $90 a month; the government covers it.</small>
+        <label class="chk"><input type="checkbox" id="c-busLanes"> <span id="lanes-label">Bus lanes on Route 111 and SL3</span></label><small id="lanes-note">Buses between Chelsea, East Boston and downtown run 30% faster.</small>
+        <div id="p3a" hidden><label class="chk"><input type="checkbox" id="c-mbta3a"> Build under the MBTA Communities law</label><small>Each town zones for multifamily homes near transit (25% of its housing in subway towns, 15% on commuter rail, 10% next door, 5% in small towns), and builders slowly use that room. Boston isn’t covered by the law.</small></div></div>
+      <div class="ctl" id="town-policy" hidden><span class="lbl">Towns and climate</span>
+        <div id="p-override" hidden><label class="chk"><input type="checkbox" id="c-override"> Let towns pass Proposition 2½ overrides</label><small>Without an override, a town’s property tax can only grow 2.5% a year plus new homes, even when costs rise faster. With one, towns can raise more to keep schools and services whole.</small></div>
+        <label class="chk"><input type="checkbox" id="c-seas"> Rising seas</label><small>Sea level climbs about a foot over twenty years, and coastal floods come more often.</small>
+        <label class="chk"><input type="checkbox" id="c-seawall"> Build a seawall and harbor barriers</label><small>About four years of construction paid by the state; then the most exposed waterfronts flood far less.</small></div>
+      <button id="b-defaults">Restore default policy</button>
+    </aside>
+
+    <main style="min-width:0;display:flex;flex-direction:column;gap:12px">
+      <div class="scenbar"><button id="b-save">Save this economy</button><button id="b-compare">Compare a policy</button><select id="s-rewind" aria-label="Go back to an earlier year"><option value="">Go back to…</option></select><span class="msg" id="scen-msg" role="status"></span></div>
+      <div class="reportbar" id="reportbar" hidden><span id="rb-text"></span><button id="rb-go" class="primary">What did it do?</button></div>
+      <section class="card report" id="report" hidden aria-live="polite"></section>
+      <div class="compare" id="compare" hidden><p id="cmp-text"></p><div class="row"><button id="b-keepA">Keep A</button><button id="b-keepB">Keep B</button></div></div>
+      <section class="mapcard" id="mapcard" hidden aria-label="Map of the corridor">
+        <div class="maphead"><h2 id="map-title">The corridor</h2><div class="metrics" role="group" aria-label="Colour neighbourhoods by"><button data-metric="unemp" aria-pressed="true">Unemployment</button><button data-metric="income" aria-pressed="false">Income</button><button data-metric="rent" aria-pressed="false">Rent</button><button data-metric="burden" aria-pressed="false">Rent burden</button><button data-metric="moves" aria-pressed="false">Moving</button><button data-metric="commute" aria-pressed="false">Commute</button><button data-metric="transit" aria-pressed="false">Transit riders</button><button data-metric="age" aria-pressed="false">Age</button><button data-metric="growth" aria-pressed="false">Growth</button><button data-metric="flood" aria-pressed="false">Flood risk</button><button data-metric="svc" aria-pressed="false" class="gbonly">Town services</button></div></div>
+        <canvas id="map" aria-label="Map of Chelsea and Boston neighbourhoods from East Boston to Mission Hill, shaded by the chosen measure, with a dot for every household"></canvas>
+        <div class="maplegend" id="maplegend"></div>
+        <p class="note"><span class="zoomhint" hidden>Use + and − to zoom in, then drag to move around. </span>Hover a place for its numbers, or click it to follow it. Each dot is a household, standing for about <span class="dotscale">120</span> real ones.</p>
+      </section>
+      <div class="charts" id="charts"></div>
+      <div class="legendline"><span><i style="background:var(--band)"></i>Recession</span><span><i style="border-left:2px dashed var(--mark);width:2px"></i>Shock</span><span>Hover or tap a chart to read any month.</span></div>
+    </main>
+  </div>
+
+  <div class="section">
+    <div class="card" id="zone-card" hidden></div>
+    <div class="card" id="place-card"></div>
+    <div class="card" id="ind-card"></div>
+    <div class="card" id="fam-card"></div>
+    <div class="card" id="hist-card" hidden></div>
+    <div class="card" id="saved-card"><h2>Saved economies</h2><div id="saved-body"><p class="note">Loading…</p></div>
+      <div class="row" style="margin-top:10px"><button id="b-share">Share this economy</button></div><div id="share-box" hidden></div>
+      <div class="codebox"><input id="open-code" placeholder="Paste a scenario code" aria-label="Scenario code to open"><button id="b-open-code">Open</button></div></div>
+    <div class="card" id="hh-card"></div>
+    <div class="card" id="firm-card"></div>
+    <div class="card"><h2>Chronicle</h2><div class="log" id="log"></div></div>
+  </div>
+
+  <details class="explain">
+    <summary>How the economy works</summary>
+    <div class="cols">
+      <div><h3>Households</h3><p>Each has a skill level drawn from a realistic spread. They look for work, accept jobs that pay at least what they hope for (a hope that shrinks the longer they are unemployed), and spend from their income while trying to keep about five months of income saved. Higher interest rates make them want bigger savings. Fear of unemployment makes them spend less. The top tenth own the firms and collect profits.</p></div>
+      <div><h3>Firms</h3><p>Each firm guesses next month’s demand from recent sales, hires or lays off to match, and sets its price as a markup over its real labour and energy costs, raising the markup when stock sells out and cutting it when goods pile up. Wages follow a Phillips curve: they rise faster when jobs are hard to fill. Firms that run out of cash ask the bank for credit. Refused three months in a row, they go bankrupt, and new firms take their place.</p></div>
+      <div><h3>Bank, government, central bank</h3><p>The bank lends to firms and tightens credit when its capital runs low, so bankruptcies can snowball. The government taxes, buys goods, pays benefits and borrows the difference. The central bank sets the interest rate, automatically by a Taylor rule or by your hand. If the bank becomes insolvent, the government rescues it.</p></div>
+      <div><h3>Getting to work</h3><p>In the Chelsea and Boston corridor, people only take jobs they can reach in about an hour on the Blue Line, Green Line E, Route 111, Silver Line 3, commuter rail or other buses. A longer trip makes a job less attractive, tires workers so they produce less, and eventually makes them quit. When a line shuts down, shuttle buses take over, trips slow, and the effect spreads to the firms and neighbourhoods that depend on it. People who move look for homes closer to their jobs.</p></div>
+      <div><h3>Industries and the sea</h3><p>Firms belong to nine industries, from health care and universities to shops, construction, the port, and Logan Airport and tourism. Households buy from all of them, the government mostly from health, education and construction, and the rest of the world from the industries the region exports: tech, research, medicine, manufactured goods and seafood. When outside buyers pull back, as in a tech downturn or a fishing collapse, the money stops coming in, those workers spend less, and the loss spreads to local shops. Harbor ferries are part of the transit network, and a storm can close them.</p></div>
+      <div><h3>People</h3><p>Households age a month at a time. They have children, who grow up and move out, often nearby; people retire in their sixties and live on Social Security, paid for by a payroll tax on today’s workers, with Medicare covering much of their health care. Older households spend more on health care, and now and then a family gets a big medical bill. People also leave, and newcomers arrive, from abroad and from other states, when there are jobs and empty homes. With remote and hybrid work, office jobs mean fewer trips downtown, so people can live farther out and more shopping happens near home.</p></div>
+      <div><h3>Towns, skills and climate</h3><p>In Greater Boston, each town pays for schools and services with property tax, which Proposition 2½ lets grow only 2.5% a year plus new homes unless voters pass an override. Good schools slowly raise skills, people learn on the job and lose ground in long unemployment, and job training can help. Builders put up homes where rents beat costs and zoning leaves room. Coastal towns face floods that rising seas make more frequent; a seawall protects the most exposed waterfronts.</p></div>
+      <div><h3>What this is, and isn’t</h3><p>This is a laboratory for intuition, not a forecast. Real economies have far more sectors, trade, housing, and expectations that this model simplifies. But the mechanisms are real ones economists study, and you will see recessions arrive without any shock at all, inflation outrun a timid central bank, and an unfunded basic income push prices up until taxes pay for it.</p></div>
+    </div>
+    <details style="margin-top:14px"><summary style="font-family:var(--f-body);font-size:14px;font-weight:600">Show the numbers, year by year</summary><div class="tablewrap" id="table"></div></details>
+  </details>
+</div>
+<div class="tip" id="tip" hidden></div>

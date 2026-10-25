@@ -107,7 +107,7 @@ export const ECON_SERIES = { unemp: "LASST250000000000003", cpi: "CUURA103SA0" }
 export const BLS = "https://api.bls.gov/publicAPI/v1/timeseries/data/";
 export function parseBLS(j, yoy = false) {
   const s = (((j || {}).Results || {}).series || [])[0];
-  const d = ((s && s.data) || []).filter((x) => /^M\d\d$/.test(x.period) && x.value !== "-" && isFinite(parseFloat(x.value)));
+  const d = ((s && s.data) || []).filter((x) => /^M(0[1-9]|1[0-2])$/.test(x.period) && x.value !== "-" && isFinite(parseFloat(x.value)));
   if (!d.length) return null;
   const last = d[0], v = parseFloat(last.value);
   const out = { year: +last.year, month: +last.period.slice(1), label: last.periodName + " " + last.year, value: v };
