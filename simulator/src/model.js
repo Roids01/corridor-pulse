@@ -266,7 +266,7 @@ function climate(M,P,t){if(P.seas){M.sea=(M.sea||0)+(0.03+0.0012*Math.min(240,t)
   M.wallSpend=building?0.004*(M.potential||1)*M.A*M.cpi:0;
   if(building&&t-M.wallStart>=48){M.wallDone=true;logEv(M,'The seawall is finished: the most exposed waterfronts are protected','good');}
   for(const z of M.zones){z.dmg=(z.dmg||[]).filter(d=>{d.m--;if(d.m<=0){z.units+=d.n;return false;}return true;});}}
-function floodShare(M,z){const prot=M.wallDone&&z.fr>=0.05?0.25:1;return Math.min(0.7,(z.fr||0)*(1+1.2*(M.sea||0))*prot);}
+function floodShare(M,z){const prot=(M.wallDone&&z.fr>=0.05?0.25:1)*(z.floodProt||1);return Math.min(0.7,(z.fr||0)*(1+1.2*(M.sea||0))*prot);}
 function coastalFlood(M,sev,manual){let hit=[],homes=0,rep=0;const occ=M.zones.map(()=>0);for(const h of M.hh)occ[h.zone]++;
   M.zones.forEach((z,i)=>{const share=floodShare(M,z)*sev;if(share<0.01)return;let n=0;
     for(const h of M.hh){if(h.zone!==i||rnd()>share)continue;n++;if(h.renter&&!h.sub)h.flooded=true;const cost=4*(z.rentU||0.3)*h.size;if(!h.renter){h.savings-=cost*0.5;}rep+=cost;}
@@ -639,7 +639,7 @@ function housing(M,P,t){const Z=M.zones;let pool=0;const occ=Z.map(()=>0);for(co
       const z=Z[h.zone];
       if(P.counsel&&!(h.raft>0)){// emergency rental help clears up to $7,000 of back rent once, and a lawyer buys time
         const help=Math.min(-h.savings,cap7k);h.savings+=help;M.gov.debt+=help;M.raftSpend=(M.raftSpend||0)+help;h.raft=1;h.arr=0;story(h,t,'Emergency rental help paid '+fmt$(help)+' of back rent');continue;}
-      if(rnd()>(P.counsel?EVICT*0.35:EVICT))continue;
+      if(rnd()>(P.counsel?EVICT*0.35:EVICT)*(z.evictHelp||1))continue;// a city's rental-help grants (City Hall) lower the odds
       let best=-1,bv=1e9;for(let i=0;i<Z.length;i++){if(i===h.zone||vac(i)<=0)continue;const r=Z[i].rentU*h.size;if(r<bv){bv=r;best=i;}}
       ev++;z.evicted=(z.evicted||0)+1;z.evR=(z.evR||0)+1;
       if(best>=0)move(h,best,'Evicted from '+z.name+' after '+h.arr+' months behind on rent. Moved to '+Z[best].name,true);else{h.gone=1;story(h,t,'Evicted from '+z.name+' after '+h.arr+' months behind on rent, with nowhere to go nearby');}}

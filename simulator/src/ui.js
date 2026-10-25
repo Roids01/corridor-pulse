@@ -292,7 +292,7 @@ $('b-full').onclick=()=>{const c=$('mapcard');const on=!c.classList.contains('fu
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('mapcard').classList.contains('full'))$('b-full').click();});
 $('map').addEventListener('pointermove',e=>{const zi=zoneAt(e);MAPM.hover=zi;mapTip(e,zi);});
 $('map').addEventListener('pointerleave',()=>{MAPM.hover=-1;$('tip').hidden=true;});
-$('map').addEventListener('click',e=>{if(MAPM.dragged)return;{const r=$('map').getBoundingClientRect();if(cityPick(e.clientX-r.left,e.clientY-r.top))return;}const zi=zoneAt(e);MAPM.sel=zi===MAPM.sel?-1:zi;renderZoneCard();});
+$('map').addEventListener('click',e=>{if(MAPM.dragged)return;{const r=$('map').getBoundingClientRect();if(cityPick(e.clientX-r.left,e.clientY-r.top))return;const ow=ownerAt(e.clientX-r.left,e.clientY-r.top);if(ow){say((ow.o==='city'?'':ow.o==='DCR'?'DCR, the state parks department, owns ':'MassDOT, the state highway department, owns ')+ow.what+(ow.o==='city'?': the city maintains these.':'. The city can’t repave or repaint them; it can only ask.'));return;}}const zi=zoneAt(e);MAPM.sel=zi===MAPM.sel?-1:zi;renderZoneCard();});
 document.addEventListener('click',e=>{if(e.target.closest('[data-zone-close]')){MAPM.sel=-1;renderZoneCard();}});
 document.addEventListener('click',e=>{const g=e.target.closest('[data-goto]');if(!g)return;place=g.dataset.goto;$('s-place').value=place;reset();syncControls();say('A new economy for '+PLACES[place].name+', with the map.');$('mapcard').scrollIntoView({behavior:'smooth',block:'start'});});
 window.addEventListener('resize',()=>{MAPM.viewKey=null;});

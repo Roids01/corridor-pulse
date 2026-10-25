@@ -229,3 +229,32 @@ test("City Hall: every town has a form of government, and Chelsea's manager can 
   assert.ok(pr.over > 0, "past the limit");
   const N = S.deserialize(S.serialize(M)); assert.ok(N.hall && N.hall.board.length === 11, "City Hall is saved with the economy");
 });
+
+test("City Hall civic life: organizations, ties, events, 311, deals and a term report", () => {
+  const o = PLACES.corridor(); o.nh = 5000;
+  const M = S.newModel(Object.assign({ seed: 5 }, o)), P = Object.assign({}, S.DEFAULTS);
+  for (let i = 0; i < 2; i++) S.step(M, P);
+  const H = S.hallStart(M, 0);
+  assert.ok(M.hh.filter((h) => h.zone === 0).length > 450, "a bigger Chelsea to govern");
+  assert.deepEqual(["greenroots", "tnd", "colab"].map((id) => !!H.orgs.find((x) => x.id === id)), [true, true, true]);
+  assert.equal(H.board.filter((b) => ["greenroots", "tnd", "colab"].includes(b.tie)).length, 4, "four councillors come out of the big three nonprofits");
+  // 311: the city can't fix MassDOT's road, but can forward it
+  H.c311.unshift({ id: 999, t: M.t, txt: "Potholes on the Route 1 viaduct", owner: "MassDOT", status: "open" });
+  assert.match(S.c311Act(M, H, 999, "fix"), /not the city’s/);
+  assert.match(S.c311Act(M, H, 999, "fwd"), /Forwarded/);
+  let events = 0, budgets = 0, deals = 0;
+  for (let i = 0; i < 52 && !(M.hall.pending && M.hall.pending.kind === "term"); i++) {
+    S.step(M, P); const h = M.hall;
+    if (h.pending && h.pending.kind === "event") { S.eventChoose(M, h, 0); events++; }
+    if (h.pending && h.pending.kind === "budget") {
+      assert.ok(h.hearing && h.hearing.sp.length > 0, "a public hearing before the vote");
+      const p = S.hallAuto(M, h), w = S.hallWhip(M, h, p), ds = S.hallDeals(M, h, p, w);
+      if (ds[0]) { const b = h.board.find((x) => x.name === ds[0].who); S.acceptDeal(h, p, ds[0]); const pr = S.hallProject(M, h, p); if (pr.gap > 0) p.draw += pr.gap + 0.01; const w2 = S.hallWhip(M, h, p); assert.ok(w2.members.find((x) => x.b === b).s > -0.05, "a deal buys a vote"); deals++; }
+      const pr = S.hallProject(M, h, p); if (pr.gap > 0) p.draw += pr.gap + 0.01;
+      assert.ok(S.hallSubmit(M, h, p).ok); budgets++;
+    }
+  }
+  assert.ok(events >= 3 && budgets >= 3, events + " events, " + budgets + " budgets");
+  assert.ok(M.hall.pending && M.hall.pending.kind === "term", "the term ends after four years");
+  assert.equal(M.hall.report.g.length, 7);
+});

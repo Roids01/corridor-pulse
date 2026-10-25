@@ -20,6 +20,7 @@ export const CORE = [
   "model.js",               // the economy: households, firms, bank, government, towns, transit, climate
   "data/ma-gov.js",         // forms of government for all 351 cities and towns
   "govern.js",              // City Hall: run one city or town
+  "civic.js",               // organizations, events, 311, deals and hearings around City Hall
   "data/corridor.js",       // the 13 Chelsea and Boston neighbourhoods
   "data/corridor-geo.js",   // their boundaries
   "map.js",                 // the map canvas

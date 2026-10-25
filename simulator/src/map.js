@@ -72,7 +72,22 @@ function rampCol(t){const R=(TOK.isDark?SEQ_D:SEQ_L).map(hexRgb);t=clampv(t,0,1)
 function divCol(t){const mid=hexRgb(TOK.isDark?'#383835':'#f0efec'),pos=hexRgb(TOK.isDark?'#3987e5':'#256abf'),neg=hexRgb(TOK.isDark?'#e66767':'#e34948');t=clampv(t,-1,1);return'rgb('+mix(mid,t>=0?pos:neg,Math.abs(t)).join(',')+')';}
 const DIVERGING={moves:1,growth:1};
 // ---- what to show: remembered per viewer ----
-const LAYERS={dots:true,firms:true,buildings:true,d3:false,colleges:true,hospitals:true,transit:true,moves:true,labels:true};
+const LAYERS={dots:true,firms:true,buildings:true,d3:false,colleges:true,hospitals:true,transit:true,moves:true,labels:true,owners:false};
+// who owns the roads between places: named where we're sure, otherwise the rule of thumb (roads between towns are mostly state routes)
+const ROAD_NAMES={'chelsea|charlestown':['MassDOT','Route 1 and the Tobin Bridge'],'boston|chelsea':['MassDOT','Route 1 and the Tobin Bridge'],'chelsea|everett':['DCR','the Revere Beach Parkway (Route 16)'],
+  'chelsea|revere':['MassDOT','Route 1'],'downtown|eastboston':['MassDOT','the harbour tunnels'],'eastboston|northend':['MassDOT','the harbour tunnels'],'charlestown|westend':['MassDOT','I-93 and the state bridges over the Charles'],'charlestown|northend':['MassDOT','I-93 and the state bridges over the Charles']};
+const OWN_COL={MassDOT:'#c0561b',DCR:'#2e8b57',city:'#4a6fd1'};
+function roadOwner(M,a,b){const k=[a,b].sort().join('|');if(ROAD_NAMES[k])return{o:ROAD_NAMES[k][0],what:ROAD_NAMES[k][1]};
+  const muni=id=>M.net==='corridor'||!M.net?(id==='chelsea'?'Chelsea':'Boston'):id;
+  if(muni(a)===muni(b))return{o:'city',what:'City of '+muni(a)+' streets'};
+  const n=id=>{const z=M.zones.find(q=>q.id===id);return z?z.name:id;};return{o:'MassDOT',what:'mostly state routes between '+n(a)+' and '+n(b)+' (some stretches are town roads)'};}
+function drawOwners(ctx,M){const N=netOf(M),G=GEOS(),gi={};G.forEach((g,i)=>gi[g.id]=i);MAPM.ownSegs=[];
+  ctx.fillStyle=TOK['--surface'];ctx.globalAlpha=0.55;ctx.fillRect(0,0,MAPM.w,MAPM.h);ctx.globalAlpha=1;// wash out the rest so the roads read
+  for(const[a,b]of N.road||[]){if(gi[a]===undefined||gi[b]===undefined)continue;const p=MAPM.cent[gi[a]],q=MAPM.cent[gi[b]];if(!p||!q)continue;const ow=roadOwner(M,a,b);
+    ctx.strokeStyle=TOK['--surface'];ctx.lineWidth=G.length>30?4:7;ctx.globalAlpha=0.9;ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);ctx.stroke();
+    ctx.strokeStyle=OWN_COL[ow.o]||OWN_COL.MassDOT;ctx.lineWidth=G.length>30?2.5:4.5;ctx.setLineDash(ow.o==='city'?[6,4]:[]);ctx.globalAlpha=1;ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;MAPM.ownSegs.push({p,q,ow});}}
+// click near a road on the owners layer: whose is it?
+function ownerAt(x,y){if(!LAYERS.owners||!MAPM.ownSegs)return null;let best=null,bd=7;for(const s of MAPM.ownSegs){const[x1,y1]=s.p,[x2,y2]=s.q,dx=x2-x1,dy=y2-y1,l=dx*dx+dy*dy||1,u=clampv(((x-x1)*dx+(y-y1)*dy)/l,0,1),d=Math.hypot(x-x1-u*dx,y-y1-u*dy);if(d<bd){bd=d;best=s.ow;}}return best;}
 try{Object.assign(LAYERS,JSON.parse(localStorage.getItem('ath-layers')||'{}'));}catch(e){}
 function saveLayers(){try{localStorage.setItem('ath-layers',JSON.stringify(LAYERS));}catch(e){}MAPM.baseKey=null;}
 function drawMap(now){const card=$('mapcard');if(card.hidden||!A.M.zones)return;if(!layoutMap())return;const cv=$('map');const dpr=Math.min(2,window.devicePixelRatio||1);
@@ -96,6 +111,7 @@ function drawMap(now){const card=$('mapcard');if(card.hidden||!A.M.zones)return;
     ctx.strokeStyle=tr.displaced?TOK['--red']:TOK['--mark'];ctx.globalAlpha=(1-k)*(GEOS().length>30?0.45:0.9);ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(ax,ay);ctx.quadraticCurveTo(mx,my,bx,by);ctx.stroke();
     const e=Math.min(1,k*1.6),px=(1-e)*(1-e)*ax+2*(1-e)*e*mx+e*e*bx,py=(1-e)*(1-e)*ay+2*(1-e)*e*my+e*e*by;ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.arc(px,py,2.6,0,7);ctx.fill();ctx.globalAlpha=1;}
   cityShade(ctx);MAPM.hits=[];if(LAYERS.buildings)drawBuildings(ctx,M,now);if(LAYERS.colleges)drawCampuses(ctx,M,bldScale());if(LAYERS.hospitals)drawHospitals(ctx,M);drawCity(ctx,M);
+  if(LAYERS.owners)drawOwners(ctx,M);
   if(LAYERS.labels)drawLabels(ctx,M);
   if(MAPM.extra&&MAPM.extra.over)MAPM.extra.over(ctx,now);
   renderMapLegend(lo,hi);}
@@ -242,6 +258,7 @@ function renderMapLegend(lo,hi){const m=MAPM.metric,mt=METRICS[m],f=mt.fmt;const
   if(LAYERS.buildings)sym.push('<span class="k"><b class="bld"></b>New homes'+(realHomes?' (≈'+realHomes+' each)':'')+'</span><span class="k"><b class="crane"></b>Being built</span><span class="k"><b class="off"></b>Offices</span><span class="k"><b class="lab"></b>Labs</span>');
   if(LAYERS.colleges&&A.M.campuses&&A.M.campuses.length)sym.push('<span class="k"><b class="campus"></b>Colleges</span>');
   if(LAYERS.moves)sym.push('<span class="k"><b class="ln"></b>Priced out, moving</span>');
+  if(LAYERS.owners)sym.push('<span class="k"><b class="own" style="background:'+OWN_COL.MassDOT+'"></b>State highway department (MassDOT)</span><span class="k"><b class="own" style="background:'+OWN_COL.DCR+'"></b>State parkways (DCR)</span><span class="k"><b class="own dash"></b>City streets</span><span class="k">Click a road to see whose it is</span>');
   el.innerHTML='<div class="lg-scale"><b>'+esc(mt.label)+'</b><span>'+(m==='moves'?'More leaving':m==='growth'?'Shrinking':esc(f(lo)))+'</span><i style="background:'+grad+'"></i><span>'+(m==='moves'?'More arriving':m==='growth'?'Growing':esc(f(hi)))+'</span></div>'+
     '<div class="lg-note">'+esc(mt.desc||'')+'</div>'+(sym.length?'<div class="lg-sym">'+sym.join('')+'</div>':'')+(tl?'<div class="lg-sym">'+tl+'</div>':'');
   renderRank();}
