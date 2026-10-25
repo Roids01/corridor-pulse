@@ -45,17 +45,23 @@ const CH=[
  {k:'unemp',t:'Unemployment',fmt:v=>v.toFixed(1)+'%',bad:v=>v>8,min0:true,sub:M=>Math.round(M.hist.unemp.at(-1)*M.nh/100).toLocaleString('en-US')+' of '+M.nh.toLocaleString('en-US')+' households out of work'},
  {k:'rate',t:'Interest rate',fmt:v=>v.toFixed(2)+'%',min0:true,sub:()=>A.P.auto?'Set by the central bank':'Set by you'},
  {k:'gini',t:'Wealth inequality',fmt:v=>v.toFixed(2),min0:true,sub:M=>{const s=M.hh.map(h=>Math.max(0,h.savings)).sort((a,b)=>b-a);const tot=s.reduce((a,b)=>a+b,0)||1;return'Gini index. Top 10% hold '+Math.round(s.slice(0,Math.round(s.length/10)).reduce((a,b)=>a+b,0)/tot*100)+'% of savings';}},
+ {k:'rent',t:'Typical rent',zones:true,get:M=>M.hist.rent.map(v=>v*M.money),fmt:v=>'$'+Math.round(v).toLocaleString('en-US'),sub:M=>{const H=M.hist.rent;const c=(H.at(-1)/H[0]-1)*100;return'A month, averaged over the region. '+(c>=0?'+':'')+c.toFixed(0)+'% since the start';}},
+ {k:'hprice',t:'Home prices',zones:true,get:M=>M.hist.hprice.map(v=>v*M.money/1000),fmt:v=>'$'+Math.round(v).toLocaleString('en-US')+'k',sub:M=>'Typical home. Mortgage rate '+M.hist.mort.at(-1).toFixed(1)+'%; '+Math.round(M.hist.own.at(-1))+'% own their home'},
+ {k:'pop',t:'Households',get:M=>{const sc=popScale(M),k=sc>1?1000:1;return M.hist.pop.map(v=>v*sc/k);},fmt:v=>popScale(A.M)>1?(v>=1e4?(v/1000).toFixed(1)+'M':Math.round(v).toLocaleString('en-US')+'k'):Math.round(v).toLocaleString('en-US'),sub:M=>{const sc=popScale(M),a=Math.round((M.arrivals||0)*sc),d=Math.round((M.departures||0)*sc);const f=Math.round((M.formed||0)*sc);return(sc>1?'In thousands. ':'')+(a||d?'Since the start: '+fmtN(a)+' moved in, '+fmtN(f)+' new households formed, '+fmtN(d)+' moved away or ended':'');}},
  {k:'debt',t:'Government debt',fmt:v=>v.toFixed(0)+'%',sub:M=>'Share of a year’s output'+(M.hist.debt.at(-1)<0?' (a surplus held as savings)':'')}
 ];
 const chartEls=[];
 function buildCharts(){const box=$('charts');box.innerHTML='';
-  CH.forEach(c=>{const d=document.createElement('div');d.className='chart';d.innerHTML='<div class="hd"><span class="t">'+c.t+'</span><span class="v" id="v-'+c.k+'"></span></div><div class="s" id="s-'+c.k+'"></div><canvas id="cv-'+c.k+'" aria-label="'+c.t+' over time"></canvas>';box.appendChild(d);
+  CH.forEach(c=>{const d=document.createElement('div');d.className='chart';d.id='ch-'+c.k;d.innerHTML='<div class="hd"><span class="t">'+c.t+'</span><span class="v" id="v-'+c.k+'"></span></div><div class="s" id="s-'+c.k+'"></div><canvas id="cv-'+c.k+'" aria-label="'+c.t+' over time"></canvas>';box.appendChild(d);
     const cv=d.querySelector('canvas');chartEls.push({c,cv});
     const move=e=>{const r=cv.getBoundingClientRect();const v=view();const idx=Math.round((e.clientX-r.left-v.pad)/(r.width-v.pad-14)*(v.n-1));hoverT=Math.max(v.start,Math.min(v.start+v.n-1,v.start+idx));showTip(e,c);drawCharts();};
     cv.addEventListener('pointermove',move);cv.addEventListener('pointerdown',move);
     cv.addEventListener('pointerleave',()=>{hoverT=null;$('tip').hidden=true;drawCharts();});});}
 function view(){const n=A.M.hist.gdp.length,w=240,start=Math.max(0,n-w);return{start,n:Math.max(2,n-start),pad:34};}
-function series(c,M){const H=M.hist[c.k];if(c.k==='gdp'){const b=A.M.hist.gdp[0]||1;return H.map(v=>v/b*100);}return H;}
+function popScale(M){const pl=PLACES[place]||{};return pl.realHH?pl.realHH/(M.nh0||M.nh):1;}
+const fmtN=n=>n>=1e4?Math.round(n/1000).toLocaleString('en-US')+'k':Math.round(n).toLocaleString('en-US');
+function series(c,M){if(c.get){const raw=M.hist[c.k];if(!raw||!raw.length)return[];let S=c.get(M);const n=M.hist.gdp.length;if(S.length<n)S=Array(n-S.length).fill(S[0]).concat(S);return S;}
+  const H=M.hist[c.k];if(c.k==='gdp'){const b=A.M.hist.gdp[0]||1;return H.map(v=>v/b*100);}return H;}
 let TOK={};function readTok(){const cs=getComputedStyle(document.documentElement);['--ink','--muted','--line','--grid','--accent','--red','--band','--mark','--surface','--serA','--serB'].forEach(k=>TOK[k]=cs.getPropertyValue(k).trim());const m=/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(TOK['--surface']||'');TOK.isDark=m?(parseInt(m[1],16)+parseInt(m[2],16)+parseInt(m[3],16))<300:false;MAPM.dots=MAPM.dots;dirty=true;}
 function niceTicks(lo,hi){const span=hi-lo||1,step0=span/3,mag=Math.pow(10,Math.floor(Math.log10(step0))),n=step0/mag,st=(n<1.5?1:n<3.5?2:n<7.5?5:10)*mag;const out=[];for(let v=Math.ceil(lo/st)*st;v<=hi+1e-9;v+=st)out.push(+v.toFixed(6));return out;}
 function drawChart({c,cv}){const dpr=Math.min(2,window.devicePixelRatio||1),r=cv.getBoundingClientRect();if(!r.width)return;
@@ -98,7 +104,7 @@ function kpiData(M){const H=M.hist,last=k=>H[k]&&H[k].length?H[k].at(-1):null,ag
   else{const g=H.gdp.length>12?(H.gdp.at(-1)/H.gdp.at(-13)-1)*100:null;out.push({t:'Output growth',v:g==null?'–':(g>=0?'+':'')+g.toFixed(1)+'%',d:'over the past year'});out.push({t:'Interest rate',v:(M.r*100).toFixed(2)+'%',d:A.P.auto?'Set by the central bank':'Set by you'});}
   return out;}
 function renderKPI(){const el=$('kpis');if(!el)return;const d=kpiData(A.M);const html=d.map(k=>'<div class="kpi'+(k.bad?' bad':'')+'"><div class="kt">'+esc(k.t)+'</div><div class="kv">'+esc(k.v)+'</div><div class="kd">'+esc(k.d)+'</div></div>').join('');if(el.innerHTML!==html)el.innerHTML=html;}
-function renderValues(){renderKPI();for(const c of CH){const S=series(c,A.M);if(!S.length)continue;const v=S.at(-1);const el=$('v-'+c.k);
+function renderValues(){renderKPI();for(const c of CH){const S=series(c,A.M);const box=$('ch-'+c.k);if(box)box.hidden=!S.length||(c.zones&&!A.M.zones);if(!S.length)continue;const v=S.at(-1);const el=$('v-'+c.k);
     if(B){const vb=series(c,B.M).at(-1);el.innerHTML='<small>A</small> '+esc(c.fmt(v))+' <small>B</small> <span class="b">'+esc(c.fmt(vb))+'</span>';el.classList.remove('bad');}
     else{el.textContent=c.fmt(v);el.classList.toggle('bad',!!(c.bad&&c.bad(v)));}
     $('s-'+c.k).textContent=c.sub(A.M);}

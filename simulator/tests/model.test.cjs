@@ -107,3 +107,15 @@ test("colleges, offices and taller buildings behave sensibly", () => {
   const cc = run("corridor", { seed: 22, months: 30, P: { freecc: true } });
   assert.ok(cc.ccEnrolled > 0 && cc.campuses.some((c) => c.enr > 0));
 });
+
+test("home prices and buying respond to mortgage rates", () => {
+  const base = run("gb", { seed: 31, months: 36 });
+  const year = (rate) => { const M = S.cloneModel(base), P = Object.assign({}, S.DEFAULTS, { auto: false, rate }), b0 = M.bought || 0;
+    for (let t = 0; t < 12; t++) S.step(M, P); return { M, bought: (M.bought || 0) - b0 }; };
+  const cut = year(2), hike = year(8);
+  assert.ok(hike.M.hist.hprice.at(-1) < cut.M.hist.hprice.at(-1) * 0.9, "dearer mortgages mean lower prices");
+  assert.ok(hike.bought < cut.bought, `fewer renters buy after a hike (${hike.bought} vs ${cut.bought})`);
+  const owners = base.hh.filter((h) => !h.renter).length / base.hh.length;
+  assert.ok(owners > 0.45 && owners < 0.8, `home ownership ${owners.toFixed(2)} stays believable`);
+  assert.ok(base.hh.some((h) => h.mbal > 0), "some owners still have mortgages");
+});

@@ -16,19 +16,21 @@ An agent-based economy that runs in the browser. Nothing about booms, recessions
 1. **People** (`demography`). Households age; babies are born; grown children move out, often nearby; people retire, die or leave the region; newcomers arrive from abroad and from other states when there are jobs and empty homes.
 2. **Shocks and the central bank**. Industry shocks and transit outages count down; the central bank follows a Taylor rule.
 3. **Firms plan**. Each firm forecasts sales, hires or lays off, and sets wages (a Phillips curve) and prices (a markup over unit cost).
-4. **Jobs**. Some people quit; job seekers (not retirees) look at a few openings they can reach within the commute limit (shorter with remote work) and take one that pays enough.
+4. **Jobs**. Some people quit; job seekers (not retirees) look at a few openings among the jobs they can reach within the commute limit (shorter with remote work) and take one that pays enough.
 5. **Production and income**. Wages, dividends, deposit interest, unemployment benefits, Social Security (paid for by a payroll tax), basic income if any, taxes, transit fares.
 6. **Colleges and workspace** (`colleges`, `workspace`). Enrolment, dorms and off-campus students (who push up rents near campus); community college classes; office and lab space filling and emptying (remote work empties it), new towers and labs when it fills, conversions to homes.
 7. **Towns, skills and climate** (`towns`, `climate`). Property tax under Proposition 2½ pays for schools and services; schools, work and training change skills; rising seas and floods; the seawall.
-8. **Housing** (`housing`). Rent, rent burden, people priced out, people moving up, homebuilding where rents beat costs and zoning allows (more under the MBTA Communities law). Each project is a building with its own id and height (high-rises downtown and by the subway, low-rise in the suburbs), so the map can show a crane and a rising frame for a year, then the finished building.
-9. **Spending**. Households buy from nine industries, older households more health care, now and then a big medical bill; some spending leaves the region as imports. The rest of the world buys exports, which pay for the imports. Government, towns, Medicare, training, construction and flood repairs buy too.
-10. **Firms' books, the bank and the government**. Credit, bankruptcies, new firms (in the industries where demand outruns supply), bank capital, government debt.
-11. **Statistics**. Output, inflation, unemployment (of the labour force), inequality, debt and jobs by industry.
+8. **Owning a home** (`owning`). Home prices follow rents and mortgage rates (a year's rent over a yield that rises with rates) and adjust over a year or two. Mortgages are 30-year fixed, so a rate rise hits new buyers, not people who already own. Renters with a small down payment buy when the payment fits 36% of income; older owners sell. Payments go to savers.
+9. **Housing** (`housing`). Rent, rent burden, people priced out, people moving up, homebuilding where rents beat costs and zoning allows (more under the MBTA Communities law). Each project is a building with its own id and height (high-rises downtown and by the subway, low-rise in the suburbs), so the map can show a crane and a rising frame for a year, then the finished building.
+10. **Spending**. Visitors and flights through Logan peak in summer; fewer buildings start in the coldest months. Households buy from nine industries, older households more health care, now and then a big medical bill; some spending leaves the region as imports. The rest of the world buys exports, which pay for the imports. Government, towns, Medicare, training, construction and flood repairs buy too.
+11. **Firms' books, the bank and the government**. Credit, bankruptcies, new firms (in the industries where demand outruns supply), bank capital, government debt.
+12. **Statistics**. Output, inflation, unemployment (of the labour force), inequality, debt and jobs by industry.
 
 Policies are a plain object (`DEFAULTS` in `model.js`); shocks are `applyShock(M, kind)`. Everything random draws from one seeded generator (`rnd`), so **the same seed and the same policy changes and shocks give exactly the same economy**. That is what makes shared codes, "What did it do?" and the tests work.
 
 ## Reading the page
 
+- **Charts**: output, inflation, unemployment, interest rate, inequality, typical rent, home prices (with the mortgage rate and how many own), households (real-world equivalent) and government debt.
 - **Headline tiles** above the map: unemployment, inflation, rent, households, new homes and empty offices (real-world equivalents, scaled from the model's households).
 - **The map** (`src/map.js`): pick a measure from *Colour by*; turn households, firms, buildings, colleges, transit, moves and names on and off (remembered in the browser); ⤢ opens it full screen (Esc closes). Sizes use one blue scale; *Moving* and *Population change* use blue for growth and red for decline. The legend says what the colour means and shows only the symbols that are on, and beneath it the five highest and lowest places link to their details. The neighbourhood shading is drawn once per month into an off-screen layer, so the animation stays smooth with 4,000 households.
 - **Policy sections** fold away; on a phone the dashboard comes first and the policies below it.
@@ -111,4 +113,4 @@ python3 3_emit.py       # writes ../src/data/greater-boston.js
 
 ## Limits
 
-This is a laboratory for intuition, not a forecast. With 4,000 households, a small town holds only a handful, so the map blends small towns' rates toward the regional average. The model's normal unemployment sits a few points above Boston's, and it recovers from shocks on its own schedule; the history check shows where it is close and where it is off.
+This is a laboratory for intuition, not a forecast. With 4,000 households, a small town holds only a handful, so the map blends small towns' rates toward the regional average. Its normal unemployment is about 4–4.5% (Boston's is lower, around 3–3.5%), and it recovers from shocks on its own schedule; the history check shows where it is close and where it is off. Its calibration knobs are `U_STAR` (where the central bank and wage setters see full employment), `SEARCH` (openings a job seeker looks at each month) and `SAV0` (months of income households start with) at the top of `model.js`.

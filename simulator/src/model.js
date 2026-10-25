@@ -29,6 +29,8 @@ const BUILD_MONTHS=12,CAP0={rapid:0.05,rail:0.04,adjacent:0.03,small:0.02}; // s
 const sumv=a=>a.reduce((x,y)=>x+y,0),normv=a=>{const t=sumv(a)||1;return a.map(v=>v/t);};
 function pickW(w,tot){let x=rnd()*(tot===undefined?sumv(w):tot);for(let i=0;i<w.length;i++){x-=w[i];if(x<0)return i;}return w.length-1;}
 const fmt$=v=>'$'+Math.round(v*((CUR&&CUR.money)||MONEY)).toLocaleString('en-US');
+// where the central bank and wage setters think full employment is, and how many openings a job seeker looks at each month
+let U_STAR=0.04,SEARCH=5,PH=0,SAV0=2;
 const DEFAULTS={dorms:false,freecc:false,convert:false,arrivals:1,remote:false,auto:true,rate:3,incomeTax:15,corpTax:21,gov:20,benefit:40,ubi:0,minWage:40,freeFares:false,busLanes:false,mbta3a:false,override:false,training:false,seas:false,seawall:false};
 // MBTA Communities Act (Section 3A): multifamily zoning capacity as a share of each town's housing stock, by community type
 const CAP3A={rapid:0.25,rail:0.15,adjacent:0.10,small:0.05};
@@ -96,7 +98,9 @@ function newModel(opts){opts=opts||{};const sigma=opts.sigma||0.45;const ZD=opts
   const secTot=M.zones?SECTORS.map((_,k)=>M.zones.reduce((a,z)=>a+z.jobs*z.sj[k],0)):(opts.mix||US_MIX).slice();
   M.mix=normv(secTot);
   {const raw=M.mix.map(v=>v*nf),cnt=raw.map(v=>Math.max(v>0?1:0,Math.floor(v)));let left=nf-sumv(cnt);raw.map((v,i)=>[v-Math.floor(v),i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{if(left>0){cnt[i]++;left--;}});
-    for(let k=0;k<NS;k++)for(let j=0;j<cnt[k];j++){const f=newFirm(M,1,0.68);f.sec=k;if(M.zones){const w=M.zones.map(z=>z.jobs*z.sj[k]),tw=sumv(w);let u=(j+0.5)/cnt[k]*tw;f.zone=w.length-1;for(let i=0;i<w.length;i++){u-=w[i];if(u<=0){f.zone=i;break;}}}M.firms.push(f);}}
+    // start prices at the usual markup over cost, so the first months don't show a phantom price slump
+    const p0=(0.68/M.A+M.energy)*1.18*1.01;M.cpi=p0;M.cpiHist=[p0];
+    for(let k=0;k<NS;k++)for(let j=0;j<cnt[k];j++){const f=newFirm(M,p0,0.68);f.sec=k;if(M.zones){const w=M.zones.map(z=>z.jobs*z.sj[k]),tw=sumv(w);let u=(j+0.5)/cnt[k]*tw;f.zone=w.length-1;for(let i=0;i<w.length;i++){u-=w[i];if(u<=0){f.zone=i;break;}}}M.firms.push(f);}}
   // demand: households buy what government and exports don't, so that at the start each industry sells about its share of jobs
   const fT=ZD&&ZD[0].cat?0.04:0,fG=0.18,fX=0.09,fH=1-fG-fX-fT,gw=normv(SECTORS.map(x=>x.gov)),xw=normv(SECTORS.map(x=>x.exp));
   M.hshare=normv(M.mix.map((e,k)=>Math.max(0.15*e,e-fG*gw[k]-fX*xw[k]-fT*TOWNW[k])/fH));M.sx={exp:SECTORS.map(()=>1),gov:SECTORS.map(()=>1),hh:SECTORS.map(()=>1),out:[]};
@@ -107,7 +111,7 @@ function newModel(opts){opts=opts||{};const sigma=opts.sigma||0.45;const ZD=opts
       if(!best)best=M.firms[k%M.firms.length];hire(M,best,h,true);k++;}}
   for(const f of M.firms){f.L=f.workers.reduce((a,h)=>a+h.skill,0);f.expD=f.L*M.A;f.lastSales=f.expD;f.inv=f.expD*0.3;const wb=f.workers.reduce((a,h)=>a+h.wage,0);f.cash=wb*2;f.debt=wb*3;}
   M.bank.capital=M.firms.reduce((a,f)=>a+f.debt,0)*0.13;
-  for(const h of M.hh)h.savings=(h.wage||0.68*h.skill)*4*(h.owner?6:1)*(0.6+rnd()*0.8);
+  for(const h of M.hh)h.savings=(h.wage||0.68*h.skill)*SAV0*(h.owner?6:1)*(0.6+rnd()*0.8);
   M.lastNGDP=M.firms.reduce((a,f)=>a+f.expD,0);M.ngdpTrend=M.lastNGDP;M.potential=M.hh.reduce((a,h)=>a+h.skill*(h.ret?RETW:1),0)*0.95;
   // dollars per model unit: line the median household's income up with the real median
   M.money=opts.median?opts.median/12/medianOf(M.hh.map(h=>(h.wage||0.68*h.skill)*1.08)):(opts.money||MONEY);
@@ -266,7 +270,7 @@ function step(M,P){CUR=M;
   const u=M.hist.unemp.length?M.hist.unemp[M.hist.unemp.length-1]/100:0.05;
   const infl=M.hist.infl.length?M.hist.infl[M.hist.infl.length-1]/100:0.02;
   // ---- central bank ----
-  if(P.auto){const H=M.hist.infl,ii=H.length>=3?(H[H.length-1]+H[H.length-2]+H[H.length-3])/300:infl;const target=Math.max(0,0.02+ii+0.5*(ii-0.02)+1.0*(0.05-u));M.r+=0.08*(target-M.r);}
+  if(P.auto){const H=M.hist.infl,ii=H.length>=3?(H[H.length-1]+H[H.length-2]+H[H.length-3])/300:infl;const target=Math.max(0,0.02+ii+0.5*(ii-0.02)+1.0*(U_STAR-u));M.r+=0.08*(target-M.r);}
   else M.r=P.rate/100;
   M.r=clampv(M.r,0,0.2);
   if(Math.abs(M.r-M.lastRateLogged)>=0.0075){logEv(M,(M.r>M.lastRateLogged?'Central bank raises':'Central bank cuts')+' rates to '+(M.r*100).toFixed(2)+'%','rate');M.lastRateLogged=M.r;}
@@ -283,7 +287,7 @@ function step(M,P){CUR=M;
     else{f.vac=0;if(f.L>need*1.15){const ws=shuffle(f.workers.slice());const floor=Math.max(need*1.05,f.L*0.92);for(const h of ws){if(f.L<=floor)break;f.L-=h.skill;fire(M,h,'Laid off by Firm '+f.id);}}}
     // wages
     // wage Phillips curve: expected inflation + productivity + labour-market slack, plus pressure from unfilled jobs
-    let g=M.piE+0.0012+0.005*(0.06-u)/0.05;if(f.unfilled>0.3)g+=0.0015;f.w*=1+clampv(g,-0.0025,0.012); // pay cuts are rare: wages fall slowly even in bad times
+    let g=M.piE+0.0012+0.005*(U_STAR+PH-u)/0.05;if(f.unfilled>0.3)g+=0.0015;f.w*=1+clampv(g,-0.0025,0.012); // pay cuts are rare: wages fall slowly even in bad times
     // prices
     const unitCost=(f.out>0.5&&f.wb>0?f.wb/f.out:f.w/M.A)+energyPrice;
     // normal-cost pricing: a markup over unit cost, nudged by how fast stock is moving
@@ -296,10 +300,12 @@ function step(M,P){CUR=M;
   // ---- labour market ----
   const benefitAmt=P.benefit/100*avgMonthlyWage(M);
   const hiring=M.firms.filter(f=>f.vac>0);for(const f of M.firms)f.unfilled=f.vac;
-  const seekers=shuffle(M.hh.filter(h=>h.emp===null&&!h.ret));
+  const seekers=shuffle(M.hh.filter(h=>h.emp===null&&!h.ret));const reach={};
   for(const h of seekers){if(!hiring.length)break;if(pand&&rnd()<0.5)continue;
     h.res=Math.max(benefitAmt*0.9,(h.lastWage||aws*h.skill)*0.95*Math.pow(0.96,h.unemp));
-    for(let k=0;k<3;k++){const f=hiring[Math.floor(rnd()*hiring.length)];if(f.unfilled<=0)continue;
+    // people look at openings they can actually get to (a job board filtered by commute), not anywhere in the region
+    let pool=hiring;if(M.zones&&h.zone>=0&&M.tt){const key=h.zone*2+(h.car?1:0);pool=reach[key]||(reach[key]=hiring.filter(f=>f.zone<0||ttFor(M,h.zone,f.zone,h.car)*remoteF(M,f.sec)<=maxC(M)));if(!pool.length)continue;}
+    for(let k=0;k<SEARCH;k++){const f=pool[Math.floor(rnd()*pool.length)];if(f.unfilled<=0)continue;
       const offer=Math.max(f.w*h.skill,M.mw);let eff=offer;
       if(M.zones&&f.zone>=0&&h.zone>=0){const c=ttFor(M,h.zone,f.zone,h.car)*remoteF(M,f.sec);if(c>maxC(M))continue;eff=offer*(1-Math.max(0,c-25)/400);}
       if(eff<h.res)continue;
@@ -348,7 +354,8 @@ function step(M,P){CUR=M;
     if(h.savings<0.05*aws&&!h.broke){h.broke=true;story(h,t,'Savings ran out');}else if(h.savings>aws)h.broke=false;}
   // ---- exports: the rest of the world buys the region's services and goods, roughly paying for its imports ----
   M.expBase=M.expBase===undefined?imports:0.85*M.expBase+0.15*imports;
-  const xw=SECTORS.map((x,k)=>bySec[k].length?x.exp*M.sx.exp[k]:0),xT0=sumv(SECTORS.map((x,k)=>bySec[k].length?x.exp:0))||1;
+  const mo=(t-1)%12,summer=1+0.22*Math.cos(2*Math.PI*(mo-6.5)/12);// visitors and flights through Logan peak in July and August
+  const xw=SECTORS.map((x,k)=>bySec[k].length?x.exp*M.sx.exp[k]*(x.id==='air'?summer:1):0),xT0=sumv(SECTORS.map((x,k)=>bySec[k].length?x.exp:0))||1;
   let X=M.expBase*sumv(xw)/xT0,xLeft=X;
   for(let j=0;j<300&&xLeft>0.0001;j++){const k=pickW(xw);const pool=bySec[k];if(!pool.length)continue;const f=pool[Math.floor(rnd()*pool.length)];const got=buy(f,Math.min(xLeft,X/40));xLeft-=got;if(!got)f.unmet+=X/40/f.p*0.3;}
   M.exports=X-xLeft;M.imports=imports;
@@ -411,6 +418,8 @@ function step(M,P){CUR=M;
   H.gini.push(gini(M.hh.map(h=>h.savings)));const ng12=H.ngdp.slice(-12).reduce((a,b)=>a+b,0)*(12/Math.min(12,H.ngdp.length));
   {const sj=SECTORS.map(()=>0);for(const f of M.firms)sj[f.sec||0]+=f.workers.length;SECTORS.forEach((x,k)=>{const key='s_'+x.id;(H[key]=H[key]||[]).push(sj[k]);});}
   if(M.zones){const un=M.zones.map(()=>0),nn=M.zones.map(()=>0);const lfz=M.zones.map(()=>0);for(const h of M.hh){nn[h.zone]++;if(!h.ret){lfz[h.zone]++;if(h.emp===null)un[h.zone]++;}}M.zones.forEach((z,i)=>{z.lE=z.lE===undefined?lfz[i]:0.8*z.lE+0.2*lfz[i];z.uE=z.uE===undefined?un[i]:0.8*z.uE+0.2*un[i];z.nE=z.nE===undefined?nn[i]:0.8*z.nE+0.2*nn[i];});}
+  if(M.zones){let r=0,hp=0,w=0;for(const z of M.zones){const n=z.n0||1;r+=z.rentU*n;hp+=(z.hp||0)*n;w+=n;}(H.rent=H.rent||[]).push(r/w);(H.hprice=H.hprice||[]).push(hp/w);(H.own=H.own||[]).push(M.hh.filter(h=>!h.renter).length/M.hh.length*100);(H.mort=H.mort||[]).push(mortRate(M)*100);}
+  (H.pop=H.pop||[]).push(M.hh.length);
   H.debt.push(M.gov.debt/ng12*100);H.bankr.push(bankruptNow.length);H.wage.push(avgMonthlyWage(M)/M.cpi);H.credit.push(capRatio*100);
   // recession detection: 3-month real output vs 6 months earlier
   if(H.gdp.length>9){const a=H.gdp.slice(-3).reduce((x,y)=>x+y,0),b=H.gdp.slice(-9,-6).reduce((x,y)=>x+y,0);
@@ -420,7 +429,33 @@ function step(M,P){CUR=M;
   if(inflNow>0.06&&!M.hotInfl){M.hotInfl=true;logEv(M,'Inflation above 6%','bad');}else if(inflNow<0.04)M.hotInfl=false;
   if(unempNow>0.1&&!M.hiU){M.hiU=true;logEv(M,'Unemployment above 10%','bad');}else if(unempNow<0.08)M.hiU=false;
 }
+// ---- owning a home: prices follow rents and mortgage rates; mortgages are fixed-rate, so a rate rise hits buyers, not people who already own ----
+const MORT_SPREAD=0.017,MORT_YEARS=30;
+function mortRate(M){return M.r+MORT_SPREAD;}
+// a home's price is a year's rent divided by a yield that rises with mortgage rates (about 22 years' rent at a 6.5% mortgage)
+function homeYield(M){return clampv(0.045+0.35*(mortRate(M)-0.065),0.03,0.07);}
+function annuity(bal,rate,months){const r=rate/12;return r>0?bal*r/(1-Math.pow(1+r,-months)):bal/months;}
+function owning(M,P,t){const Z=M.zones,y=homeYield(M),mr=mortRate(M);
+  for(const z of Z){const target=z.rentU*12/y;z.hp=z.hp===undefined?target:z.hp+(target-z.hp)/18;/* prices adjust over a year or two */if(z.hp0===undefined)z.hp0=z.hp;}
+  if(!M.mortInit){M.mortInit=1;// existing owners: about two thirds of those under 65 still have a mortgage, taken out at the rates of the past 15 years
+    for(const h of M.hh){if(h.renter||h.age>=65||rnd()>0.68)continue;const left=0.25+0.75*rnd(),rate=0.028+0.035*rnd();h.mrate=rate;h.mbal=Z[h.zone].hp*h.size*0.8*left;h.mpay=annuity(h.mbal,rate,Math.round(MORT_YEARS*12*left));}}
+  // payments go to the lenders: savers, in proportion to what they hold
+  let paid=0,bought=0,sold=0,sumR=0,nR=0;
+  for(const h of M.hh){if(!(h.mbal>0))continue;const pay=Math.min(h.mpay,h.mbal*(1+h.mrate/12));h.mbal-=pay-h.mbal*h.mrate/12;h.savings-=pay;h.inc-=pay;paid+=pay;sumR+=h.mrate;nR++;
+    if(h.mbal<=1e-6){h.mbal=0;h.mpay=0;story(h,t,'Paid off the mortgage');}}
+  // renters with a down payment buy when the monthly cost fits their income; higher rates price them out
+  for(const h of M.hh){if(!h.renter||h.sub||h.ret||h.age<25||h.age>62||h.emp===null)continue;const z=Z[h.zone],price=z.hp*h.size,down=0.035*price;
+    if(h.savings<down+(h.perm||0))continue;const pay=annuity(price-down,mr,MORT_YEARS*12)+price*0.012/12;// mortgage plus property tax
+    if(pay>0.36*Math.max(0.01,h.gross||0))continue;if(rnd()>0.012)continue;
+    h.renter=false;h.burden=0;h.bm=0;h.savings-=down;paid+=down;h.mbal=price-down;h.mrate=mr;h.mpay=annuity(h.mbal,mr,MORT_YEARS*12);bought++;
+    story(h,t,'Bought a home in '+z.name+' for '+fmt$(price)+' with a '+(mr*100).toFixed(1)+'% mortgage');}
+  // older owners sell and rent, or move in with family; the sale pays off what is owed
+  for(const h of M.hh){if(h.renter||h.age<72||rnd()>0.002)continue;const price=Z[h.zone].hp*h.size,eq=Math.max(0,price-(h.mbal||0));
+    h.renter=true;h.mbal=0;h.mpay=0;h.savings+=eq*0.5;sold++;story(h,t,'Sold the house and moved to a rental');}
+  if(paid>0){let tot=0;for(const h of M.hh)if(h.savings>0)tot+=h.savings;if(tot>0)for(const h of M.hh)if(h.savings>0)h.div=(h.div||0)+paid*h.savings/tot;}
+  M.boughtNow=bought;M.soldNow=sold;M.bought=(M.bought||0)+bought;M.mortAvg=nR?sumR/nR:mr;M.mortPaid=paid;}
 function housing(M,P,t){const Z=M.zones;let pool=0;const occ=Z.map(()=>0);for(const h of M.hh)occ[h.zone]++;
+  owning(M,P,t);
   for(const z of Z){z.demand=0;z.leaving=0;}
   for(const h of M.hh){if(!h.renter){h.burden=0;continue;}const z=Z[h.zone],rent=h.sub?0.3*Math.max(0,h.gross||0):z.rentU*h.size;
     const gross=Math.max(0.01,h.inc+rent*0+(P.incomeTax/100)*(h.wage||0));
@@ -456,7 +491,8 @@ function housing(M,P,t){const Z=M.zones;let pool=0;const occ=Z.map(()=>0);for(co
       dev+=z.pipe.length*120*z.rentU/BUILD_MONTHS;
       const cap=Math.round(z.n0*((z.cap0||0.04)+(P.mbta3a&&M.net==='gb'&&z.id!=='boston'?CAP3A[z.cat]||0:0)));const left=cap-(z.added||0)-z.pipe.length;if(left<=0)continue;
       const realRent=z.rentU/Math.max(1e-9,z.rent0*M.cpi/cpi0),tight=(z.v0||0.06)-vac(i)/z.units,margin=(realRent-1)*2+tight*3+(z.demand>0?0.05:0);
-      if(margin<=0)continue;if(rnd()<Math.min(0.6,0.03*left*margin)){z.pipe.push({m:BUILD_MONTHS,id:M.bid=(M.bid||0)+1,t0:t,fl:storeys(M,z,P)});started.push(z.name);}}
+      if(margin<=0)continue;const mo=(t-1)%12,winter=mo<=1||mo===11?0.55:1;// fewer starts in the coldest months
+      if(rnd()<Math.min(0.6,0.03*left*margin*winter)){z.pipe.push({m:BUILD_MONTHS,id:M.bid=(M.bid||0)+1,t0:t,fl:storeys(M,z,P)});started.push(z.name);}}
     M.devSpend=dev;M.builtAll=(M.builtAll||0)+done;if(P.mbta3a)M.built3a=(M.built3a||0)+done;
     M.lastBuilt={t,done,started:started.length};
     if(done&&rnd()<0.25)logEv(M,'New homes open in '+Object.keys(where).slice(0,3).join(', '),'good');
@@ -512,10 +548,10 @@ function applyShock(M,kind){CUR=M;const t=M.t;
   M.marks.push({t,kind});}
 
 // ---- save / restore ----
-const HH_KEYS=['cc','uid','age','size0','skill','savings','wage','unemp','lastWage','perm','div','inc','res','zone','size','burden','bm','gross'];
+const HH_KEYS=['mbal','mrate','mpay','cc','uid','age','size0','skill','savings','wage','unemp','lastWage','perm','div','inc','res','zone','size','burden','bm','gross'];
 const F_KEYS3=['sec'];
 const F_KEYS=['zone','id','p','w','inv','cash','debt','L','expD','lastSales','vac','unfilled','age','rev','revAvg','out','sold','unmet','wb','energyCost','distress'];
-const M_KEYS=['enrollMult','ccEnrolled','ccSpend','wsDev','converted','campuses','bid','payroll','nh0','uid','departures','arrivals','formed','medicare','remoteOn','lock','cpi0','sea','wallStart','wallDone','repairSpend','repairLeft','devSpend','builtAll','townSpend','trainSpend','trainees','nh','nf','expBase','exports','imports','built3a','net','transitRiders','transitSpend','fareCost','carry','seed','sigma','place','money','t','t0','A','fid','r','cpi','energy','piE','lastRateLogged','mw','ngdpTrend','lastNGDP','potential','inRec','hotInfl','hiU','bankrMonth'];
+const M_KEYS=['mortInit','bought','boughtNow','soldNow','mortAvg','mortPaid','enrollMult','ccEnrolled','ccSpend','wsDev','converted','campuses','bid','payroll','nh0','uid','departures','arrivals','formed','medicare','remoteOn','lock','cpi0','sea','wallStart','wallDone','repairSpend','repairLeft','devSpend','builtAll','townSpend','trainSpend','trainees','nh','nf','expBase','exports','imports','built3a','net','transitRiders','transitSpend','fareCost','carry','seed','sigma','place','money','t','t0','A','fid','r','cpi','energy','piE','lastRateLogged','mw','ngdpTrend','lastNGDP','potential','inRec','hotInfl','hiU','bankrMonth'];
 function serialize(M,compact){const R=compact?(v=>v==null||!isFinite(v)?0:+(+v).toPrecision(6)):(v=>v==null?0:v);
   const o={v:3};const dc=v=>v!==null&&typeof v==='object'?JSON.parse(JSON.stringify(v)):v;for(const k of M_KEYS)o[k]=M[k]===undefined?null:dc(M[k]);
   o.cpiHist=M.cpiHist.slice(-13);o.shock=Object.assign({},M.shock);o.bank=Object.assign({},M.bank);o.gov=Object.assign({},M.gov);
