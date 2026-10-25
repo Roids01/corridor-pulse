@@ -29,6 +29,12 @@ An agent-based economy that runs in the browser. Nothing about booms, recessions
 
 Policies are a plain object (`DEFAULTS` in `model.js`); shocks are `applyShock(M, kind)`. Everything random draws from one seeded generator (`rnd`), so **the same seed and the same policy changes and shocks give exactly the same economy**. That is what makes shared codes, "What did it do?" and the tests work.
 
+## Getting around
+
+- **Walking to the line.** For each route and place, `4_routes.mjs` averages the walk from homes spread over the place to the route's nearest stop or station (capped at 12–15 minutes, beyond which people take a bus, bike or drive to the station). Boarding costs that walk plus half the wait at each end.
+- **Crowding.** Every three months the model routes each transit commuter, counts riders on each stretch of the subway, Silver Line, commuter rail and ferries, scales them up to real riders in the busiest hour, and compares that with what the line's scheduled trains carry (about 1,100 people per Red or Orange Line train, 650 Blue, 420 Green, 900 commuter rail, 85 per Silver Line bus). Above about 85% full, people wait for the next one, so waits grow. Buses are left out: at the scale of whole towns, the model's choice between parallel bus routes is too coarse to count.
+- **Roads.** Greater Boston has a road network between towns; the corridor has its main roads between neighbourhoods (the Tobin Bridge, the harbour tunnels, Storrow Drive, Mass Ave) plus time to find parking. Car owners drive when it's quicker. Congestion rises when more commuters drive than usual and when subway lines are down. A **congestion charge** ($12 a weekday into downtown, or into Boston in Greater Boston) counts as about 25 minutes to the drivers weighing it.
+
 ## Starting points and size
 
 - **Start from today's numbers** sets the interest rate, a year of inflation, unemployment and the mortgage spread from `src/data/live-snapshot.js`; on the Corridor Pulse site the collector's daily figures (BLS unemployment, Boston prices and rents; FRED's federal funds and 30-year mortgage rates) replace the snapshot. Refresh the snapshot with `node simulator/tools/snapshot.mjs`.
@@ -37,7 +43,8 @@ Policies are a plain object (`DEFAULTS` in `model.js`); shocks are `applyShock(M
 
 ## Reading the page
 
-- **City view** (`src/city.js`, the ▶ button above the map) plays a day in the life of the region, one day per month of the economy. Every working household (up to 2,600 figures) leaves home at its own time, walks to a stop, waits as long as the line's rush-hour frequency says, rides the lines the model's fastest route uses (changing where it changes), or drives along the road network, and comes home after its shift; hospitals, the airport and shops also run evening and overnight shifts, part-time parents come home early, remote workers stay home, and people out of work run errands at midday. Trains, buses and ferries run along their real paths as often as the schedule says, less at night; a shut line runs yellow shuttle buses. Night falls from about 7:30 pm.
+- **City view** (`src/city.js`, the ▶ button above the map) plays a day in the life of the region, one day per month of the economy. Every working household (up to 2,600 figures) leaves home at its own time, walks to a stop, waits as long as the line's rush-hour frequency says, rides the lines the model's fastest route uses (changing where it changes), or drives along the road network, and comes home after its shift; hospitals, the airport and shops also run evening and overnight shifts, part-time parents come home early, remote workers stay home, and people out of work run errands at midday. Trains, buses and ferries run along their real paths as often as the schedule says, less at night; a shut line runs yellow shuttle buses. Night falls from about 7:30 pm. Riders walk to their line's real station or nearest stop, and wait longer where trains are too full to board; drivers slow down in rush-hour traffic; parents stop at childcare or school on the way (the region's education employers stand in for centres and schools; schools close in July and August). Click a figure to follow it: its route, what it's doing now, where it lives and works, and a button to follow the household's story.
+- **3D** (a map layer) draws buildings as boxes rising to their modelled heights: the office district, new towers, labs and homes, and the existing housing. At night in city view, homes light up where people are home and offices only where space is in use.
 
 - **Charts**: output, inflation, unemployment, interest rate, inequality, typical rent, home prices (with the mortgage rate and how many own), households (real-world equivalent) and government debt.
 - **Headline tiles** above the map: unemployment, inflation, rent, households, new homes and empty offices (real-world equivalents, scaled from the model's households).
@@ -105,6 +112,7 @@ Commit the rebuilt `index.html`; Netlify publishes the folder as it is.
 | Colleges and enrolment | the institutions' public figures | approximate |
 | Flood exposure | rough estimates from Climate Ready Boston and state flood maps | illustrative, not official |
 | Ages | roughly Massachusetts householder ages | the same mix everywhere |
+| Car ownership in the corridor | approximate ACS neighbourhood figures | |
 | Childcare prices | Playground's 2026 Massachusetts survey (state averages by age) | scaled by local rents |
 | Today's numbers | Mass. EOLWD and BLS (unemployment, Boston prices and rents), Federal Reserve, 30-year mortgage average | snapshot dated in the file |
 | Schools | modelled from town income and spending | not test scores |
@@ -132,4 +140,4 @@ node 4_routes.mjs       # writes ../src/data/routes.js from the MBTA schedule in
 
 ## Limits
 
-This is a laboratory for intuition, not a forecast. With 4,000 households, a small town holds only a handful, so the map blends small towns' rates toward the regional average. Its normal unemployment is about 4–4.5% (Boston's is lower, around 3–3.5%), and it recovers from shocks on its own schedule; the history check shows where it is close and where it is off. Its calibration knobs are `U_STAR` (where the central bank and wage setters see full employment), `SEARCH` (openings a job seeker looks at each month) and `SAV0` (months of income households start with) at the top of `model.js`.
+This is a laboratory for intuition, not a forecast. With 4,000 households, a small town holds only a handful, so the map blends small towns' rates toward the regional average. Its normal unemployment is about 4–4.5% in Greater Boston and 5% in the corridor, which includes Roxbury and Chelsea (Boston's is lower, around 3–3.5%), and it recovers from shocks on its own schedule; the history check shows where it is close and where it is off. Its calibration knobs are `U_STAR` (where the central bank and wage setters see full employment), `SEARCH` (openings a job seeker looks at each month) and `SAV0` (months of income households start with) at the top of `model.js`.
