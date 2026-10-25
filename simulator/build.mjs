@@ -21,6 +21,7 @@ export const CORE = [
   "data/ma-gov.js",         // forms of government for all 351 cities and towns
   "govern.js",              // City Hall: run one city or town
   "civic.js",               // organizations, events, 311, deals and hearings around City Hall
+  "story.js",               // eras of Chelsea history, people in your office, the paper
   "data/corridor.js",       // the 13 Chelsea and Boston neighbourhoods
   "data/corridor-geo.js",   // their boundaries
   "map.js",                 // the map canvas

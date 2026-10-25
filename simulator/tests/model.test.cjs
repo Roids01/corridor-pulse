@@ -283,3 +283,29 @@ test("City Hall: Chelsea 1991 replay, fiscal distress and state oversight", () =
   assert.ok(M.hall.approval > 0.03 && M.hall.approval < 0.5, "a brutal term, but not zero approval: " + M.hall.approval.toFixed(2));
   assert.ok(M.hall.scenDone || M.hall.over, "the scenario resolves either way");
 });
+
+test("City Hall stories: every era starts in its own year, job and world", () => {
+  for (const era of ["1908", "1973", "1995", "2020"]) {
+    const o = PLACES.corridor(); o.nh = 5000;
+    const M = S.newModel(Object.assign({ seed: 9 }, o)), P = Object.assign({}, S.DEFAULTS);
+    for (let i = 0; i < 2; i++) S.step(M, P);
+    const units0 = M.zones[0].units, H = S.eraStart(M, 0, era, {}), E = S.ERAS.find((e) => e.id === era);
+    assert.equal((M.t - 1) % 12, E.mon, era + " starts in its real month");
+    assert.equal(H.pending.kind, "intro");
+    if (era === "1908") { assert.equal(H.role.title, "chair of the Board of Control"); assert.ok(M.zones[0].units < units0 * 0.6, "half the city burned"); assert.ok(H.noLimit, "no Proposition 2½ in 1908"); assert.equal(H.board.length, 5); }
+    if (era === "1973") { assert.equal(H.role.who, "mayor"); assert.ok(M.zones[0].units < units0, "the fire took homes"); }
+    if (era === "2020") assert.ok(M.shock.pandemic > 0, "the pandemic is running");
+    if (era !== "2020") assert.ok(!H.orgs.some((x) => x.id === "greenroots"), "no anachronistic organizations");
+    let scenes = 0;
+    for (let i = 0; i < 26 && !M.hall.over; i++) {
+      S.step(M, P); const h = M.hall;
+      if (h.pending && h.pending.kind === "intro") h.pending = null;
+      if (h.pending && h.pending.kind === "scene") { scenes++; S.sceneChoose(M, h, 0); }
+      if (h.pending && h.pending.kind === "event") S.eventChoose(M, h, 0);
+      if (h.pending && h.pending.kind === "budget") S.hallSubmit(M, h, S.hallAuto(M, h), true);
+    }
+    assert.ok(scenes >= 2, era + ": people came to the office (" + scenes + ")");
+    assert.ok(M.hall.paper.length >= 3, era + ": the paper ran");
+    assert.ok(S.hallStyle(M, M.hall).length >= 1);
+  }
+});

@@ -46,6 +46,19 @@ Run one city or town. *Run Chelsea as city manager* starts the corridor economy 
 - **What isn't yours.** More frequent buses (MBTA), a bus lane on a state highway (MassDOT), extra Chapter 90 road money or Chapter 70 school aid, and rent stabilization (only by a home-rule petition to the Legislature, since the 1994 ballot question) are requests: months to answer, often no. *Who owns what* lists the state highways, parkways and transit in each town.
 - **Staying in office.** Residents' approval adapts to change over a couple of years and judges taxes and rents against pay. Councillors face elections every other November (select boards each May) and can lose to challengers running on the district's worst grievance. A manager or administrator whose board's confidence falls below a third at the July review is let go; a mayor below half loses the election.
 
+**Stories** (`src/story.js`): Chelsea through its turning points, each in the job that existed then, played at today's scale (today's households, prices and budget; that year's crisis):
+
+| Era | You are | What really happened (the opening) | The test |
+|---|---|---|---|
+| 2026 | City manager | The $272.4M FY2027 budget, $4.5M from reserves | The standard term |
+| 1908 | Chair of the Board of Control | April 12 fire: nearly half the city, 18,000 homeless (56%); the Legislature replaces the mayor and aldermen with an appointed board | Rebuild, then win the 1912 referendum on self-government |
+| 1973 | Mayor | October 14 fire: 18 blocks, 300+ buildings, 1,100 homeless, 600 jobless; 1,200 firefighters from 111 departments | Rebuild the district, keep the jobs, win re-election |
+| 1991 | Mayor | $9.5M hole, a quarter of workers facing layoff, a $2M override rejected; receiver appointed September 11 | No receiver for three years |
+| 1995 | First city manager | The new charter: 11-member council, appointed manager, no reserves | Rebuild reserves; keep the state away |
+| 2020 | City manager | Highest COVID-19 rate in the state (1,965 cases, 5,217 per 100,000 by April 30); food lines; $28.5M extra state aid in 2021 | Keep families housed and fed |
+
+Each era has its own organizations (no GreenRoots in 1908), its own laws (no Proposition 2½ before 1980, no school-spending floor before 1993, no meals tax before 2009, no CPA before 2000, no 311 line before the 2000s, MassDOT's older names), its own government text and road owners, and its own events. People come to your office (a finance director, the superintendent, a reporter, councillors with grudges, organizers, a federal official) with choices that set flags and come back later. A monthly front page (a newspaper invented for the game) reports what happened. The term review adds the era's own goals, a portrait of what kind of leader you were (no ranking), and what really happened.
+
 **Civic life** (`src/civic.js`):
 
 - **Chelsea as a four-year term.** *Run Chelsea as city manager* builds the corridor with 2.5× the households (about 600 in Chelsea). Every few months something happens: a nor'easter, a police and fire arbitration award, a waterfront development, a fuel-storage permit on Chelsea Creek (the state decides; the city can only testify), Route 1 repairs that send traffic through town, a federal grant cut, a building sale, a heat wave, an employer threatening to leave, a charter-school assessment. Each has two or three choices with costs. After four years you get a term review (approval, council confidence, reserves, services, rents against neighbouring places, relations with community groups, affordable homes) and up to three stars.

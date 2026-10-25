@@ -48,7 +48,7 @@ function civicStart(M,H){const z=M.zones[H.z];H.rentRest0=restRent(M,H);H.orgs=o
   else H.board.forEach(b=>{const r=hallRnd(H);const ids=H.orgs.map(o=>o.id);b.tie=r<0.5?ids[Math.floor(hallRnd(H)*ids.length)]:null;});
   for(const b of H.board)if(b.tie)applyTie(H,b);
   civicAsks(M,H);}
-function orgDef(H,id){return(H.id==='chelsea'?ORGS_CHELSEA:orgsFor({id:H.id,name:H.name})).find(o=>o.id===id)||{};}
+function orgDef(H,id){return(H.orgDefs||(H.id==='chelsea'?ORGS_CHELSEA:orgsFor({id:H.id,name:H.name}))).find(o=>o.id===id)||{};}
 function tieMember(H,b,t){b.tie=t;applyTie(H,b);}
 function applyTie(H,b){const o=orgDef(H,b.tie);for(const k in o.cares||{})if(b.w[k]!==undefined)b.w[k]*=1+0.4*o.cares[k];if(o.role==='env')b.w.env=(b.w.env||0.4)*2;b.bg=ORG_TIE[b.tie]||'';}
 
@@ -108,7 +108,8 @@ function c311Act(M,H,id,act){const c=H.c311.find(x=>x.id===id);if(!c||c.status!=
   if(act==='fix'){if(c.owner!=='city')return'That’s '+c.owner+'’s, not the city’s. City crews can’t work on it; forward it instead.';c.status='crew';c.due=M.t+1;return'Sent a crew.';}
   if(act==='fwd'){if(c.owner==='city')return'That one is the city’s own street. Nobody else will fix it.';c.status='forwarded';c.due=M.t+2+Math.floor(hallRnd(H)*6);c.ok=hallRnd(H)<(c.owner==='MBTA'?0.55:0.7);return'Forwarded to '+c.owner+'.';}
   return'';}
-function c311Month(M,H,t){let crew=Math.max(1,Math.round(H.q.works/16));
+function c311Month(M,H,t){if((H.yearOf||2026)<2005)return;// before 311 lines, complaints went to the aldermen
+  let crew=Math.max(1,Math.round(H.q.works/16));
   for(const c of H.c311){if(c.status==='crew'&&t>=c.due){c.status='fixed';c.fixedAt=t;}
     if(c.status==='forwarded'&&t>=c.due){c.status=c.ok?'fixed':'open';c.fixedAt=t;if(!c.ok){c.txt+=' (forwarded; still not fixed)';}}}
   // crews work through the city's own backlog, oldest first
@@ -181,9 +182,9 @@ const EVENTS=[
     ch:[{l:'Absorb it from reserves this year',n:'Fixed costs rise for good',fx:(M,H)=>{fxRes(H,S$(H,1.0));H.spend.fixed+=S$(H,1.0);}},
       {l:'Cut city hall to cover it',n:'Services slip',fx:(M,H)=>{H.spend.fixed+=S$(H,1.0);H.spend.admin-=S$(H,1.0);}}]}];
 function bigFirm(M,H){return M.firms.filter(f=>f.zone===H.z&&!isHealth(f)).sort((a,b)=>b.workers.length-a.workers.length)[0];}
-function eventPick(M,H,t){const mo=(t-1)%12;const ok=EVENTS.filter(e=>(e.rep||!H.events.includes(e.id))&&e.when(M,H,mo));if(!ok.length)return null;return ok[Math.floor(hallRnd(H)*ok.length)];}
+function eventPick(M,H,t){const mo=(t-1)%12;const ok=EVENTS.filter(e=>(e.rep||!H.events.includes(e.id))&&(typeof eventAllowed!=='function'||eventAllowed(H,e.id))&&e.when(M,H,mo));if(!ok.length)return null;return ok[Math.floor(hallRnd(H)*ok.length)];}
 function eventChoose(M,H,i){const P=H.pending;if(!P||P.kind!=='event')return;const e=EVENTS.find(x=>x.id===P.id),c=e&&e.ch[i];if(!c)return;c.fx(M,H);
-  hallNote(H,M.t,e.title+': '+c.l.toLowerCase()+'.',  'info');H.pending=null;H.lastChoice={id:e.id,i};}
+  hallNote(H,M.t,e.title+': '+c.l.toLowerCase()+'.',  'info');if(typeof paper==='function'&&H.paper)paper(H,M.t,e.title+': City Hall chooses to '+c.l.replace(/^./,x=>x.toLowerCase()),c.n);H.pending=null;H.lastChoice={id:e.id,i};}
 // things that come back months later
 function laterMonth(M,H,t){const z=M.zones[H.z];for(const L of H.later){if(L.done||t<L.t)continue;L.done=true;
   if(L.id==='units'){const u=Math.max(1,Math.round(L.n/H.scale));z.units+=u;z.added=(z.added||0)+u;if(L.aff)H.builtAff+=L.aff;hallNote(H,t,'The waterfront building opened: '+L.n+' apartments'+(L.aff?', '+L.aff+' of them affordable':'')+'.','good');}
@@ -234,19 +235,20 @@ function fiscalCheck(M,H,t){const tot=DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend
   H.distress=(broke&&deepCut)||structural>0.06||H.gapLeft>0?(H.distress||0)+1:Math.max(0,(H.distress||0)-1);
   if(H.overseer&&!broke&&H.distress===0&&t-H.overseerT>=24){H.overseer=false;hallNote(H,t,'The state’s fiscal overseer signed off: the city’s books are balanced and the oversight ended.','good');}
   if(H.distress===1&&!H.overseer)hallNote(H,t,'The Division of Local Services flagged '+H.name+' for fiscal distress: no reserves and a budget balanced by cuts. Another year like this and the state steps in.','warn');
-  if(H.distress>=2&&!H.overseer){H.overseer=true;H.overseerT=t;hallNote(H,t,'The state appointed a fiscal overseer, as it did in Lawrence in 2010. Your budgets now need the overseer’s approval: no reserve draws, and the levy stays within the limit.','bad');}
-  if(H.distress>=3){H.over={t,why:'The Legislature placed '+H.name+' under a state control board (as Springfield in 2004) with power over the budget, contracts and hiring. In Chelsea in 1991 this was a receiver with near-total control. Your job ended with it.'};hallNote(H,t,H.over.why,'bad');}}
+  if(H.distress>=2&&!H.overseer){H.overseer=true;H.overseerT=t;hallNote(H,t,'The state appointed a fiscal overseer'+((H.yearOf||2026)>=2010?', as it did in Lawrence in 2010':'')+'. Your budgets now need the overseer’s approval: no reserve draws, and the levy stays within the limit.','bad');}
+  if(H.distress>=3){H.over={t,why:'The Legislature placed '+H.name+' under a state control board '+((H.yearOf||2026)>=2004?'(as Springfield in 2004)':'')+' with power over the budget, contracts and hiring. In Chelsea in 1991 this was a receiver with near-total control. Your job ended with it.'};hallNote(H,t,H.over.why,'bad');}}
 function termReport(M,H){const z=M.zones[H.z],tot=DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend.fixed),qAvg=DEPTS.reduce((s,d)=>s+H.q[d.k],0)/DEPTS.length,q0=DEPTS.reduce((s,d)=>s+H.q0[d.k],0)/DEPTS.length;
   const rentG=(z.rentU/H.rent0)/(restRent(M,H)/H.rentRest0)-1,orgAvg=H.orgs.reduce((s,o)=>s+o.rel,0)/H.orgs.length;
   const g=[{txt:'Residents approve of the job you’re doing',val:Math.round(H.approval*100)+'%',ok:H.approval>=0.5},
-    {txt:'The '+(H.role.boss==='voters'?'council':H.role.boss)+' still backs you',val:Math.round(H.conf*100)+'%',ok:H.conf>=0.5},
+    {txt:H.role.boss==='voters'?'The council still backs you':(/^the /i.test(H.role.boss)?hcapS(H.role.boss):'The '+H.role.boss)+' still back'+(/ and /.test(H.role.boss)?'':'s')+' you',val:Math.round(H.conf*100)+'%',ok:H.conf>=0.5},
     {txt:'Reserves at least 5% of the budget',val:Math.round(H.reserves/tot*100)+'%',ok:H.reserves>=0.05*tot},
     {txt:'City services as good as when you started',val:Math.round(qAvg)+' vs '+Math.round(q0),ok:qAvg>=q0-1},
     {txt:'Rents rose no faster than in neighbouring places',val:(rentG>=0?'+':'')+Math.round(rentG*100)+'% compared with them',ok:rentG<=0.01},
     {txt:'Community groups and businesses on speaking terms',val:Math.round(orgAvg*100)+'%',ok:orgAvg>=0.5},
     {txt:'Affordable homes built or saved',val:String(H.builtAff),ok:H.builtAff>=Math.round(60*H.gscale)}];
+  if(typeof eraGoals==='function')g.push(...eraGoals(M,H));
   const n=g.filter(x=>x.ok).length;const score=Math.round(n*100+H.approval*150+H.conf*100+clampv(H.reserves/tot,0,0.1)*500+Math.min(60,H.builtAff/Math.max(1,H.gscale)/2)-(H.overseer?100:0))*(H.diff==='hard'?1.5:H.diff==='normal'?1.2:1);
-  return{g,stars:n>=7?3:n>=5?2:n>=3?1:0,score:Math.round(score),diff:H.diff,t:M.t,years:Math.round((M.t-H.t0)/12)};}
+  const need=g.length;return{g,stars:n>=need?3:n>=need-2?2:n>=need-4?1:0,style:typeof hallStyle==='function'?hallStyle(M,H):[],end:typeof ERA_END!=='undefined'?ERA_END[H.era||'present']:'',score:Math.round(score),diff:H.diff,t:M.t,years:Math.round((M.t-H.t0)/12)};}
 function restRent(M,H){let s=0,n=0;M.zones.forEach((z,i)=>{if(i!==H.z){s+=z.rentU;n++;}});return n?s/n:1;}
 function termContinue(H){H.termEnd+=48;H.pending=null;H.report=null;}
 if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{CHELSEA_HISTORY,scenario1991,fiscalCheck,civicStart,civicMonth,hallDeals,acceptDeal,c311Act,eventChoose,termReport,EVENTS,ORGS_CHELSEA});

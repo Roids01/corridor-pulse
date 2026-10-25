@@ -79,7 +79,7 @@ function hallStart(M,zi,opts){opts=opts||{};const z=M.zones[zi],F=typeof MA_GOV!
   z.governed=true;H.W=H.W0=hallWage(M);hallMood(M,H);H.approval0=H.approval;
   hallNote(H,M.t,'You took office as '+H.role.title+' of '+z.name+'. '+(H.role.boss==='voters'?'Voters decide whether you stay.':'The '+H.role.boss+' decides whether you stay.')+' The first budget is due in April.','good');
   if(real)hallNote(H,M.t,real.notes[0],'info');
-  if(typeof civicStart==='function')civicStart(M,H);
+  if(typeof civicStart==='function')civicStart(M,H);H.flags={};H.seen=[];H.paper=[];
   if(opts.scenario==='1991'&&typeof scenario1991==='function')scenario1991(M,H);
   M.hall=H;return H;}
 function newMember(M,H,i,seat,grievance){const r=()=>hallRnd(H);const name=FIRST[Math.floor(r()*FIRST.length)]+' '+LAST[Math.floor(r()*LAST.length)];
@@ -120,14 +120,14 @@ function hallBase(H){// a starting proposal: keep every department where it is, 
   return{levy:+clampv((lim/H.rev.levy-1)*100,0,2.5).toFixed(2),d,draw:0,upzone:!!H.upzone,lanes:!!H.lanes,grants:Object.assign({},H.grants||{}),deals:[],shift:H.cls?H.cls.shift:undefined,resex:H.opt?!!H.opt.resex:undefined};}
 // level services if the money is there; otherwise reserves, then equal cuts: what happens when no one decides
 function hallAuto(M,H){const p=hallBase(H);let pr=hallProject(M,H,p);if(pr.gap>0&&!H.overseer)p.draw=+Math.min(pr.gap+0.001,H.reserves*0.5).toFixed(3);cutToFit(M,H,p,null);return p;}
-function hallLimitNext(H){return H.limit*1.025+(H.newGrowth||0);}
+function hallLimitNext(H){return H.noLimit?Infinity:H.limit*1.025+(H.newGrowth||0);}
 function hallProject(M,H,p){const g=DEPTS.reduce((o,d)=>(o[d.k]=H.need[d.k]*(1+d.g),o),{});const fixed=H.spend.fixed*(1+FIXED_G);
   const spend={};let tot=fixed;for(const d of DEPTS){spend[d.k]=H.spend[d.k]*(1+(p.d[d.k]||0)/100)+(p.deals||[]).filter(x=>x.k===d.k).reduce((s,x)=>s+x.amt,0);tot+=spend[d.k];}
   const grants=typeof grantCost==='function'?grantCost(H,p):0;tot+=grants+(H.carry||0);
   const levy=H.rev.levy*(1+p.levy/100),lim=hallLimitNext(H),over=Math.max(0,levy-lim);
   const aidG=H.aidG===undefined?(H.aidGuess===undefined?0.035:H.aidGuess):H.aidG;
-  const aid=H.rev.aid*(1+aidG),local=H.rev.local*1.025+(p.meals&&!H.opt.meals?0.003*H.rev.levy*10:0);const rev=levy+aid+local+(H.grant||0);
-  const floor=H.nssFloor*(1+0.025),belowFloor=spend.schools<floor-0.0005;
+  const aid=H.rev.aid*(1+aidG),local=H.rev.local*1.025+(p.meals&&H.opt.meals===false?0.003*H.rev.levy*10:0);const rev=levy+aid+local+(H.grant||0);
+  const floor=(H.nssFloor||0)*(1+0.025),belowFloor=floor>0&&spend.schools<floor-0.0005;
   const draw=Math.min(p.draw||0,H.reserves);const gap=tot-rev-draw;
   const q={};for(const d of DEPTS){const ratio=spend[d.k]/g[d.k];q[d.k]=clampv(H.q[d.k]+0.5*(qTarget(H,d.k,ratio)-H.q[d.k]),2,99);}
   const perHH=(levy-H.rev.levy)*1e6/H.realHH;
@@ -175,10 +175,10 @@ function hallSubmit(M,H,p0,force){const p=JSON.parse(JSON.stringify(p0)),log=[];
   pr=hallProject(M,H,p);H.adopted={p,pr,t:M.t};H.adoptedLast=H.adopted;H.gapLeft=Math.max(0,pr.gap);H.lastVote={log,amended,ballot,res,t:M.t};
   if(ballot&&ballot.pass){H.excl+=ballot.amt;}
   if(p.shift!==undefined&&H.cls){const old=H.cls.shift;H.cls.shift=clampv(p.shift,1,1.75);if(Math.abs(old-H.cls.shift)>0.01)log.push('Tax classification set: commercial property pays '+Math.round(H.cls.shift*100)+'% of its share.');}
-  if(p.meals&&!H.opt.meals){H.opt.meals=true;H.rev.local+=0.003*H.rev.levy*10;log.push('The local meals tax (0.75%) was adopted.');}
+  if(p.meals&&H.opt.meals===false){H.opt.meals=true;H.rev.local+=0.003*H.rev.levy*10;log.push('The local meals tax (0.75%) was adopted.');}
   if(p.resex!==undefined&&H.opt.resex!==!!p.resex){H.opt.resex=!!p.resex;log.push(H.opt.resex?'A residential exemption was adopted: owner-occupants pay less, landlords and second homes more.':'The residential exemption was repealed.');}
-  if(p.cpa&&!H.opt.cpa){const yes=hallBallot(M,H,pr,p)+0.12;if(yes>=0.5){H.opt.cpa=true;log.push('Voters adopted the Community Preservation Act surcharge ('+Math.round(yes*100)+'% yes): 1.5% on tax bills, matched in part by the state, for housing, open space and historic sites.');}else log.push('Voters rejected the Community Preservation Act surcharge ('+Math.round(yes*100)+'% yes).');}
-  H.pending=null;H.upzone=!!p.upzone;H.lanes=!!p.lanes;if(typeof civicAdopted==='function')civicAdopted(M,H,p,log);
+  if(p.cpa&&H.opt.cpa===false){const yes=hallBallot(M,H,pr,p)+0.12;if(yes>=0.5){H.opt.cpa=true;log.push('Voters adopted the Community Preservation Act surcharge ('+Math.round(yes*100)+'% yes): 1.5% on tax bills, matched in part by the state, for housing, open space and historic sites.');}else log.push('Voters rejected the Community Preservation Act surcharge ('+Math.round(yes*100)+'% yes).');}
+  H.pending=null;H.upzone=!!p.upzone;H.lanes=!!p.lanes;if(typeof civicAdopted==='function')civicAdopted(M,H,p,log);if(typeof logBudget==='function')logBudget(H,p,pr,force);
   hallNote(H,M.t,'Budget adopted for the year starting in July: '+fmtM(pr.tot)+'. '+log.join(' '),amended?'warn':'good');
   return{ok:true,log,amended};}
 // the council (or town meeting) may cut but not add: trim the tax increase first, then the departments members care least about
@@ -207,7 +207,7 @@ function hallAnswer(M,H,r){const a=ASKS.find(x=>x.id===r.id),z=M.zones[H.z];let 
     if(r.id==='loan'){const tot=DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend.fixed);H.reserves+=0.06*tot;H.spend.fixed+=0.006*tot;H.overseer=true;H.overseerT=M.t;H.distress=Math.min(H.distress||0,1);}
     if(r.id==='ch90'){H.grant=(H.grant||0)+0.15*H.spend.works;}if(r.id==='ch70'){H.aidG=0.06;}if(r.id==='rentcap'){H.rentcap=true;z.rentcap=true;}}
   else if(r.id==='ch70')H.aidG=0.02;
-  hallNote(H,M.t,a.owner+' '+(yes?'said yes':'said no')+': '+a.txt.toLowerCase()+'.'+(yes?(r.id==='loan'?' Reserves are refilled; the loan is repaid over ten years; the overseer now approves your budgets.':''):' You can ask again.'),yes?'good':'warn');}
+  const own=typeof ownerName==='function'?ownerName(H,a.owner):a.owner;hallNote(H,M.t,own[0].toUpperCase()+own.slice(1)+' '+(yes?'said yes':'said no')+': '+a.txt.toLowerCase()+'.'+(yes?(r.id==='loan'?' Reserves are refilled; the loan is repaid over ten years; the overseer now approves your budgets.':''):' You can ask again.'),yes?'good':'warn');}
 
 // ---- each month: departments drift toward what they're funded for; the town's numbers feed the economy; the calendar of votes ----
 function hallMonth(M,P,t){const H=M.hall;if(!H||H.over)return;const z=M.zones[H.z],mo=(t-1)%12;
@@ -229,11 +229,12 @@ function hallMonth(M,P,t){const H=M.hall;if(!H||H.over)return;const z=M.zones[H.
     hallSubmit(M,H,hallAuto(M,H),true);hallNote(H,t,'No budget was filed in time, so a level-service budget, balanced with reserves and across-the-board cuts, was adopted for you.','warn');}
   if(mo===6)hallNewYear(M,H,t);
   if(mo===10&&H.F.board==='council'&&H.F.city&&(Math.floor((t-1)/12)%2===0))hallElection(M,H,t);
-  if(mo===10&&H.role.who==='mayor'&&(Math.floor((t-1)/12)%2===1))hallRival(M,H,t);
+  if(mo===10&&H.role.who==='mayor'&&Math.floor((t-1)/12)%2===1&&t-H.t0>=6)hallRival(M,H,t);
   if(mo===0&&H.aidGuess!==undefined)hallNote(H,t,'The governor’s January budget pencils in state aid '+(H.aidGuess>=0?'up ':'down ')+Math.abs(Math.round(H.aidGuess*100))+'% for '+H.name+'. The House and Senate will rewrite it before July.','info');// city elections in odd-numbered years: every other November here
   if(mo===4&&H.F.board==='select')hallTownElection(M,H,t);
   if(mo===8&&hallRnd(H)<0.5)hallIssue(M,H,t);
   if(typeof civicMonth==='function')civicMonth(M,H,t);
+  if(typeof storyMonth==='function')storyMonth(M,H,t);
   if(mo===0||mo===6)H.hist.push({t,ap:H.approval,conf:H.conf,res:H.reserves,levy:H.rev.levy,q:Object.assign({},H.q)});}
 function hallNewYear(M,H,t){H.year++;const a=H.adopted;
   // what was built last year adds to the levy limit ("new growth"), as in the real formula
@@ -257,11 +258,12 @@ function hallNewYear(M,H,t){H.year++;const a=H.adopted;
   if(H.role.boss!=='voters'){hallMood(M,H);if(H.conf<0.33){H.over={t,why:'The '+H.role.boss+' voted not to renew your contract. Their confidence in you had fallen to '+Math.round(H.conf*100)+'%.'};hallNote(H,t,H.over.why,'bad');}
     else if(H.conf<0.45)hallNote(H,t,'Your annual review with the '+H.role.boss+' was rocky: confidence '+Math.round(H.conf*100)+'%. Another bad year could cost you the job.','warn');
     else hallNote(H,t,'The '+H.role.boss+' renewed your contract (confidence '+Math.round(H.conf*100)+'%).','good');}}
-function hallElection(M,H,t){const lost=[];
+function hallElection(M,H,t){if(H.era==='1908')return;// the Board of Control was appointed, not elected
+  const lost=[];
   for(let i=0;i<H.board.length;i++){const b=H.board[i];const ally=b.tie&&H.orgs?(H.orgs.find(o=>o.id===b.tie)||{power:0}).power:0;const pLose=clampv(0.12-b.mood*0.8-0.05*ally,0.04,0.8);if(hallRnd(H)<pLose){const g=worst(M,H,b);H.board[i]=newMember(M,H,b.i,b.seat,g);challengerTie(H,H.board[i],g);lost.push(b.name+' ('+b.seat+') lost to '+H.board[i].name+', who ran on '+H.board[i].focus+(H.board[i].bg?' ('+H.board[i].bg+')':''));}}
   hallNote(H,t,'City election: '+(lost.length?lost.join('; ')+'.':'every councillor kept their seat.'),lost.length>2?'warn':'info');
   H.elections=(H.elections||0)+1;
-  if(H.role.who==='mayor'&&(H.term===2||H.elections%2===0)){const c=H.rival;const str=c?0.5+0.3*c.str:0.4;const v=clampv(H.approval+(0.5-str)*0.3+(hallRnd(H)-0.5)*0.08,0,1);
+  if(H.role.who==='mayor'&&!H.noMayorVote&&M.t-H.t0>=18&&(H.term===2||H.elections%2===0)){/* a new mayor isn't on the ballot in the first weeks */const c=H.rival;const str=c?0.5+0.3*c.str:0.4;const v=clampv(H.approval+0.08+(0.5-str)*0.3+(hallRnd(H)-0.5)*0.08,0,1);// incumbents start ahead
     if(v<0.5){H.over={t,why:'You lost the mayoral election to '+(c?c.name+' ('+c.focus+')':'a challenger')+' with '+Math.round(v*100)+'% of the vote.'};hallNote(H,t,H.over.why,'bad');}else hallNote(H,t,'Re-elected mayor with '+Math.round(v*100)+'% of the vote'+(c?' over '+c.name:'')+'.','good');H.rival=null;}}
 // a year before a mayoral election, a rival steps forward from the council, running on the city's worst grievance
 function hallRival(M,H,t){if(H.role.who!=='mayor'||H.rival)return;const b=H.board.slice().sort((a,c)=>a.mood-c.mood)[0];if(!b)return;const k=worst(M,H,b);
