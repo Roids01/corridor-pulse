@@ -5,7 +5,7 @@ set -e
 mkdir -p input && cd input
 tmp=$(mktemp -d)
 git clone -q --depth 1 --filter=blob:none --no-checkout https://github.com/xixierin/mbta-typologies.git "$tmp/typ"
-(cd "$tmp/typ" && git checkout -q HEAD -- docs/data/mbta_communities.geojson docs/data/stations.json docs/data/rapid_transit.geojson docs/data/commuter_rail_new2.geojson)
+(cd "$tmp/typ" && git checkout -q HEAD -- docs/data/mbta_communities.geojson docs/data/stations.json docs/data/rapid_transit.geojson docs/data/commuter_rail_new2.geojson docs/data/bus_lines.geojson)
 cp "$tmp"/typ/docs/data/*.geojson "$tmp"/typ/docs/data/stations.json .
 git clone -q --depth 1 --filter=blob:none --no-checkout https://github.com/reframe-biker/mahousing.git "$tmp/mah"
 (cd "$tmp/mah" && git checkout -q HEAD -- data/ma-towns.geojson data/towns)

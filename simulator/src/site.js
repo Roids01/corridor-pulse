@@ -27,8 +27,11 @@
   $('t-mbta').onchange=e=>{MB.on=e.target.checked;if(MB.on){poll();pollAlerts();}renderStatus();renderAlerts();};
   // ---- MBTA ----
   const MB={on:true,vehicles:[],shapes:[],alerts:[],at:0,err:false,timer:null};
-  const ROUTES=[['Blue','Blue Line','#003DA5'],['Green-E','Green Line E','#00843D'],['111','Route 111','#FFC72C'],['SL3','Silver Line 3','#7C878E']];
-  const ROUTES_GB=[['Red','Red Line','#DA291C'],['Mattapan','Mattapan trolley','#DA291C'],['Orange','Orange Line','#ED8B00'],['Blue','Blue Line','#003DA5'],['Green-B','Green Line B','#00843D'],['Green-C','Green Line C','#00843D'],['Green-D','Green Line D','#00843D'],['Green-E','Green Line E','#00843D'],['SL3','Silver Line 3','#7C878E'],['111','Route 111','#FFC72C']]
+  // the MBTA's own route ids for the Silver Line differ from their public names
+  const SL_ID={'741':'SL1','742':'SL2','743':'SL3','746':'SLW','749':'SL5','751':'SL4'},SL_BACK=Object.fromEntries(Object.entries(SL_ID).map(([a,b])=>[b,a]));
+  const KEYBUS=(typeof BUS_ROUTES!=='undefined'?BUS_ROUTES:[]).filter(r=>r.kind==='key'||r.kind==='sl').map(r=>[r.id,r.name,r.kind==='sl'?'#7C878E':'#FFC72C']);
+  const ROUTES=[['Red','Red Line','#DA291C'],['Orange','Orange Line','#ED8B00'],['Blue','Blue Line','#003DA5'],['Green-B','Green Line B','#00843D'],['Green-C','Green Line C','#00843D'],['Green-D','Green Line D','#00843D'],['Green-E','Green Line E','#00843D'],['SL3','Silver Line 3','#7C878E']].concat(KEYBUS.filter(r=>r[0]!=='SL3'));
+  const ROUTES_GB=[['Red','Red Line','#DA291C'],['Mattapan','Mattapan trolley','#DA291C'],['Orange','Orange Line','#ED8B00'],['Blue','Blue Line','#003DA5'],['Green-B','Green Line B','#00843D'],['Green-C','Green Line C','#00843D'],['Green-D','Green Line D','#00843D'],['Green-E','Green Line E','#00843D'],['SL3','Silver Line 3','#7C878E']].concat(KEYBUS.filter(r=>r[0]!=='SL3'))
     .concat(Object.keys(NET_GB.lines).filter(l=>/^CR-/.test(l)).map(l=>[l,NET_GB.lines[l].name,'#80276C']));
   const routes=()=>A.M.net==='gb'?ROUTES_GB:ROUTES;
   const COL=Object.fromEntries(ROUTES.concat(ROUTES_GB).map(r=>[r[0],r[2]])),NAME=Object.fromEntries(ROUTES.concat(ROUTES_GB).map(r=>[r[0],r[1]]));
@@ -37,15 +40,15 @@
   function decode(str){let i=0,lat=0,lng=0;const out=[];while(i<str.length){let b,sh=0,r=0;do{b=str.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5;}while(b>=32);lat+=(r&1)?~(r>>1):(r>>1);sh=0;r=0;do{b=str.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5;}while(b>=32);lng+=(r&1)?~(r>>1):(r>>1);out.push([lng/1e5,lat/1e5]);}return out;}
   async function loadShapes(){for(const[r]of ROUTES){try{const j=await api('/shapes',{'filter[route]':r});for(const s of j.data||[])if(s.attributes&&s.attributes.polyline)MB.shapes.push({route:r,pts:decode(s.attributes.polyline)});}catch(e){}}}
   async function poll(){if(!MB.on||document.hidden)return;
-    try{const j=await api('/vehicles',{'filter[route]':routes().map(r=>r[0]).join(',')});
-      MB.vehicles=(j.data||[]).map(v=>({route:v.relationships&&v.relationships.route&&v.relationships.route.data?v.relationships.route.data.id:'',lat:v.attributes.latitude,lon:v.attributes.longitude,bearing:v.attributes.bearing||0,status:v.attributes.current_status||'',label:v.attributes.label||''})).filter(v=>v.lat&&v.lon);
+    try{const j=await api('/vehicles',{'filter[route]':routes().map(r=>SL_BACK[r[0]]||r[0]).join(',')});
+      MB.vehicles=(j.data||[]).map(v=>({route:v.relationships&&v.relationships.route&&v.relationships.route.data?(SL_ID[v.relationships.route.data.id]||v.relationships.route.data.id):'',lat:v.attributes.latitude,lon:v.attributes.longitude,bearing:v.attributes.bearing||0,status:v.attributes.current_status||'',label:v.attributes.label||''})).filter(v=>v.lat&&v.lon);
       MB.at=Date.now();MB.err=false;}catch(e){MB.err=true;}
     renderStatus();}
   // ---- real service alerts ----
   const EFFECTS={SHUTTLE:'shut',SUSPENSION:'shut',STATION_CLOSURE:'slow',DELAY:'slow',DETOUR:'slow',SERVICE_CHANGE:'slow',REDUCED_SERVICE:'slow'};
   async function pollAlerts(){if(!MB.on||document.hidden)return;
-    try{const R=new Set(routes().map(r=>r[0]));const j=await api('/alerts',{'filter[route]':[...R].join(','),'filter[datetime]':'NOW'});
-      MB.alerts=(j.data||[]).map(a=>{const at=a.attributes||{};const routes=[...new Set((at.informed_entity||[]).map(e=>e.route).filter(r=>R.has(r)))];return{id:a.id,effect:at.effect,kind:EFFECTS[at.effect],routes,header:at.short_header||at.header||'',sev:at.severity||0};}).filter(a=>a.kind&&a.routes.length).sort((a,b)=>b.sev-a.sev).slice(0,4);}
+    try{const R=new Set(routes().map(r=>r[0]));const j=await api('/alerts',{'filter[route]':[...R].map(r=>SL_BACK[r]||r).join(','),'filter[datetime]':'NOW'});
+      MB.alerts=(j.data||[]).map(a=>{const at=a.attributes||{};const routes=[...new Set((at.informed_entity||[]).map(e=>SL_ID[e.route]||e.route).filter(r=>R.has(r)))];return{id:a.id,effect:at.effect,kind:EFFECTS[at.effect],routes,header:at.short_header||at.header||'',sev:at.severity||0};}).filter(a=>a.kind&&a.routes.length).sort((a,b)=>b.sev-a.sev).slice(0,4);}
     catch(e){MB.alerts=[];}
     renderAlerts();}
   const al=document.createElement('div');al.id='mbta-alerts';al.className='alerts';$('maplegend').after(al);
@@ -56,12 +59,12 @@
     dirty=true;renderAll();say('Simulating today’s '+a.routes.map(r=>NAME[r]).join(' and ')+' disruption for a month. Watch the commute layer.');});
   function renderStatus(){const el=$('mbta-status');if(!MB.on){el.textContent='';return;}
     el.textContent=MB.err?'MBTA feed unavailable right now':MB.at?MB.vehicles.length+' vehicles · '+new Date(MB.at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'Loading MBTA…';}
-  function startMBTA(){loadShapes();poll();pollAlerts();MB.timer=setInterval(poll,30000);setInterval(pollAlerts,300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){poll();pollAlerts();}});}
+  function startMBTA(){poll();pollAlerts();MB.timer=setInterval(poll,30000);setInterval(pollAlerts,300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){poll();pollAlerts();}});}
   function vehicleNear(cp){if(!MB.on||!map)return null;let best=null,bd=10;for(const v of MB.vehicles){const p=map.latLngToContainerPoint([v.lat,v.lon]);const d=Math.hypot(p.x-cp.x,p.y-cp.y);if(d<bd){bd=d;best=v;}}return best;}
   function showVehicleTip(e,v){const tip=$('tip');tip.hidden=false;const st={IN_TRANSIT_TO:'moving',STOPPED_AT:'stopped',INCOMING_AT:'arriving'}[v.status]||'';
     tip.textContent=(NAME[v.route]||v.route)+(v.label?' · '+v.label:'')+(st?' · '+st:'');const w=tip.offsetWidth;tip.style.left=Math.min(window.innerWidth-w-8,e.clientX+12)+'px';tip.style.top=(e.clientY-36)+'px';}
   MAPM.extra={
-    under(ctx){updLegend();if(A.M.net==='gb'||!MB.on||!MB.shapes.length){drawSchematic(ctx,A.M);return;}ctx.lineCap='round';ctx.lineJoin='round';
+    under(ctx){updLegend();drawSchematic(ctx,A.M);return;ctx.lineCap='round';ctx.lineJoin='round';
       for(const s of MB.shapes){const st=lineState(A.M,s.route);ctx.strokeStyle=st?TOK['--red']:(COL[s.route]||'#888');ctx.setLineDash(st?[7,6]:[]);ctx.globalAlpha=st?0.9:0.75;ctx.lineWidth=s.route==='111'||s.route==='SL3'?2.5:4;ctx.beginPath();s.pts.forEach((q,i)=>{const[x,y]=MAPM.proj(q);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();}ctx.setLineDash([]);ctx.globalAlpha=1;},
     over(ctx){if(!MB.on)return;const gb=A.M.net==='gb';for(const v of MB.vehicles){if(gb&&/^CR-/.test(v.route)&&MAPM.leaf&&MAPM.leaf.getZoom()<10)continue;const[x,y]=MAPM.proj([v.lon,v.lat]);const c=COL[v.route]||'#888';
       ctx.save();ctx.translate(x,y);ctx.rotate((v.bearing||0)*Math.PI/180);ctx.fillStyle=c;ctx.strokeStyle='#fff';ctx.lineWidth=2;

@@ -178,7 +178,7 @@ $('table').closest('details').addEventListener('toggle',renderTable);
 document.addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea'))return;if(e.key===' '){e.preventDefault();$('b-play').click();}});
 // transit shock buttons depend on the network
 const SEASHOCKS=[['flood','100-year coastal storm','Floods homes along the coast'],['storm','Nor’easter','Harbor and ferries shut'],['fish','Fishing collapse','Catch cut by two thirds'],['wind','Offshore wind port','New port and building work']];
-const TSHOCKS={corridor:[['blue','Blue Line shutdown','Shuttle buses for 3 months'],['greene','Green Line E shutdown','Shuttle buses for 3 months'],['buses','Bus cuts','Route 111 and SL3 cut back']],
+const TSHOCKS={corridor:[['orange','Orange Line shutdown','Shuttle buses for 3 months, as in 2022'],['blue','Blue Line shutdown','Shuttle buses for 3 months'],['greene','Green Line E shutdown','Shuttle buses for 3 months'],['red','Red Line shutdown','Shuttle buses for 3 months'],['rail','Commuter rail strike','No trains for 2 months'],['buses','Bus cuts','Fewer MBTA buses for 3 months']],
   gb:[['red','Red Line shutdown','Shuttle buses for 3 months'],['orange','Orange Line shutdown','Shuttle buses for 3 months'],['blue','Blue Line shutdown','Shuttle buses for 3 months'],['greene','Green Line shutdown','Shuttle buses for 3 months'],['rail','Commuter rail strike','No trains for 2 months'],['buses','Bus cuts','Fewer MBTA buses for 3 months']]};
 function renderTransitShocks(){const el=$('transit-shocks'),net=A.M.net||'corridor';if(el.dataset.net===net)return;el.dataset.net=net;
   el.innerHTML=(TSHOCKS[net]||[]).concat(SEASHOCKS).map(([k,t,d])=>'<button data-shock="'+k+'">'+esc(t)+'<span>'+esc(d)+'</span></button>').join('');
