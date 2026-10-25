@@ -15,6 +15,10 @@
 #leaf{position:absolute;inset:0;background:var(--bg)}
 #map.over{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:450}
 .nostreets .leaflet-tile-pane{opacity:0}
+.alerts{display:flex;flex-direction:column;gap:6px;font-size:13px;margin-top:8px}.alerts:empty{display:none}
+.alerts .alert{display:flex;gap:10px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+.alerts .alert i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.alerts button{flex:none;font-size:12.5px;padding:5px 9px}
 .maptoggles{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:13px;color:var(--muted)}
 .maptoggles label{display:inline-flex;gap:6px;align-items:center;color:var(--ink)}
 .maptoggles input{accent-color:var(--accent);width:16px;height:16px}
@@ -66,6 +70,8 @@ input[type=range]:disabled{opacity:.4}
 .seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
 .shocks{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .shocks button{text-align:left;font-size:13px;line-height:1.25;padding:8px 9px}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;margin-top:6px}
+.maplegend .tl{display:inline-block;width:16px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px}
 .shocks button span{display:block;font-size:11.5px;color:var(--muted)}
 .charts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 @media (max-width:1180px){.charts{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -188,7 +194,15 @@ th:first-child,td:first-child{text-align:left}
           <button data-shock="stimulus">Stimulus checks<span>Every household gets a payment</span></button>
           <button data-shock="boom">Technology boom<span>Productivity jumps for a year</span></button>
           <button data-shock="bailout">Bail out the bank<span>Government restores its capital</span></button>
+        </div>
+        <div class="shocks" id="transit-shocks" hidden style="margin-top:6px">
+          <button data-shock="blue">Blue Line shutdown<span>Shuttle buses for 3 months</span></button>
+          <button data-shock="greene">Green Line E shutdown<span>Shuttle buses for 3 months</span></button>
+          <button data-shock="buses">Bus cuts<span>Route 111 and SL3 cut back</span></button>
         </div></div>
+      <div class="ctl" id="transit-policy" hidden><span class="lbl">Transit</span>
+        <label class="chk"><input type="checkbox" id="c-freeFares"> Fare-free transit</label><small>Riders stop paying $90 a month; the government covers it.</small>
+        <label class="chk"><input type="checkbox" id="c-busLanes"> Bus lanes on Route 111 and SL3</label><small>Buses between Chelsea, East Boston and downtown run 30% faster.</small></div>
       <button id="b-defaults">Restore default policy</button>
     </aside>
 
@@ -196,7 +210,7 @@ th:first-child,td:first-child{text-align:left}
       <div class="scenbar"><button id="b-save">Save this economy</button><button id="b-compare">Compare a policy</button><select id="s-rewind" aria-label="Go back to an earlier year"><option value="">Go back to…</option></select><span class="msg" id="scen-msg" role="status"></span></div>
       <div class="compare" id="compare" hidden><p id="cmp-text"></p><div class="row"><button id="b-keepA">Keep A</button><button id="b-keepB">Keep B</button></div></div>
       <section class="mapcard" id="mapcard" hidden aria-label="Map of the corridor">
-        <div class="maphead"><h2>The corridor</h2><div class="metrics" role="group" aria-label="Colour neighbourhoods by"><button data-metric="unemp" aria-pressed="true">Unemployment</button><button data-metric="income" aria-pressed="false">Income</button><button data-metric="rent" aria-pressed="false">Rent</button><button data-metric="burden" aria-pressed="false">Rent burden</button><button data-metric="moves" aria-pressed="false">Moving</button></div></div>
+        <div class="maphead"><h2>The corridor</h2><div class="metrics" role="group" aria-label="Colour neighbourhoods by"><button data-metric="unemp" aria-pressed="true">Unemployment</button><button data-metric="income" aria-pressed="false">Income</button><button data-metric="rent" aria-pressed="false">Rent</button><button data-metric="burden" aria-pressed="false">Rent burden</button><button data-metric="moves" aria-pressed="false">Moving</button><button data-metric="commute" aria-pressed="false">Commute</button></div></div>
         <canvas id="map" aria-label="Map of Chelsea and Boston neighbourhoods from East Boston to Mission Hill, shaded by the chosen measure, with a dot for every household"></canvas>
         <div class="maplegend" id="maplegend"></div>
         <p class="note">Hover a neighbourhood for its numbers, or click it to follow it. Each dot is a household, standing for about 120 real ones.</p>
@@ -221,6 +235,7 @@ th:first-child,td:first-child{text-align:left}
       <div><h3>Households</h3><p>Each has a skill level drawn from a realistic spread. They look for work, accept jobs that pay at least what they hope for (a hope that shrinks the longer they are unemployed), and spend from their income while trying to keep about five months of income saved. Higher interest rates make them want bigger savings. Fear of unemployment makes them spend less. The top tenth own the firms and collect profits.</p></div>
       <div><h3>Firms</h3><p>Each firm guesses next month’s demand from recent sales, hires or lays off to match, and sets its price as a markup over its real labour and energy costs, raising the markup when stock sells out and cutting it when goods pile up. Wages follow a Phillips curve: they rise faster when jobs are hard to fill. Firms that run out of cash ask the bank for credit. Refused three months in a row, they go bankrupt, and new firms take their place.</p></div>
       <div><h3>Bank, government, central bank</h3><p>The bank lends to firms and tightens credit when its capital runs low, so bankruptcies can snowball. The government taxes, buys goods, pays benefits and borrows the difference. The central bank sets the interest rate, automatically by a Taylor rule or by your hand. If the bank becomes insolvent, the government rescues it.</p></div>
+      <div><h3>Getting to work</h3><p>In the Chelsea and Boston corridor, people only take jobs they can reach in about an hour on the Blue Line, Green Line E, Route 111, Silver Line 3, commuter rail or other buses. A longer trip makes a job less attractive, tires workers so they produce less, and eventually makes them quit. When a line shuts down, shuttle buses take over, trips slow, and the effect spreads to the firms and neighbourhoods that depend on it. People who move look for homes closer to their jobs.</p></div>
       <div><h3>What this is, and isn’t</h3><p>This is a laboratory for intuition, not a forecast. Real economies have far more sectors, trade, housing, and expectations that this model simplifies. But the mechanisms are real ones economists study, and you will see recessions arrive without any shock at all, inflation outrun a timid central bank, and an unfunded basic income push prices up until taxes pay for it.</p></div>
     </div>
     <details style="margin-top:14px"><summary style="font-family:var(--f-body);font-size:14px;font-weight:600">Show the numbers, year by year</summary><div class="tablewrap" id="table"></div></details>
@@ -236,7 +251,22 @@ th:first-child,td:first-child{text-align:left}
 // ===== Agent-based economy model =====
 const NH=1000, NF0=50, MONEY=5000; // one model unit of money = $5,000
 const fmt$=v=>'$'+Math.round(v*((CUR&&CUR.money)||MONEY)).toLocaleString('en-US');
-const DEFAULTS={auto:true,rate:3,incomeTax:15,corpTax:21,gov:20,benefit:40,ubi:0,minWage:40};
+const DEFAULTS={auto:true,rate:3,incomeTax:15,corpTax:21,gov:20,benefit:40,ubi:0,minWage:40,freeFares:false,busLanes:false};
+// ---- transit network between corridor neighbourhoods (minutes per hop, in-vehicle plus typical wait) ----
+const LINES={Blue:'Blue Line','Green-E':'Green Line E','111':'Route 111',SL3:'Silver Line 3',other:'Orange Line, other buses and walking',rail:'Commuter rail'};
+const EDGES=[['eastboston','downtown',8,'Blue'],['chelsea','eastboston',9,'SL3'],['eastboston','downtown',18,'SL3'],['chelsea','northend',18,'111'],
+ ['westend','northend',3,'Green-E'],['northend','downtown',3,'Green-E'],['downtown','backbay',6,'Green-E'],['backbay','fenway',6,'Green-E'],['fenway','longwood',4,'Green-E'],['longwood','missionhill',3,'Green-E'],
+ ['charlestown','westend',12,'other'],['roxbury','southend',7,'other'],['southend','backbay',6,'other'],['southend','downtown',8,'other'],['beaconhill','downtown',6,'other'],['beaconhill','westend',7,'other'],
+ ['missionhill','roxbury',9,'other'],['fenway','backbay',14,'other'],['northend','downtown',10,'other'],['chelsea','westend',28,'rail'],['longwood','fenway',12,'other'],['longwood','roxbury',14,'other']];
+const SHUTTLE=2.5; // shut lines run replacement shuttle buses, as the MBTA does
+const MAXCOMMUTE=60;
+function travelTimes(M){const Z=M.zones,n=Z.length,idx=Object.fromEntries(Z.map((z,i)=>[z.id,i])),st=M.transit.status,P=M.transit.policy||{};
+  const adj=Z.map(()=>[]);for(const[a,b,m,line]of EDGES){if(!(a in idx)||!(b in idx))continue;const f=st[line]===undefined?1:st[line];if(f===0)continue;let t=m*f;if((line==='111'||line==='SL3')&&P.busLanes)t*=0.7;adj[idx[a]].push([idx[b],t]);adj[idx[b]].push([idx[a],t]);}
+  const T=[];for(let s0=0;s0<n;s0++){const d=new Array(n).fill(Infinity);d[s0]=0;const done=new Array(n).fill(false);
+    for(let k=0;k<n;k++){let u=-1;for(let i=0;i<n;i++)if(!done[i]&&(u<0||d[i]<d[u]))u=i;if(u<0||!isFinite(d[u]))break;done[u]=true;for(const[v,w]of adj[u])if(d[u]+w<d[v])d[v]=d[u]+w;}
+    T.push(d.map((x,i)=>i===s0?10:x+6));}
+  M.tt=T;}
+function commute(M,h){if(!M.zones||!h.firm||h.firm.zone<0||h.zone<0)return 0;return M.tt[h.zone][h.firm.zone];}
 let CUR=null;
 function rnd(){let a=CUR.seed=(CUR.seed+0x6D2B79F5)|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}
 function gauss(){let u=0,v=0;while(!u)u=rnd();while(!v)v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
@@ -271,6 +301,7 @@ function newModel(opts){opts=opts||{};const sigma=opts.sigma||0.45;const ZD=opts
     M.zones.forEach((z,i)=>{const rs=M.hh.filter(h=>h.zone===i&&h.renter).sort((a,b)=>a.skill-b.skill);rs.slice(0,Math.round(rs.length*0.25)).forEach(h=>h.sub=true);});
     const avg=M.zones.reduce((a,z)=>a+z.rentU,0)/M.zones.length;for(const z of M.zones)z.rel=z.rentU/avg;}
   M.moves=[];
+  if(M.zones){M.transit={status:{},out:{},policy:{}};travelTimes(M);}
   return M;}
 function medianOf(a){const s=a.slice().sort((x,y)=>x-y);return s[Math.floor(s.length/2)]||1;}
 function jobZone(M,u){let c=0;for(let i=0;i<M.zones.length;i++){c+=M.zones[i].jobs;if(u<=c)return i;}return M.zones.length-1;}
@@ -294,6 +325,8 @@ function step(M,P){CUR=M;
   M.A*=1.0012;
   M.energy*=1+M.piE; // energy price follows inflation
   const energyPrice=M.energy*(sh.energyLevel=energyMult);
+  if(M.zones&&M.transit){const tr=M.transit;let changed=false;for(const line in tr.out){if(tr.out[line]<=0){delete tr.out[line];tr.status[line]=1;changed=true;logEv(M,LINES[line]+' service restored','good');}else tr.out[line]--;}
+    if(!!tr.policy.busLanes!==!!P.busLanes){tr.policy.busLanes=!!P.busLanes;changed=true;}if(changed||!M.tt)travelTimes(M);}
   const u=M.hist.unemp.length?M.hist.unemp[M.hist.unemp.length-1]/100:0.05;
   const infl=M.hist.infl.length?M.hist.infl[M.hist.infl.length-1]/100:0.02;
   // ---- central bank ----
@@ -321,7 +354,8 @@ function step(M,P){CUR=M;
     const markup=clampv(1.18*(1+0.2*(0.35-invRatio)),1.08,1.3);
     f.p+=0.12*(unitCost*markup-f.p);f.p*=1+(rnd()-0.5)*0.006;}
   // ---- separations (churn) ----
-  for(const h of M.hh){if(h.emp!==null&&rnd()<0.015){fire(M,h,'Left Firm '+h.firm.id+' to look for something better');}}
+  for(const h of M.hh){if(h.emp!==null&&rnd()<0.015){fire(M,h,'Left Firm '+h.firm.id+' to look for something better');continue;}
+    if(M.zones&&h.emp!==null){const c=commute(M,h);if(c>75&&rnd()<0.1)fire(M,h,'Quit Firm '+h.firm.id+(isFinite(c)?': the commute from '+M.zones[h.zone].name+' took '+Math.round(c)+' minutes':': there was no way to get there from '+M.zones[h.zone].name));}}
   // ---- labour market ----
   const benefitAmt=P.benefit/100*avgMonthlyWage(M);
   const hiring=M.firms.filter(f=>f.vac>0);for(const f of M.firms)f.unfilled=f.vac;
@@ -329,12 +363,14 @@ function step(M,P){CUR=M;
   for(const h of seekers){if(!hiring.length)break;if(pand&&rnd()<0.5)continue;
     h.res=Math.max(benefitAmt*0.9,(h.lastWage||aws*h.skill)*0.95*Math.pow(0.96,h.unemp));
     for(let k=0;k<3;k++){const f=hiring[Math.floor(rnd()*hiring.length)];if(f.unfilled<=0)continue;
-      const offer=Math.max(f.w*h.skill,M.mw);if(offer<h.res)continue;
+      const offer=Math.max(f.w*h.skill,M.mw);let eff=offer;
+      if(M.zones&&f.zone>=0&&h.zone>=0){const c=M.tt[h.zone][f.zone];if(c>MAXCOMMUTE)continue;eff=offer*(1-c/300);}
+      if(eff<h.res)continue;
       if(offer>f.p*M.A*h.skill*0.85)continue; // not productive enough at this wage
       hire(M,f,h);f.unfilled-=h.skill;break;}}
   // ---- production & wages ----
   const sick=pand?0.12:0;let wageTax=0;
-  for(const f of M.firms){f.L=f.workers.reduce((a,h)=>a+h.skill,0);if(!isFinite(f.L)){console.warn('NaN L',f.id,f.workers.length);}const out=M.A*f.L*(1-sick);f.inv=f.inv*0.97+out;f.out=out;
+  for(const f of M.firms){f.L=f.workers.reduce((a,h)=>a+h.skill*(M.zones&&commute(M,h)>MAXCOMMUTE?0.8:1),0);const out=M.A*f.L*(1-sick);f.inv=f.inv*0.97+out;f.out=out;
     let wb=0;for(const h of f.workers){h.wage=Math.max(f.w*h.skill,M.mw);wb+=h.wage;}f.wb=wb;f.energyCost=energyPrice*out;f.cash-=wb+f.energyCost;f.rev=0;f.sold=0;f.unmet=0;}
   // energy is produced at home: half its revenue pays energy workers, half goes to owners
   {const en=M.firms.reduce((a,f)=>a+f.energyCost,0),own=M.hh.filter(h=>h.owner);for(const h of M.hh)h.div=(h.div||0)+en*0.5/NH;for(const h of own)h.div+=en*0.5/own.length;}
@@ -344,6 +380,8 @@ function step(M,P){CUR=M;
     if(h.emp!==null)gross+=h.wage;else{h.unemp++;if(h.unemp<=12)transfers+=benefitAmt,h.savings+=benefitAmt;if(h.unemp===6)story(h,t,'Six months without work');}
     gross+=h.div||0;h.div=0;const di=h.savings>0?h.savings*depRate:0;depInt+=di;gross+=di;
     const tax=gross*P.incomeTax/100;taxes+=tax;h.gross=gross+ubiAmt+(h.emp===null&&h.unemp<=12?benefitAmt:0);h.inc=gross-tax+ubiAmt+(h.emp===null&&h.unemp<=12?benefitAmt:0);h.savings+=gross-tax+ubiAmt;transfers+=ubiAmt;}
+  if(M.zones){const fare=90/M.money*M.cpi;let n=0;for(const h of M.hh){if(h.emp!==null&&h.firm&&h.firm.zone!==h.zone)n++;}
+    M.transitRiders=n;if(P.freeFares){transfers+=0;M.fareCost=n*fare;}else{for(const h of M.hh)if(h.emp!==null&&h.firm&&h.firm.zone!==h.zone){h.savings-=fare;h.inc-=fare;}taxes+=n*fare;M.fareCost=0;}}
   // ---- housing: renters pay rent, the overburdened move, better-off renters move up ----
   if(M.zones)housing(M,P,t);
   // ---- consumption ----
@@ -394,7 +432,7 @@ function step(M,P){CUR=M;
   // ---- government ----
   const govInt=Math.max(0,M.gov.debt)*M.r/12;
   if(govInt>0){let tot=0;for(const h of M.hh)tot+=Math.max(0,h.savings);for(const h of M.hh)if(h.savings>0)h.div=(h.div||0)+govInt*h.savings/tot;}
-  const surplus=taxes+corp-(gSpent+transfers+govInt);M.gov.debt-=surplus;
+  const surplus=taxes+corp-(gSpent+transfers+govInt+(M.fareCost||0));M.gov.debt-=surplus;
   {const ng=M.hist.ngdp.length?M.hist.ngdp.slice(-12).reduce((a,b)=>a+b,0)*12/Math.min(12,M.hist.ngdp.length):1;M.carry=(surplus>0&&M.gov.debt/ng<0.6)?surplus*0.8:0;}
   // ---- statistics ----
   let rev=0,q=0;for(const f of M.firms){rev+=f.rev;q+=f.sold;}
@@ -429,13 +467,15 @@ function housing(M,P,t){const Z=M.zones;let pool=0;const occ=Z.map(()=>0);for(co
   for(const h of shuffle(M.hh.filter(x=>x.renter))){const z=Z[h.zone],inc=Math.max(0.01,h.gross||0.01);
     if(h.sub)continue;
     if(h.bm>=4){// priced out: look for somewhere affordable with a vacancy
-      let best=-1,bv=1e9;for(let i=0;i<Z.length;i++){if(i===h.zone||vac(i)<=0)continue;const r=Z[i].rentU*h.size;if(r<bv){bv=r;best=i;}}
+      let best=-1,bv=1e9;for(let i=0;i<Z.length;i++){if(i===h.zone||vac(i)<=0)continue;if(h.firm&&h.firm.zone>=0&&M.tt&&M.tt[i][h.firm.zone]>MAXCOMMUTE)continue;const r=Z[i].rentU*h.size;if(r<bv){bv=r;best=i;}}
       if(best>=0&&bv<z.rentU*h.size*0.97){move(h,best,'Priced out of '+z.name+', where rent took '+Math.round(h.burden*100)+'% of income. Moved to '+Z[best].name,true);}
       continue;}
     const r=rnd();
     if(h.burden<0.22&&r<0.006){// moving up: wants a pricier, more central neighbourhood
       const opts=[];for(let i=0;i<Z.length;i++){if(i===h.zone)continue;const rr=Z[i].rentU*h.size;if(rr>z.rentU*h.size*1.05&&rr/inc<0.33){Z[i].demand++;if(vac(i)>0)opts.push(i);}}
-      if(opts.length){const to=opts[Math.floor(rnd()*opts.length)];move(h,to,'Moved up from '+z.name+' to '+Z[to].name,false);}}
+      if(opts.length){// prefer neighbourhoods with a short commute to their job
+        let to=opts[Math.floor(rnd()*opts.length)];if(h.firm&&h.firm.zone>=0&&M.tt){opts.sort((a,b)=>M.tt[a][h.firm.zone]-M.tt[b][h.firm.zone]);if(rnd()<0.7)to=opts[0];}
+        move(h,to,'Moved up from '+z.name+' to '+Z[to].name,false);}}
     else if(r<0.009){const to=Math.floor(rnd()*Z.length);if(to!==h.zone&&vac(to)>0&&Z[to].rentU*h.size/inc<0.4)move(h,to,'Moved from '+z.name+' to '+Z[to].name,false);}}
   // rents respond to vacancy and to people trying to get in
   const avgR=Z.reduce((a,z)=>a+z.rentU,0)/Z.length;
@@ -451,17 +491,23 @@ function applyShock(M,kind){CUR=M;const t=M.t;
   if(kind==='stimulus'){const amt=1.5*avgMonthlyWage(M);for(const h of M.hh){h.savings+=amt;}M.gov.debt+=amt*NH;logEv(M,'Stimulus checks sent to every household','shock');}
   if(kind==='boom'){M.shock.boom=12;logEv(M,'New technology lifts productivity','shock');}
   if(kind==='bailout'){const loans=M.firms.reduce((a,f)=>a+f.debt,0);const need=Math.max(0,0.13*loans-M.bank.capital);M.bank.capital+=need;M.gov.debt+=need;logEv(M,'Government recapitalizes the bank','shock');}
+  if(M.zones&&M.transit){const tr=M.transit;const shut=(line,months,why)=>{tr.status[line]=SHUTTLE;tr.out[line]=months;logEv(M,why,'shock');};
+    if(kind==='blue')shut('Blue',3,'Blue Line shut down for three months; shuttle buses replace trains');
+    if(kind==='greene')shut('Green-E',3,'Green Line E shut down for three months; shuttle buses replace trains');
+    if(kind==='buses'){shut('111',3,'Route 111 and Silver Line 3 cut back for three months');tr.status.SL3=SHUTTLE;tr.out.SL3=3;}
+    const m=/^line:([^:]+):(shut|slow):(\d+)$/.exec(kind);if(m){tr.status[m[1]]=m[2]==='shut'?SHUTTLE:1.6;tr.out[m[1]]=+m[3];logEv(M,(m[2]==='shut'?'Simulating a shutdown of the ':'Simulating delays on the ')+(LINES[m[1]]||m[1])+', from a real MBTA alert','shock');}
+    travelTimes(M);}
   M.marks.push({t,kind});}
 
 // ---- save / restore ----
 const HH_KEYS=['skill','savings','wage','unemp','lastWage','perm','div','inc','res','zone','size','burden','bm','gross'];
 const F_KEYS=['zone','id','p','w','inv','cash','debt','L','expD','lastSales','vac','unfilled','age','rev','revAvg','out','sold','unmet','wb','energyCost','distress'];
-const M_KEYS=['carry','seed','sigma','place','money','t','t0','A','fid','r','cpi','energy','piE','lastRateLogged','mw','ngdpTrend','lastNGDP','potential','inRec','hotInfl','hiU','bankrMonth'];
+const M_KEYS=['transitRiders','fareCost','carry','seed','sigma','place','money','t','t0','A','fid','r','cpi','energy','piE','lastRateLogged','mw','ngdpTrend','lastNGDP','potential','inRec','hotInfl','hiU','bankrMonth'];
 function serialize(M,compact){const R=compact?(v=>v==null||!isFinite(v)?0:+(+v).toPrecision(6)):(v=>v==null?0:v);
   const o={v:2};for(const k of M_KEYS)o[k]=M[k]===undefined?null:M[k];
   o.cpiHist=M.cpiHist.slice(-13);o.shock=Object.assign({},M.shock);o.bank=Object.assign({},M.bank);o.gov=Object.assign({},M.gov);
   o.hh={};for(const k of HH_KEYS)o.hh[k]=M.hh.map(h=>R(h[k]));
-  o.hh.emp=M.hh.map(h=>h.emp===null?-1:h.emp);o.hh.owner=M.hh.map(h=>h.owner?1:0);o.hh.broke=M.hh.map(h=>h.broke?1:0);o.hh.renter=M.hh.map(h=>h.renter?1:0);o.hh.sub=M.hh.map(h=>h.sub?1:0);if(M.zones)o.zones=M.zones.map(z=>Object.assign({},z));
+  o.hh.emp=M.hh.map(h=>h.emp===null?-1:h.emp);o.hh.owner=M.hh.map(h=>h.owner?1:0);o.hh.broke=M.hh.map(h=>h.broke?1:0);o.hh.renter=M.hh.map(h=>h.renter?1:0);o.hh.sub=M.hh.map(h=>h.sub?1:0);if(M.zones)o.zones=M.zones.map(z=>Object.assign({},z));if(M.transit)o.transit=JSON.parse(JSON.stringify(M.transit));
   o.firms=M.firms.map(f=>F_KEYS.map(k=>R(f[k])));
   o.hist={};for(const k in M.hist)o.hist[k]=M.hist[k].map(compact?(v=>+(+v).toPrecision(5)):(v=>v));
   o.events=M.events.slice(0,compact?30:60).map(e=>Object.assign({},e));o.marks=M.marks.map(m=>Object.assign({},m));o.recession=M.recession.map(r=>r.slice());
@@ -476,10 +522,11 @@ function deserialize(o){const M={hh:[],firms:[],dead:[],hist:{}};for(const k of 
   for(const k in o.hist)M.hist[k]=o.hist[k].slice();
   M.events=o.events.map(e=>Object.assign({},e));M.marks=o.marks.map(m=>Object.assign({},m));M.recession=o.recession.map(r=>r.slice());
   if(o.zones)M.zones=o.zones.map(z=>Object.assign({},z));M.moves=[];
+  if(M.zones){M.transit=o.transit?JSON.parse(JSON.stringify(o.transit)):{status:{},out:{},policy:{}};travelTimes(M);}
   for(const k of ['zone','size','burden','bm'])for(const h of M.hh)if(h[k]===undefined||h[k]===null)h[k]=k==='zone'?-1:k==='size'?1:0;
   return M;}
 const cloneModel=M=>deserialize(serialize(M,false));
-if(typeof module!=='undefined')module.exports={newModel,step,applyShock,DEFAULTS,NH,serialize,deserialize,cloneModel};
+if(typeof module!=='undefined')module.exports={newModel,step,applyShock,DEFAULTS,NH,serialize,deserialize,cloneModel,commute,travelTimes,LINES,EDGES,MAXCOMMUTE};
 
 // households, median income (ACS), renter share, typical rent ($/mo)
 const CORRIDOR=[
@@ -507,13 +554,18 @@ const METRICS={
   income:{label:'Income',fmt:v=>withScale(()=>fmt$(v))+'/mo'},
   rent:{label:'Rent',fmt:v=>withScale(()=>fmt$(v))+'/mo'},
   burden:{label:'Rent burden',fmt:v=>Math.round(v)+'%'},
-  moves:{label:'Moving',fmt:v=>(v>0?'+':'')+Math.round(v)}};
+  moves:{label:'Moving',fmt:v=>(v>0?'+':'')+Math.round(v)},
+  commute:{label:'Commute',fmt:v=>Math.round(v)+' min'}};
+const TCOL={Blue:'#003DA5','Green-E':'#00843D','111':'#FFC72C',SL3:'#7C878E'};
+function lineState(M,l){const tr=M.transit;if(!tr)return null;const s=tr.status[l];if(s===undefined||s===1)return null;return{shuttle:s>=2,months:tr.out[l]||0};}
 function zoneStats(M){const Z=M.zones;if(!Z)return[];return Z.map((z,i)=>{const hs=M.hh.filter(h=>h.zone===i);const rs=hs.filter(h=>h.renter&&!h.sub);
   const un=hs.filter(h=>h.emp===null).length;const inc=hs.map(h=>h.gross||0).sort((a,b)=>a-b);
-  const jobs=M.firms.filter(f=>f.zone===i).reduce((a,f)=>a+f.workers.length,0);
+  const jobs=M.firms.filter(f=>f.zone===i).reduce((a,f)=>a+f.workers.length,0);const emp=hs.filter(h=>h.emp!==null);const commute=emp.length?emp.reduce((a,h)=>a+commute_(M,h),0)/emp.length:0;
+  let reach=0,all=0;if(M.tt)for(const f of M.firms){if(f.zone<0)continue;all+=f.workers.length;if(M.tt[i][f.zone]<=45)reach+=f.workers.length;}
   return{i,name:z.name,n:hs.length,units:z.units,unemp:hs.length?un/hs.length*100:0,income:inc[Math.floor(inc.length/2)]||0,rent:z.rentU,rentChg:(z.rentU/z.rent0-1)*100,
     burden:rs.length?rs.filter(h=>h.burden>0.3).length/rs.length*100:0,renters:hs.filter(h=>h.renter).length,sub:hs.filter(h=>h.sub).length,jobs,firms:M.firms.filter(f=>f.zone===i).length,
-    moves:z.movedIn-z.movedOut,movedIn:z.movedIn,movedOut:z.movedOut,displaced:z.displacedOut,vacancy:(z.vacancy||0)*100};});}
+    moves:z.movedIn-z.movedOut,movedIn:z.movedIn,movedOut:z.movedOut,displaced:z.displacedOut,vacancy:(z.vacancy||0)*100,commute,reach:all?reach/all*100:0};});}
+function commute_(M,h){return typeof commute==='function'?Math.min(120,commute(M,h)):0;}
 function projector(W,H){const pts=[];for(const z of GEO)for(const p of z.polys)for(const q of p)pts.push(q);
   const lat0=42.36,k0=Math.cos(lat0*Math.PI/180);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const[lo,la]of pts){const x=lo*k0,y=-la;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
   const pad=18,s=Math.min((W-2*pad)/(x1-x0),(H-2*pad)/(y1-y0)),ox=(W-(x1-x0)*s)/2,oy=(H-(y1-y0)*s)/2;
@@ -548,7 +600,7 @@ function drawMap(now){const card=$('mapcard');if(card.hidden||!A.M.zones)return;
     if(m==='moves'){const t=s.moves/hi;col=t>=0?rampCol(0.15+0.85*t):(TOK.isDark?'rgb('+[Math.round(26+90*-t),Math.round(46+20*-t),Math.round(40+20*-t)].join(',')+')':'rgb('+[Math.round(230-40*-t),Math.round(236-110*-t),Math.round(232-110*-t)].join(',')+')');}
     else col=rampCol(0.1+0.9*(s[m]-lo)/(hi-lo));
     ctx.fillStyle=col;ctx.globalAlpha=MAPM.leaf&&MAPM.streets!==false?0.55:1;ctx.fill(MAPM.paths[gi]);ctx.globalAlpha=1;ctx.strokeStyle=MAPM.leaf?TOK['--ink']:TOK['--surface'];ctx.lineWidth=MAPM.leaf?1:1.5;ctx.globalAlpha=MAPM.leaf?0.45:1;ctx.stroke(MAPM.paths[gi]);ctx.globalAlpha=1;});
-  if(MAPM.extra&&MAPM.extra.under)MAPM.extra.under(ctx,now);
+  if(MAPM.extra&&MAPM.extra.under)MAPM.extra.under(ctx,now);else drawSchematic(ctx,M);
   if(MAPM.sel>=0||MAPM.hover>=0){for(const zi of [MAPM.hover,MAPM.sel]){if(zi<0)continue;const gi=GEO.findIndex(g=>g.id===M.zones[zi].id);ctx.strokeStyle=TOK['--ink'];ctx.lineWidth=zi===MAPM.sel?2.5:1.5;ctx.stroke(MAPM.paths[gi]);}}
   // firms
   ctx.fillStyle=TOK['--ink'];ctx.globalAlpha=0.7;
@@ -568,20 +620,28 @@ function drawMap(now){const card=$('mapcard');if(card.hidden||!A.M.zones)return;
     ctx.lineWidth=3;ctx.strokeStyle=TOK['--surface'];ctx.globalAlpha=.85;ctx.strokeText(name,cx,cy);ctx.globalAlpha=1;ctx.fillStyle=TOK['--ink'];ctx.fillText(name,cx,cy);});
   if(MAPM.extra&&MAPM.extra.over)MAPM.extra.over(ctx,now);
   renderMapLegend(lo,hi);}
-function renderMapLegend(lo,hi){const m=MAPM.metric,f=METRICS[m].fmt;const el=$('maplegend');const key=m+lo.toFixed(2)+hi.toFixed(2)+(TOK.isDark?1:0);if(el.dataset.key===key)return;el.dataset.key=key;
+// schematic transit lines between neighbourhood centres (used when there is no street map)
+function drawSchematic(ctx,M){if(typeof EDGES==='undefined'||!M.transit)return;const ci=id=>{const gi=GEO.findIndex(g=>g.id===id);return gi<0?null:MAPM.cent[gi];};
+  ctx.lineCap='round';for(const[a,b,,l]of EDGES){if(!TCOL[l])continue;const p=ci(a),q=ci(b);if(!p||!q)continue;const st=lineState(M,l);
+    const off=l==='SL3'?4:l==='111'?-4:0;const dx=q[0]-p[0],dy=q[1]-p[1],len=Math.hypot(dx,dy)||1,nx=-dy/len*off,ny=dx/len*off;
+    ctx.globalAlpha=st?0.95:0.8;ctx.lineWidth=l==='Blue'||l==='Green-E'?4:3;ctx.strokeStyle=st?TOK['--red']:TCOL[l];ctx.setLineDash(st?[6,5]:[]);
+    ctx.beginPath();ctx.moveTo(p[0]+nx,p[1]+ny);ctx.lineTo(q[0]+nx,q[1]+ny);ctx.stroke();}
+  ctx.setLineDash([]);ctx.globalAlpha=1;}
+function transitLegend(){const M=A.M;if(!M.transit)return'';return['Blue','Green-E','111','SL3'].map(l=>{const st=lineState(M,l);return'<span class="k"><b class="tl" style="background:'+(st?'var(--red)':TCOL[l])+'"></b>'+esc(LINES[l])+(st?' · '+(st.shuttle?'shuttle buses':'delays')+(st.months?', '+st.months+' mo left':''):'')+'</span>';}).join('');}
+function renderMapLegend(lo,hi){const m=MAPM.metric,f=METRICS[m].fmt;const el=$('maplegend');const tl=MAPM.extra?'':transitLegend();const key=m+lo.toFixed(2)+hi.toFixed(2)+(TOK.isDark?1:0)+tl;if(el.dataset.key===key)return;el.dataset.key=key;
   const stops=[0,.25,.5,.75,1].map(t=>m==='moves'?(t<0.5?'':rampCol(0.15+0.85*(t-0.5)*2)):rampCol(0.1+0.9*t));
   const grad=m==='moves'?'linear-gradient(90deg,'+(TOK.isDark?'rgb(116,66,60)':'rgb(190,126,122)')+','+(TOK.isDark?'rgb(26,46,40)':'rgb(230,236,232)')+','+rampCol(1)+')':'linear-gradient(90deg,'+stops.join(',')+')';
   el.innerHTML='<span>'+(m==='moves'?'More leaving':esc(f(lo)))+'</span><i style="background:'+grad+'"></i><span>'+(m==='moves'?'More arriving':esc(f(hi)))+'</span>'+
-   '<span class="k"><b class="dot u"></b>Out of work</span><span class="k"><b class="dot e"></b>Working</span><span class="k"><b class="sq"></b>Firm</span><span class="k"><b class="ln"></b>Priced out, moving</span>';}
+   '<span class="k"><b class="dot u"></b>Out of work</span><span class="k"><b class="dot e"></b>Working</span><span class="k"><b class="sq"></b>Firm</span><span class="k"><b class="ln"></b>Priced out, moving</span>'+tl;}
 function zoneAt(e){const cv=$('map'),r=cv.getBoundingClientRect();return zoneAtXY(e.clientX-r.left,e.clientY-r.top);}
 function zoneAtXY(x,y){const cv=$('map');const ctx=cv.getContext&&cv.getContext('2d');if(!ctx||!MAPM.paths)return-1;const dpr=cv.width/Math.max(1,MAPM.w);ctx.setTransform(dpr,0,0,dpr,0,0);
   for(let gi=0;gi<GEO.length;gi++){if(ctx.isPointInPath(MAPM.paths[gi],x*dpr,y*dpr))return zoneIndexOfGeo(gi);}return-1;}
 function mapTip(e,zi){const tip=$('tip');if(zi<0){tip.hidden=true;return;}const s=(MAPM.stats||zoneStats(A.M))[zi];tip.hidden=false;
-  tip.textContent=s.name+' · '+METRICS.unemp.fmt(s.unemp)+' out of work · rent '+METRICS.rent.fmt(s.rent)+' · '+Math.round(s.burden)+'% burdened';
+  tip.textContent=s.name+' · '+METRICS.unemp.fmt(s.unemp)+' out of work · rent '+METRICS.rent.fmt(s.rent)+' · '+Math.round(s.burden)+'% burdened · '+Math.round(s.commute)+' min commute';
   const w=tip.offsetWidth;tip.style.left=Math.min(window.innerWidth-w-8,e.clientX+12)+'px';tip.style.top=(e.clientY-36)+'px';}
 function renderZoneCard(){const el=$('zone-card');const M=A.M;if(!M.zones||MAPM.sel<0){el.hidden=true;return;}el.hidden=false;const s=zoneStats(M)[MAPM.sel],z=M.zones[MAPM.sel],src=CORRIDOR[MAPM.sel];
   const recent=M.hh.filter(h=>h.zone===MAPM.sel||M.moves.some(mv=>mv.h===h.id&&mv.from===MAPM.sel)).flatMap(h=>h.story.filter(st=>/Moved|Priced/.test(st.txt)&&st.txt.includes(z.name)).map(st=>({t:st.t,txt:st.txt}))).sort((a,b)=>b.t-a.t).slice(0,4);
-  el.innerHTML='<h2>'+esc(z.name)+'</h2><dl class="facts"><dt>Households</dt><dd>'+s.n+' of '+s.units+' homes filled</dd><dt>Out of work</dt><dd>'+s.unemp.toFixed(1)+'%</dd><dt>Median income</dt><dd>'+withScale(()=>fmt$(s.income))+'/mo before tax</dd><dt>Typical rent</dt><dd>'+withScale(()=>fmt$(s.rent))+'/mo ('+(s.rentChg>=0?'+':'')+s.rentChg.toFixed(0)+'% since start)</dd><dt>Rent-burdened</dt><dd>'+Math.round(s.burden)+'% of market renters pay over 30%</dd><dt>Subsidised</dt><dd>'+s.sub+' households</dd><dt>Jobs here</dt><dd>'+s.jobs+' at '+s.firms+' firm'+(s.firms===1?'':'s')+'</dd><dt>Moves</dt><dd>'+s.movedIn+' in · '+s.movedOut+' out · '+s.displaced+' priced out</dd></dl>'+
+  el.innerHTML='<h2>'+esc(z.name)+'</h2><dl class="facts"><dt>Households</dt><dd>'+s.n+' of '+s.units+' homes filled</dd><dt>Out of work</dt><dd>'+s.unemp.toFixed(1)+'%</dd><dt>Median income</dt><dd>'+withScale(()=>fmt$(s.income))+'/mo before tax</dd><dt>Typical rent</dt><dd>'+withScale(()=>fmt$(s.rent))+'/mo ('+(s.rentChg>=0?'+':'')+s.rentChg.toFixed(0)+'% since start)</dd><dt>Rent-burdened</dt><dd>'+Math.round(s.burden)+'% of market renters pay over 30%</dd><dt>Subsidised</dt><dd>'+s.sub+' households</dd><dt>Average commute</dt><dd>'+Math.round(s.commute)+' minutes each way</dd><dt>Jobs within 45 min</dt><dd>'+Math.round(s.reach)+'% of the corridor’s jobs</dd><dt>Jobs here</dt><dd>'+s.jobs+' at '+s.firms+' firm'+(s.firms===1?'':'s')+'</dd><dt>Moves</dt><dd>'+s.movedIn+' in · '+s.movedOut+' out · '+s.displaced+' priced out</dd></dl>'+
     '<p class="note"><b style="color:var(--ink)">Real starting point:</b> median household income $'+src.median.toLocaleString('en-US')+' a year, '+Math.round(src.renter*100)+'% renters, '+src.hh.toLocaleString('en-US')+' households.</p>'+
     (recent.length?'<ol class="timeline">'+recent.map(r=>'<li><time>'+when(r.t)+'</time><span>'+esc(r.txt)+'</span></li>').join('')+'</ol>':'')+'<div class="row"><button data-zone-close="1">Close</button></div>';}
 
@@ -702,15 +762,17 @@ function renderPlace(){const pl=PLACES[place],M=A.M;let h='<h2>'+esc(pl.name)+'<
     if(place==='chelsea'||place==='boston')h+='<p class="note"><button data-goto="corridor">See Chelsea and Boston on the map</button></p>';
     h+='<p class="note"><b style="color:var(--ink)">In the simulation now:</b> median take-home pay '+withScale(()=>fmt$(takeHome))+' a month, unemployment '+M.hist.unemp.at(-1).toFixed(1)+'%.</p><p class="note">'+esc(pl.note)+'</p><p class="note">Sources: '+pl.src.map(([t,u])=>'<a href="'+u+'" target="_blank" rel="noopener">'+esc(t)+'</a>').join(' · ')+'</p>';}
   $('place-card').innerHTML=h;}
-function renderAll(){renderValues();drawCharts();renderLog();renderHH();renderFirm();renderTable();renderPlace();$('mapcard').hidden=!A.M.zones;MAPM.viewKey=null;renderZoneCard();if(window.__onMapShown)window.__onMapShown();}
+function renderAll(){renderValues();drawCharts();renderLog();renderHH();renderFirm();renderTable();renderPlace();$('mapcard').hidden=!A.M.zones;$('transit-shocks').hidden=!A.M.zones;$('transit-policy').hidden=!A.M.zones;MAPM.viewKey=null;renderZoneCard();if(window.__onMapShown)window.__onMapShown();}
 // ---------- controls ----------
 const SL=[['incomeTax','%'],['corpTax','%'],['gov','%'],['benefit','%'],['ubi','%'],['minWage','%']];
 function syncControls(){const br=cur(),P=br.P;for(const[k,u]of SL){$('c-'+k).value=P[k];$('o-'+k).textContent=P[k]+u;}
   $('c-rate').value=P.auto?br.M.r*100:P.rate;$('o-rate').textContent=(P.auto?(br.M.r*100).toFixed(2):(+P.rate).toFixed(2))+'%';$('c-rate').disabled=P.auto;
   $('cb-auto').setAttribute('aria-pressed',String(P.auto));$('cb-man').setAttribute('aria-pressed',String(!P.auto));
   $('cb-note').textContent=P.auto?'Automatic follows a Taylor rule: it raises rates when inflation runs above 2% and cuts them when unemployment rises.':'You hold the rate where you set it, whatever happens.';
+  $('c-freeFares').checked=!!P.freeFares;$('c-busLanes').checked=!!P.busLanes;
   $('br-a').setAttribute('aria-pressed',String(editing==='A'));$('br-b').setAttribute('aria-pressed',String(editing==='B'));}
 for(const[k,u]of SL)$('c-'+k).addEventListener('input',e=>{cur().P[k]=+e.target.value;$('o-'+k).textContent=cur().P[k]+u;updateCompareUI();});
+for(const k of ['freeFares','busLanes'])$('c-'+k).addEventListener('change',e=>{cur().P[k]=e.target.checked;updateCompareUI();dirty=true;});
 $('c-rate').addEventListener('input',e=>{cur().P.rate=+e.target.value;$('o-rate').textContent=(+e.target.value).toFixed(2)+'%';updateCompareUI();});
 $('cb-auto').onclick=()=>{cur().P.auto=true;syncControls();updateCompareUI();};
 $('cb-man').onclick=()=>{const br=cur();br.P.auto=false;br.P.rate=Math.round(br.M.r*400)/4;syncControls();updateCompareUI();};
@@ -728,6 +790,7 @@ let sayT=null;function say(t){$('scen-msg').textContent=t;clearTimeout(sayT);say
 // ---------- compare ----------
 const LABEL={incomeTax:'income tax',corpTax:'corporate tax',gov:'government spending',benefit:'unemployment benefit',ubi:'basic income',minWage:'minimum wage'};
 function policyDiff(){if(!B)return[];const out=[];for(const k in LABEL)if(A.P[k]!==B.P[k])out.push(LABEL[k]+' '+B.P[k]+'% (A: '+A.P[k]+'%)');
+  for(const[k,n]of[['freeFares','fare-free transit'],['busLanes','bus lanes']])if(!!A.P[k]!==!!B.P[k])out.push(n+' '+(B.P[k]?'on':'off')+' (A: '+(A.P[k]?'on':'off')+')');
   if(A.P.auto!==B.P.auto||(!A.P.auto&&A.P.rate!==B.P.rate))out.push('interest rate '+(B.P.auto?'automatic':B.P.rate+'%')+' (A: '+(A.P.auto?'automatic':A.P.rate+'%')+')');return out;}
 function updateCompareUI(){const on=!!B;$('compare').hidden=!on;$('branch').hidden=!on;$('b-compare').disabled=on;$('s-rewind').disabled=on;
   $('b-save').textContent=on?'Save '+editing:'Save this economy';
@@ -828,9 +891,9 @@ window.__eco={get A(){return A;},get B(){return B;},step:()=>advance(),Store,get
   window.__onMapShown=()=>{setTimeout(()=>{ensure();if(map){map.invalidateSize();MAPM.viewKey=null;}},0);};
   window.__onMapShown();
   $('t-streets').onchange=e=>{MAPM.streets=e.target.checked;leafEl.classList.toggle('nostreets',!e.target.checked);};
-  $('t-mbta').onchange=e=>{MB.on=e.target.checked;if(MB.on)poll();renderStatus();};
+  $('t-mbta').onchange=e=>{MB.on=e.target.checked;if(MB.on){poll();pollAlerts();}renderStatus();renderAlerts();};
   // ---- MBTA ----
-  const MB={on:true,vehicles:[],shapes:[],at:0,err:false,timer:null};
+  const MB={on:true,vehicles:[],shapes:[],alerts:[],at:0,err:false,timer:null};
   const ROUTES=[['Blue','Blue Line','#003DA5'],['Green-E','Green Line E','#00843D'],['111','Route 111','#FFC72C'],['SL3','Silver Line 3','#7C878E']];
   const COL=Object.fromEntries(ROUTES.map(r=>[r[0],r[2]])),NAME=Object.fromEntries(ROUTES.map(r=>[r[0],r[1]]));
   const key=(window.CONFIG&&window.CONFIG.mbta&&window.CONFIG.mbta.apiKey)||'';
@@ -842,15 +905,28 @@ window.__eco={get A(){return A;},get B(){return B;},step:()=>advance(),Store,get
       MB.vehicles=(j.data||[]).map(v=>({route:v.relationships&&v.relationships.route&&v.relationships.route.data?v.relationships.route.data.id:'',lat:v.attributes.latitude,lon:v.attributes.longitude,bearing:v.attributes.bearing||0,status:v.attributes.current_status||'',label:v.attributes.label||''})).filter(v=>v.lat&&v.lon);
       MB.at=Date.now();MB.err=false;}catch(e){MB.err=true;}
     renderStatus();}
+  // ---- real service alerts ----
+  const EFFECTS={SHUTTLE:'shut',SUSPENSION:'shut',STATION_CLOSURE:'slow',DELAY:'slow',DETOUR:'slow',SERVICE_CHANGE:'slow',REDUCED_SERVICE:'slow'};
+  async function pollAlerts(){if(!MB.on||document.hidden)return;
+    try{const j=await api('/alerts',{'filter[route]':ROUTES.map(r=>r[0]).join(','),'filter[datetime]':'NOW'});
+      MB.alerts=(j.data||[]).map(a=>{const at=a.attributes||{};const routes=[...new Set((at.informed_entity||[]).map(e=>e.route).filter(r=>NAME[r]))];return{id:a.id,effect:at.effect,kind:EFFECTS[at.effect],routes,header:at.short_header||at.header||'',sev:at.severity||0};}).filter(a=>a.kind&&a.routes.length).sort((a,b)=>b.sev-a.sev).slice(0,4);}
+    catch(e){MB.alerts=[];}
+    renderAlerts();}
+  const al=document.createElement('div');al.id='mbta-alerts';al.className='alerts';$('maplegend').after(al);
+  function renderAlerts(){if(!MB.on||!MB.alerts.length){al.innerHTML='';return;}
+    al.innerHTML='<b>MBTA alerts right now</b>'+MB.alerts.map((a,i)=>'<div class="alert"><span><i style="background:'+COL[a.routes[0]]+'"></i>'+esc(a.routes.map(r=>NAME[r]).join(', '))+' · '+esc(a.header.length>140?a.header.slice(0,137)+'…':a.header)+'</span><button data-alert="'+i+'">Simulate this</button></div>').join('');}
+  al.addEventListener('click',e=>{const b=e.target.closest('[data-alert]');if(!b)return;const a=MB.alerts[+b.dataset.alert];if(!a||!A.M.zones)return;
+    for(const r of a.routes){const kind='line:'+r+':'+a.kind+':1';applyShock(A.M,kind);if(B)applyShock(B.M,kind);}
+    dirty=true;renderAll();say('Simulating today’s '+a.routes.map(r=>NAME[r]).join(' and ')+' disruption for a month. Watch the commute layer.');});
   function renderStatus(){const el=$('mbta-status');if(!MB.on){el.textContent='';return;}
     el.textContent=MB.err?'MBTA feed unavailable right now':MB.at?MB.vehicles.length+' vehicles · '+new Date(MB.at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'Loading MBTA…';}
-  function startMBTA(){loadShapes();poll();MB.timer=setInterval(poll,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll();});}
+  function startMBTA(){loadShapes();poll();pollAlerts();MB.timer=setInterval(poll,30000);setInterval(pollAlerts,300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){poll();pollAlerts();}});}
   function vehicleNear(cp){if(!MB.on||!map)return null;let best=null,bd=10;for(const v of MB.vehicles){const p=map.latLngToContainerPoint([v.lat,v.lon]);const d=Math.hypot(p.x-cp.x,p.y-cp.y);if(d<bd){bd=d;best=v;}}return best;}
   function showVehicleTip(e,v){const tip=$('tip');tip.hidden=false;const st={IN_TRANSIT_TO:'moving',STOPPED_AT:'stopped',INCOMING_AT:'arriving'}[v.status]||'';
     tip.textContent=(NAME[v.route]||v.route)+(v.label?' · '+v.label:'')+(st?' · '+st:'');const w=tip.offsetWidth;tip.style.left=Math.min(window.innerWidth-w-8,e.clientX+12)+'px';tip.style.top=(e.clientY-36)+'px';}
   MAPM.extra={
-    under(ctx){if(!MB.on)return;ctx.lineCap='round';ctx.lineJoin='round';
-      for(const s of MB.shapes){ctx.strokeStyle=COL[s.route]||'#888';ctx.globalAlpha=0.75;ctx.lineWidth=s.route==='111'||s.route==='SL3'?2.5:4;ctx.beginPath();s.pts.forEach((q,i)=>{const[x,y]=MAPM.proj(q);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();}ctx.globalAlpha=1;},
+    under(ctx){updLegend();if(!MB.on||!MB.shapes.length){drawSchematic(ctx,A.M);return;}ctx.lineCap='round';ctx.lineJoin='round';
+      for(const s of MB.shapes){const st=lineState(A.M,s.route);ctx.strokeStyle=st?TOK['--red']:(COL[s.route]||'#888');ctx.setLineDash(st?[7,6]:[]);ctx.globalAlpha=st?0.9:0.75;ctx.lineWidth=s.route==='111'||s.route==='SL3'?2.5:4;ctx.beginPath();s.pts.forEach((q,i)=>{const[x,y]=MAPM.proj(q);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();}ctx.setLineDash([]);ctx.globalAlpha=1;},
     over(ctx){if(!MB.on)return;for(const v of MB.vehicles){const[x,y]=MAPM.proj([v.lon,v.lat]);const c=COL[v.route]||'#888';
       ctx.save();ctx.translate(x,y);ctx.rotate((v.bearing||0)*Math.PI/180);ctx.fillStyle=c;ctx.strokeStyle='#fff';ctx.lineWidth=2;
       ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(5,-3);ctx.lineTo(-5,-3);ctx.closePath();ctx.fill();
@@ -858,6 +934,7 @@ window.__eco={get A(){return A;},get B(){return B;},step:()=>advance(),Store,get
   // legend line for transit
   const lg=document.createElement('div');lg.className='maplegend transit';lg.innerHTML=ROUTES.map(r=>'<span class="k"><b class="dot" style="background:'+r[2]+';opacity:1;width:9px;height:9px;border:1.5px solid #fff;box-sizing:content-box"></b>'+r[1]+'</span>').join('');
   $('maplegend').after(lg);
+  function updLegend(){const k=transitLegend();if(lg.dataset.k!==k){lg.dataset.k=k;lg.innerHTML=k;}}
 })();
 
 })();

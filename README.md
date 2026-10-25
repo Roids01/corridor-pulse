@@ -62,3 +62,6 @@ chromium-browser --kiosk --noerrdialogs --disable-infobars https://YOUR-SITE.net
 - Door-to-door commute time vs. a typical day
 - ACLED conflict events (needs an ACLED account) and shipping chokepoints
 - Telegram alerts for severe weather, transit disruptions and big earthquakes
+
+### Transit and the economy
+In the Chelsea and Boston corridor, households only take jobs they can reach in about an hour by the Blue Line, Green Line E, Route 111, Silver Line 3, commuter rail or other buses. Long commutes lower productivity and lead people to quit, and movers prefer homes near their jobs. You can shut lines down (shuttle buses take over), try fare-free transit or bus lanes, and color the map by commute time. On the site, current MBTA service alerts appear under the map with a **Simulate this** button that applies the disruption to the model.
