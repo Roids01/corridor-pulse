@@ -73,11 +73,14 @@ function dijkstraAll(n,adj){const T=[];const N=adj.length;
       for(const[v,w]of adj[u]){const y=x+w;if(y<d[v]){d[v]=y;heap.push([y,v]);let i=heap.length-1;while(i>0){const p=(i-1)>>1;if(heap[p][0]<=heap[i][0])break;[heap[i],heap[p]]=[heap[p],heap[i]];i=p;}}}}
     T.push(Array.from(d.subarray(0,n)));}
   return T;}
-function travelTimes(M){const N=netOf(M),Z=M.zones,n=Z.length,idx=Object.fromEntries(Z.map((z,i)=>[z.id,i])),st=M.transit.status,P=M.transit.policy||{};
-  const adj=Z.map(()=>[]),stop={};
-  const node=(zi,l,wait)=>{if(!wait)return zi;const k=zi+'|'+l;if(stop[k]===undefined){stop[k]=adj.length;adj.push([]);adj[zi].push([stop[k],wait/2]);adj[stop[k]].push([zi,wait/2]);}return stop[k];};
+// the transit graph: a node per place, and a stop node per place and line (boarding costs half the wait each way); edges carry their line
+function transitGraph(M){const N=netOf(M),Z=M.zones,idx=Object.fromEntries(Z.map((z,i)=>[z.id,i])),st=M.transit.status,P=M.transit.policy||{};
+  const adj=Z.map(()=>[]),info=Z.map((z,i)=>({z:i,l:null})),stop={};
+  const node=(zi,l,wait)=>{if(!wait)return zi;const k=zi+'|'+l;if(stop[k]===undefined){stop[k]=adj.length;adj.push([]);info.push({z:zi,l});adj[zi].push([stop[k],wait/2,'board']);adj[stop[k]].push([zi,wait/2,'board']);}return stop[k];};
   for(const[a,b,m,line]of N.edges){if(!(a in idx)||!(b in idx))continue;const f=st[line]===undefined?1:st[line];if(f===0)continue;const L=N.lines[line]||{};let t=m*f;if(L.lanes&&P.busLanes)t*=0.7;
-    const w=(L.wait||0)*(f>=SHUTTLE?1.4:1),u=node(idx[a],line,w),v=node(idx[b],line,w);adj[u].push([v,t]);adj[v].push([u,t]);}
+    const w=(L.wait||0)*(f>=SHUTTLE?1.4:1),u=node(idx[a],line,w),v=node(idx[b],line,w);adj[u].push([v,t,line]);adj[v].push([u,t,line]);}
+  return{adj,info};}
+function travelTimes(M){const N=netOf(M),Z=M.zones,n=Z.length,idx=Object.fromEntries(Z.map((z,i)=>[z.id,i])),st=M.transit.status;const{adj}=transitGraph(M);
   M.tt=dijkstraAll(n,adj).map((d,s0)=>d.map((x,i)=>i===s0?10:x+6));
   if(N.road){// when subway lines are down, more people drive and inner-core roads clog
     const off=l=>st[l]!==undefined&&st[l]!==1,down=['Red','Orange','Blue'].filter(off).length+(Object.keys(st).some(l=>/^Green/.test(l)&&off(l))?1:0),jam=1+0.12*down;M.transit.jam=jam;

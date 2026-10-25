@@ -258,7 +258,8 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-load
 function advance(){if(replaying)return;logBranch(A);logBranch(B);step(A.M,A.P);if(B)step(B.M,B.P);famRecord();stepShadow();if(ghost||B)renderReportBar();if(A.M.t%12===0)checkpoint();dirty=true;}
 let last=performance.now(),uiAcc=0,slow=0;
 function frame(now){const dt=Math.min(0.25,(now-last)/1000);last=now;
-  if(playing){acc+=dt*(+$('s-speed').value);let n=0;while(acc>=1&&n<10){advance();acc-=1;n++;}}
+  if(CITY.on&&A.M.zones)cityTick(dt,playing);
+  else if(playing){acc+=dt*(+$('s-speed').value);let n=0;while(acc>=1&&n<10){advance();acc-=1;n++;}}
   uiAcc+=dt;if(dirty&&uiAcc>0.12){uiAcc=0;dirty=false;renderValues();drawCharts();renderLog();const br=cur();if(br.P.auto){$('o-rate').textContent=(br.M.r*100).toFixed(2)+'%';$('c-rate').value=br.M.r*100;}
     slow+=1;if(slow%8===0){renderInd();renderColleges();renderReportBar();if(fam&&fam.events.length!==fam.shown){fam.shown=fam.events.length;renderFam(fam.expanded);}else drawSpark();renderHH();renderFirm();renderTable();renderPlace();renderZoneCard();if(!B)renderRewind();}}
   if(A.M.zones)drawMap(now);
@@ -277,6 +278,7 @@ $('s-start').addEventListener('change',e=>{startMode=e.target.value;reset();});
 $('s-metric').addEventListener('change',e=>{MAPM.metric=e.target.value;MAPM.baseKey=null;});
 document.querySelectorAll('[data-layer]').forEach(c=>{c.checked=LAYERS[c.dataset.layer]!==false;c.addEventListener('change',()=>{LAYERS[c.dataset.layer]=c.checked;saveLayers();});});
 document.addEventListener('click',e=>{const z=e.target.closest&&e.target.closest('[data-zone]');if(z){MAPM.sel=+z.dataset.zone;renderZoneCard();$('zone-card').scrollIntoView({behavior:'smooth',block:'nearest'});}});
+$('b-city').onclick=()=>setCity(!CITY.on);
 $('b-full').onclick=()=>{const c=$('mapcard');const on=!c.classList.contains('full');c.classList.toggle('full',on);$('b-full').textContent=on?'✕':'⤢';$('b-full').setAttribute('aria-label',on?'Close full-screen map':'Full-screen map');MAPM.viewKey=null;MAPM.baseKey=null;if(window.__onMapShown)window.__onMapShown();};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('mapcard').classList.contains('full'))$('b-full').click();});
 $('map').addEventListener('pointermove',e=>{const zi=zoneAt(e);MAPM.hover=zi;mapTip(e,zi);});

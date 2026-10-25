@@ -19,6 +19,7 @@ export const CORE = [
   "data/corridor.js",       // the 13 Chelsea and Boston neighbourhoods
   "data/corridor-geo.js",   // their boundaries
   "map.js",                 // the map canvas
+  "city.js",                // city view: a day of commuters, trains and buses on the map
   "report.js",              // industries card and "what did it do?" reports
   "data/history.js",        // 2019-2024 data and events
   "family.js", "share.js", "history-check.js", "tour.js",

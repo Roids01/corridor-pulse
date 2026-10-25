@@ -64,6 +64,10 @@ table.ind{width:100%;min-width:0;border-collapse:collapse;font-size:13px;table-l
 .tour{position:fixed;z-index:1000;max-width:340px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:14px 16px;font-size:14px;line-height:1.45}.tour h3{margin:0 0 6px;font-size:16px}.tour .row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}.tour small{color:var(--muted)}
 .tour-hl{outline:3px solid var(--accent)!important;outline-offset:3px;border-radius:6px;position:relative;z-index:999}
 .maphead{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.cityhud{position:absolute;bottom:8px;right:8px;z-index:3;max-width:min(380px,calc(100% - 64px));background:color-mix(in srgb,var(--surface) 92%,transparent);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12.5px;line-height:1.4;color:var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.12);pointer-events:auto}
+.cityhud .ch-time{font-family:var(--f-mono);font-size:20px;font-variant-numeric:tabular-nums}.cityhud .ch-time span{font-family:var(--f-sans,inherit);font-size:12px;color:var(--muted);margin-left:6px}.cityhud .ch-mut{color:var(--muted)}
+.cityhud .ch-btns{display:flex;gap:4px;margin-top:6px}.cityhud .ch-btns button{padding:3px 8px;font-size:12px}.cityhud .ch-btns button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+#b-city[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
 .maptools{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
 .maptools .pick{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
 .maptools select{font:inherit;font-size:14px;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}
@@ -76,7 +80,7 @@ table.ind{width:100%;min-width:0;border-collapse:collapse;font-size:13px;table-l
 .maprank ol{margin:0;padding-left:18px}.maprank li{display:flex;justify-content:space-between;gap:8px;padding:1px 0}.maprank li span{font-variant-numeric:tabular-nums;color:var(--ink)}
 .linkish{border:0;background:none;padding:0;color:var(--accent);font:inherit;text-align:left;cursor:pointer}.linkish:hover{text-decoration:underline}
 .mapcard.full{position:fixed;inset:0;z-index:900;border-radius:0;overflow:auto;background:var(--surface)}.mapcard.full #map,.mapcard.full .mapwrap,.mapcard.full .mapbox.gb #map{height:calc(100vh - 210px)}
-@media (max-width:640px){.maprank{grid-template-columns:1fr}.lg-scale i{width:110px}.maptools{width:100%}.chips{font-size:12.5px}}
+@media (max-width:640px){.cityhud .ch-mut{display:none}.cityhud{font-size:11.5px;padding:6px 8px}.cityhud .ch-time{font-size:16px}.maprank{grid-template-columns:1fr}.lg-scale i{width:110px}.maptools{width:100%}.chips{font-size:12.5px}}
 .shocks button span{display:block;font-size:11.5px;color:var(--muted)}
 .charts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 @media (max-width:1180px){.charts{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -260,6 +264,7 @@ th:first-child,td:first-child{text-align:left}
           </select></label>
           <div class="chips" role="group" aria-label="Show on the map"><span class="lbl2">Show</span>
             <label><input type="checkbox" data-layer="dots"> Households</label><label><input type="checkbox" data-layer="firms"> Firms</label><label><input type="checkbox" data-layer="buildings"> Buildings</label><label><input type="checkbox" data-layer="colleges"> Colleges</label><label><input type="checkbox" data-layer="transit"> Transit</label><label><input type="checkbox" data-layer="moves"> Moves</label><label><input type="checkbox" data-layer="labels"> Names</label></div>
+          <button id="b-city" aria-pressed="false" title="Watch a day in the life of the region">▶ City view</button>
           <button id="b-full" aria-label="Full-screen map" title="Full-screen map">⤢</button>
         </div></div>
         <canvas id="map" aria-label="Map of Chelsea and Boston neighbourhoods from East Boston to Mission Hill, shaded by the chosen measure, with a dot for every household"></canvas>
