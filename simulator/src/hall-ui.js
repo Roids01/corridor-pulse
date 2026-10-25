@@ -148,6 +148,11 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
   if(t.dataset.hallEv!==undefined){eventChoose(M,H,+t.dataset.hallEv);HDRAFT=null;dirty=true;renderHall();if(!playing)$('b-play').click();return;}
   if(t.dataset.hallMore!==undefined){termContinue(H);renderHall();if(!playing)$('b-play').click();return;}
   if(t.dataset.hallTab){HTAB=t.dataset.hallTab;$('hall-card').dataset.tab=HTAB;document.querySelectorAll('#hall-card [data-hall-tab]').forEach(b=>b.classList.toggle('on',b.dataset.hallTab===HTAB));return;}
-  if(t.dataset.hallShare!==undefined){try{const c=termImage(M,H);c.toBlob(bl=>{const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download='my-term-'+H.id+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);});$('hall-share-msg').textContent='Saved a 1200×630 image you can post.';}catch(e){$('hall-share-msg').textContent='Couldn’t draw the card here.';}return;}
+  if(t.dataset.hallShare!==undefined){const msg=x=>{const m=$('hall-share-msg');if(m)m.textContent=x;};let c;try{c=termImage(M,H);}catch(e){msg('Couldn’t draw the card here.');return;}
+    c.toBlob(async bl=>{const name='my-term-'+H.id+'.png';
+      // inside claude.ai the viewer approves each save; on the website, a plain download link
+      const dl=window.claude&&typeof window.claude.use==='function'?await window.claude.use('downloads'):null;
+      if(dl){try{await dl.save({filename:name,data:bl});msg('Saved a 1200×630 image you can post.');}catch(e){msg(e&&e.code==='declined'?'Not saved.':'Couldn’t save the card here; use “Copy a summary” instead.');}return;}
+      const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);msg('Saved a 1200×630 image you can post.');},'image/png');return;}
   if(t.dataset.hallCopy!==undefined){const txt=termText(M,H);if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>{$('hall-share-msg').textContent='Copied.';},()=>{$('hall-share-msg').textContent=txt;});else $('hall-share-msg').textContent=txt;return;}
   if(t.dataset.c311){const msg=c311Act(M,H,+t.dataset.c311,t.dataset.act);renderHall();const m=$('c311-msg');if(m)m.textContent=msg;return;}});
