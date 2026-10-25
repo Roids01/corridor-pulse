@@ -47,7 +47,8 @@ header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-be
 h1{font-family:var(--f-display);font-weight:400;font-size:clamp(36px,5vw,56px);line-height:1;margin:0;letter-spacing:-.01em}
 h1 em{color:var(--accent)}
 .lede{margin:6px 0 0;color:var(--muted);max-width:64ch}
-.run{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.run{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.run{min-width:0;max-width:100%}.run select{max-width:100%;min-width:0}
+[hidden]{display:none!important}
 .clock{font-family:var(--f-mono);font-size:14px;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px 12px;font-variant-numeric:tabular-nums;white-space:nowrap}
 button{font-family:var(--f-body);font-size:14px;font-weight:500;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px 12px;cursor:pointer}
 button:hover:not(:disabled){border-color:var(--accent)}
@@ -55,11 +56,15 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 button.primary{background:var(--accent);border-color:var(--accent);color:var(--surface);min-width:84px}
 select{font-family:var(--f-body);font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
 .layout{display:grid;grid-template-columns:290px minmax(0,1fr);gap:18px;align-items:start}
-@media (max-width:980px){.layout{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:980px){.layout{grid-template-columns:minmax(0,1fr)}.layout>.panel{order:2}}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:14px}
 .panel h2,.section h2{font-family:var(--f-display);font-weight:400;font-size:24px;margin:0;line-height:1.1}
 .lbl{font-size:11.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:600}
 .ctl{display:flex;flex-direction:column;gap:4px}
+.fold{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;width:100%;cursor:pointer;font-size:11.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:600;padding:2px 0}
+.fold::after{content:'▾';font-size:13px;transition:transform .15s}.folded>.fold::after{transform:rotate(-90deg)}.fold:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:3px}
+.folded>:not(.fold){display:none!important}
+
 .ctl .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .ctl label{font-weight:500}
 .ctl output{font-family:var(--f-mono);font-size:13px;color:var(--accent);font-variant-numeric:tabular-nums}
@@ -83,10 +88,29 @@ table.ind{width:100%;min-width:0;border-collapse:collapse;font-size:13px;table-l
 .codebox{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.codebox input{flex:1;min-width:0;font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}
 .tour{position:fixed;z-index:1000;max-width:340px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:14px 16px;font-size:14px;line-height:1.45}.tour h3{margin:0 0 6px;font-size:16px}.tour .row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}.tour small{color:var(--muted)}
 .tour-hl{outline:3px solid var(--accent)!important;outline-offset:3px;border-radius:6px;position:relative;z-index:999}
+.maphead{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.maptools{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.maptools .pick{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
+.maptools select{font:inherit;font-size:14px;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:13px}.chips label{display:inline-flex;gap:4px;align-items:center;color:var(--ink);cursor:pointer}.chips input{accent-color:var(--accent);margin:0}.lbl2{color:var(--muted)}
+#b-full{width:34px;height:34px;padding:0;font-size:17px}
+.maplegend{display:flex;flex-direction:column;gap:6px;font-size:13px}
+.lg-scale{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.lg-scale b{color:var(--ink);font-weight:600}.lg-scale i{display:inline-block;width:160px;height:10px;border-radius:2px}
+.lg-note{color:var(--muted);font-size:12.5px}.lg-sym{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--muted)}
+.maprank{display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;margin-top:10px;font-size:13px}.maprank h3{font-size:12px;font-weight:600;color:var(--muted);margin:0 0 4px;text-transform:none}
+.maprank ol{margin:0;padding-left:18px}.maprank li{display:flex;justify-content:space-between;gap:8px;padding:1px 0}.maprank li span{font-variant-numeric:tabular-nums;color:var(--ink)}
+.linkish{border:0;background:none;padding:0;color:var(--accent);font:inherit;text-align:left;cursor:pointer}.linkish:hover{text-decoration:underline}
+.mapcard.full{position:fixed;inset:0;z-index:900;border-radius:0;overflow:auto;background:var(--surface)}.mapcard.full #map,.mapcard.full .mapwrap,.mapcard.full .mapbox.gb #map{height:calc(100vh - 210px)}
+@media (max-width:640px){.maprank{grid-template-columns:1fr}.lg-scale i{width:110px}.maptools{width:100%}.chips{font-size:12.5px}}
 .shocks button span{display:block;font-size:11.5px;color:var(--muted)}
 .charts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 @media (max-width:1180px){.charts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:560px){.charts{grid-template-columns:minmax(0,1fr)}}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
+.kpi .kt{font-size:12.5px;color:var(--muted)}.kpi .kv{font-family:var(--f-mono);font-size:22px;font-variant-numeric:tabular-nums;line-height:1.25;color:var(--ink)}.kpi .kd{font-size:12px;color:var(--muted)}
+.kpi.bad .kv{color:var(--red)}
+@media (max-width:640px){.kpis{grid-template-columns:repeat(2,1fr)}.kpi .kv{font-size:19px}}
 .chart{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 12px 6px;min-width:0;display:flex;flex-direction:column;gap:2px}
 .chart .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .chart .t{font-weight:600;font-size:14px}
@@ -148,10 +172,6 @@ th:first-child,td:first-child{text-align:left}
 .mapcard[hidden]{display:none}
 .maphead{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
 .maphead h2,.report h2{font-family:var(--f-display);font-weight:400;font-size:24px;margin:0}
-.metrics{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:6px;overflow:hidden}
-.metrics button{border:0;border-radius:0;background:transparent;padding:6px 10px;font-size:13px}
-.metrics button+button{border-left:1px solid var(--line)}
-.metrics button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
 #map{width:100%;height:clamp(320px,52vh,520px);display:block;cursor:pointer;touch-action:pan-y}
 .mapbox{position:relative}.zoomctl{position:absolute;top:8px;left:8px;display:flex;flex-direction:column;gap:4px;z-index:2}.zoomctl[hidden]{display:none}
 .zoomctl button{width:32px;height:32px;padding:0;font-size:17px;line-height:1;background:var(--surface);border:1px solid var(--line);border-radius:6px;color:var(--ink)}
@@ -246,13 +266,26 @@ th:first-child,td:first-child{text-align:left}
 
     <main style="min-width:0;display:flex;flex-direction:column;gap:12px">
       <div class="scenbar"><button id="b-save">Save this economy</button><button id="b-compare">Compare a policy</button><select id="s-rewind" aria-label="Go back to an earlier year"><option value="">Go back to…</option></select><span class="msg" id="scen-msg" role="status"></span></div>
+      <div class="kpis" id="kpis" aria-live="off" aria-label="The economy at a glance"></div>
       <div class="reportbar" id="reportbar" hidden><span id="rb-text"></span><button id="rb-go" class="primary">What did it do?</button></div>
       <section class="card report" id="report" hidden aria-live="polite"></section>
       <div class="compare" id="compare" hidden><p id="cmp-text"></p><div class="row"><button id="b-keepA">Keep A</button><button id="b-keepB">Keep B</button></div></div>
       <section class="mapcard" id="mapcard" hidden aria-label="Map of the corridor">
-        <div class="maphead"><h2 id="map-title">The corridor</h2><div class="metrics" role="group" aria-label="Colour neighbourhoods by"><button data-metric="unemp" aria-pressed="true">Unemployment</button><button data-metric="income" aria-pressed="false">Income</button><button data-metric="rent" aria-pressed="false">Rent</button><button data-metric="burden" aria-pressed="false">Rent burden</button><button data-metric="moves" aria-pressed="false">Moving</button><button data-metric="commute" aria-pressed="false">Commute</button><button data-metric="transit" aria-pressed="false">Transit riders</button><button data-metric="age" aria-pressed="false">Age</button><button data-metric="growth" aria-pressed="false">Growth</button><button data-metric="built" aria-pressed="false">New homes</button><button data-metric="office" aria-pressed="false">Empty offices</button><button data-metric="flood" aria-pressed="false">Flood risk</button><button data-metric="svc" aria-pressed="false" class="gbonly">Town services</button></div></div>
+        <div class="maphead"><h2 id="map-title">The corridor</h2><div class="maptools">
+          <label class="pick">Colour by <select id="s-metric" aria-label="Colour places by">
+            <optgroup label="Work and money"><option value="unemp">Unemployment</option><option value="income">Income</option><option value="office">Empty offices</option></optgroup>
+            <optgroup label="Housing"><option value="rent">Rent</option><option value="burden">Rent burden</option><option value="built">New homes</option><option value="moves">Moving</option></optgroup>
+            <optgroup label="People"><option value="growth">Population change</option><option value="age">Age</option></optgroup>
+            <optgroup label="Getting around"><option value="commute">Commute</option><option value="transit">Transit riders</option></optgroup>
+            <optgroup label="Towns and climate"><option value="flood">Flood risk</option><option value="svc" class="gbonly">Town services</option></optgroup>
+          </select></label>
+          <div class="chips" role="group" aria-label="Show on the map"><span class="lbl2">Show</span>
+            <label><input type="checkbox" data-layer="dots"> Households</label><label><input type="checkbox" data-layer="firms"> Firms</label><label><input type="checkbox" data-layer="buildings"> Buildings</label><label><input type="checkbox" data-layer="colleges"> Colleges</label><label><input type="checkbox" data-layer="transit"> Transit</label><label><input type="checkbox" data-layer="moves"> Moves</label><label><input type="checkbox" data-layer="labels"> Names</label></div>
+          <button id="b-full" aria-label="Full-screen map" title="Full-screen map">⤢</button>
+        </div></div>
         <canvas id="map" aria-label="Map of Chelsea and Boston neighbourhoods from East Boston to Mission Hill, shaded by the chosen measure, with a dot for every household"></canvas>
         <div class="maplegend" id="maplegend"></div>
+        <div class="maprank" id="maprank" aria-label="Places ranked on the chosen measure"></div>
         <p class="note"><span class="zoomhint" hidden>Use + and − to zoom in, then drag to move around. </span>Hover a place for its numbers, or click it to follow it. Each dot is a household, standing for about <span class="dotscale">120</span> real ones.</p>
       </section>
       <div class="charts" id="charts"></div>
@@ -942,19 +975,19 @@ const CATNAME={rapid:'Rapid transit community',rail:'Commuter rail community',ad
 const VIEW={k:1,x:0,y:0};
 const MAPM={metric:'unemp',sel:-1,hover:-1,dots:null,firmPts:null,proj:null,paths:null,seenMoves:0,trails:[],w:0,h:0,dprw:0,leaf:null,viewKey:null,extra:null};
 const METRICS={
-  unemp:{label:'Unemployment',fmt:v=>v.toFixed(1)+'%'},
-  income:{label:'Income',fmt:v=>withScale(()=>fmt$(v))+'/mo'},
-  rent:{label:'Rent',fmt:v=>withScale(()=>fmt$(v))+'/mo'},
-  burden:{label:'Rent burden',fmt:v=>Math.round(v)+'%'},
-  moves:{label:'Moving',fmt:v=>(v>0?'+':'')+Math.round(v)},
-  commute:{label:'Commute',fmt:v=>Math.round(v)+' min'},
-  transit:{label:'Transit riders',fmt:v=>Math.round(v)+'%'},
-  flood:{label:'Flood risk',fmt:v=>Math.round(v)+'%'},
-  svc:{label:'Town services',fmt:v=>Math.round(v)+'%'},
-  age:{label:'Median age',fmt:v=>Math.round(v)},
-  office:{label:'Empty offices',fmt:v=>Math.round(v)+'%'},
-  built:{label:'New homes',fmt:v=>'+'+Math.round(v)+'%'},
-  growth:{label:'Population change',fmt:v=>(v>0?'+':'')+Math.round(v)+'%'}};
+  unemp:{desc:"Share of each place's workforce without a job.",label:'Unemployment',fmt:v=>v.toFixed(1)+'%'},
+  income:{desc:'Median monthly income before tax.',label:'Income',fmt:v=>withScale(()=>fmt$(v))+'/mo'},
+  rent:{desc:'Typical monthly rent.',label:'Rent',fmt:v=>withScale(()=>fmt$(v))+'/mo'},
+  burden:{desc:'Share of renters paying more than 30% of income in rent.',label:'Rent burden',fmt:v=>Math.round(v)+'%'},
+  moves:{desc:'People moving in minus people moving out since the start.',label:'Moving',fmt:v=>(v>0?'+':'')+Math.round(v)},
+  commute:{desc:'Average one-way trip to work.',label:'Commute',fmt:v=>Math.round(v)+' min'},
+  transit:{desc:'Share of workers who take transit to work.',label:'Transit riders',fmt:v=>Math.round(v)+'%'},
+  flood:{desc:'Share of homes that would flood in a severe coastal storm.',label:'Flood risk',fmt:v=>Math.round(v)+'%'},
+  svc:{desc:'Town schools and services compared with what the town could pay for at the start.',label:'Town services',fmt:v=>Math.round(v)+'%'},
+  age:{desc:'Median age of heads of household.',label:'Median age',fmt:v=>Math.round(v)},
+  office:{desc:'Share of office and lab space standing empty.',label:'Empty offices',fmt:v=>Math.round(v)+'%'},
+  built:{desc:'New homes built since the start, as a share of the homes there then.',label:'New homes',fmt:v=>'+'+Math.round(v)+'%'},
+  growth:{desc:'Change in the number of households since the start.',label:'Population change',fmt:v=>(v>0?'+':'')+Math.round(v)+'%'}};
 const TCOL={ferry:'#008EAA',Blue:'#003DA5','Green-E':'#00843D','111':'#FFC72C',SL3:'#7C878E',Red:'#DA291C',Orange:'#ED8B00',Green:'#00843D',Mattapan:'#DA291C',bus:'#FFC72C',CR:'#80276C'};
 function lineState(M,l){const tr=M.transit;if(!tr)return null;const s=tr.status[l];if(s===undefined||s===1)return null;return{shuttle:s>=2,none:s===0,months:tr.out[l]||0};}
 function stateText(st){return st.none?'no service':st.shuttle?'shuttle buses':'delays';}
@@ -996,44 +1029,64 @@ function layoutMap(){const cv=$('map');const r=cv.getBoundingClientRect();if(!r.
   return true;}
 function dotFor(h){let d=MAPM.dots.get(h.uid);if(!d||d.zone!==h.zone){d={zone:h.zone,p:randomIn(h.zone,h.uid*7919+h.zone*31+1)};MAPM.dots.set(h.uid,d);}return d;}
 function placeDots(){const M=A.M;MAPM.dots=new Map();MAPM.dotsFor=M;for(const h of M.hh)dotFor(h);MAPM.firmPts={};MAPM.seenMoves=M.moves.length?M.moves[M.moves.length-1].t:0;MAPM.trails=[];}
-function rampCol(t){const dark=TOK.isDark;const a=dark?[26,46,40]:[230,242,236],b=dark?[120,214,180]:[15,90,69];t=Math.max(0,Math.min(1,t));return'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join(',')+')';}
 function metricRange(stats,m){const v=stats.map(s=>s[m]);if(m==='moves'){const a=Math.max(1,...v.map(Math.abs));return[-a,a];}let lo=Math.min(...v),hi=Math.max(...v);if(m==='unemp'||m==='burden'||m==='transit'||m==='flood'||m==='built'||m==='office')lo=0;if(m==='growth'){const a=Math.max(1,...v.map(Math.abs));return[-a,a];}if(hi-lo<1e-9)hi=lo+1;return[lo,hi];}
+// ---- colour: one blue ramp for amounts, blue/red around a grey midpoint for change (reference palette) ----
+const SEQ_L=['#cde2fb','#9ec5f4','#6da7ec','#3987e5','#256abf','#184f95','#0d366b'],SEQ_D=['#0d366b','#104281','#184f95','#256abf','#3987e5','#6da7ec','#9ec5f4'];
+const hexRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mix=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
+function rampCol(t){const R=(TOK.isDark?SEQ_D:SEQ_L).map(hexRgb);t=clampv(t,0,1)*(R.length-1);const i=Math.min(R.length-2,Math.floor(t));return'rgb('+mix(R[i],R[i+1],t-i).join(',')+')';}
+function divCol(t){const mid=hexRgb(TOK.isDark?'#383835':'#f0efec'),pos=hexRgb(TOK.isDark?'#3987e5':'#256abf'),neg=hexRgb(TOK.isDark?'#e66767':'#e34948');t=clampv(t,-1,1);return'rgb('+mix(mid,t>=0?pos:neg,Math.abs(t)).join(',')+')';}
+const DIVERGING={moves:1,growth:1};
+// ---- what to show: remembered per viewer ----
+const LAYERS={dots:true,firms:true,buildings:true,colleges:true,transit:true,moves:true,labels:true};
+try{Object.assign(LAYERS,JSON.parse(localStorage.getItem('ath-layers')||'{}'));}catch(e){}
+function saveLayers(){try{localStorage.setItem('ath-layers',JSON.stringify(LAYERS));}catch(e){}MAPM.baseKey=null;}
 function drawMap(now){const card=$('mapcard');if(card.hidden||!A.M.zones)return;if(!layoutMap())return;const cv=$('map');const dpr=Math.min(2,window.devicePixelRatio||1);
-  if(cv.width!==Math.round(MAPM.w*dpr)){cv.width=Math.round(MAPM.w*dpr);cv.height=Math.round(MAPM.h*dpr);}
-  const ctx=cv.getContext&&cv.getContext('2d');if(!ctx)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,MAPM.w,MAPM.h);
+  if(cv.width!==Math.round(MAPM.w*dpr)||cv.height!==Math.round(MAPM.h*dpr)){cv.width=Math.round(MAPM.w*dpr);cv.height=Math.round(MAPM.h*dpr);MAPM.baseKey=null;}
+  const ctx=cv.getContext&&cv.getContext('2d');if(!ctx)return;
   const M=A.M;if(!MAPM.dots||MAPM.dotsFor!==M)placeDots();
   // new moves become trails
-  for(const mv of M.moves){if(mv.t>MAPM.seenMoves){const old=MAPM.dots.get(mv.h);if(!old)continue;const from=old.p,to=randomIn(mv.to,mv.h*104729+mv.t);MAPM.dots.set(mv.h,{zone:mv.to,p:to});MAPM.trails.push({a:from,b:to,t0:now,displaced:mv.displaced});}}
+  for(const mv of M.moves){if(mv.t>MAPM.seenMoves){const old=MAPM.dots.get(mv.h);if(!old)continue;const from=old.p,to=randomIn(mv.to,mv.h*104729+mv.t);MAPM.dots.set(mv.h,{zone:mv.to,p:to});MAPM.trails.push({a:from,b:to,t0:now,displaced:mv.displaced});MAPM.baseKey=null;}}
   if(M.moves.length)MAPM.seenMoves=Math.max(MAPM.seenMoves,M.moves[M.moves.length-1].t);
   if(MAPM.dots.size>M.hh.length*1.5){const live=new Set(M.hh.map(h=>h.uid));for(const k of MAPM.dots.keys())if(!live.has(k))MAPM.dots.delete(k);}
   const stats=zoneStats(M),m=MAPM.metric,[lo,hi]=metricRange(stats,m);MAPM.stats=stats;
-  GEOS().forEach((g,gi)=>{const zi=zoneIndexOfGeo(gi);const s=stats[zi];let col;
-    if(m==='moves'||m==='growth'){const t=s[m]/hi;col=t>=0?rampCol(0.15+0.85*t):(TOK.isDark?'rgb('+[Math.round(26+90*-t),Math.round(46+20*-t),Math.round(40+20*-t)].join(',')+')':'rgb('+[Math.round(230-40*-t),Math.round(236-110*-t),Math.round(232-110*-t)].join(',')+')');}
-    else col=rampCol(0.1+0.9*(s[m]-lo)/(hi-lo));
-    ctx.fillStyle=col;ctx.globalAlpha=MAPM.leaf&&MAPM.streets!==false?0.55:1;ctx.fill(MAPM.paths[gi]);ctx.globalAlpha=1;ctx.strokeStyle=MAPM.leaf?TOK['--ink']:TOK['--surface'];ctx.lineWidth=MAPM.leaf?1:1.5;ctx.globalAlpha=MAPM.leaf?0.45:1;ctx.stroke(MAPM.paths[gi]);ctx.globalAlpha=1;});
-  if(MAPM.extra&&MAPM.extra.under)MAPM.extra.under(ctx,now);else drawSchematic(ctx,M);
+  // the base layer (shading, borders, lines, firms, households) only changes once a month or when the view moves, so draw it once and reuse it
+  const key=MAPM.viewKey+'|'+M.t+'|'+m+'|'+(TOK.isDark?1:0)+'|'+JSON.stringify(LAYERS)+'|'+(MAPM.streets!==false)+'|'+(MAPM.extra&&MAPM.extra.key?MAPM.extra.key():'')+'|'+M.hh.length;
+  if(MAPM.baseKey!==key||!MAPM.base){MAPM.baseKey=key;const b=MAPM.base||(MAPM.base=document.createElement('canvas'));if(b.width!==cv.width||b.height!==cv.height){b.width=cv.width;b.height=cv.height;}
+    const bx=b.getContext('2d');bx.setTransform(dpr,0,0,dpr,0,0);bx.clearRect(0,0,MAPM.w,MAPM.h);drawBase(bx,M,stats,m,lo,hi,now);}
+  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);ctx.drawImage(MAPM.base,0,0);ctx.setTransform(dpr,0,0,dpr,0,0);
+  // things that move every frame
   if(MAPM.sel>=0||MAPM.hover>=0){for(const zi of [MAPM.hover,MAPM.sel]){if(zi<0)continue;const gi=GEOS().findIndex(g=>g.id===M.zones[zi].id);ctx.strokeStyle=TOK['--ink'];ctx.lineWidth=zi===MAPM.sel?2.5:1.5;ctx.stroke(MAPM.paths[gi]);}}
-  // firms
-  ctx.fillStyle=TOK['--ink'];ctx.globalAlpha=0.7;
-  for(const f of M.firms){if(f.zone<0)continue;let g=MAPM.firmPts[f.id];if(!g)g=MAPM.firmPts[f.id]=randomIn(f.zone,f.id*2654435761+3);const p=MAPM.proj(g);const s=2+Math.min(7,Math.sqrt(f.workers.length));ctx.fillRect(p[0]-s/2,p[1]-s/2,s,s);}
-  ctx.globalAlpha=1;
-  // households
-  const dz=MAPM.leaf?Math.max(GEOS().length>30?0.7:1,Math.min(2.2,(MAPM.leaf.getZoom()-12)*0.5+1)):(GEOS().length>30?0.8:1);
-  for(let i=0;i<M.hh.length;i++){const h=M.hh[i],[x,y]=MAPM.proj(dotFor(h).p);if(h.emp===null&&!h.ret){ctx.fillStyle=TOK['--red'];ctx.beginPath();ctx.arc(x,y,2.1*dz,0,7);ctx.fill();}else{ctx.fillStyle=TOK['--ink'];ctx.globalAlpha=MAPM.leaf?0.45:0.28;ctx.fillRect(x-0.9*dz,y-0.9*dz,1.8*dz,1.8*dz);ctx.globalAlpha=1;}}
-  // trails
   MAPM.trails=MAPM.trails.filter(tr=>now-tr.t0<2600);
-  for(const tr of MAPM.trails){const k=(now-tr.t0)/2600;const[ax,ay]=MAPM.proj(tr.a),[bx,by]=MAPM.proj(tr.b);const mx=(ax+bx)/2,my=(ay+by)/2-Math.hypot(bx-ax,by-ay)*0.25;
+  if(LAYERS.moves)for(const tr of MAPM.trails){const k=(now-tr.t0)/2600;const[ax,ay]=MAPM.proj(tr.a),[bx,by]=MAPM.proj(tr.b);const mx=(ax+bx)/2,my=(ay+by)/2-Math.hypot(bx-ax,by-ay)*0.25;
     ctx.strokeStyle=tr.displaced?TOK['--red']:TOK['--mark'];ctx.globalAlpha=(1-k)*(GEOS().length>30?0.45:0.9);ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(ax,ay);ctx.quadraticCurveTo(mx,my,bx,by);ctx.stroke();
     const e=Math.min(1,k*1.6),px=(1-e)*(1-e)*ax+2*(1-e)*e*mx+e*e*bx,py=(1-e)*(1-e)*ay+2*(1-e)*e*my+e*e*by;ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.arc(px,py,2.6,0,7);ctx.fill();ctx.globalAlpha=1;}
-  drawBuildings(ctx,M,now);
-  // labels
-  ctx.font='600 11px "IBM Plex Sans", sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-  const many=GEOS().length>30;if(many)ctx.font='600 10px "IBM Plex Sans", sans-serif';
-  GEOS().forEach((g,gi)=>{const zi=zoneIndexOfGeo(gi);if(M.zones[zi].id==='longwood'&&MAPM.w<520)return;const[cx,cy]=MAPM.cent[gi];const name=M.zones[zi].name;
-    if(many&&zi!==MAPM.sel&&zi!==MAPM.hover&&(MAPM.bw[gi]||0)<ctx.measureText(name).width*1.15)return;
-    ctx.lineWidth=3;ctx.strokeStyle=TOK['--surface'];ctx.globalAlpha=.85;ctx.strokeText(name,cx,cy);ctx.globalAlpha=1;ctx.fillStyle=TOK['--ink'];ctx.fillText(name,cx,cy);});
+  MAPM.hits=[];if(LAYERS.buildings)drawBuildings(ctx,M,now);if(LAYERS.colleges)drawCampuses(ctx,M,bldScale());
+  if(LAYERS.labels)drawLabels(ctx,M);
   if(MAPM.extra&&MAPM.extra.over)MAPM.extra.over(ctx,now);
   renderMapLegend(lo,hi);}
+function drawBase(ctx,M,stats,m,lo,hi,now){
+  GEOS().forEach((g,gi)=>{const zi=zoneIndexOfGeo(gi);const s=stats[zi];
+    const col=DIVERGING[m]?divCol(s[m]/Math.max(1e-9,hi)):rampCol((s[m]-lo)/(hi-lo));
+    ctx.fillStyle=col;ctx.globalAlpha=MAPM.leaf&&MAPM.streets!==false?0.55:1;ctx.fill(MAPM.paths[gi]);ctx.globalAlpha=1;ctx.strokeStyle=MAPM.leaf?TOK['--ink']:TOK['--surface'];ctx.lineWidth=MAPM.leaf?1:1.2;ctx.globalAlpha=MAPM.leaf?0.45:0.9;ctx.stroke(MAPM.paths[gi]);ctx.globalAlpha=1;});
+  if(LAYERS.transit){if(MAPM.extra&&MAPM.extra.under)MAPM.extra.under(ctx,now);else drawSchematic(ctx,M);}
+  if(LAYERS.firms){ctx.fillStyle=TOK['--ink'];ctx.globalAlpha=0.7;
+    for(const f of M.firms){if(f.zone<0)continue;let g=MAPM.firmPts[f.id];if(!g)g=MAPM.firmPts[f.id]=randomIn(f.zone,f.id*2654435761+3);const p=MAPM.proj(g);const sz=2+Math.min(7,Math.sqrt(f.workers.length));ctx.fillRect(p[0]-sz/2,p[1]-sz/2,sz,sz);}
+    ctx.globalAlpha=1;}
+  if(LAYERS.dots){const dz=MAPM.leaf?Math.max(GEOS().length>30?0.7:1,Math.min(2.2,(MAPM.leaf.getZoom()-12)*0.5+1)):(GEOS().length>30?0.8:1)*Math.min(2,Math.sqrt(VIEW.k));
+    // working households first, faint; people out of work on top, in red
+    ctx.fillStyle=TOK['--ink'];ctx.globalAlpha=MAPM.leaf?0.45:0.3;
+    for(const h of M.hh){if(h.emp===null&&!h.ret)continue;const[x,y]=MAPM.proj(dotFor(h).p);ctx.fillRect(x-0.9*dz,y-0.9*dz,1.8*dz,1.8*dz);}
+    ctx.globalAlpha=1;ctx.fillStyle=TOK['--red'];
+    for(const h of M.hh){if(h.emp!==null||h.ret)continue;const[x,y]=MAPM.proj(dotFor(h).p);ctx.beginPath();ctx.arc(x,y,2.1*dz,0,7);ctx.fill();}}}
+// place names: biggest places first, skipping any that would collide with one already placed
+function drawLabels(ctx,M){const many=GEOS().length>30;ctx.font='600 '+(many?10:11)+'px "IBM Plex Sans", sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  const order=GEOS().map((g,gi)=>gi).sort((a,b)=>{const za=zoneIndexOfGeo(a),zb=zoneIndexOfGeo(b);const pa=(za===MAPM.sel||za===MAPM.hover)?1e9:(M.zones[za].n0||0),pb=(zb===MAPM.sel||zb===MAPM.hover)?1e9:(M.zones[zb].n0||0);return pb-pa;});
+  const placed=[];
+  for(const gi of order){const zi=zoneIndexOfGeo(gi);const[cx,cy]=MAPM.cent[gi];if(cx<-40||cy<-20||cx>MAPM.w+40||cy>MAPM.h+20)continue;const name=M.zones[zi].name,w=ctx.measureText(name).width+6,h=14;
+    const box=[cx-w/2,cy-h/2,cx+w/2,cy+h/2],force=zi===MAPM.sel||zi===MAPM.hover;
+    if(!force&&many&&(MAPM.bw[gi]||0)<w*0.9)continue;
+    if(!force&&placed.some(p=>!(box[2]<p[0]||box[0]>p[2]||box[3]<p[1]||box[1]>p[3])))continue;placed.push(box);
+    ctx.lineWidth=3;ctx.strokeStyle=TOK['--surface'];ctx.globalAlpha=.9;ctx.strokeText(name,cx,cy);ctx.globalAlpha=1;ctx.fillStyle=TOK['--ink'];ctx.fillText(name,cx,cy);}}
 // schematic transit lines between neighbourhood centres (used when there is no street map)
 function drawRailGB(ctx,M){if(typeof RAIL_GB==='undefined')return;ctx.lineCap='round';ctx.lineJoin='round';
   for(const pass of [0,1])for(const r of RAIL_GB){const cr=/^CR-/.test(r.ls[0]);if((pass===0)!==cr)continue;let st=null;for(const l of r.ls){st=st||lineState(M,l);}
@@ -1061,7 +1114,7 @@ function crane(ctx,x,y,S,H,now,id,col,sc){ctx.strokeStyle=col;ctx.lineWidth=Math
   ctx.beginPath();ctx.moveTo(mx,y);ctx.lineTo(mx,top);ctx.moveTo(mx+S*0.4,top);ctx.lineTo(mx-S*1.3,top);ctx.stroke();
   const hook=mx-S*0.9,sway=Math.sin(now/700+id)*S*0.08,drop=top+Math.min(H*0.6,S*2)*(0.4+0.3*Math.sin(now/1100+id*1.7));ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(hook,top);ctx.lineTo(hook+sway,drop);ctx.stroke();ctx.fillStyle=col;ctx.fillRect(hook+sway-1.5,drop,3,3);}
 const tallH=(S,fl)=>S*clampv(0.55+0.2*(fl||4),1,7.5);
-function drawBuildings(ctx,M,now){if(!M.zones)return;const sc=bldScale(),S=6.5*sc,tNow=M.t;const seen=MAPM.bseen||(MAPM.bseen=new Map());MAPM.hits=[];
+function drawBuildings(ctx,M,now){if(!M.zones)return;const sc=bldScale(),S=6.5*sc,tNow=M.t;const seen=MAPM.bseen||(MAPM.bseen=new Map());
   const ink=TOK['--ink'],mark=TOK['--mark'],acc=TOK['--accent'],surf=TOK['--surface'],many=GEOS().length>30,showStock=!many||sc>=1.1;
   ctx.save();ctx.lineJoin='miter';
   const items=[];
@@ -1094,7 +1147,6 @@ function drawBuildings(ctx,M,now){if(!M.zones)return;const sc=bldScale(),S=6.5*s
     if(age<12&&it.kind!=='stock'){ctx.strokeStyle=acc;ctx.lineWidth=1.5;ctx.strokeRect(x-wS/2-1.5,y-H-1.5,wS+3,H+3);}
     const name=it.kind==='home'?'New homes':it.kind==='conv'?'Offices turned into homes':it.kind==='lab'?'Lab building':it.kind==='stock'?'Office tower':'New office tower';
     hitAdd(x-wS/2,y-H,x+wS/2,y,name+' in '+it.zone.name+', '+it.fl+' floors'+(it.kind==='office'||it.kind==='stock'||it.kind==='lab'?' · '+Math.round((it.zone.wvac||0)*100)+'% of workspace here is empty':'')+(it.t!==undefined?' · opened '+when(it.t):''));}
-  drawCampuses(ctx,M,sc);
   ctx.restore();}
 function drawCampuses(ctx,M,sc){const C=M.campuses||[];if(!C.length)return;const zoomed=(MAPM.leaf?MAPM.leaf.getZoom()>=13:VIEW.k>=2.5)||GEOS().length<=30&&VIEW.k>=1.6;
   ctx.font='600 10px "IBM Plex Sans", sans-serif';ctx.textAlign='center';ctx.textBaseline='top';
@@ -1107,11 +1159,24 @@ function drawCampuses(ctx,M,sc){const C=M.campuses||[];if(!C.length)return;const
     const stu=Math.round(c.s/100)*100,txt=d.n+' · '+(c.t==='research'?'research university':c.t==='cc'?'community college':'college')+' · about '+stu.toLocaleString('en-US')+' students'+(c.t!=='cc'?', '+Math.round(c.dorm*100)+'% in dorms':'')+(c.enr?' · '+c.enr+' people from the simulation studying here':'');
     hitAdd(x-r-2,y-r-2,x+r+2,y+r+2,txt);
     if(zoomed&&(c.s>=5000||(MAPM.leaf?MAPM.leaf.getZoom()>=15:VIEW.k>=5)||GEOS().length<=30)){ctx.lineWidth=3;ctx.strokeStyle=TOK['--surface'];ctx.strokeText(d.n,x,y+r+3);ctx.fillStyle=col;ctx.fillText(d.n,x,y+r+3);}}}
-function renderMapLegend(lo,hi){const m=MAPM.metric,f=METRICS[m].fmt;const el=$('maplegend');const tl=MAPM.extra?'':transitLegend();const key=m+lo.toFixed(2)+hi.toFixed(2)+(TOK.isDark?1:0)+tl;if(el.dataset.key===key)return;el.dataset.key=key;
-  const dv=m==='moves'||m==='growth';const stops=[0,.25,.5,.75,1].map(t=>dv?(t<0.5?'':rampCol(0.15+0.85*(t-0.5)*2)):rampCol(0.1+0.9*t));
-  const grad=dv?'linear-gradient(90deg,'+(TOK.isDark?'rgb(116,66,60)':'rgb(190,126,122)')+','+(TOK.isDark?'rgb(26,46,40)':'rgb(230,236,232)')+','+rampCol(1)+')':'linear-gradient(90deg,'+stops.join(',')+')';
-  el.innerHTML='<span>'+(m==='moves'?'More leaving':m==='growth'?'Shrinking':esc(f(lo)))+'</span><i style="background:'+grad+'"></i><span>'+(m==='moves'?'More arriving':m==='growth'?'Growing':esc(f(hi)))+'</span>'+
-   '<span class="k"><b class="crane"></b>Being built</span><span class="k"><b class="off"></b>Offices</span><span class="k"><b class="lab"></b>Labs</span>'+(A.M.campuses&&A.M.campuses.length?'<span class="k"><b class="campus"></b>Colleges</span>':'')+'<span class="k"><b class="bld"></b>New building'+(PLACES[place]&&PLACES[place].realHH?', about '+Math.round(PLACES[place].realHH/(A.M.nh0||A.M.nh)/10)*10+' homes':'')+'</span><span class="k"><b class="dot u"></b>Out of work</span><span class="k"><b class="dot e"></b>Working</span><span class="k"><b class="sq"></b>Firm</span><span class="k"><b class="ln"></b>Priced out, moving</span>'+tl;}
+function renderMapLegend(lo,hi){const m=MAPM.metric,mt=METRICS[m],f=mt.fmt;const el=$('maplegend');const tl=MAPM.extra?'':(LAYERS.transit?transitLegend():'');const key=m+lo.toFixed(2)+hi.toFixed(2)+(TOK.isDark?1:0)+tl+JSON.stringify(LAYERS)+(A.M.campuses||[]).length;if(el.dataset.key===key)return;el.dataset.key=key;
+  const dv=DIVERGING[m];const grad='linear-gradient(90deg,'+(dv?[-1,-0.5,0,0.5,1].map(divCol):[0,0.17,0.33,0.5,0.67,0.83,1].map(rampCol)).join(',')+')';
+  const realHomes=PLACES[place]&&PLACES[place].realHH?Math.round(PLACES[place].realHH/(A.M.nh0||A.M.nh)/10)*10:0;
+  const sym=[];
+  if(LAYERS.dots)sym.push('<span class="k"><b class="dot u"></b>Out of work</span><span class="k"><b class="dot e"></b>Working or retired</span>');
+  if(LAYERS.firms)sym.push('<span class="k"><b class="sq"></b>Firm</span>');
+  if(LAYERS.buildings)sym.push('<span class="k"><b class="bld"></b>New homes'+(realHomes?' (≈'+realHomes+' each)':'')+'</span><span class="k"><b class="crane"></b>Being built</span><span class="k"><b class="off"></b>Offices</span><span class="k"><b class="lab"></b>Labs</span>');
+  if(LAYERS.colleges&&A.M.campuses&&A.M.campuses.length)sym.push('<span class="k"><b class="campus"></b>Colleges</span>');
+  if(LAYERS.moves)sym.push('<span class="k"><b class="ln"></b>Priced out, moving</span>');
+  el.innerHTML='<div class="lg-scale"><b>'+esc(mt.label)+'</b><span>'+(m==='moves'?'More leaving':m==='growth'?'Shrinking':esc(f(lo)))+'</span><i style="background:'+grad+'"></i><span>'+(m==='moves'?'More arriving':m==='growth'?'Growing':esc(f(hi)))+'</span></div>'+
+    '<div class="lg-note">'+esc(mt.desc||'')+'</div>'+(sym.length?'<div class="lg-sym">'+sym.join('')+'</div>':'')+(tl?'<div class="lg-sym">'+tl+'</div>':'');
+  renderRank();}
+// the places at the top and bottom on the chosen measure, as a readable list beside the map
+function renderRank(){const el=$('maprank');if(!el||!MAPM.stats)return;const m=MAPM.metric,mt=METRICS[m],st=MAPM.stats.filter(s=>s.n>=(GEOS().length>30?8:1));
+  const sorted=st.slice().sort((a,b)=>b[m]-a[m]),top=sorted.slice(0,5),bot=sorted.slice(-5).reverse();
+  const row=s=>'<li><button class="linkish" data-zone="'+s.i+'">'+esc(s.name)+'</button><span>'+esc(mt.fmt(s[m]))+'</span></li>';
+  const key=m+top.concat(bot).map(s=>s.i+':'+Math.round(s[m]*10)).join(',');if(el.dataset.key===key)return;el.dataset.key=key;
+  el.innerHTML='<div><h3>Highest '+esc(mt.label.toLowerCase())+'</h3><ol>'+top.map(row).join('')+'</ol></div><div><h3>Lowest</h3><ol>'+bot.map(row).join('')+'</ol></div>';}
 function zoneAt(e){const cv=$('map'),r=cv.getBoundingClientRect();return zoneAtXY(e.clientX-r.left,e.clientY-r.top);}
 function zoneAtXY(x,y){const cv=$('map');const ctx=cv.getContext&&cv.getContext('2d');if(!ctx||!MAPM.paths)return-1;const dpr=cv.width/Math.max(1,MAPM.w);ctx.setTransform(dpr,0,0,dpr,0,0);
   for(let gi=0;gi<GEOS().length;gi++){if(ctx.isPointInPath(MAPM.paths[gi],x*dpr,y*dpr))return zoneIndexOfGeo(gi);}return-1;}
@@ -1435,7 +1500,7 @@ const TOUR=[
  {sel:'#saved-card',t:'Save and share',x:'Save an economy to come back to, or share it as a code that rebuilds exactly the same economy for someone else.'}];
 let tourI=-1;
 function tourShow(i){tourEnd(true);tourI=i;if(i<0||i>=TOUR.length){tourI=-1;return;}const s=TOUR[i];if(s.pre)s.pre();const el=document.querySelector(s.sel);if(!el||el.hidden){tourShow(i+1);return;}
-  el.classList.add('tour-hl');el.scrollIntoView({behavior:'smooth',block:'center'});
+  const fo=el.closest&&el.closest('.folded');if(fo){fo.classList.remove('folded');const fb=fo.querySelector('.fold');if(fb)fb.setAttribute('aria-expanded','true');}el.classList.add('tour-hl');el.scrollIntoView({behavior:'smooth',block:'center'});
   const box=document.createElement('div');box.className='tour';box.id='tour';box.setAttribute('role','dialog');box.setAttribute('aria-label','Guided tour');
   box.innerHTML='<small>'+(i+1)+' of '+TOUR.length+'</small><h3>'+esc(s.t)+'</h3><div>'+esc(s.x)+'</div><div class="row"><button data-tour="end">Close</button>'+(i?'<button data-tour="back">Back</button>':'')+'<button class="primary" data-tour="next">'+(i===TOUR.length-1?'Done':'Next')+'</button></div>';
   document.body.appendChild(box);const place_=()=>{const r=el.getBoundingClientRect(),bw=Math.min(340,window.innerWidth-24),bh=box.offsetHeight;let top=r.bottom+10;if(top+bh>window.innerHeight-8)top=Math.max(8,r.top-bh-10);if(top<8)top=8;
@@ -1531,7 +1596,21 @@ function showTip(e,c){const i=hoverT;const SA=series(c,A.M);if(i==null||i>=SA.le
   let txt=when(i+1)+' · '+c.t+' '+(B?'A ':'')+c.fmt(SA[i]);if(B&&i>=forkT-1){const SB=series(c,B.M);if(i<SB.length)txt+='  B '+c.fmt(SB[i]);}tip.textContent=txt;
   const w=tip.offsetWidth;tip.style.left=Math.min(window.innerWidth-w-8,e.clientX+12)+'px';tip.style.top=(e.clientY-36)+'px';}
 function drawCharts(){for(const ce of chartEls)drawChart(ce);}
-function renderValues(){for(const c of CH){const S=series(c,A.M);if(!S.length)continue;const v=S.at(-1);const el=$('v-'+c.k);
+// ---------- headline tiles: the state of the economy at a glance ----------
+function kpiData(M){const H=M.hist,last=k=>H[k]&&H[k].length?H[k].at(-1):null,ago=(k,n)=>H[k]&&H[k].length>n?H[k].at(-1-n):null;
+  const pl=PLACES[place]||{},sc=pl.realHH?pl.realHH/(M.nh0||M.nh):0,big=n=>n>=1e6?(n/1e6).toFixed(2)+'M':n>=1e4?Math.round(n/1e3)+'k':Math.round(n).toLocaleString('en-US');
+  const u=last('unemp'),u12=ago('unemp',12),inf=last('infl'),out=[];
+  out.push({t:'Unemployment',v:u==null?'–':u.toFixed(1)+'%',d:u12==null?'':(u-u12>=0?'▲ ':'▼ ')+Math.abs(u-u12).toFixed(1)+' pts in a year',bad:u>8});
+  out.push({t:'Inflation',v:inf==null?'–':inf.toFixed(1)+'%',d:'Target 2%',bad:inf!=null&&(inf>5||inf<-1)});
+  if(M.zones){let r=0,r0=0,n=0,units=0,n0=0,ws=0,wv=0;for(const z of M.zones){const w=z.n0||1;r+=z.rentU*w;r0+=z.rent0*w;n+=w;units+=z.units||0;n0+=z.n0||0;if(z.ws0>=20){ws+=z.ws;wv+=z.wvac*z.ws;}}
+    const rc=(r/r0-1)*100;out.push({t:'Typical rent',v:withScale(()=>fmt$(r/n)),d:(rc>=0?'▲ ':'▼ ')+Math.abs(rc).toFixed(0)+'% since the start',bad:rc>25});
+    const hc=(M.hh.length/(M.nh0||M.nh)-1)*100;out.push({t:'Households',v:sc?big(M.hh.length*sc):M.hh.length.toLocaleString('en-US'),d:(Math.abs(hc)<0.05?'No change':(hc>0?'+':'')+hc.toFixed(1)+'%')+' since the start'});
+    const b=M.builtAll||0;out.push({t:'New homes',v:sc?'≈'+big(b*sc):String(b),d:(M.zones.reduce((a,z)=>a+(z.pipe?z.pipe.length:0),0))+' buildings going up'});
+    if(ws)out.push({t:'Empty offices',v:(wv/ws*100).toFixed(0)+'%',d:'of office and lab space',bad:wv/ws>0.3});}
+  else{const g=H.gdp.length>12?(H.gdp.at(-1)/H.gdp.at(-13)-1)*100:null;out.push({t:'Output growth',v:g==null?'–':(g>=0?'+':'')+g.toFixed(1)+'%',d:'over the past year'});out.push({t:'Interest rate',v:(M.r*100).toFixed(2)+'%',d:A.P.auto?'Set by the central bank':'Set by you'});}
+  return out;}
+function renderKPI(){const el=$('kpis');if(!el)return;const d=kpiData(A.M);const html=d.map(k=>'<div class="kpi'+(k.bad?' bad':'')+'"><div class="kt">'+esc(k.t)+'</div><div class="kv">'+esc(k.v)+'</div><div class="kd">'+esc(k.d)+'</div></div>').join('');if(el.innerHTML!==html)el.innerHTML=html;}
+function renderValues(){renderKPI();for(const c of CH){const S=series(c,A.M);if(!S.length)continue;const v=S.at(-1);const el=$('v-'+c.k);
     if(B){const vb=series(c,B.M).at(-1);el.innerHTML='<small>A</small> '+esc(c.fmt(v))+' <small>B</small> <span class="b">'+esc(c.fmt(vb))+'</span>';el.classList.remove('bad');}
     else{el.textContent=c.fmt(v);el.classList.toggle('bad',!!(c.bad&&c.bad(v)));}
     $('s-'+c.k).textContent=c.sub(A.M);}
@@ -1571,7 +1650,7 @@ function renderPlace(){const pl=PLACES[place],M=A.M;let h='<h2>'+esc(pl.name)+'<
     if(place==='chelsea'||place==='boston')h+='<p class="note"><button data-goto="corridor">See Chelsea and Boston on the map</button> <button data-goto="gb">See all of Greater Boston</button></p>';
     h+='<p class="note"><b style="color:var(--ink)">In the simulation now:</b> median take-home pay '+withScale(()=>fmt$(takeHome))+' a month, unemployment '+M.hist.unemp.at(-1).toFixed(1)+'%.</p><p class="note">'+esc(pl.note)+'</p><p class="note">Sources: '+pl.src.map(([t,u])=>'<a href="'+u+'" target="_blank" rel="noopener">'+esc(t)+'</a>').join(' · ')+'</p>';}
   $('place-card').innerHTML=h;}
-function renderAll(){renderColleges();renderFam();renderInd();renderReportBar();renderValues();drawCharts();renderLog();renderHH();renderFirm();renderTable();renderPlace();$('mapcard').hidden=!A.M.zones;if(A.M.zones)syncMapPlace();$('transit-shocks').hidden=!A.M.zones;$('transit-policy').hidden=!A.M.zones;$('town-policy').hidden=!A.M.zones;$('p-dorms').hidden=!A.M.zones;$('p-convert').hidden=!A.M.zones;$('p-override').hidden=A.M.net!=='gb';document.querySelectorAll('.gbonly').forEach(e=>e.hidden=A.M.net!=='gb');renderTransitShocks();MAPM.viewKey=null;renderZoneCard();if(window.__onMapShown)window.__onMapShown();}
+function renderAll(){renderColleges();renderFam();renderInd();renderReportBar();renderValues();drawCharts();renderLog();renderHH();renderFirm();renderTable();renderPlace();$('mapcard').hidden=!A.M.zones;if(A.M.zones)syncMapPlace();$('transit-shocks').hidden=!A.M.zones;$('transit-policy').hidden=!A.M.zones;$('town-policy').hidden=!A.M.zones;$('p-dorms').hidden=!A.M.zones;$('p-convert').hidden=!A.M.zones;$('p-override').hidden=A.M.net!=='gb';document.querySelectorAll('.gbonly').forEach(e=>e.hidden=A.M.net!=='gb');if(A.M.net!=='gb'&&MAPM.metric==='svc')MAPM.metric='unemp';$('s-metric').value=MAPM.metric;renderTransitShocks();MAPM.viewKey=null;renderZoneCard();if(window.__onMapShown)window.__onMapShown();}
 // ---------- controls ----------
 const SL=[['incomeTax','%'],['corpTax','%'],['gov','%'],['benefit','%'],['ubi','%'],['minWage','%']];
 function syncControls(){const br=cur(),P=br.P;for(const[k,u]of SL){$('c-'+k).value=P[k];$('o-'+k).textContent=P[k]+u;}
@@ -1689,7 +1768,17 @@ function frame(now){const dt=Math.min(0.25,(now-last)/1000);last=now;
 if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',readTok);
 new MutationObserver(readTok).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 window.addEventListener('resize',()=>{dirty=true;});
-document.querySelectorAll('[data-metric]').forEach(b=>b.onclick=()=>{MAPM.metric=b.dataset.metric;document.querySelectorAll('[data-metric]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));});
+// policy sections fold away; which ones are folded is remembered in this browser
+(()=>{let shut={};try{shut=JSON.parse(localStorage.getItem('ath-folds')||'{}');}catch(e){}
+  document.querySelectorAll('aside .ctl>.lbl:first-child').forEach(l=>{const c=l.parentElement,name=l.textContent.trim();if(c.children.length<2)return;
+    const b=document.createElement('button');b.type='button';b.className='fold';b.textContent=name;l.replaceWith(b);
+    const set=on=>{c.classList.toggle('folded',on);b.setAttribute('aria-expanded',String(!on));};set(!!shut[name]);
+    b.onclick=()=>{const on=!c.classList.contains('folded');set(on);shut[name]=on;try{localStorage.setItem('ath-folds',JSON.stringify(shut));}catch(e){}};});})();
+$('s-metric').addEventListener('change',e=>{MAPM.metric=e.target.value;MAPM.baseKey=null;});
+document.querySelectorAll('[data-layer]').forEach(c=>{c.checked=LAYERS[c.dataset.layer]!==false;c.addEventListener('change',()=>{LAYERS[c.dataset.layer]=c.checked;saveLayers();});});
+document.addEventListener('click',e=>{const z=e.target.closest&&e.target.closest('[data-zone]');if(z){MAPM.sel=+z.dataset.zone;renderZoneCard();$('zone-card').scrollIntoView({behavior:'smooth',block:'nearest'});}});
+$('b-full').onclick=()=>{const c=$('mapcard');const on=!c.classList.contains('full');c.classList.toggle('full',on);$('b-full').textContent=on?'✕':'⤢';$('b-full').setAttribute('aria-label',on?'Close full-screen map':'Full-screen map');MAPM.viewKey=null;MAPM.baseKey=null;if(window.__onMapShown)window.__onMapShown();};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('mapcard').classList.contains('full'))$('b-full').click();});
 $('map').addEventListener('pointermove',e=>{const zi=zoneAt(e);MAPM.hover=zi;mapTip(e,zi);});
 $('map').addEventListener('pointerleave',()=>{MAPM.hover=-1;$('tip').hidden=true;});
 $('map').addEventListener('click',e=>{if(MAPM.dragged)return;const zi=zoneAt(e);MAPM.sel=zi===MAPM.sel?-1:zi;renderZoneCard();});

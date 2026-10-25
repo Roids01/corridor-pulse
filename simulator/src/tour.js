@@ -11,7 +11,7 @@ const TOUR=[
  {sel:'#saved-card',t:'Save and share',x:'Save an economy to come back to, or share it as a code that rebuilds exactly the same economy for someone else.'}];
 let tourI=-1;
 function tourShow(i){tourEnd(true);tourI=i;if(i<0||i>=TOUR.length){tourI=-1;return;}const s=TOUR[i];if(s.pre)s.pre();const el=document.querySelector(s.sel);if(!el||el.hidden){tourShow(i+1);return;}
-  el.classList.add('tour-hl');el.scrollIntoView({behavior:'smooth',block:'center'});
+  const fo=el.closest&&el.closest('.folded');if(fo){fo.classList.remove('folded');const fb=fo.querySelector('.fold');if(fb)fb.setAttribute('aria-expanded','true');}el.classList.add('tour-hl');el.scrollIntoView({behavior:'smooth',block:'center'});
   const box=document.createElement('div');box.className='tour';box.id='tour';box.setAttribute('role','dialog');box.setAttribute('aria-label','Guided tour');
   box.innerHTML='<small>'+(i+1)+' of '+TOUR.length+'</small><h3>'+esc(s.t)+'</h3><div>'+esc(s.x)+'</div><div class="row"><button data-tour="end">Close</button>'+(i?'<button data-tour="back">Back</button>':'')+'<button class="primary" data-tour="next">'+(i===TOUR.length-1?'Done':'Next')+'</button></div>';
   document.body.appendChild(box);const place_=()=>{const r=el.getBoundingClientRect(),bw=Math.min(340,window.innerWidth-24),bh=box.offsetHeight;let top=r.bottom+10;if(top+bh>window.innerHeight-8)top=Math.max(8,r.top-bh-10);if(top<8)top=8;

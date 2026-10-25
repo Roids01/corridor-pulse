@@ -27,6 +27,12 @@ An agent-based economy that runs in the browser. Nothing about booms, recessions
 
 Policies are a plain object (`DEFAULTS` in `model.js`); shocks are `applyShock(M, kind)`. Everything random draws from one seeded generator (`rnd`), so **the same seed and the same policy changes and shocks give exactly the same economy**. That is what makes shared codes, "What did it do?" and the tests work.
 
+## Reading the page
+
+- **Headline tiles** above the map: unemployment, inflation, rent, households, new homes and empty offices (real-world equivalents, scaled from the model's households).
+- **The map** (`src/map.js`): pick a measure from *Colour by*; turn households, firms, buildings, colleges, transit, moves and names on and off (remembered in the browser); ⤢ opens it full screen (Esc closes). Sizes use one blue scale; *Moving* and *Population change* use blue for growth and red for decline. The legend says what the colour means and shows only the symbols that are on, and beneath it the five highest and lowest places link to their details. The neighbourhood shading is drawn once per month into an off-screen layer, so the animation stays smooth with 4,000 households.
+- **Policy sections** fold away; on a phone the dashboard comes first and the policies below it.
+
 ## "What did it do?" (`src/report.js`)
 
 When you trigger a shock, three shadow economies start alongside yours: the same economy without the shock, and a twin pair with different luck (with and without). After a few months the report compares them. An effect is reported only when both pairs move the same way and by more than they disagree; everything else is listed as too small to tell apart from chance. While comparing policies A and B, a twin pair with different luck plays the same role.

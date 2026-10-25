@@ -22,7 +22,8 @@ header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-be
 h1{font-family:var(--f-display);font-weight:400;font-size:clamp(36px,5vw,56px);line-height:1;margin:0;letter-spacing:-.01em}
 h1 em{color:var(--accent)}
 .lede{margin:6px 0 0;color:var(--muted);max-width:64ch}
-.run{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.run{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.run{min-width:0;max-width:100%}.run select{max-width:100%;min-width:0}
+[hidden]{display:none!important}
 .clock{font-family:var(--f-mono);font-size:14px;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px 12px;font-variant-numeric:tabular-nums;white-space:nowrap}
 button{font-family:var(--f-body);font-size:14px;font-weight:500;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px 12px;cursor:pointer}
 button:hover:not(:disabled){border-color:var(--accent)}
@@ -30,11 +31,15 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 button.primary{background:var(--accent);border-color:var(--accent);color:var(--surface);min-width:84px}
 select{font-family:var(--f-body);font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
 .layout{display:grid;grid-template-columns:290px minmax(0,1fr);gap:18px;align-items:start}
-@media (max-width:980px){.layout{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:980px){.layout{grid-template-columns:minmax(0,1fr)}.layout>.panel{order:2}}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:14px}
 .panel h2,.section h2{font-family:var(--f-display);font-weight:400;font-size:24px;margin:0;line-height:1.1}
 .lbl{font-size:11.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:600}
 .ctl{display:flex;flex-direction:column;gap:4px}
+.fold{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;width:100%;cursor:pointer;font-size:11.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:600;padding:2px 0}
+.fold::after{content:'▾';font-size:13px;transition:transform .15s}.folded>.fold::after{transform:rotate(-90deg)}.fold:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:3px}
+.folded>:not(.fold){display:none!important}
+
 .ctl .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .ctl label{font-weight:500}
 .ctl output{font-family:var(--f-mono);font-size:13px;color:var(--accent);font-variant-numeric:tabular-nums}
@@ -58,10 +63,29 @@ table.ind{width:100%;min-width:0;border-collapse:collapse;font-size:13px;table-l
 .codebox{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.codebox input{flex:1;min-width:0;font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}
 .tour{position:fixed;z-index:1000;max-width:340px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:14px 16px;font-size:14px;line-height:1.45}.tour h3{margin:0 0 6px;font-size:16px}.tour .row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}.tour small{color:var(--muted)}
 .tour-hl{outline:3px solid var(--accent)!important;outline-offset:3px;border-radius:6px;position:relative;z-index:999}
+.maphead{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.maptools{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.maptools .pick{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
+.maptools select{font:inherit;font-size:14px;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:13px}.chips label{display:inline-flex;gap:4px;align-items:center;color:var(--ink);cursor:pointer}.chips input{accent-color:var(--accent);margin:0}.lbl2{color:var(--muted)}
+#b-full{width:34px;height:34px;padding:0;font-size:17px}
+.maplegend{display:flex;flex-direction:column;gap:6px;font-size:13px}
+.lg-scale{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.lg-scale b{color:var(--ink);font-weight:600}.lg-scale i{display:inline-block;width:160px;height:10px;border-radius:2px}
+.lg-note{color:var(--muted);font-size:12.5px}.lg-sym{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--muted)}
+.maprank{display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;margin-top:10px;font-size:13px}.maprank h3{font-size:12px;font-weight:600;color:var(--muted);margin:0 0 4px;text-transform:none}
+.maprank ol{margin:0;padding-left:18px}.maprank li{display:flex;justify-content:space-between;gap:8px;padding:1px 0}.maprank li span{font-variant-numeric:tabular-nums;color:var(--ink)}
+.linkish{border:0;background:none;padding:0;color:var(--accent);font:inherit;text-align:left;cursor:pointer}.linkish:hover{text-decoration:underline}
+.mapcard.full{position:fixed;inset:0;z-index:900;border-radius:0;overflow:auto;background:var(--surface)}.mapcard.full #map,.mapcard.full .mapwrap,.mapcard.full .mapbox.gb #map{height:calc(100vh - 210px)}
+@media (max-width:640px){.maprank{grid-template-columns:1fr}.lg-scale i{width:110px}.maptools{width:100%}.chips{font-size:12.5px}}
 .shocks button span{display:block;font-size:11.5px;color:var(--muted)}
 .charts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 @media (max-width:1180px){.charts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:560px){.charts{grid-template-columns:minmax(0,1fr)}}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
+.kpi .kt{font-size:12.5px;color:var(--muted)}.kpi .kv{font-family:var(--f-mono);font-size:22px;font-variant-numeric:tabular-nums;line-height:1.25;color:var(--ink)}.kpi .kd{font-size:12px;color:var(--muted)}
+.kpi.bad .kv{color:var(--red)}
+@media (max-width:640px){.kpis{grid-template-columns:repeat(2,1fr)}.kpi .kv{font-size:19px}}
 .chart{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 12px 6px;min-width:0;display:flex;flex-direction:column;gap:2px}
 .chart .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .chart .t{font-weight:600;font-size:14px}
@@ -123,10 +147,6 @@ th:first-child,td:first-child{text-align:left}
 .mapcard[hidden]{display:none}
 .maphead{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
 .maphead h2,.report h2{font-family:var(--f-display);font-weight:400;font-size:24px;margin:0}
-.metrics{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:6px;overflow:hidden}
-.metrics button{border:0;border-radius:0;background:transparent;padding:6px 10px;font-size:13px}
-.metrics button+button{border-left:1px solid var(--line)}
-.metrics button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
 #map{width:100%;height:clamp(320px,52vh,520px);display:block;cursor:pointer;touch-action:pan-y}
 .mapbox{position:relative}.zoomctl{position:absolute;top:8px;left:8px;display:flex;flex-direction:column;gap:4px;z-index:2}.zoomctl[hidden]{display:none}
 .zoomctl button{width:32px;height:32px;padding:0;font-size:17px;line-height:1;background:var(--surface);border:1px solid var(--line);border-radius:6px;color:var(--ink)}
@@ -219,13 +239,26 @@ th:first-child,td:first-child{text-align:left}
 
     <main style="min-width:0;display:flex;flex-direction:column;gap:12px">
       <div class="scenbar"><button id="b-save">Save this economy</button><button id="b-compare">Compare a policy</button><select id="s-rewind" aria-label="Go back to an earlier year"><option value="">Go back to…</option></select><span class="msg" id="scen-msg" role="status"></span></div>
+      <div class="kpis" id="kpis" aria-live="off" aria-label="The economy at a glance"></div>
       <div class="reportbar" id="reportbar" hidden><span id="rb-text"></span><button id="rb-go" class="primary">What did it do?</button></div>
       <section class="card report" id="report" hidden aria-live="polite"></section>
       <div class="compare" id="compare" hidden><p id="cmp-text"></p><div class="row"><button id="b-keepA">Keep A</button><button id="b-keepB">Keep B</button></div></div>
       <section class="mapcard" id="mapcard" hidden aria-label="Map of the corridor">
-        <div class="maphead"><h2 id="map-title">The corridor</h2><div class="metrics" role="group" aria-label="Colour neighbourhoods by"><button data-metric="unemp" aria-pressed="true">Unemployment</button><button data-metric="income" aria-pressed="false">Income</button><button data-metric="rent" aria-pressed="false">Rent</button><button data-metric="burden" aria-pressed="false">Rent burden</button><button data-metric="moves" aria-pressed="false">Moving</button><button data-metric="commute" aria-pressed="false">Commute</button><button data-metric="transit" aria-pressed="false">Transit riders</button><button data-metric="age" aria-pressed="false">Age</button><button data-metric="growth" aria-pressed="false">Growth</button><button data-metric="built" aria-pressed="false">New homes</button><button data-metric="office" aria-pressed="false">Empty offices</button><button data-metric="flood" aria-pressed="false">Flood risk</button><button data-metric="svc" aria-pressed="false" class="gbonly">Town services</button></div></div>
+        <div class="maphead"><h2 id="map-title">The corridor</h2><div class="maptools">
+          <label class="pick">Colour by <select id="s-metric" aria-label="Colour places by">
+            <optgroup label="Work and money"><option value="unemp">Unemployment</option><option value="income">Income</option><option value="office">Empty offices</option></optgroup>
+            <optgroup label="Housing"><option value="rent">Rent</option><option value="burden">Rent burden</option><option value="built">New homes</option><option value="moves">Moving</option></optgroup>
+            <optgroup label="People"><option value="growth">Population change</option><option value="age">Age</option></optgroup>
+            <optgroup label="Getting around"><option value="commute">Commute</option><option value="transit">Transit riders</option></optgroup>
+            <optgroup label="Towns and climate"><option value="flood">Flood risk</option><option value="svc" class="gbonly">Town services</option></optgroup>
+          </select></label>
+          <div class="chips" role="group" aria-label="Show on the map"><span class="lbl2">Show</span>
+            <label><input type="checkbox" data-layer="dots"> Households</label><label><input type="checkbox" data-layer="firms"> Firms</label><label><input type="checkbox" data-layer="buildings"> Buildings</label><label><input type="checkbox" data-layer="colleges"> Colleges</label><label><input type="checkbox" data-layer="transit"> Transit</label><label><input type="checkbox" data-layer="moves"> Moves</label><label><input type="checkbox" data-layer="labels"> Names</label></div>
+          <button id="b-full" aria-label="Full-screen map" title="Full-screen map">⤢</button>
+        </div></div>
         <canvas id="map" aria-label="Map of Chelsea and Boston neighbourhoods from East Boston to Mission Hill, shaded by the chosen measure, with a dot for every household"></canvas>
         <div class="maplegend" id="maplegend"></div>
+        <div class="maprank" id="maprank" aria-label="Places ranked on the chosen measure"></div>
         <p class="note"><span class="zoomhint" hidden>Use + and − to zoom in, then drag to move around. </span>Hover a place for its numbers, or click it to follow it. Each dot is a household, standing for about <span class="dotscale">120</span> real ones.</p>
       </section>
       <div class="charts" id="charts"></div>
