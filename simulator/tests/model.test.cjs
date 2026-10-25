@@ -68,10 +68,10 @@ test("saves from before ages and industries still load", () => {
 });
 
 test("shocks and policies move things the right way", () => {
-  // a Green Line shutdown makes commutes longer in the months that follow
+  // an Orange Line shutdown makes commutes longer in the months that follow
   const base = run("corridor", { seed: 9, months: 40 });
   const shut = S.cloneModel(base), keep = S.cloneModel(base), P = Object.assign({}, S.DEFAULTS);
-  S.applyShock(shut, "greene");
+  S.applyShock(shut, "orange");
   const avgCommute = (M) => { const w = M.hh.filter((h) => h.emp !== null); return mean(w.map((h) => Math.min(150, S.commute(M, h)))); };
   S.step(shut, P); S.step(keep, P);
   assert.ok(avgCommute(shut) > avgCommute(keep), "shuttle buses lengthen commutes");

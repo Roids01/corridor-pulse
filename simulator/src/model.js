@@ -42,34 +42,25 @@ let EVICT=0.022;
 const DEFAULTS={rentcap:false,counsel:false,childcare:false,dorms:false,freecc:false,convert:false,arrivals:1,remote:false,auto:true,rate:3,incomeTax:15,corpTax:21,gov:20,benefit:40,ubi:0,minWage:40,freeFares:false,busLanes:false,mbta3a:false,override:false,training:false,seas:false,seawall:false};
 // MBTA Communities Act (Section 3A): multifamily zoning capacity as a share of each town's housing stock, by community type
 const CAP3A={rapid:0.25,rail:0.15,adjacent:0.10,small:0.05};
-// ---- transit network between corridor neighbourhoods (minutes per hop, in-vehicle plus typical wait) ----
-// ---- transit network between corridor neighbourhoods (minutes per hop, in-vehicle; each line adds a typical wait to board) ----
-// subway, commuter rail, ferries and walking are set by hand; every bus route and the Silver Line come from their real shapes (data/routes.js)
-const LINES={Blue:'Blue Line',Orange:'Orange Line',Red:'Red Line','Green-B':'Green Line B','Green-C':'Green Line C','Green-D':'Green Line D','Green-E':'Green Line E',SL3:'Silver Line 3','CR-North':'Commuter rail (Newburyport/Rockport Line)','CR-South':'Commuter rail (Providence, Franklin and Needham lines)',ferry:'Harbor ferries',walk:'Walking'};
-const LINE_WAIT={Blue:4,Orange:4,Red:4,'Green-B':6,'Green-C':6,'Green-D':6,'Green-E':6,SL3:6,'CR-North':16,'CR-South':14,ferry:20,walk:0};
-const GREEN_TRUNK=[['westend','northend',3],['northend','downtown',3],['downtown','backbay',6]];
-const EDGES=[['eastboston','downtown',6,'Blue'],['downtown','beaconhill',2,'Blue'],['chelsea','eastboston',8,'SL3'],['eastboston','downtown',13,'SL3'],
- ...GREEN_TRUNK.map(e=>[...e,'Green-E']),['backbay','fenway',5,'Green-E'],['fenway','longwood',3,'Green-E'],['longwood','missionhill',3,'Green-E'],
- ...['Green-B','Green-C','Green-D'].flatMap(l=>GREEN_TRUNK.map(e=>[...e,l]).concat([['backbay','fenway',5,l]])),['fenway','longwood',5,'Green-D'],
- ['charlestown','westend',3,'Orange'],['westend','downtown',4,'Orange'],['downtown','backbay',6,'Orange'],['backbay','southend',2,'Orange'],['southend','roxbury',4,'Orange'],
- ['westend','beaconhill',1,'Red'],['beaconhill','downtown',3,'Red'],
- ['chelsea','westend',9,'CR-North'],['roxbury','backbay',4,'CR-South'],['backbay','downtown',5,'CR-South'],
- ['charlestown','downtown',12,'ferry'],['eastboston','downtown',12,'ferry'],
- ['beaconhill','westend',10,'walk'],['beaconhill','downtown',10,'walk'],['northend','downtown',8,'walk'],['northend','westend',10,'walk'],['southend','backbay',12,'walk'],['southend','downtown',18,'walk'],
- ['fenway','backbay',15,'walk'],['fenway','longwood',12,'walk'],['longwood','missionhill',8,'walk'],['missionhill','roxbury',15,'walk'],['roxbury','southend',20,'walk'],['charlestown','westend',20,'walk']];
+// ---- transit networks: every MBTA route from the MBTA's own schedule (data/routes.js), plus walking in the corridor and,
+// in Greater Boston, regional buses and rides between neighbouring towns that no MBTA route links ----
+const LINES={walk:'Walking',local:'Regional buses and rides'};
+const WALK=[['beaconhill','westend',10],['beaconhill','downtown',10],['northend','downtown',8],['northend','westend',10],['southend','backbay',12],['southend','downtown',18],
+ ['fenway','backbay',15],['fenway','longwood',12],['longwood','missionhill',8],['missionhill','roxbury',15],['roxbury','southend',20],['charlestown','westend',20]].map(e=>[...e,'walk']);
 const SHUTTLE=2.5; // shut lines run replacement shuttle buses, as the MBTA does
 const MAXCOMMUTE=60;
+const ROUTES_DATA=typeof TRANSIT_ROUTES!=='undefined'?TRANSIT_ROUTES:[];
+const ROUTE_BY=Object.fromEntries(ROUTES_DATA.map(r=>[r.id,r]));
+const lineOf=(r,lanes)=>({name:r.name,wait:r.wait,kind:r.mode==='subway'?'rapid':r.mode,bus:r.mode==='bus'?r.kind:undefined,lanes:!!lanes,color:r.color});
 // a network: lines (with an average wait to board), transit edges between zones, and optionally roads for drivers
-const ROUTES_DATA=typeof BUS_ROUTES!=='undefined'?BUS_ROUTES:[];
-const busLine=(r,lanes)=>({name:r.name,wait:r.wait,kind:'bus',bus:r.kind,lanes});
-const NETS={corridor:{max:60,lines:Object.assign(Object.fromEntries(Object.entries(LINES).map(([k,v])=>[k,{name:v,wait:LINE_WAIT[k],kind:k==='walk'?'walk':/^CR-/.test(k)?'rail':k==='ferry'?'ferry':k==='SL3'?'bus':'rapid',lanes:k==='SL3'}])),
-    Object.fromEntries(ROUTES_DATA.filter(r=>r.cor.length).map(r=>[r.id,busLine(r,r.id==='111')]))),
-  edges:EDGES.concat(ROUTES_DATA.flatMap(r=>r.cor.map(([a,b,m])=>[a,b,m,r.id]))),alias:{}}};
-if(typeof NET_GB!=='undefined'){// towns: rail and ferries from the network data; MBTA buses route by route; elsewhere regional buses and rides between neighbouring towns
-  const busPairs=new Set(ROUTES_DATA.flatMap(r=>r.gb.map(([a,b])=>a<b?a+'|'+b:b+'|'+a)));
-  const edges=NET_GB.edges.filter(e=>e[3]!=='bus'||!busPairs.has(e[0]<e[1]?e[0]+'|'+e[1]:e[1]+'|'+e[0])).map(e=>e[3]==='bus'?[e[0],e[1],Math.round(e[2]*13/18*10)/10,'local']:e).concat(ROUTES_DATA.flatMap(r=>r.gb.map(([a,b,m])=>[a,b,m,r.id])));
-  const lines=Object.assign({},NET_GB.lines);delete lines.bus;for(const r of ROUTES_DATA)if(r.gb.length)lines[r.id]=busLine(r,true);
-  NETS.gb=Object.assign({},NET_GB,{max:80,park:{boston:10,cambridge:8,somerville:5,brookline:5},alias:{'Green-B':'Green','Green-C':'Green','Green-D':'Green','Green-E':'Green'},lines,edges});}
+const NETS={corridor:{max:60,lines:Object.assign({walk:{name:'Walking',wait:0,kind:'walk'}},Object.fromEntries(ROUTES_DATA.filter(r=>r.cor.length).map(r=>[r.id,lineOf(r,r.id==='111'||r.id==='SL3')]))),
+  edges:WALK.concat(ROUTES_DATA.flatMap(r=>r.cor.map(([a,b,m])=>[a,b,m,r.id]))),alias:{}}};
+if(typeof NET_GB!=='undefined'){
+  const pk=(a,b)=>a<b?a+'|'+b:b+'|'+a,busPairs=new Set(ROUTES_DATA.filter(r=>r.mode==='bus').flatMap(r=>r.gb.map(([a,b])=>pk(a,b))));
+  // regional buses and rides between neighbouring towns, where no MBTA bus links them (at regional-bus speed)
+  const local=NET_GB.edges.filter(e=>(e[3]==='bus'||e[3]==='local')&&!busPairs.has(pk(e[0],e[1]))).map(e=>e[3]==='bus'?[e[0],e[1],Math.round(e[2]*13/18*10)/10,'local']:e);
+  const lines={local:Object.assign({},NET_GB.lines.local,{kind:'bus'})};for(const r of ROUTES_DATA)if(r.gb.length)lines[r.id]=lineOf(r,r.mode==='bus');
+  NETS.gb={max:80,park:{boston:10,cambridge:8,somerville:5,brookline:5},alias:{},lines,edges:local.concat(ROUTES_DATA.flatMap(r=>r.gb.map(([a,b,m])=>[a,b,m,r.id]))),road:NET_GB.road};}
 const isBus=(M,l)=>{const L=netOf(M).lines[l];return!!(L&&L.kind==='bus'&&l!=='local');};
 function netOf(M){return NETS[M.net||'corridor']||NETS.corridor;}
 function lineName(M,l){const L=netOf(M).lines[l];return L?L.name:(LINES[l]||l);}
@@ -89,7 +80,7 @@ function travelTimes(M){const N=netOf(M),Z=M.zones,n=Z.length,idx=Object.fromEnt
     const w=(L.wait||0)*(f>=SHUTTLE?1.4:1),u=node(idx[a],line,w),v=node(idx[b],line,w);adj[u].push([v,t]);adj[v].push([u,t]);}
   M.tt=dijkstraAll(n,adj).map((d,s0)=>d.map((x,i)=>i===s0?10:x+6));
   if(N.road){// when subway lines are down, more people drive and inner-core roads clog
-    const down=['Red','Orange','Blue','Green'].filter(l=>st[l]!==undefined&&st[l]!==1).length,jam=1+0.12*down;M.transit.jam=jam;
+    const off=l=>st[l]!==undefined&&st[l]!==1,down=['Red','Orange','Blue'].filter(off).length+(Object.keys(st).some(l=>/^Green/.test(l)&&off(l))?1:0),jam=1+0.12*down;M.transit.jam=jam;
     const ra=Z.map(()=>[]);for(const[a,b,m,inner]of N.road){if(!(a in idx)||!(b in idx))continue;const t=m*(inner?jam:1);ra[idx[a]].push([idx[b],t]);ra[idx[b]].push([idx[a],t]);}
     const park=N.park||{};M.ttc=dijkstraAll(n,ra).map((d,s0)=>d.map((x,i)=>(i===s0?8:x+4)+(park[Z[i].id]||0)));}
   else M.ttc=null;}
@@ -195,7 +186,7 @@ function coastalFlood(M,sev,manual){let hit=[],homes=0,rep=0;const occ=M.zones.m
     if(n){homes+=n;hit.push([n,z.name]);}});
   M.repairSpend=(M.repairSpend||0)*0+rep/6;M.repairLeft=6;
   addSectorShock(M,'sea',['exp','hh'],0.3,2,null);addSectorShock(M,'retail',['exp'],0.8,2);
-  if(M.transit){const tr=M.transit,N=netOf(M);if(N.lines.ferry){tr.status.ferry=0;tr.out.ferry=1;}if(N.lines.Blue){tr.status.Blue=SHUTTLE;tr.out.Blue=1;}travelTimes(M);}
+  if(M.transit){const tr=M.transit,N=netOf(M);for(const l in N.lines)if(N.lines[l].kind==='ferry'){tr.status[l]=0;tr.out[l]=1;}if(N.lines.Blue){tr.status.Blue=SHUTTLE;tr.out.Blue=1;}travelTimes(M);}
   hit.sort((a,b)=>b[0]-a[0]);M.lastFlood={t:M.t,homes,places:hit.slice(0,4).map(x=>x[1])};
   logEv(M,(manual?'A 100-year coastal storm':'A coastal flood')+(hit.length?' floods homes in '+hit.slice(0,3).map(x=>x[1]).join(', '):' hits the coast')+'; ferries stop and the Blue Line runs shuttles','shock');}
 function drawAge(){const b=AGE_BANDS[pickW(AGE_BANDS.map(x=>x[2]))];return b[0]+rnd()*(b[1]-b[0]);}
@@ -594,7 +585,7 @@ function applyShock(M,kind){CUR=M;const t=M.t;
   if(kind==='fish'){addSectorShock(M,'sea',['exp','hh'],0.35,24,'Fishing limits eased; seafood sales recover');logEv(M,'Fishing limits cut the catch: seafood and fishing sales fall by two thirds for two years','shock');}
   if(kind==='wind'){addSectorShock(M,'sea',['exp'],1.8,Infinity);addSectorShock(M,'build',['exp'],1.3,24);logEv(M,'An offshore wind port opens: lasting new work for the port and two years of construction','shock');}
   if(kind==='storm'){addSectorShock(M,'sea',['exp','hh'],0.25,3,'Harbor reopened after the storm');addSectorShock(M,'retail',['exp'],0.6,3);
-    if(M.transit){const tr=M.transit;for(const l of Object.keys(netOf(M).lines))if(/ferry/.test(l)||l==='ferry'){tr.status[l]=0;tr.out[l]=1;}if(netOf(M).lines.Blue){tr.status.Blue=1.6;tr.out.Blue=1;}travelTimes(M);}
+    if(M.transit){const tr=M.transit;for(const l of Object.keys(netOf(M).lines))if(netOf(M).lines[l].kind==='ferry'){tr.status[l]=0;tr.out[l]=1;}if(netOf(M).lines.Blue){tr.status.Blue=1.6;tr.out.Blue=1;}travelTimes(M);}
     logEv(M,'Nor’easter storm surge: the harbor closes, ferries stop, and coastal businesses lose most of three months','shock');}
   if(kind==='cliff'){M.enrollMult=0.85;addSectorShock(M,'edu',['exp','hh'],0.88,48,'College enrolment has settled at its new level');logEv(M,'Enrolment cliff: fewer 18-year-olds, so colleges enrol 15% fewer students over the next few years','shock');}
   if(kind==='labboom'){addSectorShock(M,'prof',['exp'],1.25,24,'The biotech boom cools');addSectorShock(M,'health',['exp'],1.15,24);logEv(M,'Biotech boom: drug and research companies expand for two years and need lab space','shock');}
@@ -603,7 +594,7 @@ function applyShock(M,kind){CUR=M;const t=M.t;
     const shut=(ls,months,why,f)=>{ls=ls.filter(has);if(!ls.length)return;for(const l of ls){tr.status[l]=f===undefined?SHUTTLE:f;tr.out[l]=months;}logEv(M,why,'shock');};
     const SH='shut down for three months; shuttle buses replace trains';
     if(kind==='blue')shut(['Blue'],3,'Blue Line '+SH);
-    if(kind==='greene')shut([gb?'Green':'Green-E'],3,(gb?'Green Line ':'Green Line E ')+SH);
+    if(kind==='greene')shut(gb?Object.keys(N.lines).filter(l=>/^Green/.test(l)):['Green-E'],3,(gb?'Green Line ':'Green Line E ')+SH);
     if(kind==='red')shut(['Red','Mattapan'],3,'Red Line '+SH);
     if(kind==='orange')shut(['Orange'],3,'Orange Line '+SH);
     if(kind==='buses')shut(Object.keys(N.lines).filter(l=>isBus(M,l)),3,'MBTA bus service cut back for three months: fewer buses on every route',1.6);

@@ -27,12 +27,11 @@
   $('t-mbta').onchange=e=>{MB.on=e.target.checked;if(MB.on){poll();pollAlerts();}renderStatus();renderAlerts();};
   // ---- MBTA ----
   const MB={on:true,vehicles:[],shapes:[],alerts:[],at:0,err:false,timer:null};
-  // the MBTA's own route ids for the Silver Line differ from their public names
-  const SL_ID={'741':'SL1','742':'SL2','743':'SL3','746':'SLW','749':'SL5','751':'SL4'},SL_BACK=Object.fromEntries(Object.entries(SL_ID).map(([a,b])=>[b,a]));
-  const KEYBUS=(typeof BUS_ROUTES!=='undefined'?BUS_ROUTES:[]).filter(r=>r.kind==='key'||r.kind==='sl').map(r=>[r.id,r.name,r.kind==='sl'?'#7C878E':'#FFC72C']);
-  const ROUTES=[['Red','Red Line','#DA291C'],['Orange','Orange Line','#ED8B00'],['Blue','Blue Line','#003DA5'],['Green-B','Green Line B','#00843D'],['Green-C','Green Line C','#00843D'],['Green-D','Green Line D','#00843D'],['Green-E','Green Line E','#00843D'],['SL3','Silver Line 3','#7C878E']].concat(KEYBUS.filter(r=>r[0]!=='SL3'));
-  const ROUTES_GB=[['Red','Red Line','#DA291C'],['Mattapan','Mattapan trolley','#DA291C'],['Orange','Orange Line','#ED8B00'],['Blue','Blue Line','#003DA5'],['Green-B','Green Line B','#00843D'],['Green-C','Green Line C','#00843D'],['Green-D','Green Line D','#00843D'],['Green-E','Green Line E','#00843D'],['SL3','Silver Line 3','#7C878E']].concat(KEYBUS.filter(r=>r[0]!=='SL3'))
-    .concat(Object.keys(NET_GB.lines).filter(l=>/^CR-/.test(l)).map(l=>[l,NET_GB.lines[l].name,'#80276C']));
+  // routes to show live: the subway, commuter rail, frequent buses and the Silver Line, from the same schedule the model uses; the MBTA's route ids differ from public names for some buses
+  const RD=typeof TRANSIT_ROUTES!=='undefined'?TRANSIT_ROUTES:[],SL_ID=Object.fromEntries(RD.map(r=>[r.gid,r.id])),SL_BACK=Object.fromEntries(RD.map(r=>[r.id,r.gid]));
+  const pick=f=>RD.filter(f).map(r=>[r.id,r.name,r.mode==='bus'?(r.kind==='sl'?'#7C878E':'#FFC72C'):r.mode==='rail'?'#80276C':r.color]);
+  const ROUTES=pick(r=>r.cor.length&&(r.mode==='subway'||r.kind==='key'||r.kind==='sl'));
+  const ROUTES_GB=pick(r=>r.mode==='subway'||r.mode==='rail'||r.kind==='key'||r.kind==='sl');
   const routes=()=>A.M.net==='gb'?ROUTES_GB:ROUTES;
   const COL=Object.fromEntries(ROUTES.concat(ROUTES_GB).map(r=>[r[0],r[2]])),NAME=Object.fromEntries(ROUTES.concat(ROUTES_GB).map(r=>[r[0],r[1]]));
   const key=(window.CONFIG&&window.CONFIG.mbta&&window.CONFIG.mbta.apiKey)||'';

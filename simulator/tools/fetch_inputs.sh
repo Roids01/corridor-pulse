@@ -16,3 +16,6 @@ f="app/assets/data/tabular.econ_es202_naics_2d_m_2001_2002_2003_2004_2005_2006_2
 cp "$tmp/dc/$f" es202_naics_2d.csv
 rm -rf "$tmp"
 echo "inputs ready in tools/input"
+# The MBTA's schedule (GTFS), for 4_routes.mjs
+curl -sSL -o MBTA_GTFS.zip https://cdn.mbta.com/MBTA_GTFS.zip && rm -rf gtfs && mkdir gtfs && unzip -q MBTA_GTFS.zip -d gtfs && rm MBTA_GTFS.zip
+echo "MBTA schedule ready in tools/input/gtfs"

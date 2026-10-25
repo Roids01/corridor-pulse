@@ -123,27 +123,23 @@ function drawLabels(ctx,M){const many=GEOS().length>30;ctx.font='600 '+(many?10:
     if(!force&&placed.some(p=>!(box[2]<p[0]||box[0]>p[2]||box[3]<p[1]||box[1]>p[3])))continue;placed.push(box);
     ctx.lineWidth=3;ctx.strokeStyle=TOK['--surface'];ctx.globalAlpha=.9;ctx.strokeText(name,cx,cy);ctx.globalAlpha=1;ctx.fillStyle=TOK['--ink'];ctx.fillText(name,cx,cy);}}
 // schematic transit lines between neighbourhood centres (used when there is no street map)
-// the state of a drawn rail line: in the corridor the Green Line runs as four branches and commuter rail as two groups
-function railState(M,l){if(M.net==='gb')return lineState(M,l);if(l==='Green')return anyOf(M,x=>/^Green/.test(x));if(/^CR-/.test(l))return anyCR(M);return lineState(M,l);}
-function drawRailGB(ctx,M){if(typeof RAIL_GB==='undefined')return;ctx.lineCap='round';ctx.lineJoin='round';const near=MAPM.w&&GEOS().length<30?1.6:1;
-  for(const pass of [0,1])for(const r of RAIL_GB){if(r.ls[0]==='SL3')continue;const cr=/^CR-/.test(r.ls[0]);if((pass===0)!==cr)continue;let st=null;for(const l of r.ls){st=st||railState(M,l);}
-    ctx.strokeStyle=st?TOK['--red']:cr?TCOL.CR:(TCOL[r.ls[0]]||'#888');ctx.globalAlpha=st?0.95:cr?0.7:0.9;ctx.lineWidth=(cr?1.6:2.6)*near;ctx.setLineDash(st?[5,4]:[]);
-    ctx.beginPath();r.pts.forEach((q,i)=>{const[x,y]=MAPM.proj(q);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();}
+// every MBTA route along its real path, from the MBTA's schedule: buses underneath, then ferries, commuter rail and the subway on top
+function drawRoutes(ctx,M){if(typeof TRANSIT_ROUTES==='undefined')return;const near=GEOS().length<30,N=netOf(M);ctx.lineCap='round';ctx.lineJoin='round';
+  const layer=r=>r.mode==='bus'?(r.kind==='key'||r.kind==='sl'?1:0):r.mode==='ferry'?2:r.mode==='rail'?3:4;
+  for(let pass=0;pass<5;pass++)for(const r of TRANSIT_ROUTES){if(layer(r)!==pass)continue;const st=N.lines[r.id]?lineState(M,r.id):null;
+    let col=r.mode==='bus'?(r.kind==='sl'?TCOL.SL3:TCOL.bus):r.mode==='ferry'?TCOL.ferry:r.mode==='rail'?TCOL.CR:r.color,a,w;
+    if(pass===0){a=near?0.28:0.3;w=1;}else if(pass===1){a=near?0.75:0.7;w=1.8;}else if(pass===2){a=0.85;w=2;}else if(pass===3){a=0.7;w=1.6;}else{a=0.92;w=2.6;}
+    ctx.strokeStyle=st?TOK['--red']:col;ctx.globalAlpha=st?0.95:a;ctx.lineWidth=w*(near?1.3:1);ctx.setLineDash(st?[5,4]:pass===2?[2,5]:[]);
+    for(const poly of r.pts){ctx.beginPath();poly.forEach((q,i)=>{const[x,y]=MAPM.proj(q);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();}}
   ctx.setLineDash([]);ctx.globalAlpha=1;}
-// every MBTA bus route along its real streets: key routes and the Silver Line a little bolder
-function drawBuses(ctx,M){if(typeof BUS_ROUTES==='undefined')return;const near=GEOS().length<30;ctx.lineCap='round';ctx.lineJoin='round';
-  for(const pass of [0,1])for(const r of BUS_ROUTES){const strong=r.kind==='key'||r.kind==='sl';if((pass===1)!==strong)continue;const st=lineState(M,r.id);
-    ctx.strokeStyle=st?TOK['--red']:r.kind==='sl'?TCOL.SL3:TCOL.bus;ctx.globalAlpha=st?0.9:strong?(near?0.75:0.7):(near?0.28:0.3);ctx.lineWidth=(strong?1.8:1)*(near?1.3:1);ctx.setLineDash(st?[4,3]:[]);
-    ctx.beginPath();r.pts.forEach((q,i)=>{const[x,y]=MAPM.proj(q);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();}
-  ctx.setLineDash([]);ctx.globalAlpha=1;}
-function drawFerries(ctx,M){const N=netOf(M);if(!N.lines.ferry)return;const st=lineState(M,'ferry');const G=GEOS();ctx.save();ctx.setLineDash([2,5]);ctx.lineCap='round';ctx.lineWidth=2.2;ctx.strokeStyle=st?TOK['--red']:TCOL.ferry;ctx.globalAlpha=0.9;
-  for(const[a,b,,l]of N.edges){if(l!=='ferry')continue;const ia=G.findIndex(g=>g.id===a),ib=G.findIndex(g=>g.id===b);if(ia<0||ib<0)continue;const p=MAPM.cent[ia],q=MAPM.cent[ib];const mx=(p[0]+q[0])/2+(q[1]-p[1])*0.12,my=(p[1]+q[1])/2-(q[0]-p[0])*0.12;
-    ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.quadraticCurveTo(mx,my,q[0],q[1]);ctx.stroke();}ctx.restore();}
-function drawSchematic(ctx,M){drawBuses(ctx,M);drawFerries(ctx,M);drawRailGB(ctx,M);}
-function transitLegend(){const M=A.M;if(!M.transit)return'';const N=netOf(M),nBus=Object.keys(N.lines).filter(l=>isBus(M,l)&&!isSL(l)).length,nSL=Object.keys(N.lines).filter(isSL).length;
+function drawSchematic(ctx,M){drawRoutes(ctx,M);}
+function transitLegend(){const M=A.M;if(!M.transit)return'';const N=netOf(M),ls=Object.keys(N.lines),kind=l=>N.lines[l].kind;
+  const nBus=ls.filter(l=>isBus(M,l)&&!isSL(l)).length,nSL=ls.filter(isSL).length,nCR=ls.filter(l=>/^CR-/.test(l)).length,nF=ls.filter(l=>kind(l)==='ferry').length;
   const items=[['Red',lineState(M,'Red')||lineState(M,'Mattapan'),'Red Line'],['Orange',lineState(M,'Orange'),'Orange Line'],['Blue',lineState(M,'Blue'),'Blue Line'],['Green',anyOf(M,l=>/^Green/.test(l)),'Green Line'],
-    ['SL3',anyOf(M,isSL),'Silver Line'+(nSL>1?' ('+nSL+' routes)':'')],['CR',anyCR(M),'Commuter rail'],['bus',anyOf(M,l=>isBus(M,l)&&!isSL(l)),'MBTA buses ('+nBus+' routes)'],['ferry',lineState(M,'ferry'),'Harbor ferries']];
-  return items.map(([l,st,nm])=>'<span class="k"><b class="tl" style="background:'+(st?'var(--red)':TCOL[l])+'"></b>'+esc(nm)+(st?' · '+stateText(st)+(st.months?', '+st.months+' mo left':''):'')+'</span>').join('');}
+    ['SL3',anyOf(M,isSL),'Silver Line'+(nSL>1?' ('+nSL+' routes)':'')],['CR',anyCR(M),'Commuter rail'+(nCR>1?' ('+nCR+' lines)':'')],['bus',anyOf(M,l=>isBus(M,l)&&!isSL(l)&&l!=='local'),'MBTA buses ('+nBus+' routes)'],['ferry',anyOf(M,l=>N.lines[l]&&kind(l)==='ferry'),'Ferries'+(nF>1?' ('+nF+' routes)':'')]]
+    .filter(([l])=>l==='ferry'?nF:l==='CR'?nCR:l==='SL3'?nSL:l==='bus'?nBus:l==='Green'?ls.some(x=>/^Green/.test(x)):ls.includes(l));
+  return items.map(([l,st,nm])=>'<span class="k"><b class="tl" style="background:'+(st?'var(--red)':TCOL[l])+'"></b>'+esc(nm)+(st?' · '+stateText(st)+(st.months?', '+st.months+' mo left':''):'')+'</span>').join('')+
+    (typeof TRANSIT_FEED!=='undefined'?'<span class="k" style="color:var(--muted)">MBTA '+esc(TRANSIT_FEED.label)+'</span>':'');}
 // ---- new buildings: a crane and a rising frame while under construction, then a finished building ----
 function bldPos(zi,id){const k=zi+':'+id;let p=MAPM.bpos&&MAPM.bpos.get(k);if(!p){if(!MAPM.bpos)MAPM.bpos=new Map();p=randomIn(zi,id*2654435761+zi*97+5);MAPM.bpos.set(k,p);}return p;}
 function bldScale(){const base=GEOS().length>30?0.75:1;if(MAPM.leaf)return clampv(base*(0.7+(MAPM.leaf.getZoom()-11)*0.45),0.6,2.6);return clampv(base*Math.sqrt(VIEW.k),0.7,2.8);}
