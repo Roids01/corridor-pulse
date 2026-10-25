@@ -410,15 +410,19 @@ function housing(M,P,t){const Z=M.zones;let pool=0;const occ=Z.map(()=>0);for(co
     else if(r<0.009){const to=M.hh[Math.floor(rnd()*M.hh.length)].zone;// destinations in proportion to where people live
       if(to!==h.zone&&vac(to)>0&&Z[to].rentU*h.size/inc<0.4)move(h,to,'Moved from '+z.name+' to '+Z[to].name,false);}}
   // ---- builders: homes go up where rents have risen and few are vacant, within what zoning allows ----
-  {let done=0,where={},dev=0;const cpi0=M.cpi0||1;
-    for(let i=0;i<Z.length;i++){const z=Z[i];z.pipe=z.pipe||[];
-      for(let k=z.pipe.length-1;k>=0;k--){z.pipe[k]--;if(z.pipe[k]<=0){z.pipe.splice(k,1);z.units++;z.added=(z.added||0)+1;done++;where[z.name]=1;}}
+  {let done=0,where={},dev=0;const started=[],cpi0=M.cpi0||1;
+    for(let i=0;i<Z.length;i++){const z=Z[i];z.pipe=z.pipe||[];z.blds=z.blds||[];
+      // each project is a building with a lasting id, so the map can show it rising and then standing
+      for(let k=z.pipe.length-1;k>=0;k--){let b=z.pipe[k];if(typeof b==='number')b=z.pipe[k]={m:b,id:M.bid=(M.bid||0)+1,t0:t-(BUILD_MONTHS-b)};
+        b.m--;if(b.m<=0){z.pipe.splice(k,1);z.units++;z.added=(z.added||0)+1;done++;where[z.name]=1;z.blds.push({id:b.id,t});if(z.blds.length>60)z.blds.shift();}}
       dev+=z.pipe.length*120*z.rentU/BUILD_MONTHS;
       const cap=Math.round(z.n0*((z.cap0||0.04)+(P.mbta3a&&M.net==='gb'&&z.id!=='boston'?CAP3A[z.cat]||0:0)));const left=cap-(z.added||0)-z.pipe.length;if(left<=0)continue;
       const realRent=z.rentU/Math.max(1e-9,z.rent0*M.cpi/cpi0),tight=(z.v0||0.06)-vac(i)/z.units,margin=(realRent-1)*2+tight*3+(z.demand>0?0.05:0);
-      if(margin<=0)continue;if(rnd()<Math.min(0.6,0.03*left*margin))z.pipe.push(BUILD_MONTHS);}
+      if(margin<=0)continue;if(rnd()<Math.min(0.6,0.03*left*margin)){z.pipe.push({m:BUILD_MONTHS,id:M.bid=(M.bid||0)+1,t0:t});started.push(z.name);}}
     M.devSpend=dev;M.builtAll=(M.builtAll||0)+done;if(P.mbta3a)M.built3a=(M.built3a||0)+done;
-    if(done&&rnd()<0.2)logEv(M,'New homes open in '+Object.keys(where).slice(0,3).join(', '),'good');}
+    M.lastBuilt={t,done,started:started.length};
+    if(done&&rnd()<0.25)logEv(M,'New homes open in '+Object.keys(where).slice(0,3).join(', '),'good');
+    else if(started.length&&rnd()<0.12)logEv(M,'Construction starts on new homes in '+[...new Set(started)].slice(0,3).join(', '),'');}
   // ---- flooded-out renters must find somewhere else ----
   for(const h of M.hh){if(!h.flooded)continue;h.flooded=false;const z=Z[h.zone];let best=-1,bv=1e9;for(let i=0;i<Z.length;i++){if(i===h.zone||vac(i)<=0||(Z[i].fr||0)>0.1)continue;const r=Z[i].rentU*h.size*(1+0.5*rnd());if(r<bv){bv=r;best=i;}}
     if(best>=0)move(h,best,'Flooded out of '+z.name+'. Moved to '+Z[best].name,true);}
@@ -471,7 +475,7 @@ function applyShock(M,kind){CUR=M;const t=M.t;
 const HH_KEYS=['uid','age','size0','skill','savings','wage','unemp','lastWage','perm','div','inc','res','zone','size','burden','bm','gross'];
 const F_KEYS3=['sec'];
 const F_KEYS=['zone','id','p','w','inv','cash','debt','L','expD','lastSales','vac','unfilled','age','rev','revAvg','out','sold','unmet','wb','energyCost','distress'];
-const M_KEYS=['payroll','nh0','uid','departures','arrivals','formed','medicare','remoteOn','lock','cpi0','sea','wallStart','wallDone','repairSpend','repairLeft','devSpend','builtAll','townSpend','trainSpend','trainees','nh','nf','expBase','exports','imports','built3a','net','transitRiders','transitSpend','fareCost','carry','seed','sigma','place','money','t','t0','A','fid','r','cpi','energy','piE','lastRateLogged','mw','ngdpTrend','lastNGDP','potential','inRec','hotInfl','hiU','bankrMonth'];
+const M_KEYS=['bid','payroll','nh0','uid','departures','arrivals','formed','medicare','remoteOn','lock','cpi0','sea','wallStart','wallDone','repairSpend','repairLeft','devSpend','builtAll','townSpend','trainSpend','trainees','nh','nf','expBase','exports','imports','built3a','net','transitRiders','transitSpend','fareCost','carry','seed','sigma','place','money','t','t0','A','fid','r','cpi','energy','piE','lastRateLogged','mw','ngdpTrend','lastNGDP','potential','inRec','hotInfl','hiU','bankrMonth'];
 function serialize(M,compact){const R=compact?(v=>v==null||!isFinite(v)?0:+(+v).toPrecision(6)):(v=>v==null?0:v);
   const o={v:3};const dc=v=>v!==null&&typeof v==='object'?JSON.parse(JSON.stringify(v)):v;for(const k of M_KEYS)o[k]=M[k]===undefined?null:dc(M[k]);
   o.cpiHist=M.cpiHist.slice(-13);o.shock=Object.assign({},M.shock);o.bank=Object.assign({},M.bank);o.gov=Object.assign({},M.gov);

@@ -19,7 +19,7 @@ An agent-based economy that runs in the browser. Nothing about booms, recessions
 4. **Jobs**. Some people quit; job seekers (not retirees) look at a few openings they can reach within the commute limit (shorter with remote work) and take one that pays enough.
 5. **Production and income**. Wages, dividends, deposit interest, unemployment benefits, Social Security (paid for by a payroll tax), basic income if any, taxes, transit fares.
 6. **Towns, skills and climate** (`towns`, `climate`). Property tax under Proposition 2½ pays for schools and services; schools, work and training change skills; rising seas and floods; the seawall.
-7. **Housing** (`housing`). Rent, rent burden, people priced out, people moving up, homebuilding where rents beat costs and zoning allows (more under the MBTA Communities law).
+7. **Housing** (`housing`). Rent, rent burden, people priced out, people moving up, homebuilding where rents beat costs and zoning allows (more under the MBTA Communities law). Each project is a building with its own id, so the map can show a crane and a rising frame for a year, then the finished building.
 8. **Spending**. Households buy from nine industries, older households more health care, now and then a big medical bill; some spending leaves the region as imports. The rest of the world buys exports, which pay for the imports. Government, towns, Medicare, training, construction and flood repairs buy too.
 9. **Firms' books, the bank and the government**. Credit, bankruptcies, new firms (in the industries where demand outruns supply), bank capital, government debt.
 10. **Statistics**. Output, inflation, unemployment (of the labour force), inequality, debt and jobs by industry.
