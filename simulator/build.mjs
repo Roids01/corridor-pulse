@@ -22,13 +22,14 @@ export const CORE = [
   "govern.js",              // City Hall: run one city or town
   "civic.js",               // organizations, events, 311, deals and hearings around City Hall
   "story.js",               // eras of Chelsea history, people in your office, the paper
+  "state.js",               // the Corner Office: govern Massachusetts
   "data/corridor.js",       // the 13 Chelsea and Boston neighbourhoods
   "data/corridor-geo.js",   // their boundaries
   "map.js",                 // the map canvas
   "city.js",                // city view: a day of commuters, trains and buses on the map
   "report.js",              // industries card and "what did it do?" reports
   "data/history.js",        // 2019-2024 data and events
-  "family.js", "share.js", "history-check.js", "tour.js", "challenges.js", "hall-ui.js",
+  "family.js", "share.js", "history-check.js", "tour.js", "challenges.js", "hall-ui.js", "gov-ui.js",
   "ui.js"                   // the dashboard; starts everything
 ];
 const SITE_ONLY = ["site.js"]; // street map, live MBTA, live Corridor Pulse data

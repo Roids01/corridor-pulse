@@ -138,6 +138,7 @@ table.ind{width:100%;min-width:0;border-collapse:collapse;font-size:13px;table-l
 .hall-own{margin:0;padding-left:18px;font-size:14px}.hall-own li{margin:3px 0}.hall-real{margin:10px 0;font-size:14px}.hall-inbox li.warn span{color:var(--mark)}.hall-inbox li.bad span{color:var(--red)}
 .lg-sym b.own{display:inline-block;width:16px;height:3px;border-radius:2px;vertical-align:middle;margin-right:4px}.lg-sym b.own.dash{background:repeating-linear-gradient(90deg,#5b7bd5 0 5px,transparent 5px 9px)}
 .hall-hist{margin-top:6px;font-size:13.5px}
+.hall[data-tab] .hall-sec{}
 .hall-eras{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px}.he{display:grid;grid-template-columns:56px 1fr auto;gap:10px;align-items:start;border-top:1px solid var(--line);padding-top:8px}.he-y{font-family:var(--f-mono);font-size:18px;color:var(--accent);font-weight:600}.he button{align-self:center}
 .hall-story{font-size:15px;line-height:1.55}.hall-story p{margin:8px 0}.hs-kicker{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.hs-who{font-weight:600;margin-bottom:0}.hs-line{font-family:var(--f-serif,Georgia,serif);font-size:17px}
 .hall-paper{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:10px 0;background:var(--surface)}.hp-mast{font-family:Georgia,'Times New Roman',serif;font-size:19px;font-weight:700;border-bottom:2px solid var(--ink);padding-bottom:4px;margin-bottom:4px}.hp-mast span{font-family:inherit;font-size:11px;font-weight:400;color:var(--muted);margin-left:6px}
@@ -333,6 +334,7 @@ th:first-child,td:first-child{text-align:left}
       <div class="kpis" id="kpis" aria-live="off" aria-label="The economy at a glance"></div>
       <section class="card chal" id="chal-card" aria-live="polite"></section>
       <section class="card hall" id="hall-card" hidden></section>
+      <section class="card hall" id="gov-card" hidden></section>
       <div class="reportbar" id="reportbar" hidden><span id="rb-text"></span><button id="rb-go" class="primary">What did it do?</button></div>
       <section class="card report" id="report" hidden aria-live="polite"></section>
       <div class="compare" id="compare" hidden><p id="cmp-text"></p><div class="row"><button id="b-keepA">Keep A</button><button id="b-keepB">Keep B</button></div></div>
@@ -902,7 +904,7 @@ function transitGraph(M){const N=netOf(M),Z=M.zones,idx=Object.fromEntries(Z.map
   const node=(zi,l,wait)=>{if(!wait)return zi;const k=zi+'|'+l;if(stop[k]===undefined){stop[k]=adj.length;adj.push([]);info.push({z:zi,l});const r=ROUTE_BY[l],acc=r&&r.acc&&r.acc[geo]?(r.acc[geo][Z[zi].id]??6):3,c=(wait/2)*(crowd[l]||1)+acc;adj[zi].push([stop[k],c,'board']);adj[stop[k]].push([zi,c,'board']);}return stop[k];};
   for(const[a,b,m,line]of N.edges){if(!(a in idx)||!(b in idx))continue;const f=st[line]===undefined?1:st[line];if(f===0)continue;const L=N.lines[line]||{};let t=m*f;if(L.lanes&&P.busLanes)t*=0.7;
     const za=Z[idx[a]],zb=Z[idx[b]],bus=L.kind==='bus';if(bus&&(za.lanes||zb.lanes))t*=0.88;if(bus&&(za.stateLanes||zb.stateLanes))t*=0.9;// City Hall: lanes on the town's streets; a lane MassDOT agreed to
-    const w=(L.wait||0)*(f>=SHUTTLE?1.4:1)*(bus?(za.busBoost||zb.busBoost||1):1),u=node(idx[a],line,w),v=node(idx[b],line,w);adj[u].push([v,t,line]);adj[v].push([u,t,line]);}
+    const w=(L.wait||0)*(f>=SHUTTLE?1.4:1)*(bus?(za.busBoost||zb.busBoost||1):1)/(M.transit.fund||1),u=node(idx[a],line,w),v=node(idx[b],line,w);adj[u].push([v,t,line]);adj[v].push([u,t,line]);}
   return{adj,info};}
 function travelTimes(M,roadOnly){const N=netOf(M),Z=M.zones,n=Z.length,idx=Object.fromEntries(Z.map((z,i)=>[z.id,i])),st=M.transit.status;
   const pen=M.roadPen||{},pz=i=>pen[i]||0;// minutes lost on a town's worn local streets (City Hall)
@@ -1001,7 +1003,7 @@ function towns(M,P,t,aws){const Z=M.zones;if(!isTowns(M)||Z[0].levy===undefined)
         z.levy*=P.override?Math.max(allowed,Math.min(need,1.08)):allowed;}}
     const zi=Z.map(()=>0),zn=Z.map(()=>0);for(const h of M.hh){zi[h.zone]+=Math.max(0,h.gross||0);zn[h.zone]++;}
     let tot=0;for(const h of M.hh){const z=Z[h.zone];if(!zi[h.zone])continue;const tax=z.levy*Math.max(0,h.gross||0)/zi[h.zone];h.savings-=tax;h.inc-=tax;tot+=tax;}
-    M.townSpend=tot;Z.forEach((z,i)=>{z.svc=z.levy/Math.max(1e-9,z.levy0*z.cost)*z.n0/Math.max(1,zn[i]);});
+    M.townSpend=tot;const sa=Math.sqrt(M.stateAid||1);Z.forEach((z,i)=>{if(z.governed)return;z.svc=z.levy/Math.max(1e-9,z.levy0*z.cost)*z.n0/Math.max(1,zn[i])*sa;});
     if(t%12===0)for(const z of Z){if(z.school0===undefined){z.school0=schoolStart(z);z.school=z.school0;}const target=clampv(z.school0+30*clampv(z.svc-1,-0.5,0.5),5,99);z.school+=(target-z.school)*0.2;}}
   // skills: people learn on the job, lose ground in long unemployment, and gain from good schools and training
   let trainees=0;for(const h of M.hh){const q=Z[h.zone]&&Z[h.zone].svc!==undefined?Z[h.zone].svc:1;
@@ -1219,7 +1221,7 @@ function step(M,P){CUR=M;
     M.transitRiders=n;M.transitSpend=n*fare;// fares, or the state when fares are free, pay transit workers
     if(P.freeFares){M.fareCost=n*fare;}else{for(const h of M.hh)if(h.rides){h.savings-=fare;h.inc-=fare;}taxes+=n*fare;M.fareCost=0;}}
   colleges(M,P,t,aws);
-  if(M.zones){workspace(M,P,t,aws);towns(M,P,t,aws);if(M.hall&&typeof hallMonth==='function')hallMonth(M,P,t);climate(M,P,t);if(M.repairLeft>0){M.repairLeft--;if(!M.repairLeft)M.repairSpend=0;}}
+  if(M.zones){workspace(M,P,t,aws);towns(M,P,t,aws);if(M.hall&&typeof hallMonth==='function')hallMonth(M,P,t);if(M.gov2&&typeof govMonth==='function')govMonth(M,P,t);climate(M,P,t);if(M.repairLeft>0){M.repairLeft--;if(!M.repairLeft)M.repairSpend=0;}}
   // ---- housing: renters pay rent, the overburdened move, better-off renters move up ----
   if(M.zones)housing(M,P,t);
   // ---- consumption ----
@@ -1392,7 +1394,7 @@ function housing(M,P,t){const Z=M.zones;let pool=0;const occ=Z.map(()=>0);for(co
       const z=Z[h.zone];
       if(P.counsel&&!(h.raft>0)){// emergency rental help clears up to $7,000 of back rent once, and a lawyer buys time
         const help=Math.min(-h.savings,cap7k);h.savings+=help;M.gov.debt+=help;M.raftSpend=(M.raftSpend||0)+help;h.raft=1;h.arr=0;story(h,t,'Emergency rental help paid '+fmt$(help)+' of back rent');continue;}
-      if(rnd()>(P.counsel?EVICT*0.35:EVICT)*(z.evictHelp||1))continue;// a city's rental-help grants (City Hall) lower the odds
+      if(rnd()>(P.counsel?EVICT*0.35:EVICT)*(z.evictHelp||1)*(M.evictHelpAll||1))continue;// a city's rental-help grants (City Hall) lower the odds
       let best=-1,bv=1e9;for(let i=0;i<Z.length;i++){if(i===h.zone||vac(i)<=0)continue;const r=Z[i].rentU*h.size;if(r<bv){bv=r;best=i;}}
       ev++;z.evicted=(z.evicted||0)+1;z.evR=(z.evR||0)+1;
       if(best>=0)move(h,best,'Evicted from '+z.name+' after '+h.arr+' months behind on rent. Moved to '+Z[best].name,true);else{h.gone=1;story(h,t,'Evicted from '+z.name+' after '+h.arr+' months behind on rent, with nowhere to go nearby');}}
@@ -1467,7 +1469,7 @@ function applyShock(M,kind){CUR=M;const t=M.t;
 const HH_KEYS=['rn','rentL','newb','arr','raft','pt','ccNeed','mbal','mrate','mpay','cc','uid','age','size0','skill','savings','wage','unemp','lastWage','perm','div','inc','res','zone','size','burden','bm','gross'];
 const F_KEYS3=['sec'];
 const F_KEYS=['zone','id','p','w','inv','cash','debt','L','expD','lastSales','vac','unfilled','age','rev','revAvg','out','sold','unmet','wb','energyCost','distress'];
-const M_KEYS=['hall','roadPen','healthInit','nstud','nurseGap','nursesWorking','nursesNeeded','rnAll','travelNurses','travelSpend','healthCap','newRN','nclexPass','nclexFail','nurseSpend','crowd','loads','driveShare','driveShare0','cordonPaid','realHH','mspread','live','cutBack','careSpend','careGov','evictedNow','evictions','raftSpend','mortInit','bought','boughtNow','soldNow','mortAvg','mortPaid','enrollMult','ccEnrolled','ccSpend','wsDev','converted','campuses','bid','payroll','nh0','uid','departures','arrivals','formed','medicare','remoteOn','lock','cpi0','sea','wallStart','wallDone','repairSpend','repairLeft','devSpend','builtAll','townSpend','trainSpend','trainees','nh','nf','expBase','exports','imports','built3a','net','transitRiders','transitSpend','fareCost','carry','seed','sigma','place','money','t','t0','A','fid','r','cpi','energy','piE','lastRateLogged','mw','ngdpTrend','lastNGDP','potential','inRec','hotInfl','hiU','bankrMonth'];
+const M_KEYS=['hall','gov2','stateAid','evictHelpAll','roadPen','healthInit','nstud','nurseGap','nursesWorking','nursesNeeded','rnAll','travelNurses','travelSpend','healthCap','newRN','nclexPass','nclexFail','nurseSpend','crowd','loads','driveShare','driveShare0','cordonPaid','realHH','mspread','live','cutBack','careSpend','careGov','evictedNow','evictions','raftSpend','mortInit','bought','boughtNow','soldNow','mortAvg','mortPaid','enrollMult','ccEnrolled','ccSpend','wsDev','converted','campuses','bid','payroll','nh0','uid','departures','arrivals','formed','medicare','remoteOn','lock','cpi0','sea','wallStart','wallDone','repairSpend','repairLeft','devSpend','builtAll','townSpend','trainSpend','trainees','nh','nf','expBase','exports','imports','built3a','net','transitRiders','transitSpend','fareCost','carry','seed','sigma','place','money','t','t0','A','fid','r','cpi','energy','piE','lastRateLogged','mw','ngdpTrend','lastNGDP','potential','inRec','hotInfl','hiU','bankrMonth'];
 function serialize(M,compact){const R=compact?(v=>v==null||!isFinite(v)?0:+(+v).toPrecision(6)):(v=>v==null?0:v);
   const o={v:3};const dc=v=>v!==null&&typeof v==='object'?JSON.parse(JSON.stringify(v)):v;for(const k of M_KEYS)o[k]=M[k]===undefined?null:dc(M[k]);
   o.cpiHist=M.cpiHist.slice(-13);o.shock=Object.assign({},M.shock);o.bank=Object.assign({},M.bank);o.gov=Object.assign({},M.gov);
@@ -1629,7 +1631,7 @@ function hallProject(M,H,p){const g=DEPTS.reduce((o,d)=>(o[d.k]=H.need[d.k]*(1+d
   const spend={};let tot=fixed;for(const d of DEPTS){spend[d.k]=H.spend[d.k]*(1+(p.d[d.k]||0)/100)+(p.deals||[]).filter(x=>x.k===d.k).reduce((s,x)=>s+x.amt,0);tot+=spend[d.k];}
   const grants=typeof grantCost==='function'?grantCost(H,p):0;tot+=grants+(H.carry||0);
   const levy=H.rev.levy*(1+p.levy/100),lim=hallLimitNext(H),over=Math.max(0,levy-lim);
-  const aidG=H.aidG===undefined?(H.aidGuess===undefined?0.035:H.aidGuess):H.aidG;
+  const aidG=H.aidG===undefined?(M.gov2?M.gov2.aidG:H.aidGuess===undefined?0.035:H.aidGuess):H.aidG;
   const aid=H.rev.aid*(1+aidG),local=H.rev.local*1.025+(p.meals&&H.opt.meals===false?0.003*H.rev.levy*10:0);const rev=levy+aid+local+(H.grant||0);
   const floor=(H.nssFloor||0)*(1+0.025),belowFloor=floor>0&&spend.schools<floor-0.0005;
   const draw=Math.min(p.draw||0,H.reserves);const gap=tot-rev-draw;
@@ -2279,6 +2281,260 @@ function askWhy(H,a){const y=H.yearOf||2026;if(a.id==='rentcap'&&y<1994)return'R
 
 // the state's road agency had other names before 2009
 function ownerName(H,o){const y=H&&H.yearOf||2026;if(o==='MassDOT'&&y<2009)return y<1991?'the state Department of Public Works':'the Massachusetts Highway Department';return o;}
+
+// ===== The Corner Office: govern Massachusetts =====
+// You are the governor, on the statewide map. You file a budget each January; the House and Senate rewrite it by July;
+// you veto lines and they override. Revenue follows the simulated economy and a forecast that can be wrong. You appoint,
+// you sign or veto bills, you face the voters every four years. What you decide reaches every one of the 351 towns:
+// school aid, local aid, the MBTA, the income tax, housing law. Real figures are FY2026 (sources in the README); where a
+// line is estimated it says so. The people who talk to you are invented.
+
+// FY2026, in billions. real: the signed budget and the consensus revenue agreement; est: our split of the published totals
+const ST_SPEND=[
+  {k:'masshealth',name:'MassHealth',v:22.0,g:0.045,real:false,note:'health coverage for about one in three residents; Washington reimburses roughly half (est.)',floor:0.97},
+  {k:'ch70',name:'Chapter 70 school aid',v:7.362,g:0.03,real:true,note:'aid to every school district by formula; $150 per student minimum (real)',floor:0.995},
+  {k:'localaid',name:'Local aid to cities and towns',v:1.4,g:0.02,real:false,note:'unrestricted general government aid and smaller programs (est.)'},
+  {k:'humansvc',name:'Human services and shelter',v:9.0,g:0.03,real:false,note:'children and families, disability, mental health, elders, emergency shelter ($276 million, real)'},
+  {k:'transport',name:'Transportation and the MBTA',v:2.5,g:0.025,real:false,note:'MassDOT, Chapter 90, regional transit, and $470 million of surtax money for the MBTA (real)'},
+  {k:'highered',name:'Higher education',v:1.64,g:0.02,real:true,note:'UMass, state universities, community colleges; free community college $120 million (real)'},
+  {k:'housing',name:'Housing',v:1.0,g:0.025,real:false,note:'rental vouchers ($253 million, real), housing authorities, homelessness prevention'},
+  {k:'safety',name:'Public safety and courts',v:3.3,g:0.02,real:false,note:'state police, corrections, the trial court, district attorneys (est.)'},
+  {k:'pensions',name:'Pensions and debt service',v:7.9,g:0.035,real:false,fixed:true,note:'the pension schedule (up $432 million this year, real) and debt payments: not negotiable'},
+  {k:'other',name:'Everything else',v:4.8,g:0.015,real:false,note:'environment, labor, economic development, administration, the Legislature itself (est.)'}];
+const ST_REV=[
+  {k:'income',name:'Income tax',v:21.6,real:false,note:'5% on most income (est. share of the $41.2 billion baseline)'},
+  {k:'surtax',name:'Fair Share surtax',v:2.4,real:true,note:'4% on income over about $1 million, for education and transportation (real)'},
+  {k:'sales',name:'Sales tax',v:9.6,real:false,note:'6.25% (est.)'},
+  {k:'corp',name:'Corporate and business taxes',v:5.3,real:false,note:'volatile (est.)'},
+  {k:'othertax',name:'Other taxes',v:4.7,real:false,note:'motor fuels, estate, rooms, meals, cannabis, lottery (est.)'},
+  {k:'federal',name:'Federal reimbursements and other',v:17.3,real:false,note:'mostly Medicaid matching funds; set in Washington (est.)'}];
+const ST_REAL={total:60.9,rainy:8.165,consensus:43.614,baseline:41.214,surtax:2.4,capgains:2.327,capTransfer:0.666,house:{d:132,r:25,u:1},senate:{d:35,r:5}};
+// the Legislature's leaders: what each chamber tends to want (invented people; real institutional tendencies)
+const CHAMBERS={house:{name:'the House',leader:'Speaker Ruth Caldeira',seats:160,d:132,likes:{localaid:1.2,ch70:1,safety:0.6,other:0.5},dislikes:{incomeUp:1.5,surtaxUp:0.6},note:'local aid, schools, no broad-based tax increase'},
+  senate:{name:'the Senate',leader:'Senate President Marcus Oyelaran',seats:40,d:35,likes:{humansvc:1.2,housing:1.2,highered:0.8,masshealth:0.6},dislikes:{incomeUp:0.9,cutsHuman:1.5},note:'human services, housing, higher education'}};
+const GCAST={anf:'Secretary Priya Natarajan, Administration and Finance',gm:'Elena Marsh, General Manager of the MBTA',dcf:'Commissioner Dale Okafor, Children and Families',rep:'Sam Pickett of the State House News Service',mayor:'the mayor of Boston',chelsea:'Chelsea’s city manager',doctor:'Dr. Helen Oduya, Secretary of Health and Human Services'};
+const stRnd=G=>hallRnd(G);
+const fmtB=v=>Math.abs(v)>=1?'$'+v.toFixed(v<10?2:1)+' billion':'$'+Math.round(v*1000)+' million';
+const GMON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function govDate(G,t){const mo=(t-1)%12,y=G.year0+Math.floor((t-1)/12)-Math.floor((G.t0-1)/12);return GMON[mo]+' '+y;}
+
+// ---- start ----
+function govStart(M,opts){opts=opts||{};if(!M.zones||M.net!=='ma')return null;
+  const G={t0:M.t,year0:opts.year||2027,seed:(M.seed^0x60ff)>>>0,inbox:[],paper:[],hist:[],log:[],flags:{},seen:[],events:[],lastEvent:M.t,pending:null,over:null,honey:12,buzz:0,
+    spend:{},need:{},rev:{},rainy:ST_REAL.rainy,tax:{income:5.0,surtax:4.0,sales:6.25},leg:{house:{trust:0.55,leader:CHAMBERS.house.leader},senate:{trust:0.55,leader:CHAMBERS.senate.leader}},
+    bills:[],approval:0.5,aidG:0.04,fund:1,policy:{},term:48,uninsured:0.03,cpi0:M.cpi,W0:0,ctrl:{masshealth:1,ch70:1,localaid:1,humansvc:1,transport:1,highered:1,housing:1,safety:1,other:1}};
+  for(const s of ST_SPEND){G.spend[s.k]=s.v;G.need[s.k]=s.v;}for(const r of ST_REV)G.rev[r.k]=r.v;G.rev0=Object.assign({},G.rev);G.spend0=Object.assign({},G.spend);
+  G.W=G.W0=hallWage(M);G.unemp0=M.hist.unemp.length?M.hist.unemp[M.hist.unemp.length-1]:4;G.rent0=avgRent(M);
+  G.scen=opts.scenario||null;M.gov2=G;govMood(M,G);G.approval0=G.approval;
+  govNote(G,M.t,'You took the oath as Governor of Massachusetts in '+govDate(G,M.t)+'. The House is '+ST_REAL.house.d+'–'+ST_REAL.house.r+' and the Senate '+ST_REAL.senate.d+'–'+ST_REAL.senate.r+': your party, or not, the Legislature can override any veto. Your first budget is due in January.','good');
+  gpaper(G,M.t,'A new governor takes office','The House '+ST_REAL.house.d+'–'+ST_REAL.house.r+', the Senate '+ST_REAL.senate.d+'–'+ST_REAL.senate.r);
+  if(G.scen&&typeof govScenario==='function')govScenario(M,G,G.scen);
+  G.pending={kind:'intro',t:M.t};return G;}
+function avgRent(M){let s=0,n=0;for(const z of M.zones){s+=z.rentU*z.n0;n+=z.n0;}return n?s/n:1;}
+function govNote(G,t,txt,kind){G.inbox.unshift({t,txt,kind:kind||'info'});if(G.inbox.length>40)G.inbox.length=40;}
+function gpaper(G,t,head,sub){if(G.paper.some(p=>p.t===t))return;G.paper.unshift({t,head,sub:sub||''});if(G.paper.length>24)G.paper.length=24;}
+const gTot=G=>ST_SPEND.reduce((s,x)=>s+G.spend[x.k],0);
+const gRev=G=>ST_REV.reduce((s,x)=>s+G.rev[x.k],0);
+
+// ---- the public ----
+function govMoodParts(M,G,h){const W=G.W||1;const tax=-(G.tax.income-5)*0.12*(h.skill>1.3?1.6:1)+(G.tax.surtax>4&&h.skill>3?-0.2:0);
+  const jobs=h.emp===null&&!h.ret?-0.35:0;const u=M.hist.unemp.length?M.hist.unemp[M.hist.unemp.length-1]:4;const econ=-(u-G.unemp0)*0.05;
+  const rent=h.renter?-clampv(avgRent(M)/W/(G.rent0/G.W0)-1,-0.3,0.5)*0.8:0;
+  const transit=h.rides&&M.crowd?-(Math.max(...Object.values(M.crowd).concat([1]))-1)*0.08-(G.fund<1?(1-G.fund)*0.6:0):0;
+  const z=M.zones[h.zone];const svc=((z.svc||1)-1)*0.3+((z.school||50)-(z.school0||50))/40;
+  const health=-(G.uninsured-0.03)*4*(h.skill<0.9?1.5:0.7);
+  return{tax,jobs,econ,rent,transit,svc,health};}
+function govMood(M,G){let w=0,yes=0;const reg={gb:[0,0],rest:[0,0]};
+  for(const h of M.hh){const p=govMoodParts(M,G,h);let s=0;for(const k in p)s+=clampv(p[k],-0.5,0.5);const m=lean(h)+0.05+(G.honey>0?0.1:0)+(G.buzz||0)+squash(s);const wt=(h.renter?0.8:1.3)*((h.age||40)>55?1.3:1);
+    w+=wt;const a=approve(m);yes+=wt*a;const z=M.zones[h.zone];const r=z.cat&&z.cat!=='outside'?reg.gb:reg.rest;r[0]+=wt;r[1]+=wt*a;}
+  G.approval=w?yes/w:0.5;G.regions={gb:reg.gb[0]?reg.gb[1]/reg.gb[0]:0.5,rest:reg.rest[0]?reg.rest[1]/reg.rest[0]:0.5};}
+
+// ---- revenue follows the economy ----
+function govRevenue(M,G){const W=hallWage(M),gW=W/G.W0,cpi=M.cpi/G.cpi0;const lf=laborForce(M),emp=M.hh.filter(h=>h.emp!==null).length/lf,emp0=1-G.unemp0/100,eRatio=emp/emp0;
+  const inc=G.rev0.income*gW*eRatio*(G.tax.income/5);const sur=G.rev0.surtax*gW*(G.tax.surtax/4)*(1+0.6*(G.capGain||0));const sales=G.rev0.sales*cpi*eRatio*(G.tax.sales/6.25);
+  const corp=G.rev0.corp*(1+0.5*((M.hist.gdp&&M.hist.gdp.length>12?M.hist.gdp[M.hist.gdp.length-1]/M.hist.gdp[M.hist.gdp.length-13]-1:0.02)))*(1+(G.corpSwing||0));
+  return{income:inc,surtax:sur,sales,corp,othertax:G.rev0.othertax*cpi,federal:G.rev0.federal*(0.4+0.6*(G.spend.masshealth/G.spend0.masshealth))*(G.fedCut||1)};}
+
+// ---- the budget: January proposal, the Legislature's rewrite, July signing ----
+function govBase(G){const p={d:{},tax:Object.assign({},G.tax),draw:0,vetoes:[]};for(const s of ST_SPEND)p.d[s.k]=+(s.g*100).toFixed(1);return p;}
+function govProject(M,G,p){const spend={};let tot=0;for(const s of ST_SPEND){spend[s.k]=G.spend[s.k]*(1+(p.d[s.k]||0)/100);tot+=spend[s.k];}
+  const r=govRevenue(M,Object.assign({},G,{tax:p.tax,spend:spend}));const fc=G.forecast||1;const rev={};let rt=0;for(const k in r){rev[k]=r[k]*(k==='federal'?1:fc);rt+=rev[k];}
+  const draw=Math.min(p.draw||0,G.rainy);const gap=tot-rt-draw;const floors=ST_SPEND.filter(s=>s.floor&&spend[s.k]<G.need[s.k]*s.floor);
+  return{spend,tot,rev,rt,draw,gap,floors};}
+// each chamber scores a proposal by its own tastes, then rewrites the lines it cares about
+function chamberView(M,G,ch,p,pr){const C=CHAMBERS[ch],L=G.leg[ch];let s=(L.trust-0.5)*0.8+(G.approval-0.5)*0.6;
+  for(const k in C.likes)s+=C.likes[k]*(((p.d[k]||0)-ST_SPEND.find(x=>x.k===k).g*100)/100)*3;
+  if(p.tax.income>G.tax.income)s-=C.dislikes.incomeUp*(p.tax.income-G.tax.income)*0.8;if(p.tax.surtax>G.tax.surtax&&C.dislikes.surtaxUp)s-=C.dislikes.surtaxUp*0.3;
+  if(ch==='senate'&&((p.d.humansvc||0)<2||(p.d.masshealth||0)<3))s-=C.dislikes.cutsHuman*0.3;
+  if(p.draw>0.5)s-=0.2*(p.draw-0.5);if(pr.gap>0.05)s-=1;return s;}
+function legislate(M,G,p){const pr=govProject(M,G,p);const out=JSON.parse(JSON.stringify(p));const log=[];
+  for(const ch of ['house','senate']){const C=CHAMBERS[ch];const v=chamberView(M,G,ch,p,pr);const changes=[];
+    for(const k in C.likes){const want=ST_SPEND.find(x=>x.k===k).g*100+C.likes[k]*1.5;if((out.d[k]||0)<want){out.d[k]=+((out.d[k]*0.4+want*0.6)).toFixed(1);changes.push(ST_SPEND.find(x=>x.k===k).name.toLowerCase());}}
+    if(p.tax.income>G.tax.income&&v<0){out.tax.income=G.tax.income;changes.push('your income-tax increase (struck)');}
+    if(p.tax.income<G.tax.income&&v<0.2){out.tax.income=G.tax.income;changes.push('your income-tax cut (struck)');}
+    log.push(C.name+' ('+C.leader+') '+(changes.length?'rewrote '+changes.join(', '):'kept your numbers')+'.');}
+  // conference: it has to balance; the Legislature trims 'everything else' and uses the rainy day fund before it cuts its own priorities
+  let pr2=govProject(M,G,out);let n=0;const draw0=out.draw;
+  if(pr2.gap>0.02){const fromFund=Math.min(pr2.gap*0.5,Math.max(0,G.rainy*0.25-out.draw));out.draw=+(out.draw+fromFund).toFixed(2);pr2=govProject(M,G,out);}
+  while(pr2.gap>0.02&&n<30){const pool=ST_SPEND.filter(s=>!s.fixed);const wt=s=>1/(1+2*((CHAMBERS.house.likes[s.k]||0)+(CHAMBERS.senate.likes[s.k]||0)));const base=pool.reduce((s,x)=>s+pr2.spend[x.k]*wt(x),0);for(const s of pool)out.d[s.k]=+(out.d[s.k]-Math.min(2,pr2.gap/base*100*1.05*wt(s))).toFixed(2);pr2=govProject(M,G,out);n++;}
+  if(out.draw>draw0||n)log.push('The conference committee '+(out.draw>draw0?'drew '+fmtB(out.draw-draw0)+' from the rainy day fund'+(n?' and ':''):'')+(n?'trimmed every line to balance':'')+'.');
+  return{p:out,pr:pr2,log};}
+// the governor signs, with line-item vetoes; the Legislature overrides what its leaders care about (two-thirds is easy with 132 of 160)
+function govSign(M,G,bill,vetoes){const p=JSON.parse(JSON.stringify(bill.p));const log=[];let saved=0;
+  for(const k of vetoes||[]){const s=ST_SPEND.find(x=>x.k===k);if(!s||s.fixed)continue;const cut=Math.max(0,(p.d[k]||0)-s.g*100);if(cut<=0)continue;
+    const cares=(CHAMBERS.house.likes[k]||0)+(CHAMBERS.senate.likes[k]||0);const pOver=clampv(0.35+cares*0.3-(G.approval-0.5)*0.6,0.1,0.95);
+    if(stRnd(G)<pOver){log.push('Veto of '+s.name.toLowerCase()+' overridden, '+Math.round(108+stRnd(G)*30)+' to '+Math.round(20+stRnd(G)*20)+' in the House.');G.leg.house.trust-=0.03;}
+    else{p.d[k]=s.g*100;saved+=G.spend[k]*cut/100;log.push('Veto of '+s.name.toLowerCase()+' sustained: '+fmtB(G.spend[k]*cut/100)+' saved.');}}
+  const pr=govProject(M,G,p);G.adopted={p,pr,t:M.t};G.pending=null;G.lastBudget={log:bill.log.concat(log),t:M.t,pr};
+  govNote(G,M.t,'The FY'+(G.year0+Math.floor((M.t-G.t0)/12)+1)+' budget is law: '+fmtB(pr.tot)+'. '+bill.log.concat(log).join(' '),'good');gpaper(G,M.t,'Governor signs '+fmtB(pr.tot)+' budget'+(vetoes&&vetoes.length?' with '+vetoes.length+' vetoes':''),bill.log[0]);
+  G.log.push({tax:p.tax.income,draw:p.draw,spend:ST_SPEND.reduce((s,x)=>s+(p.d[x.k]||0),0)/ST_SPEND.length,vetoes:(vetoes||[]).length,human:(p.d.humansvc||0)+(p.d.masshealth||0),aid:(p.d.ch70||0)+(p.d.localaid||0),transit:p.d.transport||0});return{ok:true,log};}
+// July 1: the year begins; revenue is realized; what you funded reaches the economy
+function govNewYear(M,G,t){G.yr=(G.yr||0)+1;const a=G.adopted;const r=govRevenue(M,G);let rt=0;for(const k in r){G.rev[k]=r[k];rt+=r[k];}
+  if(a){for(const s of ST_SPEND){G.spend[s.k]=a.pr.spend[s.k];G.need[s.k]=G.need[s.k]*(1+s.g);}G.tax=Object.assign({},a.p.tax);G.rainy-=a.pr.draw;
+    const miss=rt-a.pr.rt;G.lastMiss=miss;if(Math.abs(miss)>0.15)govNote(G,t,'Revenue came in '+fmtB(Math.abs(miss))+(miss>0?' above':' below')+' the forecast the budget was built on.'+(miss<-0.4?' You have 9C powers to cut spending mid-year.':''),miss>0?'good':'warn');
+    if(miss<-0.4)G.flags.shortfall=miss;}
+  else{for(const s of ST_SPEND){G.spend[s.k]*=1+s.g;G.need[s.k]*=1+s.g;}}
+  // capital gains above the threshold go to the rainy day fund; interest accrues
+  const cg=ST_REAL.capgains*(1+(G.capGain||0));const dep=Math.max(0,cg-1.6)*0.9;G.rainy=G.rainy*1.03+dep*0.5;if(dep>0.2)govNote(G,t,'Capital gains above the threshold sent '+fmtB(dep*0.5)+' to the rainy day fund, now '+fmtB(G.rainy)+'.','info');
+  G.capGain=(stRnd(G)-0.5)*0.4;G.corpSwing=(stRnd(G)-0.5)*0.16;G.forecast=1+(stRnd(G)-0.5)*0.03;
+  // what the money does
+  const ratio=k=>G.spend[k]/G.need[k];G.ctrl={};for(const s of ST_SPEND)G.ctrl[s.k]=ratio(s.k);
+  G.aidG=clampv(0.04+(ratio('ch70')-1)*2,-0.02,0.12);G.fund=clampv(1+(ratio('transport')-1)*2,0.6,1.3);
+  G.uninsured=clampv(0.03+(1-ratio('masshealth'))*0.5,0.02,0.15);M.enrollMult=clampv(1+(ratio('highered')-1)*1.5,0.8,1.2);
+  M.stateAid=clampv(1+(ratio('localaid')-1)*1.2+(ratio('ch70')-1)*0.8,0.8,1.25);M.evictHelpAll=clampv(1-(ratio('housing')-1)*2-(ratio('humansvc')-1),0.5,1.3);
+  if(M.transit){M.transit.fund=G.fund;M.transit.forceTT=true;}
+  G.adopted=null;G.flags.shortfall=0;}
+
+// ---- bills: your agenda, through a Legislature with its own ----
+const BILLS=[
+  {id:'housing',txt:'Housing production act: zoning for apartments near every transit stop',why:'The 2021 MBTA Communities law required multifamily zoning in 177 towns; this goes further. Towns and their legislators push back.',p:0.5,fx:(M,G,P)=>{P.mbta3a=true;},who:{house:-0.2,senate:0.3}},
+  {id:'rentcap',txt:'Local-option rent stabilization',why:'Repeals the 1994 statewide ban for cities that opt in. Boston and Somerville have asked for years; the real-estate lobby and the House leadership have said no.',p:0.2,fx:(M,G,P)=>{for(const z of M.zones)if(z.cat==='rapid')z.rentcap=true;G.flags.rentcap=1;},who:{house:-0.5,senate:0.1}},
+  {id:'freebus',txt:'Fare-free buses statewide, paid from the surtax',why:'Boston made three routes free in 2022; the MBTA says systemwide free buses would cost about $100 million a year.',p:0.45,fx:(M,G,P)=>{P.freeFares=true;G.spend.transport+=0.1;},who:{house:-0.1,senate:0.2}},
+  {id:'training',txt:'Workforce training for the long-term unemployed',why:'Six-month programs through the community colleges and MassHire.',p:0.7,fx:(M,G,P)=>{P.training=true;G.spend.other+=0.05;},who:{house:0.2,senate:0.2}},
+  {id:'childcare',txt:'Childcare affordability: cap costs at 7% of income',why:'Builds on the C3 grants ($360 million in FY26). Expensive; popular.',p:0.45,fx:(M,G,P)=>{P.childcare=true;G.spend.humansvc+=0.6;},who:{house:0,senate:0.3}},
+  {id:'nurses',txt:'Nursing workforce act: tuition, faculty and clinical places',why:'Hospitals report thousands of open nursing posts; the state can fund seats and loan forgiveness.',p:0.7,fx:(M,G,P)=>{P.nursing=true;G.spend.highered+=0.08;},who:{house:0.2,senate:0.2}},
+  {id:'taxcut',txt:'Income-tax cut: 5% to 4.5%',why:'About $2.2 billion a year less revenue. Voters passed a cut to 5% by ballot in 2000; the Legislature took 20 years to get there.',p:0.35,fx:(M,G,P)=>{G.tax.income=4.5;},who:{house:-0.3,senate:-0.6}},
+  {id:'cordon',txt:'Enable congestion pricing in Boston’s core',why:'A charge to drive into downtown, as in London and New York. Needs state law; suburbs and the House hate it.',p:0.25,fx:(M,G,P)=>{P.cordon=true;},who:{house:-0.6,senate:0}},
+  {id:'seawall',txt:'Coastal resilience bond: seawalls and flood barriers',why:'Boston Harbor barriers are estimated in the billions. A bond spreads it over decades.',p:0.6,fx:(M,G,P)=>{P.seawall=true;G.spend.pensions+=0.12;},who:{house:0.1,senate:0.2}},
+  {id:'remote',txt:'Tax incentive for employers that keep offices open four days a week',why:'Downtown Boston’s office vacancy hurts property tax and the MBTA. Economists doubt incentives work.',p:0.4,fx:(M,G,P)=>{P.remote=false;G.spend.other+=0.1;},who:{house:0.2,senate:-0.1}},
+  {id:'counsel',txt:'Right to counsel in eviction cases, and rental relief',why:'Pilots in Boston cut evictions sharply; statewide it costs tens of millions.',p:0.55,fx:(M,G,P)=>{P.counsel=true;G.spend.housing+=0.05;},who:{house:0,senate:0.3}}];
+function govFile(M,G,id){const b=BILLS.find(x=>x.id===id);if(!b||G.bills.some(x=>x.id===id&&x.status==='pending'))return;G.bills.push({id,status:'pending',due:M.t+4+Math.floor(stRnd(G)*5),t:M.t});
+  govNote(G,M.t,'You filed: '+b.txt+'. The committees will take months.','info');}
+function govBillVote(M,G,bl,P){const b=BILLS.find(x=>x.id===bl.id);let p=b.p+(G.approval-0.5)*0.5;for(const ch of ['house','senate'])p+=(G.leg[ch].trust-0.5)*0.4+(b.who[ch]||0)*0.3;
+  const yes=stRnd(G)<clampv(p,0.03,0.97);bl.status=yes?'passed':'failed';if(yes){b.fx(M,G,P);G.policy[b.id]=true;}
+  govNote(G,M.t,(yes?'Passed and signed: ':'Died in committee: ')+b.txt+(yes?'':'. The '+(b.who.house<b.who.senate?'House':'Senate')+' leadership never brought it to a vote.'),yes?'good':'warn');gpaper(G,M.t,(yes?'Legislature passes ':'Legislature shelves ')+b.txt.split(':')[0].toLowerCase(),'');}
+
+// ---- 9C: mid-year cuts when revenue falls short (the governor's unilateral power) ----
+function gov9C(M,G,amt){const cut=Math.min(amt,0.03*gTot(G));const pool=ST_SPEND.filter(s=>!s.fixed&&s.k!=='ch70'&&s.k!=='localaid');const tot=pool.reduce((s,x)=>s+G.spend[x.k],0);
+  for(const s of pool)G.spend[s.k]-=cut*G.spend[s.k]/tot;G.flags.shortfall=0;G.buzz-=0.04;G.leg.senate.trust-=0.04;
+  govNote(G,M.t,'You used your 9C powers to cut '+fmtB(cut)+' mid-year across executive agencies, as governors did in January 2024 ($375 million). Local and school aid were spared; the Senate is unhappy.','warn');gpaper(G,M.t,'Governor orders '+fmtB(cut)+' in mid-year cuts','Revenue below forecast');}
+
+// ---- events ----
+const GEVENTS=[
+  {id:'winter',when:(M,G,mo)=>mo===0||mo===1,title:'The winter the T stopped',txt:()=>'Storm after storm, as in 2015, when 110 inches of snow shut the MBTA down for days and the Red Line ran a handful of trains an hour. The MBTA is yours: the governor appoints its board.',
+    ch:[{l:'Emergency money for snow equipment and repairs, and a control board to run the T',n:'What Governor Baker did in 2015; costs; riders notice',fx:(M,G)=>{G.spend.transport+=0.3;G.fund=Math.max(G.fund,1.05);M.transit.fund=G.fund;M.transit.forceTT=true;G.buzz+=0.03;G.flags.fmcb=1;}},
+      {l:'Let the MBTA manage with what it has',n:'Weeks of disruption',fx:(M,G)=>{applyShock(M,'orange');G.buzz-=0.08;}}]},
+  {id:'fta',when:(M,G)=>M.transit&&!G.flags.fta,title:'Federal safety directives for the MBTA',txt:()=>'The Federal Transit Administration, after a death and a string of derailments as in 2022, orders the MBTA to fix track, staffing and dispatching now. Slow zones spread across the subway.',
+    ch:[{l:'Fund the fixes and hire a thousand workers',n:'Expensive; the T gets better in two years',fx:(M,G)=>{G.flags.fta=1;G.spend.transport+=0.25;G.later=G.later||[];G.later.push({t:M.t+24,id:'tfixed'});for(const l of ['Red','Orange','Blue'])if(M.transit.status[l]===1){M.transit.status[l]=1.3;M.transit.out[l]=18;}M.transit.forceTT=true;}},
+      {l:'Do the minimum the FTA requires',n:'Slow zones linger',fx:(M,G)=>{G.flags.fta=1;for(const l of ['Red','Orange'])if(M.transit.status[l]===1){M.transit.status[l]=1.3;M.transit.out[l]=36;}M.transit.forceTT=true;G.buzz-=0.04;}}]},
+  {id:'shelter',when:(M,G)=>!G.flags.shelter,title:'The shelter system overflows',txt:()=>'Massachusetts has had a right-to-shelter law for homeless families since 1983. Arrivals have pushed the system past 7,500 families, as in late 2023, when it cost about $930 million a year and families slept at Logan Airport.',
+    ch:[{l:'Cap the system and set a stay limit; fund it at about $900 million',n:'What happened in 2023–24; advocates and churches object; the House nods',fx:(M,G)=>{G.flags.shelter=1;G.spend.humansvc+=0.6;G.leg.house.trust+=0.03;G.buzz-=0.02;}},
+      {l:'No cap; open more hotels and state buildings',n:'Costs more than a billion; keeps the promise',fx:(M,G)=>{G.flags.shelter=1;G.spend.humansvc+=1.0;G.leg.senate.trust+=0.04;G.leg.house.trust-=0.05;G.buzz-=0.03;}},
+      {l:'Ask the Legislature to repeal right-to-shelter',n:'The Senate won’t; a bruising fight',fx:(M,G)=>{G.flags.shelter=1;G.leg.senate.trust-=0.12;G.buzz-=0.04;G.spend.humansvc+=0.4;}}]},
+  {id:'hospital',when:(M,G)=>!G.flags.hospital,title:'A hospital system goes bankrupt',txt:()=>'A for-profit chain that owns several community hospitals files for bankruptcy, as Steward Health Care did in 2024, when Carney Hospital in Dorchester and Nashoba Valley closed. Thousands of jobs and the only emergency rooms for miles are at stake.',
+    ch:[{l:'Pay to keep the hospitals open while buyers are found',n:'Hundreds of millions; most stay open',fx:(M,G)=>{G.flags.hospital=1;G.spend.masshealth+=0.4;G.buzz+=0.02;}},
+      {l:'Let the market sort it out',n:'Two hospitals close; the nurses and the towns remember',fx:(M,G)=>{G.flags.hospital=1;const hs=M.firms.filter(f=>isHealth(f)&&f.name).sort((a,b)=>a.workers.length-b.workers.length).slice(0,2);for(const f of hs){for(const h of f.workers.slice())fire(M,h,firmLabel(f)+' closed');M.healthCap=(M.healthCap||1)*0.97;}G.buzz-=0.06;}}]},
+  {id:'fedcut',when:(M,G)=>!G.flags.fedcut&&(G.yr||0)>=1,title:'Washington cuts Medicaid matching funds',txt:()=>'A federal budget law shifts Medicaid costs to the states. For Massachusetts that means hundreds of millions a year less for MassHealth, and new paperwork that pushes people off coverage.',
+    ch:[{l:'Backfill from state revenue',n:'Keeps coverage; squeezes everything else',fx:(M,G)=>{G.flags.fedcut=1;G.fedCut=0.96;G.spend.masshealth+=0.3;}},
+      {l:'Tighten eligibility and let coverage fall',n:'Saves money; the uninsured rate rises',fx:(M,G)=>{G.flags.fedcut=1;G.fedCut=0.96;G.uninsured+=0.02;G.buzz-=0.03;}}]},
+  {id:'ballot',when:(M,G,mo)=>mo===10&&(G.yr||0)>=1&&!G.flags.ballot,title:'A ballot question on your tax',txt:(M,G)=>'Voters will decide whether to cut the income tax to 4%. In 2000 they voted to cut it to 5%; the Legislature slow-walked it for twenty years. Polls are close.',
+    ch:[{l:'Campaign against it',n:'If it passes anyway, you lose face',fx:(M,G)=>{G.flags.ballot=1;const yes=stRnd(G)<0.4-(G.approval-0.5)*0.4;if(yes){G.tax.income=4;G.buzz-=0.05;govNote(G,M.t,'The tax cut passed over your opposition. Revenue falls about $4 billion a year.','bad');}else govNote(G,M.t,'Voters rejected the tax cut.','good');}},
+      {l:'Stay neutral',n:'Whatever happens is the voters’ doing',fx:(M,G)=>{G.flags.ballot=1;const yes=stRnd(G)<0.5;if(yes){G.tax.income=4;govNote(G,M.t,'Voters cut the income tax to 4%. Revenue falls about $4 billion a year.','warn');}else govNote(G,M.t,'Voters rejected the tax cut.','info');}}]},
+  {id:'bridges',when:(M,G)=>!G.flags.bridges,title:'The Cape Cod bridges',txt:()=>'The Sagamore and Bourne bridges (1935) need replacing: about $4.5 billion. Washington has offered part; the state must find the rest.',
+    ch:[{l:'Commit the state’s share now',n:'Debt service rises; the Cape is grateful',fx:(M,G)=>{G.flags.bridges=1;G.spend.pensions+=0.1;G.buzz+=0.02;}},
+      {l:'Wait for a better federal offer',n:'Risky; the bridges age',fx:(M,G)=>{G.flags.bridges=1;G.buzz-=0.02;}}]},
+  {id:'strike',when:(M,G)=>!G.flags.strike&&(G.yr||0)>=1,title:'Teachers strike in three cities',txt:()=>'Teacher strikes are illegal in Massachusetts, and they happen anyway (Newton, 2024: eleven days). Unions want the right to strike and more Chapter 70 money.',
+    ch:[{l:'Back the unions’ right-to-strike bill',n:'Labor pleased; school committees furious',fx:(M,G)=>{G.flags.strike=1;G.buzz+=0.01;G.leg.house.trust-=0.03;}},
+      {l:'Mediate and promise more aid next year',n:'Costs next year',fx:(M,G)=>{G.flags.strike=1;G.need.ch70*=1.02;}},
+      {l:'Let the courts fine the unions',n:'The law is the law; teachers remember',fx:(M,G)=>{G.flags.strike=1;G.buzz-=0.03;}}]},
+  {id:'surplus',when:(M,G,mo)=>mo>=7&&mo<=9&&G.lastMiss>0.3,title:'A revenue surplus',txt:(M,G)=>'The year closed '+fmtB(G.lastMiss)+' ahead of forecast. Under the 1986 tax-cap law (Chapter 62F), big surpluses must be returned to taxpayers, as $3 billion was in 2022.',
+    ch:[{l:'Send the rebates, as the law requires',n:'Popular; nothing left for programs',fx:(M,G)=>{G.buzz+=0.05;}},
+      {l:'Ask the Legislature to suspend 62F and spend it',n:'The House says no; the Senate is tempted',fx:(M,G)=>{if(stRnd(G)<0.3){G.rainy+=G.lastMiss*0.5;G.spend.other+=G.lastMiss*0.3;}else G.buzz-=0.04;}}]}];
+function govEventPick(M,G,t){const mo=(t-1)%12;const ok=GEVENTS.filter(e=>!G.events.includes(e.id)&&e.when(M,G,mo));return ok.length?ok[Math.floor(stRnd(G)*ok.length)]:null;}
+function govEventChoose(M,G,i){const P=G.pending;if(!P||P.kind!=='event')return;const e=GEVENTS.find(x=>x.id===P.id),c=e&&e.ch[i];if(!c)return;c.fx(M,G);govNote(G,M.t,e.title+': '+c.l.toLowerCase()+'.','info');gpaper(G,M.t,e.title,'The Governor: '+c.l.toLowerCase());G.pending=null;}
+
+// ---- people in the corner office ----
+const GSCENES=[
+  {id:'anf',at:0,who:()=>GCAST.anf,txt:(M,G)=>'“The consensus forecast is '+fmtB(ST_REAL.consensus)+' in tax revenue, up 2.2%. MassHealth alone will grow faster than that. Every January from here, the question is whose growth you cap.”',
+    ch:[{l:'“Hold MassHealth to the forecast and find the savings there.”',n:'The Secretary of Health will be in your office next',fx:(M,G)=>{G.flags.plan='health';}},{l:'“Protect health and schools; squeeze everything else.”',n:'Agencies will howl',fx:(M,G)=>{G.flags.plan='protect';}},{l:'“Then we need new revenue. Start drafting.”',n:'The Speaker will hear of it today',fx:(M,G)=>{G.flags.plan='revenue';G.leg.house.trust-=0.03;}}]},
+  {id:'speaker',at:1,who:()=>CHAMBERS.house.leader,txt:(M,G)=>'“Governor. My members go home to 160 districts that want their local aid and their school money. We’ll pass a budget. Whether it’s yours depends on whether you remember that.”',
+    ch:[{l:'“Local aid grows with revenue. You have my word.”',n:'A promise the House will hold you to',fx:(M,G)=>{G.flags.aidPromise=1;G.leg.house.trust+=0.06;}},{l:'“Everything is on the table, including local aid.”',n:'Honest; cold',fx:(M,G)=>{G.leg.house.trust-=0.05;}}]},
+  {id:'senpres',at:2,who:()=>CHAMBERS.senate.leader,txt:()=>'“The House will give you roads and local aid. The Senate wants to know what you’ll do for the people who can’t make rent, can’t find childcare, can’t get a bed at DMH. That’s where we start.”',
+    ch:[{l:'“Housing first. I’ll file a production bill this spring.”',n:'The Senate is with you; the suburbs aren’t',fx:(M,G)=>{G.leg.senate.trust+=0.06;G.flags.housingPromise=1;}},{l:'“I can’t promise new programs in this budget.”',n:'A cool start',fx:(M,G)=>{G.leg.senate.trust-=0.04;}}]},
+  {id:'chelsea',when:(M,G)=>G.yr>=1&&G.aidG<0.035&&!G.flags.chelseaCall,who:()=>GCAST.chelsea,txt:(M,G)=>'“Governor, Chelsea’s Chapter 70 grew less than our health insurance did. Our charter assessment went up $2.6 million. We’re drawing reserves to keep teachers. Every gateway city is in the same spot. We can’t raise taxes past 2½%; you can.”',
+    ch:[{l:'“I’ll add gateway-city aid in the next budget.”',n:'A promise; the Speaker likes it too',fx:(M,G)=>{G.flags.chelseaCall=1;G.flags.gateway=1;G.leg.house.trust+=0.02;}},{l:'“Every city says that. The formula is the formula.”',n:'Mayors talk to each other',fx:(M,G)=>{G.flags.chelseaCall=1;G.buzz-=0.02;}}]},
+  {id:'gm',when:(M,G)=>M.crowd&&Math.max(...Object.values(M.crowd).concat([1]))>1.6&&!G.flags.gmVisit,who:()=>GCAST.gm,txt:()=>'“Trains are leaving people on platforms every morning. I can run more service if I have the operators and the money for them. Or I can cut and watch ridership fall. Your call, Governor; it’s your board.”',
+    ch:[{l:'“Fund the service. Find the operators.”',n:'Transport line rises; riders feel it in a year',fx:(M,G)=>{G.flags.gmVisit=1;G.spend.transport+=0.2;G.fund=Math.max(G.fund,1.08);M.transit.fund=G.fund;M.transit.forceTT=true;}},{l:'“Raise fares to cover it.”',n:'Riders pay; the Senate objects',fx:(M,G)=>{G.flags.gmVisit=1;G.leg.senate.trust-=0.03;G.buzz-=0.03;G.fund=Math.max(G.fund,1.04);M.transit.fund=G.fund;M.transit.forceTT=true;}},{l:'“Make do.”',n:'Crowding continues',fx:(M,G)=>{G.flags.gmVisit=1;G.buzz-=0.02;}}]},
+  {id:'rep',when:(M,G)=>G.lastBudget&&M.t-G.lastBudget.t<=1&&!G.flags.rep1,who:()=>GCAST.rep,txt:(M,G)=>'“The budget is signed. The Legislature rewrote '+(G.lastBudget.log.filter(l=>/rewrote/.test(l)).length)+' of your priorities and overrode '+(G.lastBudget.log.filter(l=>/overridden/.test(l)).length)+' vetoes. Is this your budget or theirs?”',
+    ch:[{l:'“It’s the Commonwealth’s. That’s how it should work.”',n:'Gracious',fx:(M,G)=>{G.flags.rep1=1;G.buzz+=0.01;}},{l:'“They spent money we don’t have. Watch what happens in January.”',n:'A fight the House will remember',fx:(M,G)=>{G.flags.rep1=1;G.leg.house.trust-=0.05;G.buzz+=0.01;}}]},
+  {id:'doctor',when:(M,G)=>G.uninsured>0.05&&!G.flags.docVisit,who:()=>GCAST.doctor,txt:(M,G)=>'“We were the first state to get nearly everyone covered, in 2006. The uninsured rate is now '+(G.uninsured*100).toFixed(1)+'%. Emergency rooms are filling with people who stopped getting care. This is a choice, Governor.”',
+    ch:[{l:'“Restore MassHealth to full funding next budget.”',n:'Costly; the hospitals exhale',fx:(M,G)=>{G.flags.docVisit=1;G.flags.restoreHealth=1;}},{l:'“We can’t afford it this year.”',n:'The rate stays high',fx:(M,G)=>{G.flags.docVisit=1;G.buzz-=0.03;}}]},
+  {id:'rival',when:(M,G)=>M.t-G.t0>=30&&!G.flags.rival,who:()=>GCAST.rep,txt:(M,G)=>'“'+(G.approval<0.45?'The Senate President’s allies are polling a run against you.':'A former state treasurer is polling a run against you.')+' Their line is '+(G.tax.income>5?'“the tax hike governor.”':G.fund<1?'“the governor who let the T rot.”':'“four years of drift.”')+' Comment?”',
+    ch:[{l:'“Bring it on. Here’s my record.”',n:'Confident',fx:(M,G)=>{G.flags.rival=1;G.rival={str:clampv(0.5-G.approval+0.35,0.1,0.9)};}},{l:'“I’m focused on governing.”',n:'Safe',fx:(M,G)=>{G.flags.rival=1;G.rival={str:clampv(0.5-G.approval+0.3,0.1,0.9)};}}]}];
+function govSceneChoose(M,G,i){const P=G.pending;if(!P||P.kind!=='scene')return;const s=GSCENES.find(x=>x.id===P.id),c=s&&s.ch[i];if(!c)return;c.fx(M,G);govNote(G,M.t,s.who()+': you said '+c.l.replace(/^“|”$/g,'').replace(/^./,x=>x.toLowerCase()),'info');G.pending=null;}
+
+// ---- every month ----
+function govMonth(M,P,t){const G=M.gov2;if(!G||G.over)return;const mo=(t-1)%12;if(G.honey>0)G.honey--;G.buzz*=0.93;G.W=hallWage(M);
+  // the economy policies the Legislature has passed stay in force
+  for(const id in G.policy){const b=BILLS.find(x=>x.id===id);if(b&&id!=='taxcut'&&id!=='rentcap')b.fx(M,G,P);}
+  P.incomeTax=15+(G.tax.income-5);
+  // uninsured people get sick more and work less: a small drag on the economy
+  if(G.uninsured>0.04)M.healthCap=Math.min(M.healthCap||1,1-(G.uninsured-0.03)*0.5);
+  if(G.later)for(const L of G.later){if(L.done||t<L.t)continue;L.done=true;if(L.id==='tfixed'){for(const l of ['Red','Orange','Blue'])if(M.transit.status[l]>1){M.transit.status[l]=1;delete M.transit.out[l];}M.transit.forceTT=true;govNote(G,t,'The MBTA lifted the last slow zones: the subway runs at full speed for the first time in years.','good');}}
+  for(const bl of G.bills)if(bl.status==='pending'&&t>=bl.due)govBillVote(M,G,bl,P);
+  govMood(M,G);
+  // calendar
+  if(mo===0&&!G.pending){G.pending={kind:'budget',t};}
+  if(mo===3&&G.pending&&G.pending.kind==='budget'){const base=govBase(G);const bill=legislate(M,G,base);govSign(M,G,bill,[]);govNote(G,t,'You never filed a budget, so the Legislature wrote its own and you signed it.','warn');}
+  if(mo===6)govNewYear(M,G,t);
+  if(G.flags.shortfall&&G.flags.shortfall<-0.4&&!G.pending&&mo>=7)G.pending={kind:'ninec',t,amt:-G.flags.shortfall};
+  if(!G.pending&&!(mo===0||mo===1)&&t-G.lastEvent>=4&&stRnd(G)<0.4){const e=govEventPick(M,G,t);if(e){G.pending={kind:'event',id:e.id,t};G.lastEvent=t;G.events.push(e.id);}}
+  else if(G.pending&&G.pending.kind==='event'&&t-G.pending.t>=1)govEventChoose(M,G,0);
+  if(!G.pending){const m=t-G.t0;const sc=GSCENES.find(s=>!G.seen.includes(s.id)&&((s.at!==undefined&&m>=s.at&&m<=s.at+3)||(s.when&&s.at===undefined&&s.when(M,G))));if(sc){G.pending={kind:'scene',id:sc.id,t};G.seen.push(sc.id);}}
+  else if(G.pending.kind==='scene'&&t-G.pending.t>=1)govSceneChoose(M,G,0);
+  else if(G.pending.kind==='intro'&&t-G.pending.t>=1)G.pending=null;
+  else if(G.pending.kind==='ninec'&&t-G.pending.t>=1){G.pending=null;G.flags.shortfall=0;}
+  // the election
+  if(t-G.t0===G.term-2&&!G.over){const str=G.rival?G.rival.str:0.4;const v=clampv(G.approval+0.03+(0.5-str)*0.2+(stRnd(G)-0.5)*0.06,0,1);G.vote=v;
+    if(v<0.5){G.over={t,why:'You lost the election with '+Math.round(v*100)+'% of the vote.'};govNote(G,t,G.over.why,'bad');gpaper(G,t,'Governor defeated','');}else{govNote(G,t,'Re-elected with '+Math.round(v*100)+'% of the vote.','good');gpaper(G,t,'Governor re-elected with '+Math.round(v*100)+'%','');G.term+=48;}}
+  if(t-G.t0===G.term-1&&!G.pending&&!G.over&&!G.reported){G.report=govReport(M,G);G.reported=true;G.pending={kind:'term',t};}
+  govPaperMonth(M,G,t);if(mo===0||mo===6)G.hist.push({t,ap:G.approval,rainy:G.rainy,unin:G.uninsured});}
+function govPaperMonth(M,G,t){if(G.paper.some(p=>p.t===t))return;const notes=G.inbox.filter(n=>n.t===t);const rank={bad:0,warn:1,good:2,info:3};const top=notes.sort((a,b)=>(rank[a.kind]??4)-(rank[b.kind]??4))[0];
+  const u=M.hist.unemp.length?M.hist.unemp[M.hist.unemp.length-1]:0;const stat='Unemployment '+u.toFixed(1)+'% · approval '+Math.round(G.approval*100)+'% · rainy day fund '+fmtB(G.rainy);
+  if(top&&top.kind!=='info')gpaper(G,t,top.txt.split(/(?<=[.!?])\s/)[0].replace(/^You /,'Governor '),stat);else if((t-1)%3===0)gpaper(G,t,'A quiet month on Beacon Hill',stat);}
+
+// ---- the report ----
+function govReport(M,G){const tot=gTot(G),u=M.hist.unemp[M.hist.unemp.length-1]||0;const crowd=M.crowd?Math.max(...Object.values(M.crowd).concat([1])):1;
+  const g=[{txt:'Residents approve of the job you’re doing',val:Math.round(G.approval*100)+'%',ok:G.approval>=0.5},
+    {txt:'Re-elected',val:G.vote!==undefined?Math.round(G.vote*100)+'%':'—',ok:!G.over&&G.vote>=0.5},
+    {txt:'Rainy day fund at least 10% of the budget',val:fmtB(G.rainy)+' ('+Math.round(G.rainy/tot*100)+'%)',ok:G.rainy>=0.1*tot},
+    {txt:'Unemployment no higher than when you started',val:u.toFixed(1)+'% vs '+G.unemp0.toFixed(1)+'%',ok:u<=G.unemp0+0.3},
+    {txt:'Nearly everyone insured (under 4%)',val:(G.uninsured*100).toFixed(1)+'%',ok:G.uninsured<0.04},
+    {txt:'No subway line more than 30% over capacity in the rush',val:Math.round((crowd-1)*100)+'% over',ok:crowd<=1.3},
+    {txt:'Rents grew no faster than pay',val:(Math.round((avgRent(M)/G.W/(G.rent0/G.W0)-1)*100))+'% against pay',ok:avgRent(M)/G.W<=G.rent0/G.W0*1.02},
+    {txt:'Laws passed from your agenda',val:String(Object.keys(G.policy).length),ok:Object.keys(G.policy).length>=3}];
+  const n=g.filter(x=>x.ok).length;const style=govStyle(M,G);return{g,stars:n>=8?3:n>=6?2:n>=4?1:0,score:Math.round(n*100+G.approval*200+(G.vote||0)*100),style,years:Math.round((M.t-G.t0)/12)};}
+function govStyle(M,G){const L=G.log,n=Math.max(1,L.length),avg=k=>L.reduce((s,x)=>s+(x[k]||0),0)/n;const tags=[];
+  if(G.over)tags.push(['One term','The voters sent you home. Half of Massachusetts governors since 1990 chose not to run again; you didn’t get the choice.']);
+  if(avg('tax')>5.1)tags.push(['The tax raiser','You asked people to pay more and spent it. Dukakis did; so did the voters who passed the surtax in 2022.']);
+  if(avg('tax')<4.9)tags.push(['The tax cutter','You gave money back and lived with less. Weld and Baker governed this way.']);
+  if(avg('transit')>5)tags.push(['The transit governor','You put money into the T and owned it, for better or worse.']);
+  if(avg('human')>10)tags.push(['The safety-net governor','Health and human services grew fastest under you.']);
+  if(avg('aid')>7)tags.push(['The mayors’ governor','Cities and towns got the money first.']);
+  if(avg('vetoes')>=2)tags.push(['The vetoer','You fought the Legislature line by line and lost most of them, as every governor does.']);
+  if(G.rainy>ST_REAL.rainy*1.2)tags.push(['The saver','You left the rainy day fund fuller than you found it.']);
+  if(!tags.length)tags.push(['The manager','No single theme: you kept the trains running and the books balanced, mostly.']);return tags.slice(0,3);}
+if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{govStart,govMonth,govBase,govProject,legislate,govSign,govFile,gov9C,govEventChoose,govSceneChoose,govReport,BILLS,GEVENTS,ST_SPEND,ST_REV,ST_REAL});
 
 // households, median income (ACS), renter share, typical rent ($/mo), share of jobs located here, and the industry mix of those jobs
 // industry mix order: health, education, tech/finance/professional, shops & food, construction, manufacturing, maritime, government & other, airport & tourism.
@@ -3383,6 +3639,92 @@ function sceneCard(M,H){const s=SCENES.find(x=>x.id===H.pending.id);if(!s)return
 function paperStrip(M,H){const name=H.yearOf&&H.yearOf<1950?'The Chelsea Gazette':'The '+H.name+' Ledger';
   return'<div class="hall-paper"><div class="hp-mast">'+esc(name)+' <span>a newspaper invented for the game</span></div>'+H.paper.slice(0,4).map((p,i)=>'<div class="hp-item'+(i===0?' lead':'')+'"><time>'+esc(hwhen(H,p.t))+'</time><b>'+esc(p.head)+'</b>'+(p.sub?'<span>'+esc(p.sub)+'</span>':'')+'</div>').join('')+'</div>';}
 
+// ===== The Corner Office card: the state budget, the Legislature, bills, events, the paper =====
+let GDRAFT=null,GBILL=null,GVETO=[];
+function govRun(){if(CHAL){CHAL=null;renderChal();}if(CITY&&CITY.on)setCity(false);place='ma';$('s-place').value=place;sizeMult=1;$('s-size').value='1';
+  say('Building all 351 cities and towns: this takes a few seconds…');setTimeout(()=>{reset();syncControls();const G=govStart(A.M,{});GDRAFT=null;GBILL=null;if(G){logEv(A.M,'You took the oath as Governor of Massachusetts','good');}dirty=true;renderGov();$('gov-card').scrollIntoView({behavior:'smooth',block:'start'});if(G&&G.pending&&playing)$('b-play').click();},40);}
+function govLeave(){const M=A.M;if(!M.gov2)return;logEv(M,'You left the corner office','info');M.gov2=null;GDRAFT=null;GBILL=null;dirty=true;renderGov();}
+function govTick(){const G=A.M.gov2;if(!G)return;if(G.pending&&playing){$('b-play').click();GDRAFT=null;GBILL=null;renderGov();const k=G.pending.kind;say(k==='budget'?'January: file your budget. The House and Senate will rewrite it by July.':k==='event'?'Something landed on your desk.':k==='scene'?'Someone is in the corner office.':k==='ninec'?'Revenue is short. You can make mid-year cuts.':k==='intro'?'':'Your term is up.');$('gov-card').scrollIntoView({behavior:'smooth',block:'start'});}}
+function renderGov(){const el=$('gov-card');if(!el)return;const M=A.M,G=M.gov2;el.hidden=false;
+  if(!G){const html='<div class="rhead"><h2>The Corner Office</h2></div><p class="note">Govern Massachusetts. File a '+fmtB(ST_REAL.total)+' budget each January; watch the House and Senate rewrite it; veto lines and get overridden; sign or lose the bills on your agenda; answer to the voters every four years. What you decide reaches all 351 cities and towns on the map: school aid, local aid, the MBTA, the income tax, housing law. Real FY2026 figures where the state publishes them; estimates are marked.</p>'+
+      '<div class="row"><button class="primary" data-gov-run>Govern Massachusetts</button></div><p class="note">This starts a new statewide economy (6,000 simulated households, every town, the whole MBTA). It takes a few seconds to build and runs slower than the smaller places.'+(M.hall?' Your City Hall term continues alongside; the aid you set as governor reaches it.':'')+'</p>';
+    if(el.dataset.h!==html){el.dataset.h=html;el.innerHTML=html;}return;}
+  const tab=GTAB||'now',tot=gTot(G),u=M.hist.unemp.length?M.hist.unemp[M.hist.unemp.length-1]:0;
+  let h='<div class="rhead"><h2>The Corner Office</h2><div class="row"><button data-gov-leave>'+(G.over?'Close':'Resign')+'</button></div></div>'+
+    '<p class="note">You are the <b style="color:var(--ink)">Governor</b>, since '+esc(govDate(G,G.t0))+'. The House is '+ST_REAL.house.d+' Democrats to '+ST_REAL.house.r+' Republicans (and one independent), the Senate '+ST_REAL.senate.d+' to '+ST_REAL.senate.r+' (2025–26 session, real): either chamber can override a veto on its own. The governor appoints the MBTA board, the cabinet, and judges (with the Governor’s Council), files the budget in January, and may cut spending mid-year when revenue falls short (section 9C).</p>';
+  if(G.over)h+='<div class="hall-over"><b>Your time in office is over.</b> '+esc(G.over.why)+'</div>';
+  h+='<div class="hall-tabs">'+[['now',G.pending?(G.pending.kind==='budget'?'Budget':G.pending.kind==='term'?'Term review':G.pending.kind==='intro'?'The story':'Decision'):'Overview'],['leg','Legislature'],['bills','Your agenda'],['about','About']].map(([k,n])=>'<button data-gov-tab="'+k+'" class="'+(tab===k?'on':'')+'">'+esc(n)+'</button>').join('')+'</div><div class="hall-sec" data-tab="now">';
+  h+='<div class="kpis hall-kpis">'+kpiT('Approval',Math.round(G.approval*100)+'%',G.approval<0.4?'bad':'','Greater Boston '+Math.round(G.regions.gb*100)+'% · the rest of the state '+Math.round(G.regions.rest*100)+'%')+
+    kpiT('State budget',fmtB(tot),'','FY2026 was '+fmtB(ST_REAL.total)+' (real)')+kpiT('Rainy day fund',fmtB(G.rainy),G.rainy<0.05*tot?'bad':'',Math.round(G.rainy/tot*100)+'% of the budget · $8.17 billion in June 2025 (real)')+
+    kpiT('Uninsured',(G.uninsured*100).toFixed(1)+'%',G.uninsured>0.05?'bad':'','about 2.5% in reality, the nation’s lowest')+kpiT('MBTA funding',Math.round(G.fund*100)+'%',G.fund<0.95?'bad':'','of what level service costs; waits stretch below 100%')+
+    kpiT('Unemployment',u.toFixed(1)+'%',u>G.unemp0+1?'bad':'','statewide, simulated · '+G.unemp0.toFixed(1)+'% when you started')+'</div>';
+  if(G.pending&&!G.over){const k=G.pending.kind;h+=k==='intro'?govIntro(M,G):k==='budget'?govBudgetPanel(M,G):k==='event'?govEventCard(M,G):k==='scene'?govSceneCard(M,G):k==='ninec'?govNineC(M,G):k==='term'?govTermCard(M,G):'';}
+  else if(G.lastBudget)h+='<div class="hall-vote"><b>Last budget</b> ('+esc(govDate(G,G.lastBudget.t))+'): '+esc(G.lastBudget.log.join(' '))+'</div>';
+  if(G.paper.length)h+=govPaper(M,G);
+  h+='<h3>Inbox</h3><ol class="timeline hall-inbox">'+G.inbox.slice(0,8).map(n=>'<li class="'+n.kind+'"><time>'+esc(govDate(G,n.t))+'</time><span>'+esc(n.txt)+'</span></li>').join('')+'</ol></div>';
+  // the Legislature
+  h+='<div class="hall-sec" data-tab="leg"><h3>The Legislature</h3><div class="hall-board">'+['house','senate'].map(ch=>{const C=CHAMBERS[ch],L=G.leg[ch];return'<div class="hb"><b>'+esc(C.leader)+'</b><span>'+esc(C.name)+' · '+C.d+' of '+C.seats+' seats in the majority</span><span>Wants: '+esc(C.note)+'</span><span class="hb-m '+(L.trust>0.6?'ok':L.trust<0.45?'no':'')+'">trusts you '+Math.round(L.trust*100)+'%</span></div>';}).join('')+'</div>'+
+    '<p class="note">How it really works: the governor files in January (House 1); House Ways and Means rewrites it in April; the Senate in May; a conference committee settles it in June or July; the governor has ten days to sign and veto lines; the Legislature overrides what its leaders care about, usually within weeks. With 132 of 160 House seats, the majority needs no one’s help to override.</p></div>';
+  // bills
+  h+='<div class="hall-sec" data-tab="bills"><h3>Your agenda</h3><p class="note">File a bill; the committees take months; leadership decides whether it reaches the floor. Each one that passes changes how the economy below runs.</p><div class="hall-asks">'+BILLS.map(b=>{const r=G.bills.filter(x=>x.id===b.id).slice(-1)[0];const st=r?(r.status==='pending'?'in committee · due '+govDate(G,r.due):r.status==='passed'?'law since '+govDate(G,r.due):'died '+govDate(G,r.due)):'';
+    const can=!G.over&&!(r&&(r.status==='pending'||r.status==='passed'));return'<div class="ha"><div><b>'+esc(b.txt)+'</b><br><span class="note">'+esc(b.why)+'</span>'+(st?'<br><span class="ha-st">'+esc(st)+'</span>':'')+'</div>'+(can?'<button data-gov-file="'+b.id+'">File</button>':'')+'</div>';}).join('')+'</div></div>';
+  // about
+  h+='<div class="hall-sec" data-tab="about"><h3>Where the money comes from and goes (FY2026)</h3><table class="hall-t"><thead><tr><th>Revenue</th><th class="num">Billions</th><th>Note</th></tr></thead><tbody>'+ST_REV.map(r=>'<tr><td>'+esc(r.name)+'</td><td class="num">'+G.rev[r.k].toFixed(1)+'</td><td><span class="chal-meta">'+esc(r.note)+'</span></td></tr>').join('')+'</tbody></table>'+
+    '<table class="hall-t"><thead><tr><th>Spending</th><th class="num">Billions</th><th>Note</th></tr></thead><tbody>'+ST_SPEND.map(s=>'<tr><td>'+esc(s.name)+'</td><td class="num">'+G.spend[s.k].toFixed(1)+'</td><td><span class="chal-meta">'+esc(s.note)+'</span></td></tr>').join('')+'</tbody></table>'+
+    '<p class="note">Real: the $60.9 billion FY2026 budget, $7.362 billion Chapter 70, $1.64 billion higher education, $470 million surtax support for the MBTA, $276 million family shelter, $253 million rental vouchers, $43.614 billion consensus tax revenue including $2.4 billion surtax, $8.165 billion rainy day fund (June 2025). Estimated: the split of the rest. Sources in the project README.</p></div>';
+  if(el.dataset.h!==h){const f=document.activeElement&&el.contains(document.activeElement)?document.activeElement.id:null;el.dataset.h=h;el.innerHTML=h;if(f&&$(f))$(f).focus();}el.dataset.tab=tab;}
+let GTAB=null;
+function govIntro(M,G){return'<div class="hall-budget hall-story"><div class="hs-kicker">'+esc(govDate(G,G.t0))+' · The State House</div><p>You are sworn in on the State House steps. The consensus revenue forecast is '+fmtB(ST_REAL.consensus)+', up 2.2%; MassHealth, pensions and shelter will grow faster than that. The rainy day fund holds '+fmtB(ST_REAL.rainy)+'.</p><p>The House and Senate are overwhelmingly Democratic, which means they answer to their own leaders, not to you. Every budget you file comes back rewritten. Every veto you cast can be overridden before the ink dries.</p><p>What is yours: the budget you propose, the vetoes, the MBTA’s board and funding, the agencies, the bills you push, and the bully pulpit. Four years until the voters decide.</p><div class="row"><button class="primary" data-gov-begin>Begin</button></div></div>';}
+function govBudgetPanel(M,G){if(!GDRAFT)GDRAFT=govBase(G);const p=GDRAFT;
+  if(GBILL){const b=GBILL,pr=b.pr;return'<div class="hall-budget"><h3>The Legislature’s budget is on your desk</h3><p class="note">'+esc(b.log.join(' '))+'</p>'+
+    '<table class="hall-t"><thead><tr><th>Line</th><th class="num">You proposed</th><th class="num">They passed</th><th>Veto?</th></tr></thead><tbody>'+ST_SPEND.map(s=>'<tr><td><b>'+esc(s.name)+'</b></td><td class="num">'+hpct(p.d[s.k]||0)+'</td><td class="num '+((b.p.d[s.k]||0)>(p.d[s.k]||0)+0.05?'neg':'')+'">'+hpct(b.p.d[s.k]||0)+'<br><span class="chal-meta">'+fmtB(pr.spend[s.k])+'</span></td><td>'+(s.fixed||(b.p.d[s.k]||0)<=s.g*100+0.05?'':'<label class="chk"><input type="checkbox" data-gov-veto="'+s.k+'"'+(GVETO.includes(s.k)?' checked':'')+'> cut back to '+hpct(s.g*100)+'</label>')+'</td></tr>').join('')+'</tbody></table>'+
+    '<p class="hall-sum">Spending '+fmtB(pr.tot)+' · revenue '+fmtB(pr.rt)+(pr.draw?' · rainy day fund '+fmtB(pr.draw):'')+' · income tax '+b.p.tax.income+'%'+(b.p.tax.income!==p.tax.income?' <span class="neg">(they struck your change)</span>':'')+'</p><p class="note">A veto removes the line’s increase above baseline growth. The Legislature overrides what its leaders care about; your approval makes overrides a little harder.</p>'+
+    '<div class="row"><button class="primary" data-gov-sign>Sign'+(GVETO.length?' with '+GVETO.length+' veto'+(GVETO.length>1?'es':''):'')+'</button></div></div>';}
+  const pr=govProject(M,G,p);
+  const rows=ST_SPEND.map(s=>'<tr><td><b>'+esc(s.name)+'</b>'+(s.real?' <span class="chal-meta">real</span>':' <span class="chal-meta">est.</span>')+'<br><span class="chal-meta">'+esc(s.note)+'</span></td><td class="num">'+fmtB(G.spend[s.k])+'</td><td>'+(s.fixed?'<span class="chal-meta">fixed</span>':'<input type="range" min="-6" max="12" step="0.5" value="'+p.d[s.k]+'" data-gd="'+s.k+'" id="gd-'+s.k+'" aria-label="'+esc(s.name)+'">')+'</td><td class="num">'+hpct(p.d[s.k]||0)+'<br><span class="chal-meta">'+fmtB(pr.spend[s.k])+'</span></td><td class="num">'+((p.d[s.k]||0)<s.g*100-0.05?'<span class="neg">below cost growth</span>':(p.d[s.k]||0)>s.g*100+0.05?'<span class="pos">grows</span>':'level')+'</td></tr>').join('');
+  const gapTxt=pr.gap>0.02?'<span class="neg">Short by '+fmtB(pr.gap)+'.</span> The Legislature will fix it its way: more from the rainy day fund, then trims to the lines it cares least about.':'<span class="pos">Balanced</span>'+(pr.gap<-0.1?' with '+fmtB(-pr.gap)+' to spare.':'.');
+  return'<div class="hall-budget"><h3>Your budget for FY'+(G.year0+Math.floor((M.t-G.t0)/12)+1)+' (House 1)</h3>'+(G.yr?'':'<div class="hall-coach"><b>Your first budget.</b> Costs grow about 4% a year; the forecast grows 2.2%. Fill the gap with the rainy day fund, tax changes, or cuts, and remember the House wants local aid and schools, the Senate wants human services and housing. Whatever you file comes back changed; then you veto, and they override.</div>')+
+    '<p class="note">Revenue forecast '+fmtB(pr.rt)+' (consensus method: it can miss by a percent or two). Washington’s share rises and falls with MassHealth.</p>'+
+    '<table class="hall-t"><thead><tr><th>Line</th><th class="num">This year</th><th>Change</th><th class="num">Next year</th><th class="num"></th></tr></thead><tbody>'+rows+'</tbody></table>'+
+    '<div class="hall-rev"><label>Income tax rate <input type="range" min="4" max="6.5" step="0.1" value="'+p.tax.income+'" data-gt="income" id="gt-income"> <b>'+p.tax.income.toFixed(1)+'%</b></label><span class="note">5% now. Each tenth of a point is about '+fmtB(G.rev0.income/50)+'. Raising it needs the Legislature, which has not raised the broad rate since 1989; cutting it is what voters asked for in 2000.</span>'+
+    '<label>Surtax on income over $1 million <input type="range" min="0" max="6" step="1" value="'+p.tax.surtax+'" data-gt="surtax" id="gt-surtax"> <b>'+p.tax.surtax+'%</b></label><span class="note">4% since the 2022 ballot question; its money is restricted to education and transportation. Changing it means another constitutional amendment: years.</span>'+
+    '<label>Draw on the rainy day fund <input type="range" min="0" max="'+Math.max(0.5,+(G.rainy*0.4).toFixed(1))+'" step="0.1" value="'+p.draw+'" data-gt="draw" id="gt-draw"> <b>'+fmtB(p.draw)+'</b></label><span class="note">'+fmtB(G.rainy)+' available. The rating agencies watch it; so do the House and Senate budget chairs.</span></div>'+
+    '<p class="hall-sum">Spending '+fmtB(pr.tot)+' · revenue '+fmtB(pr.rt)+(p.draw?' · fund '+fmtB(p.draw):'')+' · '+gapTxt+'</p>'+(pr.floors.length?'<p class="note neg">Below what the law requires: '+pr.floors.map(f=>f.name).join(', ')+'. The courts and Washington will notice.</p>':'')+
+    '<div class="row"><button data-gov-level>Baseline growth</button><button class="primary" data-gov-send>Send to the Legislature</button></div></div>';}
+function govEventCard(M,G){const e=GEVENTS.find(x=>x.id===G.pending.id);if(!e)return'';return'<div class="hall-budget hall-event"><h3>'+esc(e.title)+'</h3><p>'+esc(e.txt(M,G))+'</p><div class="hall-choices">'+e.ch.map((c,i)=>'<button data-gov-ev="'+i+'"><b>'+esc(c.l)+'</b><span>'+esc(c.n)+'</span></button>').join('')+'</div></div>';}
+function govSceneCard(M,G){const s=GSCENES.find(x=>x.id===G.pending.id);if(!s)return'';return'<div class="hall-budget hall-story"><div class="hs-kicker">'+esc(govDate(G,M.t))+' · The corner office</div><p class="hs-who">'+esc(s.who())+'</p><p class="hs-line">'+esc(s.txt(M,G))+'</p><div class="hall-choices">'+s.ch.map((c,i)=>'<button data-gov-scene="'+i+'"><b>'+esc(c.l)+'</b><span>'+esc(c.n)+'</span></button>').join('')+'</div></div>';}
+function govNineC(M,G){return'<div class="hall-budget hall-event"><h3>Revenue is '+fmtB(G.pending.amt)+' below forecast</h3><p>Under section 9C of the state finance law, the governor may cut executive-branch spending mid-year without the Legislature when revenue falls short. Governors used it in 2008, 2016 and January 2024 ($375 million). Local aid and school aid are exempt.</p><div class="hall-choices"><button data-gov-9c="1"><b>Make the cuts</b><span>Across agencies, about '+fmtB(Math.min(G.pending.amt,0.03*gTot(G)))+'; the Senate objects</span></button><button data-gov-9c="0"><b>Cover it from the rainy day fund</b><span>Reserves fall; nobody is cut</span></button></div></div>';}
+function govTermCard(M,G){const r=G.report;if(!r)return'';return'<div class="hall-budget"><h3>Your term in review '+stars(r.stars)+' <span class="hall-score">'+r.score+' points</span></h3><ul class="chal-goals">'+r.g.map(x=>'<li class="'+(x.ok?'ok':'no')+'"><span>'+(x.ok?'✓':'✗')+'</span> '+esc(x.txt)+' <b>'+esc(x.val)+'</b></li>').join('')+'</ul>'+
+  '<h3>What kind of governor you were</h3>'+r.style.map(([n,d])=>'<p class="hall-style"><b>'+esc(n)+'.</b> '+esc(d)+'</p>').join('')+'<p class="note">No right answer; other players will build other Commonwealths.</p><div class="row">'+(G.over?'':'<button class="primary" data-gov-more>Serve another term</button>')+'<button data-gov-share>Download a card to share</button><button data-gov-leave>Leave office</button></div><p class="note" id="gov-share-msg"></p></div>';}
+function govPaper(M,G){return'<div class="hall-paper"><div class="hp-mast">The Beacon Hill Ledger <span>a newspaper invented for the game</span></div>'+G.paper.slice(0,4).map((p,i)=>'<div class="hp-item'+(i===0?' lead':'')+'"><time>'+esc(govDate(G,p.t))+'</time><b>'+esc(p.head)+'</b>'+(p.sub?'<span>'+esc(p.sub)+'</span>':'')+'</div>').join('')+'</div>';}
+function govImage(M,G){const r=G.report,c=document.createElement('canvas');c.width=1200;c.height=630;const x=c.getContext('2d');const dark=TOK.isDark;
+  x.fillStyle=dark?'#171e1b':'#ffffff';x.fillRect(0,0,1200,630);x.fillStyle=dark?'#5cc4a2':'#1d6b55';x.fillRect(0,0,1200,14);const ink=dark?'#e5ebe7':'#17201c',mut=dark?'#93a39a':'#5b6a62';
+  x.fillStyle=mut;x.font='600 22px "IBM Plex Sans", sans-serif';x.fillText('A THOUSAND HOUSEHOLDS · THE CORNER OFFICE',48,60);x.fillStyle=ink;x.font='700 54px "IBM Plex Sans", sans-serif';x.fillText(r.years+' years as Governor of Massachusetts',48,125);
+  x.font='700 44px "IBM Plex Sans", sans-serif';x.fillStyle=dark?'#5cc4a2':'#1d6b55';x.fillText(stars(r.stars)+'  '+r.score+' points',48,190);x.font='500 26px "IBM Plex Sans", sans-serif';let y=250;
+  for(const g of r.g){x.fillStyle=g.ok?(dark?'#5cc4a2':'#1d6b55'):(dark?'#ef7b6d':'#b3372d');x.fillText(g.ok?'✓':'✗',48,y);x.fillStyle=ink;x.fillText(g.txt,90,y);x.fillStyle=mut;x.textAlign='right';x.fillText(g.val,1150,y);x.textAlign='left';y+=42;}
+  x.fillStyle=mut;x.font='500 20px "IBM Plex Sans", sans-serif';x.fillText('The real FY2026 budget, a Legislature that overrides, 351 towns that feel it. Could you do better?',48,605);return c;}
+document.addEventListener('input',e=>{const t=e.target;if(!t.closest||!t.closest('#gov-card')||!GDRAFT||t.type!=='range')return;
+  if(t.dataset.gd){GDRAFT.d[t.dataset.gd]=+t.value;const c=t.closest('tr').children[3];if(c)c.firstChild.textContent=hpct(+t.value);}
+  else if(t.dataset.gt==='income'){GDRAFT.tax.income=+t.value;t.nextElementSibling.textContent=(+t.value).toFixed(1)+'%';}else if(t.dataset.gt==='surtax'){GDRAFT.tax.surtax=+t.value;t.nextElementSibling.textContent=t.value+'%';}else if(t.dataset.gt==='draw'){GDRAFT.draw=+t.value;t.nextElementSibling.textContent=fmtB(+t.value);}});
+document.addEventListener('change',e=>{const t=e.target;if(!t.closest||!t.closest('#gov-card'))return;if(t.dataset.govVeto){if(t.checked)GVETO.push(t.dataset.govVeto);else GVETO=GVETO.filter(k=>k!==t.dataset.govVeto);return;}
+  if(!GDRAFT)return;if(t.dataset.gd)GDRAFT.d[t.dataset.gd]=+t.value;else if(t.dataset.gt==='income')GDRAFT.tax.income=+t.value;else if(t.dataset.gt==='surtax')GDRAFT.tax.surtax=+t.value;else if(t.dataset.gt==='draw')GDRAFT.draw=+t.value;renderGov();});
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-gov-run],[data-gov-leave],[data-gov-begin],[data-gov-tab],[data-gov-file],[data-gov-level],[data-gov-send],[data-gov-sign],[data-gov-ev],[data-gov-scene],[data-gov-9c],[data-gov-more],[data-gov-share]');if(!t)return;const M=A.M,G=M.gov2;
+  if(t.dataset.govRun!==undefined)return govRun();if(t.dataset.govLeave!==undefined)return govLeave();if(!G)return;
+  const go=()=>{dirty=true;renderGov();if(!playing&&!G.pending)$('b-play').click();};
+  if(t.dataset.govTab){GTAB=t.dataset.govTab;$('gov-card').dataset.tab=GTAB;document.querySelectorAll('#gov-card [data-gov-tab]').forEach(b=>b.classList.toggle('on',b.dataset.govTab===GTAB));return;}
+  if(t.dataset.govBegin!==undefined){G.pending=null;return go();}
+  if(t.dataset.govFile){govFile(M,G,t.dataset.govFile);renderGov();return;}
+  if(t.dataset.govLevel!==undefined){GDRAFT=govBase(G);renderGov();return;}
+  if(t.dataset.govSend!==undefined){GBILL=legislate(M,G,GDRAFT);GVETO=[];renderGov();return;}
+  if(t.dataset.govSign!==undefined){const r=govSign(M,G,GBILL,GVETO);GBILL=null;GDRAFT=null;say(r.log.length?r.log.join(' '):'Budget signed.');return go();}
+  if(t.dataset.govEv!==undefined){govEventChoose(M,G,+t.dataset.govEv);return go();}
+  if(t.dataset.govScene!==undefined){govSceneChoose(M,G,+t.dataset.govScene);return go();}
+  if(t.dataset.gov9c!==undefined){if(t.dataset.gov9c==='1')gov9C(M,G,G.pending.amt);else{G.rainy=Math.max(0,G.rainy-G.pending.amt);govNote(G,M.t,'You covered the shortfall from the rainy day fund: '+fmtB(G.pending.amt)+'.','warn');}G.pending=null;G.flags.shortfall=0;return go();}
+  if(t.dataset.govMore!==undefined){G.pending=null;G.reported=false;return go();}
+  if(t.dataset.govShare!==undefined){const msg=x=>{const m=$('gov-share-msg');if(m)m.textContent=x;};let c;try{c=govImage(M,G);}catch(e){msg('Couldn’t draw the card here.');return;}
+    c.toBlob(async bl=>{const name='my-term-governor.png';const dl=window.claude&&typeof window.claude.use==='function'?await window.claude.use('downloads'):null;if(dl){try{await dl.save({filename:name,data:bl});msg('Saved a 1200×630 image you can post.');}catch(e){msg(e&&e.code==='declined'?'Not saved.':'Couldn’t save the card here.');}return;}
+      const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);msg('Saved a 1200×630 image you can post.');},'image/png');return;}});
+
 // ===== Dashboard =====
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const when=t=>t<=0?'Start':'Y'+(Math.floor((t-1)/12)+1)+' '+MON[(t-1)%12];
@@ -3538,7 +3880,7 @@ function renderPlace(){const pl=PLACES[place],M=A.M;let h='<h2>'+esc(pl.name)+'<
     if(place==='chelsea'||place==='boston')h+='<p class="note"><button data-goto="corridor">See Chelsea and Boston on the map</button> <button data-goto="gb">See all of Greater Boston</button></p>';
     h+='<p class="note"><b style="color:var(--ink)">In the simulation now:</b> median take-home pay '+withScale(()=>fmt$(takeHome))+' a month, unemployment '+M.hist.unemp.at(-1).toFixed(1)+'%.</p><p class="note">'+esc(pl.note)+'</p><p class="note">Sources: '+pl.src.map(([t,u])=>'<a href="'+u+'" target="_blank" rel="noopener">'+esc(t)+'</a>').join(' · ')+'</p>';}
   $('place-card').innerHTML=h;}
-function renderAll(){renderChal();renderHall();renderColleges();renderFam();renderInd();renderReportBar();renderValues();drawCharts();renderLog();renderHH();renderFirm();renderTable();renderPlace();$('mapcard').hidden=!A.M.zones;if(A.M.zones)syncMapPlace();$('transit-shocks').hidden=!A.M.zones;$('transit-policy').hidden=!A.M.zones;$('town-policy').hidden=!A.M.zones;$('p-dorms').hidden=!A.M.zones;$('p-housing').hidden=!A.M.zones;$('p-convert').hidden=!A.M.zones;$('p-override').hidden=!(A.M.net==='gb'||A.M.net==='ma');document.querySelectorAll('.gbonly').forEach(e=>e.hidden=!(A.M.net==='gb'||A.M.net==='ma'));if(!(A.M.net==='gb'||A.M.net==='ma')&&(MAPM.metric==='svc'||MAPM.metric==='school'))MAPM.metric='unemp';$('s-metric').value=MAPM.metric;renderTransitShocks();MAPM.viewKey=null;renderZoneCard();if(window.__onMapShown)window.__onMapShown();}
+function renderAll(){renderChal();renderHall();renderGov();renderColleges();renderFam();renderInd();renderReportBar();renderValues();drawCharts();renderLog();renderHH();renderFirm();renderTable();renderPlace();$('mapcard').hidden=!A.M.zones;if(A.M.zones)syncMapPlace();$('transit-shocks').hidden=!A.M.zones;$('transit-policy').hidden=!A.M.zones;$('town-policy').hidden=!A.M.zones;$('p-dorms').hidden=!A.M.zones;$('p-housing').hidden=!A.M.zones;$('p-convert').hidden=!A.M.zones;$('p-override').hidden=!(A.M.net==='gb'||A.M.net==='ma');document.querySelectorAll('.gbonly').forEach(e=>e.hidden=!(A.M.net==='gb'||A.M.net==='ma'));if(!(A.M.net==='gb'||A.M.net==='ma')&&(MAPM.metric==='svc'||MAPM.metric==='school'))MAPM.metric='unemp';$('s-metric').value=MAPM.metric;renderTransitShocks();MAPM.viewKey=null;renderZoneCard();if(window.__onMapShown)window.__onMapShown();}
 // ---------- controls ----------
 const SL=[['incomeTax','%'],['corpTax','%'],['gov','%'],['benefit','%'],['ubi','%'],['minWage','%']];
 function syncControls(){const br=cur(),P=br.P;for(const[k,u]of SL){$('c-'+k).value=P[k];$('o-'+k).textContent=P[k]+u;}
@@ -3646,7 +3988,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-load
   if(t.dataset.delNo){confirmDel=null;renderSaved();return;}
   if(t.dataset.delYes){const id=t.dataset.delYes;confirmDel=null;try{await Store.remove(id);say('Deleted.');}catch(err){say('Couldn’t delete that just now.');}await refreshSaved();}});
 // ---------- loop ----------
-function advance(){if(replaying)return;logBranch(A);logBranch(B);step(A.M,A.P);if(B)step(B.M,B.P);famRecord();stepShadow();chalTick();hallTick();if(ghost||B)renderReportBar();if(A.M.t%12===0)checkpoint();dirty=true;}
+function advance(){if(replaying)return;logBranch(A);logBranch(B);step(A.M,A.P);if(B)step(B.M,B.P);famRecord();stepShadow();chalTick();hallTick();govTick();if(ghost||B)renderReportBar();if(A.M.t%12===0)checkpoint();dirty=true;}
 let last=performance.now(),uiAcc=0,slow=0,restUntil=0;
 function frame(now){const dt=Math.min(0.25,(now-last)/1000);last=now;
   if(CITY.on&&A.M.zones)cityTick(dt,playing);
@@ -3654,7 +3996,7 @@ function frame(now){const dt=Math.min(0.25,(now-last)/1000);last=now;
     // big maps take longer per month: stop after ~40 ms and rest as long as the work took, so the page keeps drawing between months
     while(acc>=1&&n<10){advance();acc-=1;n++;if(performance.now()-t0>40){acc=Math.min(acc,1);restUntil=performance.now()+(performance.now()-t0);break;}}}
   uiAcc+=dt;if(dirty&&uiAcc>0.12){uiAcc=0;dirty=false;renderValues();drawCharts();renderLog();const br=cur();if(br.P.auto){$('o-rate').textContent=(br.M.r*100).toFixed(2)+'%';$('c-rate').value=br.M.r*100;}
-    slow+=1;if(slow%8===0){renderInd();renderColleges();renderReportBar();if(fam&&fam.events.length!==fam.shown){fam.shown=fam.events.length;renderFam(fam.expanded);}else drawSpark();renderHH();renderFirm();renderTable();renderPlace();renderZoneCard();renderHall();if(!B)renderRewind();}}
+    slow+=1;if(slow%8===0){renderInd();renderColleges();renderReportBar();if(fam&&fam.events.length!==fam.shown){fam.shown=fam.events.length;renderFam(fam.expanded);}else drawSpark();renderHH();renderFirm();renderTable();renderPlace();renderZoneCard();renderHall();renderGov();if(!B)renderRewind();}}
   if(A.M.zones)drawMap(now);
   requestAnimationFrame(frame);}
 if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',readTok);

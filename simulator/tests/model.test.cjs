@@ -309,3 +309,33 @@ test("City Hall stories: every era starts in its own year, job and world", () =>
     assert.ok(S.hallStyle(M, M.hall).length >= 1);
   }
 });
+
+test("The Corner Office: a governor's budget goes through the Legislature and reaches the towns", () => {
+  const M = S.newModel(Object.assign({ seed: 3 }, PLACES.ma())), P = Object.assign({}, S.DEFAULTS);
+  for (let i = 0; i < 2; i++) S.step(M, P);
+  const G = S.govStart(M, {});
+  assert.ok(G && G.pending.kind === "intro");
+  assert.ok(Math.abs(S.ST_SPEND.reduce((s, x) => s + G.spend[x.k], 0) - 60.9) < 0.01, "FY2026's $60.9 billion");
+  let budgets = 0, scenes = 0, events = 0, aidSeen = false;
+  for (let i = 0; i < 30; i++) {
+    S.step(M, P); const g = M.gov2;
+    if (g.pending && g.pending.kind === "intro") g.pending = null;
+    if (g.pending && g.pending.kind === "scene") { scenes++; S.govSceneChoose(M, g, 0); }
+    if (g.pending && g.pending.kind === "event") { events++; S.govEventChoose(M, g, 0); }
+    if (g.pending && g.pending.kind === "ninec") { S.gov9C(M, g, g.pending.amt); g.pending = null; }
+    if (g.pending && g.pending.kind === "budget") {
+      const p = S.govBase(g); p.d.ch70 = 8; p.tax.income = 5.5;
+      const bill = S.legislate(M, g, p);
+      assert.ok(bill.log.length >= 2, "both chambers weigh in");
+      assert.ok(bill.pr.gap <= 0.05, "the conference balances it");
+      assert.equal(bill.p.tax.income, 5, "the House struck the income-tax increase");
+      const r = S.govSign(M, g, bill, ["localaid"]); assert.ok(r.ok); budgets++;
+    }
+    if (M.t % 12 === 0 && M.stateAid !== undefined) aidSeen = true;
+  }
+  assert.ok(budgets >= 2 && scenes >= 3, budgets + " budgets, " + scenes + " scenes");
+  assert.ok(aidSeen && M.transit.fund > 0, "state aid and MBTA funding reach the economy");
+  assert.ok(M.gov2.approval > 0.1 && M.gov2.approval < 0.95);
+  S.govFile(M, M.gov2, "training"); assert.ok(M.gov2.bills.some((b) => b.id === "training"));
+  const N = S.deserialize(S.serialize(M)); assert.ok(N.gov2 && N.gov2.rainy > 0, "the governor is saved with the economy");
+});
