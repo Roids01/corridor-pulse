@@ -102,6 +102,23 @@ export async function collect(fetchFn, { mbtaKey = "", gdeltPause = 6000 } = {})
   };
 }
 
+// Economic numbers for the simulator, from the BLS public API (no key; about 25 requests a day, so fetched once a day).
+export const ECON_SERIES = { unemp: "LASST250000000000003", cpi: "CUURA103SA0" };
+export const BLS = "https://api.bls.gov/publicAPI/v1/timeseries/data/";
+export function parseBLS(j, yoy = false) {
+  const s = (((j || {}).Results || {}).series || [])[0];
+  const d = ((s && s.data) || []).filter((x) => /^M\d\d$/.test(x.period) && x.value !== "-" && isFinite(parseFloat(x.value)));
+  if (!d.length) return null;
+  const last = d[0], v = parseFloat(last.value);
+  const out = { year: +last.year, month: +last.period.slice(1), label: last.periodName + " " + last.year, value: v };
+  if (yoy) { const prev = d.find((x) => +x.year === +last.year - 1 && x.period === last.period); out.change = prev ? (v / parseFloat(prev.value) - 1) * 100 : null; }
+  return out;
+}
+export async function collectEcon(fetchFn) {
+  const [u, c] = await Promise.all([settle(getJSON(fetchFn, BLS + ECON_SERIES.unemp)), settle(getJSON(fetchFn, BLS + ECON_SERIES.cpi))]);
+  return { t: new Date().toISOString(), unemp: u.ok ? parseBLS(u.v) : null, cpi: c.ok ? parseBLS(c.v, true) : null, errors: [u, c].filter((r) => !r.ok).map((r) => r.err) };
+}
+
 // One compact row per hour for trend charts.
 export function historyRow(s) {
   const last = s.conflict && s.conflict.timeline.length ? s.conflict.timeline[s.conflict.timeline.length - 1].v : null;

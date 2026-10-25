@@ -71,3 +71,14 @@ Pick **Greater Boston** in the simulator to run the economy across Boston and al
 
 ### Industries, the harbor, and "What did it do?"
 The simulator now has eight industries (health care, education, tech and finance, shops and restaurants, construction, manufacturing, maritime, and government and other services), each selling to households, the government and the rest of the world. Greater Boston runs with 4,000 households and the Chelsea & Boston corridor with 2,000. Maritime shocks (a nor'easter, a fishing collapse, an offshore wind port) and harbor ferries are included. After any shock, or while comparing two policies, **What did it do?** writes a plain-English report: what changed, which industries and places were hit, and why. Each effect is measured against the same economy without the shock and against a twin with different luck, and only changes both agree on are reported.
+
+### Towns, climate, history and sharing
+- **Logan Airport and tourism** is now its own industry, with a travel slump and a tourism boom.
+- **Builders** put up homes where rents beat costs and zoning leaves room; the MBTA Communities law adds room near transit.
+- **Town budgets** in Greater Boston: property tax under Proposition 2½ pays for schools and services, with an optional override policy. Good schools and job training raise skills.
+- **Climate**: rising seas, coastal floods (a 100-year storm shock) and a seawall policy, with a flood-risk map layer.
+- **Follow a family**: one household's 20-year story with its income and rent.
+- **History check**: Greater Boston replayed from 2019 to 2024 with COVID-19, relief checks and the 2022 energy shock, compared with real unemployment and inflation.
+- **Share**: a short code (or a link on this site) rebuilds exactly the same economy, same seed, same policies and shocks at the same moments.
+- **Live data**: the hourly collector now also fetches Massachusetts unemployment and Boston-area prices from the BLS once a day; the simulator shows them with current storm warnings and offers to simulate the storm.
+- **Guided tour** for first-time visitors.
