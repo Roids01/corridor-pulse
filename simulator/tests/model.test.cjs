@@ -168,3 +168,17 @@ test("roads, a congestion charge and crowded trains", () => {
   const after = S.transitGraph(M).adj.flat().filter((e) => e[2] === "board").reduce((a, e) => a + e[1], 0);
   assert.ok(after > before);
 });
+
+test("hospitals, nurses and nursing school", () => {
+  const base = run("gb", { seed: 61, months: 24 });
+  assert.ok(base.firms.some((f) => f.name === "Massachusetts General Hospital"), "hospitals carry their names");
+  assert.ok(base.nurseGap >= 0 && base.nurseGap < 0.4, `some nursing posts are empty (${(base.nurseGap * 100).toFixed(0)}%)`);
+  const go = (P) => { const M = S.cloneModel(base), pol = Object.assign({}, S.DEFAULTS, P); for (let t = 0; t < 48; t++) S.step(M, pol); return M; };
+  const plain = go({}), more = go({ nursing: true }), ratios = go({ ratios: true });
+  assert.ok(more.rnAll > plain.rnAll, `training more nurses means more nurses (${more.rnAll} vs ${plain.rnAll})`);
+  assert.ok(more.newRN > plain.newRN && more.nclexPass > 0, "graduates pass the NCLEX-RN");
+  const one = (P) => { const M = S.cloneModel(base); S.step(M, Object.assign({}, S.DEFAULTS, P)); return M; };
+  const r1 = one({ ratios: true }), p1 = one({});
+  assert.ok(r1.nursesNeeded > p1.nursesNeeded * 1.1 && r1.nurseGap > p1.nurseGap, "staffing ratios raise how many nurses hospitals need, so more posts sit empty");
+  assert.ok(Number.isFinite(ratios.nurseGap));
+});

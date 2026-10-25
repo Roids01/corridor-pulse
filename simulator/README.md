@@ -29,6 +29,15 @@ An agent-based economy that runs in the browser. Nothing about booms, recessions
 
 Policies are a plain object (`DEFAULTS` in `model.js`); shocks are `applyShock(M, kind)`. Everything random draws from one seeded generator (`rnd`), so **the same seed and the same policy changes and shocks give exactly the same economy**. That is what makes shared codes, "What did it do?" and the tests work.
 
+## Hospitals and nurses
+
+The health-care employers in each place take the names of its hospitals (`src/data/hospitals.js`, with approximate beds), largest first. About 30% of their staff are registered nurses, and nursing posts are kept for nurses. When posts sit empty, hospitals pay travel nurses about twice a staff nurse's pay for half the gap and close beds for the rest (less care sold, higher prices), nurses' pay rises, and some nurses burn out and leave. Each year about 4.5% of the nursing workforce's worth of people start a two-year program; about 9 in 10 pass the NCLEX-RN the first time, and most who don't pass on a retake. *Train more nurses* funds about 70% more places; *Safe-staffing ratios* raise the nurses hospitals need by 15%.
+
+## Reports and challenges
+
+- **Printable report**: from any "What did it do?" report, a one-page summary with the numbers side by side, what changed, who gained and who lost (income left after housing and bills, for the lowest, middle and highest-income fifths, renters, homeowners, parents, retirees and nurses), places, industries and why. Print it or save it as a PDF.
+- **Challenges** (`src/challenges.js`): six goals to reach with the policy levers by a deadline, from easy (the Orange Line shutdown) to hard (Roxbury back to work, a soft landing). Each starts the same economy every time and paused, so you can set policies first and compare strategies; results get one to three stars and a printable summary.
+
 ## Getting around
 
 - **Walking to the line.** For each route and place, `4_routes.mjs` averages the walk from homes spread over the place to the route's nearest stop or station (capped at 12–15 minutes, beyond which people take a bus, bike or drive to the station). Boarding costs that walk plus half the wait at each end.

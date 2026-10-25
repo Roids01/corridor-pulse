@@ -86,6 +86,19 @@ table.ind{width:100%;min-width:0;border-collapse:collapse;font-size:13px;table-l
 .charts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 @media (max-width:1180px){.charts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:560px){.charts{grid-template-columns:minmax(0,1fr)}}
+.printview{position:fixed;inset:0;z-index:1000;overflow:auto;background:#e9e7e2;padding:16px}.printview[hidden]{display:none}
+.pv-bar{max-width:760px;margin:0 auto 10px;display:flex;gap:8px;justify-content:flex-end}
+.pv-page{max-width:760px;margin:0 auto;background:#fff;color:#1c2321;padding:36px 44px;border-radius:4px;box-shadow:0 2px 14px rgba(0,0,0,.15);font-size:13.5px;line-height:1.5}
+.pv-page h1{font-family:var(--f-display,Georgia,serif);font-size:28px;margin:4px 0 6px;color:#1c2321}.pv-page h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#1d6b55;margin:18px 0 4px}
+.pv-kicker{font-size:12px;color:#5f6b66;text-transform:uppercase;letter-spacing:.06em}.pv-page ul{margin:0;padding-left:18px}.pv-page li{margin:2px 0}
+.pv-t td,.pv-t th{font-family:inherit}.pv-t{width:100%;border-collapse:collapse;margin:14px 0 4px;font-variant-numeric:tabular-nums}.pv-t th,.pv-t td{text-align:right;padding:5px 8px;border-bottom:1px solid #e3e1dc}.pv-t th:first-child,.pv-t td:first-child{text-align:left}.pv-t thead th{font-size:12px;color:#5f6b66;font-weight:600}
+.pv-page footer{margin-top:18px;padding-top:10px;border-top:1px solid #e3e1dc;font-size:11.5px;color:#5f6b66}
+@media (max-width:640px){.pv-page{padding:20px 16px}}
+@media print{body.printing>*:not(#printview){display:none!important}body.printing{background:#fff}.printview{position:static;padding:0;background:#fff;overflow:visible}.pv-bar{display:none}.pv-page{box-shadow:none;max-width:none;padding:0}}
+.chal .chal-list{display:flex;flex-direction:column;gap:8px;margin-top:8px}.chal-item{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;border-top:1px solid var(--line);padding-top:8px}.chal-item button{flex:none}
+.chal-meta{font-size:12px;color:var(--muted)}.chal-bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:6px 0}.chal-bar i{display:block;height:100%;background:var(--accent)}
+.chal-goals{list-style:none;padding:0;margin:8px 0 0}.chal-goals li{padding:4px 0;border-top:1px solid var(--line)}.chal-goals li span{display:inline-block;width:1.2em;font-weight:700}.chal-goals li.ok span{color:var(--accent)}.chal-goals li.no span{color:var(--red)}
+.chal-result{font-size:18px;margin:6px 0}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
 .kpi{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
 .kpi .kt{font-size:12.5px;color:var(--muted)}.kpi .kv{font-family:var(--f-mono);font-size:22px;font-variant-numeric:tabular-nums;line-height:1.25;color:var(--ink)}.kpi .kd{font-size:12px;color:var(--muted)}
@@ -230,6 +243,9 @@ th:first-child,td:first-child{text-align:left}
         <div id="p-housing" hidden><label class="chk"><input type="checkbox" id="c-rentcap"> Cap rent increases</label><small>Rents for tenants who stay rise no faster than inflation, and never more than 5% a year, like the 2026 ballot question that the state’s highest court removed from the ballot. Here, rents reset between tenants, new buildings are exempt, and some builders hold back.</small>
         <label class="chk"><input type="checkbox" id="c-counsel"> Eviction protections</label><small>Tenants taken to court get a lawyer, and emergency rental help pays up to $7,000 of back rent once, like the state’s RAFT program. The state pays.</small></div>
         <label class="chk"><input type="checkbox" id="c-childcare"> Affordable childcare</label><small>No family pays more than 7% of its income for childcare; the state pays the rest. Centre care for a baby averages about $2,000 a month in Massachusetts, more in Boston.</small></div>
+      <div class="ctl"><span class="lbl">Health care</span>
+        <label class="chk"><input type="checkbox" id="c-nursing"> Train more nurses</label><small>The state funds about 70% more places in nursing programs (more clinical placements and faculty). Students take two years, then the NCLEX-RN; about 9 in 10 pass the first time. The state pays about $20,000 a year per extra student.</small>
+        <label class="chk"><input type="checkbox" id="c-ratios"> Safe-staffing ratios</label><small>Hospitals must staff about 15% more nurses per patient, like the 2018 ballot question Massachusetts voters rejected. Patients get more care where nurses can be found; where they can't, the shortage deepens.</small></div>
       <div class="ctl"><span class="lbl">Colleges</span>
         <label class="chk"><input type="checkbox" id="c-freecc"> Free community college</label><small>Adults without a degree can take a year of classes at the nearest community college, tuition-free, while they keep working. The state pays, as under MassEducate.</small>
         <div id="p-dorms" hidden><label class="chk"><input type="checkbox" id="c-dorms"> Universities build more dorms</label><small>Over five years, colleges house a quarter more of their students on campus, so fewer compete with families for apartments in places like Fenway, Mission Hill and Allston.</small></div></div>
@@ -252,6 +268,7 @@ th:first-child,td:first-child{text-align:left}
     <main style="min-width:0;display:flex;flex-direction:column;gap:12px">
       <div class="scenbar"><button id="b-save">Save this economy</button><button id="b-compare">Compare a policy</button><select id="s-rewind" aria-label="Go back to an earlier year"><option value="">Go back to…</option></select><span class="msg" id="scen-msg" role="status"></span></div>
       <div class="kpis" id="kpis" aria-live="off" aria-label="The economy at a glance"></div>
+      <section class="card chal" id="chal-card" aria-live="polite"></section>
       <div class="reportbar" id="reportbar" hidden><span id="rb-text"></span><button id="rb-go" class="primary">What did it do?</button></div>
       <section class="card report" id="report" hidden aria-live="polite"></section>
       <div class="compare" id="compare" hidden><p id="cmp-text"></p><div class="row"><button id="b-keepA">Keep A</button><button id="b-keepB">Keep B</button></div></div>
@@ -265,7 +282,7 @@ th:first-child,td:first-child{text-align:left}
             <optgroup label="Towns and climate"><option value="flood">Flood risk</option><option value="svc" class="gbonly">Town services</option><option value="school" class="gbonly">Schools</option></optgroup>
           </select></label>
           <div class="chips" role="group" aria-label="Show on the map"><span class="lbl2">Show</span>
-            <label><input type="checkbox" data-layer="dots"> Households</label><label><input type="checkbox" data-layer="firms"> Firms</label><label><input type="checkbox" data-layer="buildings"> Buildings</label><label><input type="checkbox" data-layer="d3"> 3D</label><label><input type="checkbox" data-layer="colleges"> Colleges</label><label><input type="checkbox" data-layer="transit"> Transit</label><label><input type="checkbox" data-layer="moves"> Moves</label><label><input type="checkbox" data-layer="labels"> Names</label></div>
+            <label><input type="checkbox" data-layer="dots"> Households</label><label><input type="checkbox" data-layer="firms"> Firms</label><label><input type="checkbox" data-layer="buildings"> Buildings</label><label><input type="checkbox" data-layer="d3"> 3D</label><label><input type="checkbox" data-layer="colleges"> Colleges</label><label><input type="checkbox" data-layer="hospitals"> Hospitals</label><label><input type="checkbox" data-layer="transit"> Transit</label><label><input type="checkbox" data-layer="moves"> Moves</label><label><input type="checkbox" data-layer="labels"> Names</label></div>
           <button id="b-city" aria-pressed="false" title="Watch a day in the life of the region">▶ City view</button>
           <button id="b-full" aria-label="Full-screen map" title="Full-screen map">⤢</button>
         </div></div>

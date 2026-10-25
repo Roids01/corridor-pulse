@@ -72,7 +72,7 @@ function rampCol(t){const R=(TOK.isDark?SEQ_D:SEQ_L).map(hexRgb);t=clampv(t,0,1)
 function divCol(t){const mid=hexRgb(TOK.isDark?'#383835':'#f0efec'),pos=hexRgb(TOK.isDark?'#3987e5':'#256abf'),neg=hexRgb(TOK.isDark?'#e66767':'#e34948');t=clampv(t,-1,1);return'rgb('+mix(mid,t>=0?pos:neg,Math.abs(t)).join(',')+')';}
 const DIVERGING={moves:1,growth:1};
 // ---- what to show: remembered per viewer ----
-const LAYERS={dots:true,firms:true,buildings:true,d3:false,colleges:true,transit:true,moves:true,labels:true};
+const LAYERS={dots:true,firms:true,buildings:true,d3:false,colleges:true,hospitals:true,transit:true,moves:true,labels:true};
 try{Object.assign(LAYERS,JSON.parse(localStorage.getItem('ath-layers')||'{}'));}catch(e){}
 function saveLayers(){try{localStorage.setItem('ath-layers',JSON.stringify(LAYERS));}catch(e){}MAPM.baseKey=null;}
 function drawMap(now){const card=$('mapcard');if(card.hidden||!A.M.zones)return;if(!layoutMap())return;const cv=$('map');const dpr=Math.min(2,window.devicePixelRatio||1);
@@ -95,7 +95,7 @@ function drawMap(now){const card=$('mapcard');if(card.hidden||!A.M.zones)return;
   if(LAYERS.moves)for(const tr of MAPM.trails){const k=(now-tr.t0)/2600;const[ax,ay]=MAPM.proj(tr.a),[bx,by]=MAPM.proj(tr.b);const mx=(ax+bx)/2,my=(ay+by)/2-Math.hypot(bx-ax,by-ay)*0.25;
     ctx.strokeStyle=tr.displaced?TOK['--red']:TOK['--mark'];ctx.globalAlpha=(1-k)*(GEOS().length>30?0.45:0.9);ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(ax,ay);ctx.quadraticCurveTo(mx,my,bx,by);ctx.stroke();
     const e=Math.min(1,k*1.6),px=(1-e)*(1-e)*ax+2*(1-e)*e*mx+e*e*bx,py=(1-e)*(1-e)*ay+2*(1-e)*e*my+e*e*by;ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.arc(px,py,2.6,0,7);ctx.fill();ctx.globalAlpha=1;}
-  cityShade(ctx);MAPM.hits=[];if(LAYERS.buildings)drawBuildings(ctx,M,now);if(LAYERS.colleges)drawCampuses(ctx,M,bldScale());drawCity(ctx,M);
+  cityShade(ctx);MAPM.hits=[];if(LAYERS.buildings)drawBuildings(ctx,M,now);if(LAYERS.colleges)drawCampuses(ctx,M,bldScale());if(LAYERS.hospitals)drawHospitals(ctx,M);drawCity(ctx,M);
   if(LAYERS.labels)drawLabels(ctx,M);
   if(MAPM.extra&&MAPM.extra.over)MAPM.extra.over(ctx,now);
   renderMapLegend(lo,hi);}
@@ -175,6 +175,14 @@ function drawBuildings3D(ctx,M,now){if(!M.zones)return;const sc=bldScale(),S=6.5
     if(it.p!==undefined){crane(ctx,x,y,w,H,now,it.id,TOK['--mark'],sc);hitAdd(x-w/2,y-H,x+w/2,y,(it.kind==='home'?'New homes':it.kind==='lab'?'New lab building':'New office tower')+' going up in '+it.zone.name+', '+it.fl+' floors, '+Math.round(it.p*100)+'% built');}
     else if(it.kind!=='stockhome')hitAdd(x-w/2,y-h,x+w/2+dx,y,(it.kind==='home'?'New homes':it.kind==='conv'?'Offices turned into homes':it.kind==='lab'?'Lab building':'Office tower')+' in '+it.zone.name+', '+it.fl+' floors'+(it.kind==='office'||it.kind==='lab'||it.kind==='stock'?' · '+Math.round((1-(it.zone.wvac||0))*100)+'% of office space in use here':''));}
   ctx.restore();}
+// hospitals: a red cross where each named hospital stands, sized by beds
+function drawHospitals(ctx,M){if(!M.zones)return;const many=GEOS().length>30,sc=bldScale(),gap=Math.round((M.nurseGap||0)*100);
+  for(const f of M.firms){if(!f.name||f.zone<0)continue;const H=typeof HOSPITALS!=='undefined'?HOSPITALS.find(x=>x.n===f.name):null;
+    let g=H&&H.p?H.p:MAPM.firmPts&&MAPM.firmPts[f.id];if(!g){g=randomIn(f.zone,f.id*2654435761+3);if(MAPM.firmPts)MAPM.firmPts[f.id]=g;}
+    const[x,y]=MAPM.proj(g);if(x<-20||y<-20||x>MAPM.w+20||y>MAPM.h+20)continue;const s=clampv((many?3.5:5)+Math.sqrt(f.beds||100)/(many?9:6),4,12)*Math.min(1.6,sc);
+    ctx.fillStyle='#fff';ctx.strokeStyle='#c62828';ctx.lineWidth=1.2;ctx.beginPath();ctx.rect(x-s,y-s,2*s,2*s);ctx.fill();ctx.stroke();ctx.fillStyle='#c62828';ctx.fillRect(x-s*0.22,y-s*0.7,s*0.44,s*1.4);ctx.fillRect(x-s*0.7,y-s*0.22,s*1.4,s*0.44);
+    if(!many||sc>=1.3){ctx.font='600 10px "IBM Plex Sans", sans-serif';ctx.textAlign='left';ctx.lineWidth=3;ctx.strokeStyle=TOK['--surface'];ctx.strokeText(f.short||f.name,x+s+3,y+3);ctx.fillStyle='#b71c1c';ctx.fillText(f.short||f.name,x+s+3,y+3);}
+    hitAdd(x-s,y-s,x+s,y+s,f.name+' · about '+(f.beds||0).toLocaleString('en-US')+' beds · '+f.workers.length+' simulated staff, '+f.workers.filter(h=>h.rn).length+' of them nurses · '+gap+'% of the region\'s hospital nursing posts unfilled');}}
 // everything standing or going up: the office district, new offices and labs, new homes and conversions (and, for the 3D view, the existing homes)
 function collectBuildings(M,showStock,homes){  const items=[];
   M.zones.forEach((z,zi)=>{const occ=1-(z.wvac||0);
