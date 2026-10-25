@@ -7,7 +7,7 @@ function load() {
   const ctx = { console, Math, JSON, Object, Array, Set, Map, Float64Array, Number, String, isFinite, Infinity, NaN, process: undefined };
   vm.createContext(ctx);
   const code = FILES.map((f) => fs.readFileSync(path.join(SRC, f), "utf8")).join("\n") +
-    "\n;({SECTORS,newModel,step,applyShock,applyLive,crowding,transitGraph,dijkstraPrev,travelTimes,DEFAULTS,serialize,deserialize,cloneModel,commute,histApply,histUnemp,histInfl,HIST_MONTHS,GB_ZONES,MA_ZONES,CORRIDOR,MA_GOV,hallStart,hallSubmit,hallBase,hallProject,hallWhip,hallAsk,govDescribe,hallSummary,hallAuto,moodParts,civicStart,hallDeals,acceptDeal,c311Act,eventChoose,termReport,EVENTS})";
+    "\n;({SECTORS,newModel,step,applyShock,applyLive,crowding,transitGraph,dijkstraPrev,travelTimes,DEFAULTS,serialize,deserialize,cloneModel,commute,histApply,histUnemp,histInfl,HIST_MONTHS,GB_ZONES,MA_ZONES,CORRIDOR,MA_GOV,hallStart,hallSubmit,hallBase,hallProject,hallWhip,hallAsk,govDescribe,hallSummary,hallAuto,moodParts,civicStart,hallDeals,acceptDeal,c311Act,eventChoose,termReport,EVENTS,CHELSEA_HISTORY})";
   return vm.runInContext(code, ctx, { filename: "simulation-bundle.js" });
 }
 const S = load();

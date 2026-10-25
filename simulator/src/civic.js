@@ -23,6 +23,23 @@ const ORG_TIE={greenroots:'environmental-justice organizer, close to GreenRoots'
 const GRANT_LV=[0,0.25,0.75];// $ millions a year for Chelsea's size; other towns scale by budget
 const NEIGH_CHELSEA=['Bellingham Square','Chelsea Square','Prattville','Admiral’s Hill','Mill Hill','Cottage Hill','the Box District','Shurtleff Street','Broadway','Washington Avenue'];
 
+// Chelsea 1991, replayed at today's scale: a $9.5 million hole (then about a quarter of the city's own budget), empty reserves,
+// a $2 million override just rejected by voters, and the state deciding whether to send a receiver
+function scenario1991(M,H){const city=DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend.fixed)-H.spend.schools;const hole=0.24*city;H.scen='1991';H.reserves=0;H.spend.fixed+=hole;H.lastBallot={t:M.t-2,amt:S$(H,2),pass:false};H.distress=1;H.honey=0;
+  for(const b of H.board)b.trust=clampv(b.trust-0.1,0,1);
+  hallNote(H,M.t,'Chelsea, 1991, at today’s scale. The books are '+fmtM(hole)+' short after years of bad accounting; a quarter of the city’s workers face layoffs; voters just rejected a $2 million override. Annexation by Boston or a state receiver are on the table. Survive three years without a takeover.','bad');}
+// real Chelsea history, for the card
+const CHELSEA_HISTORY=[[1739,'Chelsea is incorporated as a town, run by town meeting and selectmen.'],[1857,'Becomes a city with a mayor and board of aldermen.'],
+  [1908,'The Great Chelsea Fire of April 12 destroys nearly half the city and leaves 18,000 people (56% of the population) homeless. The Legislature puts an appointed Board of Control in charge until 1912.'],
+  [1950,'The Tobin Bridge opens over Chelsea, carrying Route 1 to Boston. It is the state’s; Chelsea and Charlestown residents get a discounted toll.'],
+  [1973,'A second great fire burns about 18 blocks of the Rag Shop district.'],
+  [1991,'With a $9.5 million deficit, a quarter of city workers facing layoff and a $2 million override just voted down, the state appoints a receiver (James Carlin) on September 11. The mayor’s office is abolished.'],
+  [1995,'A new charter ends receivership in August: an eleven-member council (eight districts, three at-large) and an appointed city manager. Guy Santagate is the first.'],
+  [2000,'Jay Ash becomes city manager and serves until 2014; Thomas Ambrosino follows (2015–2023), then Fidel Maltez (2024–).'],
+  [2018,'The Silver Line SL3 opens through Chelsea to the airport and South Station, in a busway on the old rail line.'],
+  [2020,'In spring, Chelsea has the highest COVID-19 infection rate in Massachusetts. La Colaborativa’s food lines stretch for blocks; the National Guard delivers boxes.'],
+  [2021,'The new Chelsea commuter-rail station opens next to the Silver Line.'],
+  [2026,'The City Manager proposes a $272.4 million FY2027 budget, drawing $4.5 million from reserves to cover schools, charter tuition and health insurance.']];
 function civicStart(M,H){const z=M.zones[H.z];H.rentRest0=restRent(M,H);H.orgs=orgsFor(z).map(o=>({id:o.id,rel:0.5,power:o.power,ask:null}));H.gscale=Math.max(0.05,(H.spend.fixed+DEPTS.reduce((s,d)=>s+H.spend[d.k],0))/272.4);
   H.grants={};for(const o of H.orgs)if(orgDef(H,o.id).grant)H.grants[o.id]=1;H.env=50;H.buzz=0;H.c311=[];H.cid=1;H.later=[];H.events=[];H.lastEvent=M.t;H.termEnd=M.t+48;H.mem=true;
   // ties: who on the council comes out of which organization (in Chelsea, about four members came from the three big nonprofits)
@@ -132,10 +149,10 @@ const EVENTS=[
     ch:[{l:'Put in the money',n:'40 homes stay affordable; reserves down',fx:(M,H)=>{fxRes(H,S$(H,1.5));H.builtAff+=40;fxOrg(H,H.id==='chelsea'?'tnd':'housingnp',0.2);fxBuzz(H,0.02);}},
       {l:'Stay out of it',n:'The market decides',fx:(M,H)=>{const z=M.zones[H.z];z.rentU*=1.01;fxOrg(H,H.id==='chelsea'?'colab':'services',-0.1);fxBuzz(H,-0.03);}}]},
   {id:'heat',when:(M,H,mo)=>mo===6||mo===7,title:'A heat wave',txt:(M,H)=>'A week over 95°F.'+(H.id==='chelsea'?' Chelsea has some of the least tree cover and the hottest streets in the region.':''),
-    ch:[{l:'Open cooling centres and pools late',n:fmtM(0.2)+' (scaled); keeps people safe',fx:(M,H)=>{fxRes(H,S$(H,0.2));fxBuzz(H,0.02);}},
+    ch:[{l:'Open cooling centres and keep pools open late',n:'A modest cost; keeps people safe',fx:(M,H)=>{fxRes(H,S$(H,0.2));fxBuzz(H,0.02);}},
       {l:'Start a tree-planting program',n:'Costs more now; cooler streets in years',fx:(M,H)=>{fxRes(H,S$(H,0.6));H.env+=5;fxOrg(H,H.id==='chelsea'?'greenroots':'envgroup',0.15);}},
       {l:'Do nothing special',n:'Free',fx:(M,H)=>{fxBuzz(H,-0.04);fxOrg(H,H.id==='chelsea'?'greenroots':'envgroup',-0.1);}}]},
-  {id:'bridge',when:(M,H)=>H.id==='chelsea',title:'Route 1 repairs',txt:()=>'MassDOT is starting two years of repairs on the Route 1 viaduct and the Tobin Bridge. Traffic will spill onto Chelsea’s streets. The road is the state’s; the detours are yours.',
+  {id:'bridge',when:(M,H)=>H.id==='chelsea',title:'Route 1 repairs',txt:()=>'MassDOT is starting two years of repairs on the Route 1 viaduct and the Tobin Bridge, as it did in 2018–2022. Traffic will spill onto Chelsea’s streets. The road is the state’s; the detours are yours.',
     ch:[{l:'Ask MassDOT for mitigation money and police details',n:'Their decision; takes months',fx:(M,H)=>{H.detour=24;H.later.push({t:M.t+5,id:'mitig'});}},
       {l:'Pay for police details at the worst intersections',n:'Costs the city',fx:(M,H)=>{H.detour=12;fxRes(H,S$(H,0.4));}},
       {l:'Do nothing',n:'Residents will blame you anyway',fx:(M,H)=>{H.detour=24;fxBuzz(H,-0.05);}}]},
@@ -149,6 +166,10 @@ const EVENTS=[
   {id:'lanes',when:(M,H)=>!!H.lanes,title:'Merchants against the bus lanes',txt:(M,H)=>'Business owners say the bus lanes took their parking and customers. Bus riders say their trips are faster.',
     ch:[{l:'Keep the bus lanes',n:'Riders happy; businesses not',fx:(M,H)=>{fxOrg(H,'chamber',-0.15);}},
       {l:'Remove them',n:'Parking back; buses slower',fx:(M,H)=>{H.lanes=false;fxOrg(H,'chamber',0.1);fxOrg(H,H.id==='chelsea'?'greenroots':'envgroup',-0.1);}}]},
+  {id:'pandemic',when:(M,H)=>M.shock&&M.shock.pandemic>0,title:'The pandemic',txt:(M,H)=>(H.id==='chelsea'?'In spring 2020 Chelsea had the highest COVID-19 infection rate in Massachusetts: crowded homes, essential workers who couldn’t stay home, and the hospitals’ laundries and kitchens. Thousands lined up for food; the National Guard delivered boxes. ':'Infections are climbing fastest among people who can’t work from home. ')+'Local public health is the city’s job; the money and the rules come from the state and Washington.',
+    ch:[{l:'Fund food distribution and an isolation hotel',n:'With the food pantry; costs reserves',fx:(M,H)=>{fxRes(H,S$(H,1.5));fxOrg(H,H.id==='chelsea'?'colab':'services',0.3);fxBuzz(H,0.06);M.zones[H.z].evictHelp=Math.max(0.5,(M.zones[H.z].evictHelp||1)*0.7);}},
+      {l:'Testing and outreach in every language, nothing more',n:'Cheaper; slower to reach people',fx:(M,H)=>{fxRes(H,S$(H,0.4));fxBuzz(H,0.01);}},
+      {l:'Wait for state and federal money',n:'It comes, months later',fx:(M,H)=>{fxBuzz(H,-0.08);fxOrg(H,H.id==='chelsea'?'colab':'services',-0.2);H.later.push({t:M.t+4,id:'cares'});}}]},
   {id:'charter',when:()=>true,title:'Charter school assessment',txt:(M,H)=>'The state approved more charter school seats. Under state law the city’s charter tuition assessment rises by '+fmtM(S$(H,1.0))+' a year; state reimbursement covers only part of it.',
     ch:[{l:'Absorb it from reserves this year',n:'Fixed costs rise for good',fx:(M,H)=>{fxRes(H,S$(H,1.0));H.spend.fixed+=S$(H,1.0);}},
       {l:'Cut city hall to cover it',n:'Services slip',fx:(M,H)=>{H.spend.fixed+=S$(H,1.0);H.spend.admin-=S$(H,1.0);}}]}];
@@ -161,27 +182,30 @@ function laterMonth(M,H,t){const z=M.zones[H.z];for(const L of H.later){if(L.don
   if(L.id==='units'){const u=Math.max(1,Math.round(L.n/H.scale));z.units+=u;z.added=(z.added||0)+u;if(L.aff)H.builtAff+=L.aff;hallNote(H,t,'The waterfront building opened: '+L.n+' apartments'+(L.aff?', '+L.aff+' of them affordable':'')+'.','good');}
   if(L.id==='fuel'){const yes=hallRnd(H)<L.p;if(yes){H.env-=6;fxBuzz(H,-0.04);}hallNote(H,t,'The state '+(yes?'approved':'denied')+' the fuel-storage permit on Chelsea Creek.',yes?'warn':'good');}
   if(L.id==='mitig'){const yes=hallRnd(H)<0.55;if(yes){H.detour=Math.max(0,(H.detour||0)-8);H.grant=(H.grant||0)+S$(H,0.5);}hallNote(H,t,'MassDOT '+(yes?'agreed to pay for police details and signal changes on the detours.':'said no to mitigation money.'),yes?'good':'warn');}
+  if(L.id==='cares'){H.reserves+=S$(H,2.0);hallNote(H,t,'Federal relief money arrived: '+fmtM(S$(H,2.0))+' for the city.','good');}
   if(L.id==='appeal'){const win=hallRnd(H)<0.25;if(!win){H.need.safety*=1.03;H.spend.safety*=1.03;fxRes(H,S$(H,1.6));}hallNote(H,t,'The court '+(win?'sided with the city on the arbitration award.':'upheld the arbitration award; the city owes the raises plus interest.'),win?'good':'warn');}}
   H.later=H.later.filter(L=>!L.done);}
 
 // ---- every month, called from City Hall ----
 function civicMonth(M,H,t){if(!H.orgs)return;const z=M.zones[H.z],mo=(t-1)%12;
-  H.buzz=(H.buzz||0)*0.93;H.env+=(50-H.env)*0.01;
+  H.buzz=(H.buzz||0)*0.93;H.env+=(50-H.env)*0.01;for(const o of H.orgs)o.rel+=(0.5-o.rel)*0.008;// old quarrels fade
   c311Month(M,H,t);laterMonth(M,H,t);
   // detours from state road work slow every trip in and out of town
   if(H.detour>0){H.detour--;M.roadPen=M.roadPen||{};const p=(M.roadPen[H.z]||0);if(!H.detourOn){H.detourOn=true;M.roadPen[H.z]=p+3;M.transit.forceTT=true;}if(H.detour===0){M.roadPen[H.z]=Math.max(0,p-3);H.detourOn=false;M.transit.forceTT=true;hallNote(H,t,'The state road work is finished; the detours are gone.','good');}}
   // nonprofits' work this year: rental help, flood resilience
   const g=H.grants||{};let svc=0,env=0;for(const id in g){const r=orgDef(H,id).role;if(r==='services')svc=g[id];if(r==='env')env=g[id];}
-  z.evictHelp=Math.min(z.evictHelp||1,1-0.2*svc)+(1-0.2*svc-(z.evictHelp||1))*0.1;z.floodProt=1-0.05*env;H.env+=0.15*env;
+  {const cur=z.evictHelp||1,tg=1-0.2*svc;z.evictHelp=cur+(tg-cur)*0.1;}z.floodProt=1-0.05*env;H.env+=0.15*env;
   // events, outside budget season
   if(!H.pending&&!(mo>=3&&mo<=5)&&t-H.lastEvent>=3&&hallRnd(H)<0.45){const e=eventPick(M,H,t);if(e){H.pending={kind:'event',id:e.id,t};H.lastEvent=t;if(!e.rep)H.events.push(e.id);}}
   // nobody chose (no one at the screen): the first choice happens
   else if(H.pending&&H.pending.kind==='event'&&t-H.pending.t>=1)eventChoose(M,H,0);
   if(H.pending&&H.pending.kind==='budget'&&!H.hearing)hallHearing(M,H);
   // end of the term
+  if(mo===6)fiscalCheck(M,H,t);
+  if(H.scen==='1991'&&!H.over&&!H.scenDone&&t-H.t0>=36){H.scenDone=true;hallNote(H,t,'Three years without a receiver. In 1991 Chelsea didn’t manage it: the state took over on September 11, 1991, and elected government only returned with the 1995 charter.','good');fxBuzz(H,0.08);}
   if(t>=H.termEnd&&!H.pending&&!H.over){H.report=termReport(M,H);H.pending={kind:'term',t};}}
 function civicAdopted(M,H,p,log){if(!H.orgs)return;
-  for(const o of H.orgs){const met=o.askId&&askMet(H,o,p);o.rel=clampv(o.rel+(met?0.12:-0.06),0,1);o.met=met;}
+  for(const o of H.orgs){const met=o.askId&&askMet(H,o,p);o.rel=clampv(o.rel+(met?0.12:-0.04),0,1);o.met=met;}
   // promises: deals made last year must be kept this year, or councillors remember
   for(const old of H.deals||[]){const b=H.board.find(x=>x.name===old.who);if(!b)continue;const kept=(p.deals||[]).some(d=>d.who===old.who)||old.cond==='levy2'&&p.levy<=2.0001||old.k&&(p.d[old.k]||0)>=DEPTS.find(d=>d.k===old.k).g*100;
     if(kept){remember(b,M.t,'favor','You kept your promise: '+old.what);b.trust=clampv(b.trust+0.05,0,1);}
@@ -193,6 +217,13 @@ function civicAdopted(M,H,p,log){if(!H.orgs)return;
     if(homes)hallNote(H,M.t,orgDef(H,id).name+' will use the city’s money to build or preserve about '+homes+' affordable homes.','good');}}
   civicAsks(M,H);}
 // the term in review
+// ---- fiscal distress: when a city can't balance its books, the state steps in (Chelsea 1991: receiver; Springfield 2004: control board; Lawrence 2010: overseer) ----
+function fiscalCheck(M,H,t){const tot=DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend.fixed);const a=H.adoptedLast;const deepCut=a&&a.p&&DEPTS.every(d=>(a.p.d[d.k]||0)<=-2);
+  const broke=H.reserves<0.01*tot;H.distress=broke&&(deepCut||H.gapLeft>0)?(H.distress||0)+1:Math.max(0,(H.distress||0)-1);
+  if(H.overseer&&!broke&&H.distress===0&&t-H.overseerT>=24){H.overseer=false;hallNote(H,t,'The state’s fiscal overseer signed off: the city’s books are balanced and the oversight ended.','good');}
+  if(H.distress===1&&!H.overseer)hallNote(H,t,'The Division of Local Services flagged '+H.name+' for fiscal distress: no reserves and a budget balanced by cuts. Another year like this and the state steps in.','warn');
+  if(H.distress>=2&&!H.overseer){H.overseer=true;H.overseerT=t;hallNote(H,t,'The state appointed a fiscal overseer, as it did in Lawrence in 2010. Your budgets now need the overseer’s approval: no reserve draws, and the levy stays within the limit.','bad');}
+  if(H.distress>=3){H.over={t,why:'The Legislature placed '+H.name+' under a state control board (as Springfield in 2004) with power over the budget, contracts and hiring. In Chelsea in 1991 this was a receiver with near-total control. Your job ended with it.'};hallNote(H,t,H.over.why,'bad');}}
 function termReport(M,H){const z=M.zones[H.z],tot=DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend.fixed),qAvg=DEPTS.reduce((s,d)=>s+H.q[d.k],0)/DEPTS.length,q0=DEPTS.reduce((s,d)=>s+H.q0[d.k],0)/DEPTS.length;
   const rentG=(z.rentU/H.rent0)/(restRent(M,H)/H.rentRest0)-1,orgAvg=H.orgs.reduce((s,o)=>s+o.rel,0)/H.orgs.length;
   const g=[{txt:'Residents approve of the job you’re doing',val:Math.round(H.approval*100)+'%',ok:H.approval>=0.5},
@@ -205,4 +236,4 @@ function termReport(M,H){const z=M.zones[H.z],tot=DEPTS.reduce((s,d)=>s+H.spend[
   const n=g.filter(x=>x.ok).length;return{g,stars:n>=7?3:n>=5?2:n>=3?1:0,t:M.t,years:Math.round((M.t-H.t0)/12)};}
 function restRent(M,H){let s=0,n=0;M.zones.forEach((z,i)=>{if(i!==H.z){s+=z.rentU;n++;}});return n?s/n:1;}
 function termContinue(H){H.termEnd+=48;H.pending=null;H.report=null;}
-if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{civicStart,civicMonth,hallDeals,acceptDeal,c311Act,eventChoose,termReport,EVENTS,ORGS_CHELSEA});
+if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{CHELSEA_HISTORY,scenario1991,fiscalCheck,civicStart,civicMonth,hallDeals,acceptDeal,c311Act,eventChoose,termReport,EVENTS,ORGS_CHELSEA});

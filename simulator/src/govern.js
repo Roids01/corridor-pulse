@@ -48,13 +48,13 @@ function govDescribe(id){const F=typeof MA_GOV!=='undefined'?MA_GOV[id]:null;if(
     :F.ex==='tm'?'a town manager runs day-to-day operations':F.ex==='tc'?'a town coordinator helps the select board':F.ex==='none'?'the elected select board runs the town itself, with no full-time administrator':'a town administrator runs day-to-day operations';
   const an=n===8||n===11||n===18?'an ':'a ',board=F.board==='council'?an+n+'-member '+(F.city?'city':'town')+' council writes local laws and approves the budget':an+n+'-member select board sets policy and hires the '+(F.ex==='tm'?'manager':'administrator');
   const leg=F.leg==='otm'?'an open town meeting, where any registered voter can come and vote, passes the budget and bylaws':F.leg==='rtm'?'a representative town meeting of elected members passes the budget and bylaws':'';
-  const county=COUNTY_NOTE[F.county]||'';
+  const county=(F.charter?'Its charter dates from '+F.charter+'. ':'')+(COUNTY_NOTE[F.county]||'');
   return{F,exec,board,leg,county,kind:F.city?'City':'Town',form:F.city?(F.ex==='mayor'?'Mayor and council':'Council and manager'):(F.board==='council'?'Town council':F.leg==='rtm'?'Representative town meeting':'Open town meeting')};}
 const COUNTY_NOTE={Barnstable:'Barnstable County still has a county government (the Cape Cod Regional Government).',Bristol:'Bristol County keeps a county government with elected commissioners.',Dukes:'Dukes County keeps a county government on Martha’s Vineyard.',Norfolk:'Norfolk County keeps a county government with elected commissioners.',Plymouth:'Plymouth County keeps a county government with elected commissioners.',
   Nantucket:'Nantucket is both a town and a county; the town does the county’s work.',Suffolk:'Suffolk County’s government was taken over by the state and Boston; the county is now mostly a court and sheriff’s district.'};
 ['Berkshire','Essex','Franklin','Hampden','Hampshire','Middlesex','Worcester'].forEach(c=>COUNTY_NOTE[c]=c+' County’s government was abolished around 1997–2000; the state took over its jobs, and the county lives on as a court and sheriff’s district.');
 
-function hallStart(M,zi){const z=M.zones[zi],F=typeof MA_GOV!=='undefined'?MA_GOV[z.id]:null;if(!F)return null;
+function hallStart(M,zi,opts){opts=opts||{};const z=M.zones[zi],F=typeof MA_GOV!=='undefined'?MA_GOV[z.id]:null;if(!F)return null;
   if(z.levy===undefined){// the corridor has no town finances of its own: set this town's up
     let inc=0;for(const h of M.hh)if(h.zone===zi)inc+=(h.wage||0.68*h.skill)*1.08+(h.div||0);z.levy0=0.045*inc;z.levy=z.levy0;z.cost=1;z.svc=1;z.lastAdded=0;z.school0=schoolStart(z);z.school=z.school0;}
   const src=(M.net==='ma'?MA_ZONES:M.net==='gb'?GB_ZONES:CORRIDOR).find(x=>x.id===z.id)||{hh:z.n0*400};const mine=M.hh.filter(h=>h.zone===zi);
@@ -75,6 +75,7 @@ function hallStart(M,zi){const z=M.zones[zi],F=typeof MA_GOV!=='undefined'?MA_GO
   hallNote(H,M.t,'You took office as '+H.role.title+' of '+z.name+'. '+(H.role.boss==='voters'?'Voters decide whether you stay.':'The '+H.role.boss+' decides whether you stay.')+' The first budget is due in April.','good');
   if(real)hallNote(H,M.t,real.notes[0],'info');
   if(typeof civicStart==='function')civicStart(M,H);
+  if(opts.scenario==='1991'&&typeof scenario1991==='function')scenario1991(M,H);
   M.hall=H;return H;}
 function newMember(M,H,i,seat,grievance){const r=()=>hallRnd(H);const name=FIRST[Math.floor(r()*FIRST.length)]+' '+LAST[Math.floor(r()*LAST.length)];
   const hh=hallDistrict(M,H,i,seat);const own=hh.filter(h=>h.owner).length/Math.max(1,hh.length),kids=hh.filter(h=>h.kids&&h.kids.length).length/Math.max(1,hh.length),car=hh.filter(h=>h.car).length/Math.max(1,hh.length);
@@ -96,10 +97,11 @@ function moodParts(M,H,h,sc){const z=M.zones[H.z],q=sc&&sc.q||H.q,lev=sc&&sc.lev
   const kids=h.kids&&h.kids.length>0,renter=!!h.renter;
   return{tax:-(levyReal-1)*(renter?1:5),schools:(q.schools-Q0.schools)/30*(kids?1.5:0.6),safety:(q.safety-Q0.safety)/40,roads:(q.works-Q0.works)/45*(h.car?1:0.5)-Math.min(0.15,(H.backlog||0)*0.012),
     housing:renter?-clampv(rentReal-1,-0.3,0.5)*0.8+(q.housing-Q0.housing)/40:(q.housing-Q0.housing)/90,jobs:h.emp===null&&!h.ret?-0.3:0,env:((H.env||50)-(R.env||50))/40*(kids?1.2:0.7)};}
-const approve=m=>1/(1+Math.exp(-m*5));// how likely a household is to approve, given how it feels
+const approve=m=>1/(1+Math.exp(-m*3.5));// how likely a household is to approve, given how it feels
+const squash=v=>0.8*Math.tanh(v/0.8);// grievances pile up, but with diminishing effect: even a disastrous year leaves some supporters// how likely a household is to approve, given how it feels
 function lean(h){return(((h.uid*2654435761)>>>0)%1000/1000-0.5)*0.6;}
 function hallMood(M,H){const zi=H.z;let w=0,yes=0;const hh=M.hh.filter(h=>h.zone===zi);
-  for(const h of hh){const p=moodParts(M,H,h);let m=lean(h)+0.05+(H.honey>0?0.1:0)+(H.buzz||0);for(const k of MOOD_K)m+=p[k];h.townMood=m;const wt=(h.renter?0.8:1.4)*((h.age||40)>55?1.3:1);w+=wt;yes+=wt*approve(m);}
+  for(const h of hh){const p=moodParts(M,H,h);let s=0;for(const k of MOOD_K)s+=clampv(p[k],-0.5,0.5);const m=lean(h)+0.05+(H.honey>0?0.1:0)+(H.buzz||0)+squash(s);h.townMood=m;const wt=(h.renter?0.8:1.4)*((h.age||40)>55?1.3:1);w+=wt;yes+=wt*approve(m);}
   H.approval=w?yes/w:0.5;
   for(const b of H.board){const d=hallDistrict(M,H,b.i,b.seat);let s=0;for(const h of d){const p=moodParts(M,H,h);let m=lean(h);for(const k of MOOD_K)m+=p[k]*b.w[k]/1.2;s+=m;}b.mood=d.length?s/d.length:0;}
   H.conf=H.board.reduce((a,b)=>a+b.trust,0)/Math.max(1,H.board.length);}
@@ -109,7 +111,7 @@ function hallBase(H){// a starting proposal: keep every department where it is, 
   const lim=hallLimitNext(H),d={};for(const x of DEPTS)d[x.k]=+(x.g*100).toFixed(1);// each department keeps up with its costs
   return{levy:+clampv((lim/H.rev.levy-1)*100,0,2.5).toFixed(2),d,draw:0,upzone:!!H.upzone,lanes:!!H.lanes,grants:Object.assign({},H.grants||{}),deals:[]};}
 // level services if the money is there; otherwise reserves, then equal cuts: what happens when no one decides
-function hallAuto(M,H){const p=hallBase(H);let pr=hallProject(M,H,p);if(pr.gap>0)p.draw=+Math.min(pr.gap+0.001,H.reserves*0.5).toFixed(3);cutToFit(M,H,p,null);return p;}
+function hallAuto(M,H){const p=hallBase(H);let pr=hallProject(M,H,p);if(pr.gap>0&&!H.overseer)p.draw=+Math.min(pr.gap+0.001,H.reserves*0.5).toFixed(3);cutToFit(M,H,p,null);return p;}
 function hallLimitNext(H){return H.limit*1.025+(H.newGrowth||0);}
 function hallProject(M,H,p){const g=DEPTS.reduce((o,d)=>(o[d.k]=H.need[d.k]*(1+d.g),o),{});const fixed=H.spend.fixed*(1+FIXED_G);
   const spend={};let tot=fixed;for(const d of DEPTS){spend[d.k]=H.spend[d.k]*(1+(p.d[d.k]||0)/100)+(p.deals||[]).filter(x=>x.k===d.k).reduce((s,x)=>s+x.amt,0);tot+=spend[d.k];}
@@ -140,11 +142,16 @@ function hallBallot(M,H,pr,p){const hh=M.hh.filter(h=>h.zone===H.z);let w=0,yes=
   return w?yes/w:0.5;}
 
 // submit: the vote, any cuts, an override ballot if the levy goes past the limit; returns what happened
-function hallSubmit(M,H,p0){const p=JSON.parse(JSON.stringify(p0)),log=[];let pr=hallProject(M,H,p);
-  if(pr.gap>0.0005)return{ok:false,msg:'The budget doesn’t balance: spending is '+fmtM(pr.gap)+' more than revenue and reserves. Massachusetts towns must pass balanced budgets.'};
+function hallSubmit(M,H,p0,force){const p=JSON.parse(JSON.stringify(p0)),log=[];let pr=hallProject(M,H,p);
+  if(pr.gap>0.0005&&force){log.push('The year starts '+fmtM(pr.gap)+' in deficit; state law makes the city raise it on next year’s tax rate.');H.spend.fixed+=pr.gap;}
+  else if(pr.gap>0.0005)return{ok:false,msg:'The budget doesn’t balance: spending is '+fmtM(pr.gap)+' more than revenue and reserves. Massachusetts towns must pass balanced budgets.'};
+  if(H.overseer&&(p.draw>0||pr.over>0.0005)&&!force)return{ok:false,msg:'The state’s fiscal overseer won’t approve this: no reserve draws and no levy past the limit while the city is under oversight.'};
   const town=H.F.leg==='otm'||H.F.leg==='rtm';let amended=false;
   // the override comes first: if voters say no, the levy stops at the limit and the budget is cut to fit
-  let ballot=null;if(pr.over>0.0005){const yes=hallBallot(M,H,pr,p);ballot={yes,pass:yes>=0.5,amt:pr.over};
+  let ballot=null;if(pr.over>0.0005){let yes=hallBallot(M,H,pr,p);const LB=H.lastBallot;
+    // a second try often passes: towns that lose an override and come back within a year or two with a smaller ask usually win (Georgetown 2024–25, Melrose 2024–25)
+    if(LB&&!LB.pass&&M.t-LB.t<=24&&pr.over<=LB.amt*1.05)yes+=0.08;else if(LB&&!LB.pass&&M.t-LB.t<=12)yes-=0.05;
+    ballot={yes,pass:yes>=0.5,amt:pr.over};H.lastBallot={t:M.t,amt:pr.over,pass:ballot.pass};
     log.push('Proposition 2½ override for '+fmtM(pr.over)+' a year: '+Math.round(yes*100)+'% yes — '+(ballot.pass?'it passed.':'it failed.'));
     if(!ballot.pass){p.levy=(pr.lim/H.rev.levy-1)*100;amended=true;pr=hallProject(M,H,p);cutToFit(M,H,p,log);pr=hallProject(M,H,p);}}
   let res;if(town){const share=hallMeeting(M,H,pr,p);res={body:H.F.leg==='otm'?'Town meeting':'Representative town meeting',yes:share,pass:share>=0.5};
@@ -154,7 +161,7 @@ function hallSubmit(M,H,p0){const p=JSON.parse(JSON.stringify(p0)),log=[];let pr
     log.push(res.body+' vote: '+wh.yes+' to '+(wh.n-wh.yes)+(res.pass?' — passed as proposed.':' — not enough votes; the council cut it.'));
     if(!res.pass){amendBy(M,H,p,log,(pp)=>{const w2=hallWhip(M,H,pp);return w2.yes>w2.n/2;});amended=true;}
     for(const x of wh.members)x.b.trust=clampv(x.b.trust+(x.s>0?0.03:-0.04),0,1);}
-  pr=hallProject(M,H,p);H.adopted={p,pr,t:M.t};H.lastVote={log,amended,ballot,res,t:M.t};
+  pr=hallProject(M,H,p);H.adopted={p,pr,t:M.t};H.adoptedLast=H.adopted;H.gapLeft=Math.max(0,pr.gap);H.lastVote={log,amended,ballot,res,t:M.t};
   if(ballot&&ballot.pass){H.excl+=ballot.amt;}
   H.pending=null;H.upzone=!!p.upzone;H.lanes=!!p.lanes;if(typeof civicAdopted==='function')civicAdopted(M,H,p,log);
   hallNote(H,M.t,'Budget adopted for the year starting in July: '+fmtM(pr.tot)+'. '+log.join(' '),amended?'warn':'good');
@@ -172,17 +179,20 @@ const fmtM=v=>Math.abs(v)<0.0005?'$0':Math.abs(v)>=1000?'$'+(v/1000).toFixed(2)+
 const ASKS=[
   {id:'busfreq',owner:'MBTA',txt:'More frequent buses through town',wait:9,p:0.3,why:'Bus schedules and drivers are the MBTA’s. Cities can lobby, pay for extra service, or build bus lanes on their own streets.'},
   {id:'statelane',owner:'MassDOT',txt:'A bus-only lane on the state highway through town',wait:12,p:0.35,why:'Numbered routes and highways belong to MassDOT. The city can’t repaint them.'},
-  {id:'ch90',owner:'MassDOT',txt:'Extra Chapter 90 money for local streets',wait:6,p:0.5,why:'The state shares road money with every town by formula each year; extra comes only when the Legislature adds it.'},
-  {id:'ch70',owner:'Legislature',txt:'More Chapter 70 school aid',wait:6,p:0.4,why:'School aid is set in the state budget each July by a formula the Legislature controls.'},
+  {id:'ch90',owner:'MassDOT',txt:'Extra Chapter 90 money for local streets',wait:6,p:0.5,why:'The state shares Chapter 90 road money with every town by a formula of road miles, population and jobs, a few hundred million dollars a year statewide; extra comes only when the Legislature adds it.'},
+  {id:'ch70',owner:'Legislature',txt:'More Chapter 70 school aid',wait:6,p:0.4,why:'School aid is set in the state budget each July by a formula the Legislature controls. FY2026: $7.36 billion statewide, up 6.7%, with at least $150 more per student for every district; aid follows enrolment and local wealth.'},
+  {id:'loan',owner:'Legislature',txt:'A state fiscal-stability loan, with oversight',wait:4,p:0.55,why:'What Lawrence got in 2010: borrowing authority to close its deficit, in return for a state-appointed fiscal overseer who must approve its budgets. Only worth asking when the books won’t balance.'},
   {id:'rentcap',owner:'Legislature',txt:'A home-rule petition for rent stabilization',wait:12,p:0.12,why:'Rent control has been banned statewide since a 1994 ballot question; a city can only ask the Legislature to let it act.'}];
 function hallAsk(M,H,id){const a=ASKS.find(x=>x.id===id);if(!a||H.req.some(r=>r.id===id&&r.status==='waiting'))return;if(id==='rentcap'&&H.rentcap)return;
   H.req.push({id,status:'waiting',due:M.t+a.wait,t:M.t});hallNote(H,M.t,'You asked '+a.owner+': '+a.txt.toLowerCase()+'. An answer is expected in about '+a.wait+' months.','info');}
 function hallAnswer(M,H,r){const a=ASKS.find(x=>x.id===r.id),z=M.zones[H.z];let p=a.p;if(r.id==='busfreq'&&H.lanes)p+=0.15;if(r.id==='statelane'&&H.lanes)p+=0.15;
+  if(r.id==='loan'){const tot=DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend.fixed);p=H.reserves<0.02*tot?0.7:0.1;}
   const yes=hallRnd(H)<p;r.status=yes?'yes':'no';
   if(yes){if(r.id==='busfreq'){z.busBoost=0.75;M.transit.forceTT=true;}if(r.id==='statelane'){z.stateLanes=true;M.transit.forceTT=true;}
+    if(r.id==='loan'){const tot=DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend.fixed);H.reserves+=0.06*tot;H.spend.fixed+=0.006*tot;H.overseer=true;H.overseerT=M.t;H.distress=Math.min(H.distress||0,1);}
     if(r.id==='ch90'){H.grant=(H.grant||0)+0.15*H.spend.works;}if(r.id==='ch70'){H.aidG=0.06;}if(r.id==='rentcap'){H.rentcap=true;z.rentcap=true;}}
   else if(r.id==='ch70')H.aidG=0.02;
-  hallNote(H,M.t,a.owner+' '+(yes?'said yes':'said no')+': '+a.txt.toLowerCase()+'.'+(yes?'':' You can ask again.'),yes?'good':'warn');}
+  hallNote(H,M.t,a.owner+' '+(yes?'said yes':'said no')+': '+a.txt.toLowerCase()+'.'+(yes?(r.id==='loan'?' Reserves are refilled; the loan is repaid over ten years; the overseer now approves your budgets.':''):' You can ask again.'),yes?'good':'warn');}
 
 // ---- each month: departments drift toward what they're funded for; the town's numbers feed the economy; the calendar of votes ----
 function hallMonth(M,P,t){const H=M.hall;if(!H||H.over)return;const z=M.zones[H.z],mo=(t-1)%12;
@@ -201,7 +211,7 @@ function hallMonth(M,P,t){const H=M.hall;if(!H||H.over)return;const z=M.zones[H.
   // the calendar: budget in spring, the fiscal year in July, elections
   if(mo===3&&!H.adopted)H.pending={kind:'budget',t};
   if(mo===5&&H.pending&&H.pending.kind==='budget'){// no budget by June: the council or town meeting passes a level-funded one ("1/12th budgets" until it does)
-    hallSubmit(M,H,hallAuto(M,H));hallNote(H,t,'No budget was filed in time, so a level-service budget, balanced with reserves and across-the-board cuts, was adopted for you.','warn');}
+    hallSubmit(M,H,hallAuto(M,H),true);hallNote(H,t,'No budget was filed in time, so a level-service budget, balanced with reserves and across-the-board cuts, was adopted for you.','warn');}
   if(mo===6)hallNewYear(M,H,t);
   if(mo===10&&H.F.board==='council'&&H.F.city&&(Math.floor((t-1)/12)%2===0))hallElection(M,H,t);// city elections in odd-numbered years: every other November here
   if(mo===4&&H.F.board==='select')hallTownElection(M,H,t);

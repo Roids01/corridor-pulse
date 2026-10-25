@@ -20,6 +20,7 @@ for r in csv.DictReader(open(os.path.join(here, 'input/ma_forms_mma_2020.csv')))
     board = r['Policy Board']; m = re.search(r'\((\d+)\)', board); size = int(m.group(1)) if m else 3
     council = board.startswith('Council')
     zid = {'manchesterbythesea': 'manchester'}.get(ID(n), ID(n))
+    if zid == 'chelsea' and not yr: yr = ['1995']
     out[zid] = {'city': c.isupper(), 'ex': EX[r['Chief Municipal Official']], 'exCode': r['Chief Municipal Official'], 'board': 'council' if council else 'select',
                   'n': size, 'leg': (r['Legislative Body'] or 'council').lower(), 'plan': plan[0] if plan else '', 'charter': int(yr[0]) if yr else 0, 'county': COUNTY[cf]}
 assert len(out) == 351, len(out)

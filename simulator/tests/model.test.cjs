@@ -258,3 +258,26 @@ test("City Hall civic life: organizations, ties, events, 311, deals and a term r
   assert.ok(M.hall.pending && M.hall.pending.kind === "term", "the term ends after four years");
   assert.equal(M.hall.report.g.length, 7);
 });
+
+test("City Hall: Chelsea 1991 replay, fiscal distress and state oversight", () => {
+  const o = PLACES.corridor(); o.nh = 5000;
+  const M = S.newModel(Object.assign({ seed: 7 }, o)), P = Object.assign({}, S.DEFAULTS);
+  for (let i = 0; i < 2; i++) S.step(M, P);
+  const H = S.hallStart(M, 0, { scenario: "1991" });
+  assert.equal(H.reserves, 0); assert.equal(H.scen, "1991"); assert.ok(H.lastBallot && !H.lastBallot.pass, "voters just rejected an override");
+  assert.ok(S.CHELSEA_HISTORY.some(([y]) => y === 1991) && S.CHELSEA_HISTORY.some(([y]) => y === 1995));
+  let overseer = false;
+  for (let i = 0; i < 40 && !M.hall.over; i++) {
+    S.step(M, P); const h = M.hall;
+    if (h.pending && h.pending.kind === "event") S.eventChoose(M, h, 0);
+    if (h.pending && h.pending.kind === "budget") {
+      const p = S.hallAuto(M, h);
+      if (h.overseer) { assert.equal(p.draw, 0, "no reserve draws under oversight"); const bad = Object.assign({}, p, { draw: 1 }); assert.equal(S.hallSubmit(M, h, bad).ok, false); }
+      assert.ok(S.hallSubmit(M, h, p, true).ok);
+    }
+    if (h.overseer) overseer = true;
+  }
+  assert.ok(overseer, "the state stepped in with an overseer");
+  assert.ok(M.hall.approval > 0.03 && M.hall.approval < 0.5, "a brutal term, but not zero approval: " + M.hall.approval.toFixed(2));
+  assert.ok(M.hall.scenDone || M.hall.over, "the scenario resolves either way");
+});

@@ -2,12 +2,12 @@
 let HDRAFT=null;// the budget you are writing (not part of the economy until you submit it)
 const GOVERNABLE=id=>typeof MA_GOV!=='undefined'&&!!MA_GOV[id];
 function hallCanRun(M,zi){return!!(M.zones&&M.zones[zi]&&GOVERNABLE(M.zones[zi].id)&&!M.hall);}
-function hallRun(zi){const M=A.M;if(!hallCanRun(M,zi))return;const H=hallStart(M,zi);if(!H)return;HDRAFT=null;
+function hallRun(zi,opts){const M=A.M;if(!hallCanRun(M,zi))return;const H=hallStart(M,zi,opts);if(!H)return;HDRAFT=null;
   logEv(M,'You took office as '+H.role.title+' of '+H.name,'good');dirty=true;renderHall();renderZoneCard();$('hall-card').scrollIntoView({behavior:'smooth',block:'start'});}
 // the shortcut: Chelsea, in the corridor economy (Chelsea and its Boston neighbours, with every bus and train)
 // 2.5 times the households, so Chelsea has about 600 simulated households to govern
-function hallRunChelsea(){if(CHAL){CHAL=null;renderChal();}if(CITY&&CITY.on)setCity(false);place='corridor';$('s-place').value=place;sizeMult=2.5;$('s-size').value='2.5';
-  say('Building Chelsea and its neighbours with 5,000 households: this takes a few seconds…');setTimeout(()=>{reset();syncControls();const zi=A.M.zones.findIndex(z=>z.id==='chelsea');hallRun(zi);if(!playing)$('b-play').click();},40);}
+function hallRunChelsea(opts){if(CHAL){CHAL=null;renderChal();}if(CITY&&CITY.on)setCity(false);place='corridor';$('s-place').value=place;sizeMult=2.5;$('s-size').value='2.5';
+  say('Building Chelsea and its neighbours with 5,000 households: this takes a few seconds…');setTimeout(()=>{reset();syncControls();const zi=A.M.zones.findIndex(z=>z.id==='chelsea');hallRun(zi,opts);if(!playing)$('b-play').click();},40);}
 function hallLeave(){const M=A.M;if(!M.hall)return;const z=M.zones[M.hall.z];z.governed=false;z.upzone=false;z.lanes=false;logEv(M,'You left office in '+M.hall.name,'info');M.hall=null;HDRAFT=null;dirty=true;renderHall();renderZoneCard();}
 // called after every month: budget season stops the clock
 function hallTick(){const H=A.M.hall;if(!H)return;if(H.pending&&playing){$('b-play').click();HDRAFT=null;renderHall();const k=H.pending.kind;say(k==='budget'?'Budget season in '+H.name+': hear the public, write next year’s budget, then submit it.':k==='event'?'Something came up in '+H.name+'. Your call.':'Your term in '+H.name+' is up. See how you did.');const el=$('hall-card');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});}}
@@ -24,18 +24,19 @@ function renderHall(){const el=$('hall-card');if(!el)return;const M=A.M,H=M.hall
   el.hidden=false;
   if(!H){const sel=M.zones&&MAPM.sel>=0&&hallCanRun(M,MAPM.sel)?MAPM.sel:-1;
     const html='<div class="rhead"><h2>City Hall</h2></div><p class="note">Run a city or town: write its budget under Proposition 2½, get it through the council, select board or town meeting, and live with what residents think. Much of what people want belongs to someone else, like the state’s roads, the MBTA’s buses and the Legislature’s laws, so you can only ask.</p>'+
-      '<div class="row"><button class="primary" data-hall-chelsea>Run Chelsea as city manager</button>'+(sel>=0?'<button data-hall-run="'+sel+'">Run '+esc(M.zones[sel].name)+'</button>':'')+'</div>'+
-      '<p class="note">'+(!M.zones?'This starts a new economy for the Chelsea and Boston corridor, with Chelsea as your city.':M.net==='gb'||M.net==='ma'?'Or click any town on the map and choose <b>Run this town</b>; its form of government decides your job.':'Chelsea is the one city in the corridor; for any other town, switch the place to Greater Boston or Massachusetts.')+'</p>';
+      '<div class="row"><button class="primary" data-hall-chelsea>Run Chelsea as city manager</button><button data-hall-replay>Replay Chelsea, 1991</button>'+(sel>=0?'<button data-hall-run="'+sel+'">Run '+esc(M.zones[sel].name)+'</button>':'')+'</div>'+
+      '<p class="note"><b>Replay 1991:</b> the year Chelsea’s books fell apart and the state sent a receiver. Start with the same hole at today’s scale, no reserves and a failed override, and try to keep the city out of receivership for three years.</p><p class="note">'+(!M.zones?'This starts a new economy for the Chelsea and Boston corridor, with Chelsea as your city.':M.net==='gb'||M.net==='ma'?'Or click any town on the map and choose <b>Run this town</b>; its form of government decides your job.':'Chelsea is the one city in the corridor; for any other town, switch the place to Greater Boston or Massachusetts.')+'</p>';
     if(el.dataset.h!==html){el.dataset.h=html;el.innerHTML=html;}return;}
   const z=M.zones[H.z],G=govDescribe(H.id),R=H.role,yr=Math.floor((M.t-1)/12)+1;
   const board=H.F.board==='council'?(H.F.city?'City Council':'Town Council'):'Select Board';
   let h='<div class="rhead"><h2>'+esc(H.name)+(H.F.city?' City Hall':' Town Hall')+'</h2><div class="row"><button data-hall-leave>'+(H.over?'Close':'Leave office')+'</button></div></div>'+
     '<p class="note">You are the <b style="color:var(--ink)">'+esc(R.title)+'</b>. '+esc(hcap(G.exec))+'; '+esc(G.board)+(G.leg?'; '+esc(G.leg):'')+'. '+esc(G.county)+' <span class="hall-src">Form of government: Massachusetts Municipal Association directory, 2020–21.</span></p>';
+  if(H.overseer&&!H.over)h+='<div class="hall-over"><b>Under state oversight.</b> A state-appointed fiscal overseer must approve your budgets: no reserve draws and no levy past the limit. Two balanced years with reserves rebuilt and the oversight ends.</div>';
   if(H.over)h+='<div class="hall-over"><b>Your time in office is over.</b> '+esc(H.over.why)+' You served '+Math.max(1,Math.round((H.over.t-H.t0)/12))+' year'+(Math.round((H.over.t-H.t0)/12)>1?'s':'')+'.</div>';
   const ap=Math.round(H.approval*100),cf=Math.round(H.conf*100),taxCh=(H.rev.levy/H.rev0.levy-1)*100,res=H.reserves,tot=DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend.fixed);
   h+='<div class="kpis hall-kpis">'+kpiT('Residents who approve',ap+'%',ap<40?'bad':'',H.approval0!==undefined?'started at '+Math.round(H.approval0*100)+'%':'')+
     kpiT(R.boss==='voters'?'Council support':(hcap(R.boss))+' confidence',cf+'%',cf<45?'bad':'',R.boss==='voters'?'you answer to voters':'below 33% at review, you’re out')+
-    kpiT('Budget this year',fmtM(tot),'',H.real?'Chelsea’s FY2027 total is real; the split is estimated':'modelled from the town’s size and income')+
+    kpiT('Budget this year',fmtM(tot),'',H.scen==='1991'?'FY2027’s budget plus 1991’s hole, scaled':H.real?'Chelsea’s FY2027 total is real; the split is estimated':'modelled from the town’s size and income')+
     kpiT('Reserves',fmtM(res),res<0.03*tot?'bad':'',Math.round(res/tot*100)+'% of the budget')+
     kpiT('Property tax levy',fmtM(H.rev.levy),'',hpct(taxCh)+' since you started · limit '+fmtM(H.limit))+'</div>';
   h+='<div class="hall-q">'+DEPTS.map(d=>{const v=H.q[d.k],d0=v-H.q0[d.k];return'<div class="hq"><span>'+esc(d.name)+'</span><i><b style="width:'+Math.round(v)+'%"></b></i><em>'+Math.round(v)+' · '+qWord(v)+(Math.abs(d0)>=1?' ('+(d0>0?'+':'')+Math.round(d0)+')':'')+'</em></div>';}).join('')+'</div>';
@@ -51,6 +52,7 @@ function renderHall(){const el=$('hall-card');if(!el)return;const M=A.M,H=M.hall
     return'<div class="ha"><div><b>'+esc(a.txt)+'</b> <span class="chal-meta">'+esc(a.owner)+'</span><br><span class="note">'+esc(a.why)+'</span>'+(st?'<br><span class="ha-st">'+esc(st)+'</span>':'')+'</div>'+(can?'<button data-hall-ask="'+a.id+'">Ask</button>':'')+'</div>';}).join('')+'</div>';
   // who owns what
   h+='<h3>Who owns what in '+esc(H.name)+'</h3><ul class="hall-own">'+hallOwners(M,H).map(([o,w])=>'<li><b>'+esc(o)+'</b>'+(OWN_WHO[o]?' <span class="chal-meta">'+esc(OWN_WHO[o])+'</span>':'')+': '+esc(w)+'</li>').join('')+'</ul>';
+  if(H.id==='chelsea')h+='<details class="hall-real"><summary>Chelsea’s history</summary><ol class="timeline hall-hist">'+CHELSEA_HISTORY.map(([y,t])=>'<li><time>'+y+'</time><span>'+esc(t)+'</span></li>').join('')+'</ol></details>';
   if(H.real)h+='<details class="hall-real"><summary>Chelsea’s real budget</summary><ul>'+HALL_REAL.chelsea.notes.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul><p class="note">Source: City of Chelsea, City Manager’s proposed FY2027 budget, April 2026. The split between departments and the revenue mix in this game are estimates.</p></details>';
   // news
   h+='<h3>Inbox</h3><ol class="timeline hall-inbox">'+H.inbox.slice(0,8).map(n=>'<li class="'+n.kind+'"><time>'+when(n.t)+'</time><span>'+esc(n.txt)+'</span></li>').join('')+'</ol>';
@@ -71,7 +73,7 @@ function budgetPanel(M,H,yr){if(!HDRAFT)HDRAFT=hallBase(H);const p=HDRAFT,pr=hal
     '<table class="hall-t"><thead><tr><th>Department</th><th class="num">This year</th><th>Change</th><th class="num">Next year</th><th class="num">Service</th></tr></thead><tbody>'+rows+
     '<tr><td><b>Fixed costs</b><br><span class="chal-meta">not up to you</span></td><td class="num">'+fmtM(H.spend.fixed)+'</td><td></td><td class="num">'+hpct(FIXED_G*100)+'<br><span class="chal-meta">'+fmtM(pr.fixed)+'</span></td><td></td></tr></tbody></table>'+
     '<div class="hall-rev"><label>Property tax levy <input type="range" min="0" max="10" step="0.25" value="'+p.levy+'" data-hl="levy" id="hl-levy"> <b>'+hpct(p.levy)+'</b></label>'+
-      '<span class="note">'+(pr.over>0.0005?'<span class="neg">Over the Proposition 2½ limit by '+fmtM(pr.over)+': voters must approve an override.</span>':'Within the limit ('+fmtM(pr.lim)+').')+' About '+(pr.perHH>=0?'+':'−')+'$'+Math.abs(Math.round(pr.perHH)).toLocaleString('en-US')+' a year per household.</span>'+
+      '<span class="note">'+(pr.over>0.0005?'<span class="neg">Over the Proposition 2½ limit by '+fmtM(pr.over)+': voters must approve an override.</span> Statewide, 23 of 52 override questions passed in FY2025; 74 went to voters in FY2026, the most in decades. Towns that lose and come back within a year with a smaller ask usually win.':'Within the limit ('+fmtM(pr.lim)+'). Proposition 2½ (1980) lets the levy grow 2.5% a year plus new growth; most towns, like this one, sit within half a percent of their limit.')+' About '+(pr.perHH>=0?'+':'−')+'$'+Math.abs(Math.round(pr.perHH)).toLocaleString('en-US')+' a year per household.</span>'+
     '<label>Draw on reserves <input type="range" min="0" max="'+Math.max(0.1,+(H.reserves*0.6).toFixed(1))+'" step="0.1" value="'+Math.min(p.draw,H.reserves*0.6)+'" data-hl="draw" id="hl-draw"> <b>'+fmtM(p.draw||0)+'</b></label>'+
     '<label class="chk"><input type="checkbox" data-hl="upzone" id="hl-up"'+(p.upzone?' checked':'')+'> Rezone for more housing near transit <span class="chal-meta">yours to decide · homeowners often object</span></label>'+
     '<label class="chk"><input type="checkbox" data-hl="lanes" id="hl-lanes"'+(p.lanes?' checked':'')+'> Bus lanes on '+(H.F.city?'city':'town')+' streets <span class="chal-meta">yours · not on state roads</span></label></div>'+
@@ -86,8 +88,9 @@ document.addEventListener('input',e=>{const t=e.target;if(!t.closest||!t.closest
 document.addEventListener('change',e=>{const t=e.target;if(!t.closest||!t.closest('#hall-card')||!HDRAFT)return;
   if(t.dataset.hd)HDRAFT.d[t.dataset.hd]=+t.value;else if(t.dataset.hl==='levy')HDRAFT.levy=+t.value;else if(t.dataset.hl==='draw')HDRAFT.draw=+t.value;
   else if(t.dataset.hl==='upzone')HDRAFT.upzone=t.checked;else if(t.dataset.hl==='lanes')HDRAFT.lanes=t.checked;renderHall();});
-document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-hall-chelsea],[data-hall-run],[data-hall-leave],[data-hall-ask],[data-hall-level],[data-hall-auto],[data-hall-submit]');if(!t)return;const M=A.M,H=M.hall;
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-hall-chelsea],[data-hall-replay],[data-hall-run],[data-hall-leave],[data-hall-ask],[data-hall-level],[data-hall-auto],[data-hall-submit]');if(!t)return;const M=A.M,H=M.hall;
   if(t.dataset.hallChelsea!==undefined)return hallRunChelsea();
+  if(t.dataset.hallReplay!==undefined)return hallRunChelsea({scenario:'1991'});
   if(t.dataset.hallRun!==undefined)return hallRun(+t.dataset.hallRun);
   if(t.dataset.hallLeave!==undefined)return hallLeave();
   if(!H)return;
