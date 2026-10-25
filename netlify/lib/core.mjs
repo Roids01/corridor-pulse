@@ -103,7 +103,22 @@ export async function collect(fetchFn, { mbtaKey = "", gdeltPause = 6000 } = {})
 }
 
 // Economic numbers for the simulator, from the BLS public API (no key; about 25 requests a day, so fetched once a day).
-export const ECON_SERIES = { unemp: "LASST250000000000003", cpi: "CUURA103SA0" };
+export const ECON_SERIES = { unemp: "LASST250000000000003", cpi: "CUURA103SA0", rent: "CUURA103SEHA" };
+// FRED's public CSV download needs no key: the effective federal funds rate (monthly) and the 30-year mortgage average (weekly)
+export const FRED = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=";
+export const FRED_SERIES = { rate: "FEDFUNDS", mort: "MORTGAGE30US" };
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+export function parseFredCSV(text, weekly = false) {
+  const rows = String(text || "").trim().split(/\r?\n/).slice(1).map((l) => l.split(",")).filter((r) => r.length >= 2 && /^\d{4}-\d{2}-\d{2}$/.test(r[0]) && isFinite(parseFloat(r[1])));
+  if (!rows.length) return null;
+  const [d, v] = rows[rows.length - 1], [y, m, day] = d.split("-").map(Number);
+  return { date: d, value: parseFloat(v), label: weekly ? "week of " + MONTHS[m - 1] + " " + day + ", " + y : MONTHS[m - 1] + " " + y };
+}
+async function getText(fetchFn, url, ms = 8000) {
+  const r = await fetchFn(url, { signal: AbortSignal.timeout(ms), headers: { "User-Agent": "corridor-pulse (personal dashboard)" } });
+  if (!r.ok) throw new Error("HTTP " + r.status + " " + url.split("?")[0]);
+  return r.text();
+}
 export const BLS = "https://api.bls.gov/publicAPI/v1/timeseries/data/";
 export function parseBLS(j, yoy = false) {
   const s = (((j || {}).Results || {}).series || [])[0];
@@ -115,8 +130,10 @@ export function parseBLS(j, yoy = false) {
   return out;
 }
 export async function collectEcon(fetchFn) {
-  const [u, c] = await Promise.all([settle(getJSON(fetchFn, BLS + ECON_SERIES.unemp)), settle(getJSON(fetchFn, BLS + ECON_SERIES.cpi))]);
-  return { t: new Date().toISOString(), unemp: u.ok ? parseBLS(u.v) : null, cpi: c.ok ? parseBLS(c.v, true) : null, errors: [u, c].filter((r) => !r.ok).map((r) => r.err) };
+  const [u, c, rt, fr, mo] = await Promise.all([settle(getJSON(fetchFn, BLS + ECON_SERIES.unemp)), settle(getJSON(fetchFn, BLS + ECON_SERIES.cpi)), settle(getJSON(fetchFn, BLS + ECON_SERIES.rent)),
+    settle(getText(fetchFn, FRED + FRED_SERIES.rate)), settle(getText(fetchFn, FRED + FRED_SERIES.mort))]);
+  return { t: new Date().toISOString(), unemp: u.ok ? parseBLS(u.v) : null, cpi: c.ok ? parseBLS(c.v, true) : null, rent: rt.ok ? parseBLS(rt.v, true) : null,
+    rate: fr.ok ? parseFredCSV(fr.v) : null, mort: mo.ok ? parseFredCSV(mo.v, true) : null, errors: [u, c, rt, fr, mo].filter((r) => !r.ok).map((r) => r.err) };
 }
 
 // One compact row per hour for trend charts.

@@ -22,7 +22,7 @@ header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-be
 h1{font-family:var(--f-display);font-weight:400;font-size:clamp(36px,5vw,56px);line-height:1;margin:0;letter-spacing:-.01em}
 h1 em{color:var(--accent)}
 .lede{margin:6px 0 0;color:var(--muted);max-width:64ch}
-.run{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.run{min-width:0;max-width:100%}.run select{max-width:100%;min-width:0}
+.run{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.run{min-width:0;max-width:100%}.run select{max-width:100%;min-width:0;flex:0 1 auto;width:auto}
 [hidden]{display:none!important}
 .clock{font-family:var(--f-mono);font-size:14px;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px 12px;font-variant-numeric:tabular-nums;white-space:nowrap}
 button{font-family:var(--f-body);font-size:14px;font-weight:500;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px 12px;cursor:pointer}
@@ -173,6 +173,8 @@ th:first-child,td:first-child{text-align:left}
     </div>
     <div class="run">
       <select id="s-place" aria-label="Place"><option value="simple">A simple economy</option><option value="corridor">Chelsea & Boston, with map</option><option value="gb">Greater Boston: the 177 MBTA Communities, with map</option><option value="chelsea">Chelsea, MA</option><option value="boston">Boston</option><option value="us">United States</option></select>
+      <select id="s-size" aria-label="How many households"><option value="1">Standard size</option><option value="2.5">2.5× the households (slower)</option></select>
+      <select id="s-start" aria-label="Starting point"><option value="typical">Typical start</option><option value="live">Start from today’s numbers</option></select>
       <span class="clock" id="clock">Year 1 · Jan</span>
       <button class="primary" id="b-play">Pause</button>
       <button id="b-step">Step a month</button>
@@ -219,6 +221,10 @@ th:first-child,td:first-child{text-align:left}
         <div class="seg" role="group" aria-label="Newcomers from abroad"><button data-arr="0" aria-pressed="false">Few</button><button data-arr="1" aria-pressed="true">Typical</button><button data-arr="2" aria-pressed="false">Many</button></div>
         <small>People arrive when there are jobs and empty homes. Newcomers from abroad tend to settle first in places like Chelsea, East Boston, Lynn and Lawrence.</small>
         <label class="chk"><input type="checkbox" id="c-remote"> Remote and hybrid work</label><small>Office jobs go to the office two or three days a week: shorter commutes, farther moves, and less lunch money downtown.</small></div>
+      <div class="ctl"><span class="lbl">Housing and families</span>
+        <div id="p-housing" hidden><label class="chk"><input type="checkbox" id="c-rentcap"> Cap rent increases</label><small>Rents for tenants who stay rise no faster than inflation, and never more than 5% a year, like the 2026 ballot question that the state’s highest court removed from the ballot. Here, rents reset between tenants, new buildings are exempt, and some builders hold back.</small>
+        <label class="chk"><input type="checkbox" id="c-counsel"> Eviction protections</label><small>Tenants taken to court get a lawyer, and emergency rental help pays up to $7,000 of back rent once, like the state’s RAFT program. The state pays.</small></div>
+        <label class="chk"><input type="checkbox" id="c-childcare"> Affordable childcare</label><small>No family pays more than 7% of its income for childcare; the state pays the rest. Centre care for a baby averages about $2,000 a month in Massachusetts, more in Boston.</small></div>
       <div class="ctl"><span class="lbl">Colleges</span>
         <label class="chk"><input type="checkbox" id="c-freecc"> Free community college</label><small>Adults without a degree can take a year of classes at the nearest community college, tuition-free, while they keep working. The state pays, as under MassEducate.</small>
         <div id="p-dorms" hidden><label class="chk"><input type="checkbox" id="c-dorms"> Universities build more dorms</label><small>Over five years, colleges house a quarter more of their students on campus, so fewer compete with families for apartments in places like Fenway, Mission Hill and Allston.</small></div></div>
@@ -247,10 +253,10 @@ th:first-child,td:first-child{text-align:left}
         <div class="maphead"><h2 id="map-title">The corridor</h2><div class="maptools">
           <label class="pick">Colour by <select id="s-metric" aria-label="Colour places by">
             <optgroup label="Work and money"><option value="unemp">Unemployment</option><option value="income">Income</option><option value="office">Empty offices</option></optgroup>
-            <optgroup label="Housing"><option value="rent">Rent</option><option value="burden">Rent burden</option><option value="built">New homes</option><option value="moves">Moving</option></optgroup>
+            <optgroup label="Housing"><option value="rent">Rent</option><option value="burden">Rent burden</option><option value="built">New homes</option><option value="moves">Moving</option><option value="evict">Evictions</option></optgroup>
             <optgroup label="People"><option value="growth">Population change</option><option value="age">Age</option></optgroup>
             <optgroup label="Getting around"><option value="commute">Commute</option><option value="transit">Transit riders</option></optgroup>
-            <optgroup label="Towns and climate"><option value="flood">Flood risk</option><option value="svc" class="gbonly">Town services</option></optgroup>
+            <optgroup label="Towns and climate"><option value="flood">Flood risk</option><option value="svc" class="gbonly">Town services</option><option value="school" class="gbonly">Schools</option></optgroup>
           </select></label>
           <div class="chips" role="group" aria-label="Show on the map"><span class="lbl2">Show</span>
             <label><input type="checkbox" data-layer="dots"> Households</label><label><input type="checkbox" data-layer="firms"> Firms</label><label><input type="checkbox" data-layer="buildings"> Buildings</label><label><input type="checkbox" data-layer="colleges"> Colleges</label><label><input type="checkbox" data-layer="transit"> Transit</label><label><input type="checkbox" data-layer="moves"> Moves</label><label><input type="checkbox" data-layer="labels"> Names</label></div>

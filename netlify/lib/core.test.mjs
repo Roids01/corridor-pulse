@@ -1,7 +1,7 @@
 // Run with: npm test
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseBLS, collectEcon, summarizeAlerts, parseKp } from "./core.mjs";
+import { parseBLS, parseFredCSV, collectEcon, summarizeAlerts, parseKp } from "./core.mjs";
 
 const bls = (rows) => ({ status: "REQUEST_SUCCEEDED", Results: { series: [{ seriesID: "x", data: rows }] } });
 
@@ -18,7 +18,8 @@ test("collectEcon survives a failed source", async () => {
   const bad = async () => ({ ok: false, status: 503, text: async () => "" });
   const e = await collectEcon(bad);
   assert.equal(e.unemp, null);
-  assert.equal(e.errors.length, 2);
+  assert.equal(e.errors.length, 5);
+  assert.equal(e.mort, null);
 });
 
 test("alerts are split into today and long-term, and severe ones are flagged", () => {
@@ -33,4 +34,12 @@ test("parseKp reads either table layout", () => {
   assert.equal(parseKp([["time_tag", "Kp"], ["2026-10-25", "3.33"]]), 3.33);
   assert.equal(parseKp([{ Kp: 2 }]), 2);
   assert.equal(parseKp([]), null);
+});
+
+test("parseFredCSV reads the latest observation", () => {
+  const m = parseFredCSV("observation_date,MORTGAGE30US\n2026-10-15,7.40\n2026-10-22,7.32\n", true);
+  assert.deepEqual(m, { date: "2026-10-22", value: 7.32, label: "week of October 22, 2026" });
+  assert.equal(parseFredCSV("observation_date,FEDFUNDS\n2026-09-01,3.88").label, "September 2026");
+  assert.equal(parseFredCSV("observation_date,FEDFUNDS\n2026-09-01,."), null);
+  assert.equal(parseFredCSV(""), null);
 });

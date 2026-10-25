@@ -119,3 +119,35 @@ test("home prices and buying respond to mortgage rates", () => {
   assert.ok(owners > 0.45 && owners < 0.8, `home ownership ${owners.toFixed(2)} stays believable`);
   assert.ok(base.hh.some((h) => h.mbal > 0), "some owners still have mortgages");
 });
+
+test("evictions, the rent cap and childcare behave sensibly", () => {
+  const base = run("corridor", { seed: 41, months: 48 });
+  const go = (P, n = 36) => { const M = S.cloneModel(base), pol = Object.assign({}, S.DEFAULTS, P), e0 = M.evictions || 0, c0 = M.cutBack || 0;
+    for (let t = 0; t < n; t++) S.step(M, pol); return { M, ev: (M.evictions || 0) - e0, cut: (M.cutBack || 0) - c0 }; };
+  const plain = go({}), counsel = go({ counsel: true }), capped = go({ rentcap: true }), care = go({ childcare: true });
+  assert.ok(plain.ev > 0, "some renters are evicted");
+  assert.ok(counsel.ev < plain.ev, `eviction protections mean fewer evictions (${counsel.ev} vs ${plain.ev})`);
+  const paid = (M) => { const r = M.hh.filter((h) => h.renter && !h.sub); return mean(r.map((h) => h.rentL)); };
+  assert.ok(paid(capped.M) < paid(plain.M), "sitting tenants pay less under the cap");
+  assert.ok(care.cut < plain.cut, `subsidised childcare means fewer parents cut back (${care.cut} vs ${plain.cut})`);
+  assert.ok(base.hh.every((h) => !h.pt || h.kids.some((a) => a < 5)), "only parents of small children work part-time");
+});
+
+test("starting from today's numbers sets the rate, inflation and unemployment", () => {
+  const M = run("gb", { seed: 43, months: 24 });
+  S.applyLive(M, { unemp: 4.3, infl: 3.8, rate: 3.9, mort: 7.3 });
+  const lf = M.hh.filter((h) => !h.ret), u = lf.filter((h) => h.emp === null).length / lf.length * 100;
+  assert.ok(Math.abs(u - 4.3) < 0.3, `unemployment ${u.toFixed(1)}%`);
+  assert.ok(Math.abs(M.r - 0.039) < 1e-9);
+  assert.ok(Math.abs((M.cpiHist.at(-1) / M.cpiHist[0] - 1) * 100 - 3.8) < 0.01, "a year of 3.8% inflation behind it");
+  S.step(M, Object.assign({}, S.DEFAULTS));
+  assert.ok(Math.abs(M.hist.infl.at(-1) - 3.8) < 1.5, "the first month reads close to today's inflation");
+});
+
+test("the page's scripts fit together (no clashing names)", async () => {
+  const { buildSite, buildStandalone } = await import("../build.mjs");
+  for (const html of [buildSite(), buildStandalone()]) {
+    const js = html.match(/<script>\n([\s\S]*?)<\/script>/)[1];
+    assert.doesNotThrow(() => new Function(js), "the bundle parses");
+  }
+});

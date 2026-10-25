@@ -17,16 +17,23 @@ An agent-based economy that runs in the browser. Nothing about booms, recessions
 2. **Shocks and the central bank**. Industry shocks and transit outages count down; the central bank follows a Taylor rule.
 3. **Firms plan**. Each firm forecasts sales, hires or lays off, and sets wages (a Phillips curve) and prices (a markup over unit cost).
 4. **Jobs**. Some people quit; job seekers (not retirees) look at a few openings among the jobs they can reach within the commute limit (shorter with remote work) and take one that pays enough.
-5. **Production and income**. Wages, dividends, deposit interest, unemployment benefits, Social Security (paid for by a payroll tax), basic income if any, taxes, transit fares.
-6. **Colleges and workspace** (`colleges`, `workspace`). Enrolment, dorms and off-campus students (who push up rents near campus); community college classes; office and lab space filling and emptying (remote work empties it), new towers and labs when it fills, conversions to homes.
-7. **Towns, skills and climate** (`towns`, `climate`). Property tax under Proposition 2½ pays for schools and services; schools, work and training change skills; rising seas and floods; the seawall.
-8. **Owning a home** (`owning`). Home prices follow rents and mortgage rates (a year's rent over a yield that rises with rates) and adjust over a year or two. Mortgages are 30-year fixed, so a rate rise hits new buyers, not people who already own. Renters with a small down payment buy when the payment fits 36% of income; older owners sell. Payments go to savers.
-9. **Housing** (`housing`). Rent, rent burden, people priced out, people moving up, homebuilding where rents beat costs and zoning allows (more under the MBTA Communities law). Each project is a building with its own id and height (high-rises downtown and by the subway, low-rise in the suburbs), so the map can show a crane and a rising frame for a year, then the finished building.
-10. **Spending**. Visitors and flights through Logan peak in summer; fewer buildings start in the coldest months. Households buy from nine industries, older households more health care, now and then a big medical bill; some spending leaves the region as imports. The rest of the world buys exports, which pay for the imports. Government, towns, Medicare, training, construction and flood repairs buy too.
-11. **Firms' books, the bank and the government**. Credit, bankruptcies, new firms (in the industries where demand outruns supply), bank capital, government debt.
-12. **Statistics**. Output, inflation, unemployment (of the labour force), inequality, debt and jobs by industry.
+5. **Families**. Working parents of children under five pay for childcare (Massachusetts centre prices, dearer where rents are high). When care would eat most of the pay, some cut back to part-time until the youngest starts school; with *Affordable childcare* no family pays more than 7% of income. Job seekers with small children only take jobs that cover the care.
+6. **Production and income**. Wages, dividends, deposit interest, unemployment benefits, Social Security (paid for by a payroll tax), basic income if any, taxes, transit fares.
+7. **Colleges and workspace** (`colleges`, `workspace`). Enrolment, dorms and off-campus students (who push up rents near campus); community college classes; office and lab space filling and emptying (remote work empties it), new towers and labs when it fills, conversions to homes.
+8. **Towns, schools, skills and climate** (`towns`, `climate`). Property tax under Proposition 2½ pays for schools and services; each town has a school index (0–100, modelled: it starts from town income and follows what the town can spend), families with children lean toward better schools when they move, and children who grow up with better schools start with more skills; schools, work and training change skills; rising seas and floods; the seawall.
+9. **Owning a home** (`owning`). Home prices follow rents and mortgage rates (a year's rent over a yield that rises with rates) and adjust over a year or two. Mortgages are 30-year fixed, so a rate rise hits new buyers, not people who already own. Renters with a small down payment buy when the payment fits 36% of income; older owners sell. Payments go to savers.
+10. **Housing** (`housing`). Each tenant pays the rent set when they moved in, raised each month (under *Cap rent increases*, by no more than inflation and at most 5% a year, except in new buildings; rents reset between tenants). Renters three months behind on rent can be evicted; *Eviction protections* add a lawyer and up to $7,000 of emergency rental help. Rent, rent burden, people priced out, people moving up, homebuilding where rents beat costs and zoning allows (more under the MBTA Communities law). Each project is a building with its own id and height (high-rises downtown and by the subway, low-rise in the suburbs), so the map can show a crane and a rising frame for a year, then the finished building.
+11. **Spending**. Visitors and flights through Logan peak in summer; fewer buildings start in the coldest months. Households buy from nine industries, older households more health care, now and then a big medical bill; some spending leaves the region as imports. The rest of the world buys exports, which pay for the imports. Government, towns, Medicare, training, construction and flood repairs buy too.
+12. **Firms' books, the bank and the government**. Credit, bankruptcies, new firms (in the industries where demand outruns supply), bank capital, government debt.
+13. **Statistics**. Output, inflation, unemployment (of the labour force), inequality, debt and jobs by industry.
 
 Policies are a plain object (`DEFAULTS` in `model.js`); shocks are `applyShock(M, kind)`. Everything random draws from one seeded generator (`rnd`), so **the same seed and the same policy changes and shocks give exactly the same economy**. That is what makes shared codes, "What did it do?" and the tests work.
+
+## Starting points and size
+
+- **Start from today's numbers** sets the interest rate, a year of inflation, unemployment and the mortgage spread from `src/data/live-snapshot.js`; on the Corridor Pulse site the collector's daily figures (BLS unemployment, Boston prices and rents; FRED's federal funds and 30-year mortgage rates) replace the snapshot. Refresh the snapshot with `node simulator/tools/snapshot.mjs`.
+- **2.5× the households** builds a larger economy (10,000 households in Greater Boston): small towns are less noisy, but it takes a few seconds to build and runs slower.
+- Both are part of shared codes, so a shared economy replays the same way.
 
 ## Reading the page
 
@@ -93,6 +100,10 @@ Commit the rebuilt `index.html`; Netlify publishes the folder as it is.
 | Colleges and enrolment | the institutions' public figures | approximate |
 | Flood exposure | rough estimates from Climate Ready Boston and state flood maps | illustrative, not official |
 | Ages | roughly Massachusetts householder ages | the same mix everywhere |
+| Childcare prices | Playground's 2026 Massachusetts survey (state averages by age) | scaled by local rents |
+| Today's numbers | Mass. EOLWD and BLS (unemployment, Boston prices and rents), Federal Reserve, 30-year mortgage average | snapshot dated in the file |
+| Schools | modelled from town income and spending | not test scores |
+| Evictions | calibrated to roughly 1–2% of renters a year | |
 | Unemployment 2019–2024 | BLS LAUS, Boston-Cambridge-Newton, via FRED | |
 | Prices 2019–2024 | BLS CPI-U, Boston-Cambridge-Newton (CUUSA103SA0), via FRED | |
 | Live unemployment and prices | BLS public API, fetched daily by the collector | |

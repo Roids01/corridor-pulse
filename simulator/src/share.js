@@ -3,12 +3,12 @@ let nextSeed=null; // seed for the next new economy (set when opening a shared c
 function pDiff(P){const o={};for(const k in P)if(P[k]!==DEFAULTS[k])o[k]=P[k];return o;}
 function logBranch(br){if(!br||!br.log)return;const j=JSON.stringify(br.P);if(j!==br.lastP){br.lastP=j;br.log.push([br.M.t,'P',pDiff(br.P)]);}}
 function logShock(kind){for(const br of[A,B])if(br&&br.log){logBranch(br);br.log.push([br.M.t,'S',kind]);}}
-function toCode(br){const o={v:1,p:place,s:br.seed0,t:br.M.t,e:br.log};const b=btoa(unescape(encodeURIComponent(JSON.stringify(o))));return b.replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+function toCode(br){const o={v:1,p:place,s:br.seed0,t:br.M.t,e:br.log};if(br.size&&br.size!==1)o.n=br.size;if(br.live)o.l=br.live;const b=btoa(unescape(encodeURIComponent(JSON.stringify(o))));return b.replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
 function fromCode(c){c=(c||'').trim().replace(/^.*#s=/,'');const b=c.replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(decodeURIComponent(escape(atob(b+'==='.slice((b.length+3)%4)))));}
 let replaying=false;
 async function openCode(code){let o;try{o=fromCode(code);}catch(e){say('That code isn’t a shared economy.');return;}
   if(!o||o.v!==1||!(o.p in PLACES)){say('That code isn’t a shared economy.');return;}
-  replaying=true;place=o.p;$('s-place').value=place;nextSeed=o.s;reset();const ev=o.e||[];let k=0;
+  replaying=true;place=o.p;$('s-place').value=place;nextSeed=o.s;sizeMult=o.n||1;$('s-size').value=String(sizeMult);startMode=o.l?'live':'typical';nextLive=o.l||null;$('s-start').value=startMode;reset();const ev=o.e||[];let k=0;
   while(A.M.t<o.t){while(k<ev.length&&ev[k][0]<=A.M.t){const e=ev[k++];if(e[1]==='P'){A.P=Object.assign({},DEFAULTS,e[2]);}else if(e[1]==='S')applyShock(A.M,e[2]);}
     A.log.push(...ev.slice(A.log.length,k));A.lastP=JSON.stringify(A.P);
     step(A.M,A.P);if(A.M.t%12===0)checkpoint();

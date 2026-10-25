@@ -19,24 +19,28 @@ const PLACES={
    src:[['Census QuickFacts: Chelsea city, MA','https://census.gov/quickfacts/fact/table/chelseacitymassachusetts,US/PST045219'],['Data USA: Chelsea, MA','https://datausa.io/profile/geo/chelsea-ma/']],
    note:'Dollar amounts start at Chelsea’s median income. No published inequality figure for Chelsea turned up, so it uses the national skill spread. Rent and housing are not modelled yet: three in four Chelsea households rent, which is the obvious next step.'}
 };
-let place='simple';
+let place='simple',sizeMult=1,startMode='typical',nextLive=null;
+// today's numbers: the snapshot built into the page, replaced by fresher ones from Corridor Pulse when they arrive
+function liveNumbers(){const L=(window.__liveData&&window.__liveData())||LIVE_SNAPSHOT;return{unemp:L.unemp.v,infl:L.infl.v,rate:L.rate.v,mort:L.mort.v,labels:{unemp:L.unemp.label,infl:L.infl.label,rate:L.rate.label,mort:L.mort.label}};}
 // ---------- state ----------
 let A=null,B=null,editing='A',forkT=0,playing=true,acc=0,hoverT=null,followHH=null,followFirm=null,dirty=true,checkpoints=[];
 const cur=()=>editing==='B'&&B?B:A;
 function median(a){const s=a.slice().sort((x,y)=>x-y);return s[Math.floor(s.length/2)]||1;}
 function warm(){const pl=PLACES[place],P=Object.assign({},DEFAULTS);
   const seed=nextSeed!=null?nextSeed>>>0:(Math.random()*4294967296)>>>0;nextSeed=null;
-  let opts={sigma:pl.sigma,place,money:pl.money||5000,nh:pl.nh||NH,mix:pl.mix,seed};
+  let opts={sigma:pl.sigma,place,money:pl.money||5000,nh:Math.round((pl.nh||NH)*sizeMult),mix:pl.mix,seed};
   if(pl.zones){const ZD=pl.zones==='gb'?GB_ZONES:CORRIDOR;const tot=ZD.reduce((a,z)=>a+z.hh,0);opts.zones=ZD;opts.median=ZD.reduce((a,z)=>a+z.median*z.hh,0)/tot;if(pl.zones==='gb'){opts.net='gb';opts.renterSkew=true;}}
   const M=newModel(opts);
-  for(let i=0;i<36;i++)step(M,P);
+  // settle in before the clock starts: longer for the quick, map-less economies so they start from a normal year
+  const warmN=sizeMult>1?24:pl.zones?36:72;for(let i=0;i<warmN;i++)step(M,P);
   for(const k in M.hist)M.hist[k]=[];M.events=[];M.marks=[];M.recession=[];M.inRec=false;M.t=0;M.cpiHist=M.cpiHist.slice(-13);
   for(const h of M.hh)h.story=[];for(const f of M.firms)f.story=[];
   if(pl.median&&!pl.zones){const gross=M.hh.map(h=>(h.inc||0)/(1-P.incomeTax/100));M.money=pl.median/12/median(gross);}
   if(M.zones)for(const z of M.zones){z.movedIn=0;z.movedOut=0;z.displacedOut=0;z.yrDisplaced=0;z.rent0=z.rentU;}M.moves=[];
-  return{M,P,seed0:seed,log:[],lastP:JSON.stringify(P)};}
+  const live=startMode==='live'?(nextLive||liveNumbers()):null;nextLive=null;if(live)applyLive(M,live);
+  return{M,P,seed0:seed,log:[],lastP:JSON.stringify(P),size:sizeMult,live};}
 function reset(){fam=null;ghost=null;report=null;if($('report'))$('report').hidden=true;MAPM.sel=-1;MAPM.dots=null;A=warm();B=null;editing='A';checkpoints=[];logStart();step(A.M,A.P);checkpoint();followHH=null;followFirm=null;pickHH();pickFirm();updateCompareUI();renderRewind();dirty=true;renderAll();}
-function logStart(){A.M.events.unshift({t:0,txt:PLACES[place].name+': a new economy opens for business',kind:'good'});}
+function logStart(){const L=A.live;A.M.events.unshift({t:0,txt:PLACES[place].name+': a new economy opens for business'+(L?', starting from today’s numbers: unemployment '+L.unemp.toFixed(1)+'% ('+L.labels.unemp+'), prices '+L.infl.toFixed(1)+'% higher than a year earlier ('+L.labels.infl+'), interest rate '+L.rate.toFixed(2)+'% and 30-year mortgages at '+L.mort.toFixed(2)+'% ('+L.labels.mort+')':''),kind:'good'});}
 function checkpoint(){const M=A.M;if(checkpoints.length&&checkpoints[checkpoints.length-1].t===M.t)return;checkpoints.push({t:M.t,data:serialize(M,true),P:Object.assign({},A.P)});if(checkpoints.length>(M.nh>2000?25:45))checkpoints.splice(1,1);renderRewind();}
 // ---------- charts ----------
 const CH=[
@@ -144,7 +148,7 @@ function renderPlace(){const pl=PLACES[place],M=A.M;let h='<h2>'+esc(pl.name)+'<
     if(place==='chelsea'||place==='boston')h+='<p class="note"><button data-goto="corridor">See Chelsea and Boston on the map</button> <button data-goto="gb">See all of Greater Boston</button></p>';
     h+='<p class="note"><b style="color:var(--ink)">In the simulation now:</b> median take-home pay '+withScale(()=>fmt$(takeHome))+' a month, unemployment '+M.hist.unemp.at(-1).toFixed(1)+'%.</p><p class="note">'+esc(pl.note)+'</p><p class="note">Sources: '+pl.src.map(([t,u])=>'<a href="'+u+'" target="_blank" rel="noopener">'+esc(t)+'</a>').join(' · ')+'</p>';}
   $('place-card').innerHTML=h;}
-function renderAll(){renderColleges();renderFam();renderInd();renderReportBar();renderValues();drawCharts();renderLog();renderHH();renderFirm();renderTable();renderPlace();$('mapcard').hidden=!A.M.zones;if(A.M.zones)syncMapPlace();$('transit-shocks').hidden=!A.M.zones;$('transit-policy').hidden=!A.M.zones;$('town-policy').hidden=!A.M.zones;$('p-dorms').hidden=!A.M.zones;$('p-convert').hidden=!A.M.zones;$('p-override').hidden=A.M.net!=='gb';document.querySelectorAll('.gbonly').forEach(e=>e.hidden=A.M.net!=='gb');if(A.M.net!=='gb'&&MAPM.metric==='svc')MAPM.metric='unemp';$('s-metric').value=MAPM.metric;renderTransitShocks();MAPM.viewKey=null;renderZoneCard();if(window.__onMapShown)window.__onMapShown();}
+function renderAll(){renderColleges();renderFam();renderInd();renderReportBar();renderValues();drawCharts();renderLog();renderHH();renderFirm();renderTable();renderPlace();$('mapcard').hidden=!A.M.zones;if(A.M.zones)syncMapPlace();$('transit-shocks').hidden=!A.M.zones;$('transit-policy').hidden=!A.M.zones;$('town-policy').hidden=!A.M.zones;$('p-dorms').hidden=!A.M.zones;$('p-housing').hidden=!A.M.zones;$('p-convert').hidden=!A.M.zones;$('p-override').hidden=A.M.net!=='gb';document.querySelectorAll('.gbonly').forEach(e=>e.hidden=A.M.net!=='gb');if(A.M.net!=='gb'&&MAPM.metric==='svc')MAPM.metric='unemp';$('s-metric').value=MAPM.metric;renderTransitShocks();MAPM.viewKey=null;renderZoneCard();if(window.__onMapShown)window.__onMapShown();}
 // ---------- controls ----------
 const SL=[['incomeTax','%'],['corpTax','%'],['gov','%'],['benefit','%'],['ubi','%'],['minWage','%']];
 function syncControls(){const br=cur(),P=br.P;for(const[k,u]of SL){$('c-'+k).value=P[k];$('o-'+k).textContent=P[k]+u;}
@@ -152,11 +156,11 @@ function syncControls(){const br=cur(),P=br.P;for(const[k,u]of SL){$('c-'+k).val
   $('cb-auto').setAttribute('aria-pressed',String(P.auto));$('cb-man').setAttribute('aria-pressed',String(!P.auto));
   $('cb-note').textContent=P.auto?'Automatic follows a Taylor rule: it raises rates when inflation runs above 2% and cuts them when unemployment rises.':'You hold the rate where you set it, whatever happens.';
   $('c-remote').checked=!!P.remote;document.querySelectorAll('[data-arr]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.arr===(P.arrivals===undefined?1:P.arrivals))));$('o-arrivals').textContent=['Few','Typical','Many'][P.arrivals===undefined?1:P.arrivals];
-  $('c-freeFares').checked=!!P.freeFares;$('c-busLanes').checked=!!P.busLanes;$('c-mbta3a').checked=!!P.mbta3a;for(const k of ['training','override','seas','seawall','freecc','dorms','convert'])$('c-'+k).checked=!!P[k];
+  $('c-freeFares').checked=!!P.freeFares;$('c-busLanes').checked=!!P.busLanes;$('c-mbta3a').checked=!!P.mbta3a;for(const k of ['training','override','seas','seawall','freecc','dorms','convert','rentcap','counsel','childcare'])$('c-'+k).checked=!!P[k];
   $('br-a').setAttribute('aria-pressed',String(editing==='A'));$('br-b').setAttribute('aria-pressed',String(editing==='B'));}
 for(const[k,u]of SL)$('c-'+k).addEventListener('input',e=>{cur().P[k]=+e.target.value;$('o-'+k).textContent=cur().P[k]+u;updateCompareUI();});
 document.querySelectorAll('[data-arr]').forEach(b=>b.onclick=()=>{cur().P.arrivals=+b.dataset.arr;syncControls();updateCompareUI();dirty=true;});
-for(const k of ['freeFares','busLanes','mbta3a','training','override','seas','seawall','remote','freecc','dorms','convert'])$('c-'+k).addEventListener('change',e=>{cur().P[k]=e.target.checked;updateCompareUI();dirty=true;});
+for(const k of ['freeFares','busLanes','mbta3a','training','override','seas','seawall','remote','freecc','dorms','convert','rentcap','counsel','childcare'])$('c-'+k).addEventListener('change',e=>{cur().P[k]=e.target.checked;updateCompareUI();dirty=true;});
 $('c-rate').addEventListener('input',e=>{cur().P.rate=+e.target.value;$('o-rate').textContent=(+e.target.value).toFixed(2)+'%';updateCompareUI();});
 $('cb-auto').onclick=()=>{cur().P.auto=true;syncControls();updateCompareUI();};
 $('cb-man').onclick=()=>{const br=cur();br.P.auto=false;br.P.rate=Math.round(br.M.r*400)/4;syncControls();updateCompareUI();};
@@ -183,7 +187,7 @@ let sayT=null;function say(t){$('scen-msg').textContent=t;clearTimeout(sayT);say
 // ---------- compare ----------
 const LABEL={incomeTax:'income tax',corpTax:'corporate tax',gov:'government spending',benefit:'unemployment benefit',ubi:'basic income',minWage:'minimum wage'};
 function policyDiff(){if(!B)return[];const out=[];for(const k in LABEL)if(A.P[k]!==B.P[k])out.push(LABEL[k]+' '+B.P[k]+'% (A: '+A.P[k]+'%)');
-  for(const[k,n]of[['freeFares','fare-free transit'],['busLanes','bus lanes'],['mbta3a','MBTA Communities building'],['training','job training'],['override','Proposition 2½ overrides'],['seas','rising seas'],['seawall','a seawall'],['remote','remote and hybrid work'],['freecc','free community college'],['dorms','more dorms'],['convert','office-to-home conversions']])if(!!A.P[k]!==!!B.P[k])out.push(n+' '+(B.P[k]?'on':'off')+' (A: '+(A.P[k]?'on':'off')+')');
+  for(const[k,n]of[['freeFares','fare-free transit'],['busLanes','bus lanes'],['mbta3a','MBTA Communities building'],['training','job training'],['override','Proposition 2½ overrides'],['seas','rising seas'],['seawall','a seawall'],['remote','remote and hybrid work'],['freecc','free community college'],['dorms','more dorms'],['convert','office-to-home conversions'],['rentcap','a rent cap'],['counsel','eviction protections'],['childcare','affordable childcare']])if(!!A.P[k]!==!!B.P[k])out.push(n+' '+(B.P[k]?'on':'off')+' (A: '+(A.P[k]?'on':'off')+')');
   if((A.P.arrivals??1)!==(B.P.arrivals??1))out.push('newcomers from abroad '+['few','typical','many'][B.P.arrivals??1]+' (A: '+['few','typical','many'][A.P.arrivals??1]+')');
   if(A.P.auto!==B.P.auto||(!A.P.auto&&A.P.rate!==B.P.rate))out.push('interest rate '+(B.P.auto?'automatic':B.P.rate+'%')+' (A: '+(A.P.auto?'automatic':A.P.rate+'%')+')');return out;}
 function updateCompareUI(){const on=!!B;renderReportBar();$('compare').hidden=!on;$('branch').hidden=!on;$('b-compare').disabled=on;$('s-rewind').disabled=on;
@@ -268,6 +272,8 @@ window.addEventListener('resize',()=>{dirty=true;});
     const b=document.createElement('button');b.type='button';b.className='fold';b.textContent=name;l.replaceWith(b);
     const set=on=>{c.classList.toggle('folded',on);b.setAttribute('aria-expanded',String(!on));};set(!!shut[name]);
     b.onclick=()=>{const on=!c.classList.contains('folded');set(on);shut[name]=on;try{localStorage.setItem('ath-folds',JSON.stringify(shut));}catch(e){}};});})();
+$('s-size').addEventListener('change',e=>{sizeMult=+e.target.value;if(sizeMult>1)say('Building a larger economy: this takes a few seconds…');setTimeout(reset,40);});
+$('s-start').addEventListener('change',e=>{startMode=e.target.value;reset();});
 $('s-metric').addEventListener('change',e=>{MAPM.metric=e.target.value;MAPM.baseKey=null;});
 document.querySelectorAll('[data-layer]').forEach(c=>{c.checked=LAYERS[c.dataset.layer]!==false;c.addEventListener('change',()=>{LAYERS[c.dataset.layer]=c.checked;saveLayers();});});
 document.addEventListener('click',e=>{const z=e.target.closest&&e.target.closest('[data-zone]');if(z){MAPM.sel=+z.dataset.zone;renderZoneCard();$('zone-card').scrollIntoView({behavior:'smooth',block:'nearest'});}});

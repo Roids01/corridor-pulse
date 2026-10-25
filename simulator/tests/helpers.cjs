@@ -7,7 +7,7 @@ function load() {
   const ctx = { console, Math, JSON, Object, Array, Set, Map, Float64Array, Number, String, isFinite, Infinity, NaN, process: undefined };
   vm.createContext(ctx);
   const code = FILES.map((f) => fs.readFileSync(path.join(SRC, f), "utf8")).join("\n") +
-    "\n;({SECTORS,newModel,step,applyShock,DEFAULTS,serialize,deserialize,cloneModel,commute,histApply,histUnemp,histInfl,HIST_MONTHS,GB_ZONES,CORRIDOR})";
+    "\n;({SECTORS,newModel,step,applyShock,applyLive,DEFAULTS,serialize,deserialize,cloneModel,commute,histApply,histUnemp,histInfl,HIST_MONTHS,GB_ZONES,CORRIDOR})";
   return vm.runInContext(code, ctx, { filename: "simulation-bundle.js" });
 }
 const S = load();
