@@ -57,14 +57,14 @@ function civicAsks(M,H){for(const o of H.orgs){const d=orgDef(H,o.id),g=H.gscale
   if(d.role==='env')a={txt:'An expanded grant for trees, the waterfront and climate work'};
   if(d.role==='housing')a={txt:'Put money into affordable housing (an expanded grant) and rezone near transit',test:p=>(p.grants||{})[o.id]>=2&&p.upzone};
   if(d.role==='services')a={txt:'Keep its grant for food, rental help and language access',test:p=>(p.grants||{})[o.id]>=1};
-  if(d.role==='biz')a={txt:'Hold the tax increase to 2% or less',test:p=>p.levy<=2.0001};
+  if(d.role==='biz')a={txt:'Hold the tax increase to 2% or less, and no higher shift onto commercial property'};
   if(d.role==='devs')a={txt:'Rezone for more housing',test:p=>!!p.upzone};
   if(d.role==='industry')a={txt:'No tax increase above 2.5%, and keep the truck routes open',test:p=>p.levy<=2.5001&&!p.lanes};
   if(d.role==='unions')a={txt:'Fund schools and public safety at least to level service',test:p=>(p.d.schools||0)>=DEPTS[0].g*100-0.01&&(p.d.safety||0)>=DEPTS[1].g*100-0.01};
   o.ask=a?a.txt:null;o.askId=d.role;}}
-const ASK_TEST={env:(o)=>p=>(p.grants||{})[o]>=2,housing:(o)=>p=>(p.grants||{})[o]>=2&&p.upzone,services:(o)=>p=>(p.grants||{})[o]>=1,biz:()=>p=>p.levy<=2.0001,devs:()=>p=>!!p.upzone,
+const ASK_TEST={env:(o)=>p=>(p.grants||{})[o]>=2,housing:(o)=>p=>(p.grants||{})[o]>=2&&p.upzone,services:(o)=>p=>(p.grants||{})[o]>=1,biz:(o,H)=>p=>p.levy<=2.0001&&!(H&&H.cls&&p.shift>H.cls.shift+0.01),devs:()=>p=>!!p.upzone,
   industry:()=>p=>p.levy<=2.5001&&!p.lanes,unions:()=>p=>(p.d.schools||0)>=DEPTS[0].g*100-0.01&&(p.d.safety||0)>=DEPTS[1].g*100-0.01};
-function askMet(H,o,p){const f=ASK_TEST[o.askId];return f?f(o.id)(p):false;}
+function askMet(H,o,p){const f=ASK_TEST[o.askId];return f?f(o.id,H)(p):false;}
 function grantCost(H,p){let c=0;for(const id in p.grants||{})c+=GRANT_LV[p.grants[id]||0]*H.gscale;return c;}
 function dealCost(H,p){return(p.deals||[]).reduce((s,d)=>s+(d.amt||0),0);}
 
@@ -99,7 +99,7 @@ const C311={chelsea:{city:['Broadway','Washington Avenue','Shurtleff Street','Sp
   MassDOT:['the Route 1 viaduct','the Route 1 ramp at Fifth Street','under the Tobin Bridge'],DCR:['the Revere Beach Parkway (Route 16)'],MBTA:['the SL3 stop at Bellingham Square','the 111 bus','the Chelsea commuter-rail station']}};
 const C_KINDS={city:['A pothole','A broken sidewalk','A streetlight out','A traffic signal stuck on red','A flooded catch basin','Overflowing trash cans'],MassDOT:['Potholes','A crumbling guardrail','Graffiti and debris','Loose expansion joints, loud at night'],DCR:['A flooded underpass','Potholes','Overgrown medians'],MBTA:['A broken bus shelter','Buses bunching and late','A broken elevator']};
 function c311Spots(M,H){const z=M.zones[H.z];if(C311[z.id])return C311[z.id];const s={city:['Main Street','a side street near the school','the town centre','a residential street']};
-  const N=netOf(M);if((N.road||[]).some(r=>r[0]===z.id||r[1]===z.id))s.MassDOT=['the state route through town'];if(M.transit&&zoneLines(M,H.z))s.MBTA=['a bus stop','the bus'];return s;}
+  const N=netOf(M);if((N.road||[]).some(r=>r[0]===z.id||r[1]===z.id))s.MassDOT=['the state route through town'];if(M.transit&&typeof zoneLines==='function'&&zoneLines(M,H.z))s.MBTA=['a bus stop','the bus'];return s;}
 function c311New(M,H,t){const spots=c311Spots(M,H),own=Object.keys(spots);const n=(hallRnd(H)<0.7?1:0)+(hallRnd(H)<0.4?1:0)+(H.q.works<45?1:0);
   for(let i=0;i<n;i++){const o=own[hallRnd(H)<0.6?0:Math.floor(hallRnd(H)*own.length)],w=spots[o][Math.floor(hallRnd(H)*spots[o].length)],k=C_KINDS[o][Math.floor(hallRnd(H)*C_KINDS[o].length)];
     H.c311.unshift({id:H.cid++,t,txt:k+(/^under /.test(w)?' ':' on ')+w,owner:o,status:'open'});}
@@ -170,6 +170,13 @@ const EVENTS=[
     ch:[{l:'Fund food distribution and an isolation hotel',n:'With the food pantry; costs reserves',fx:(M,H)=>{fxRes(H,S$(H,1.5));fxOrg(H,H.id==='chelsea'?'colab':'services',0.3);fxBuzz(H,0.06);M.zones[H.z].evictHelp=Math.max(0.5,(M.zones[H.z].evictHelp||1)*0.7);}},
       {l:'Testing and outreach in every language, nothing more',n:'Cheaper; slower to reach people',fx:(M,H)=>{fxRes(H,S$(H,0.4));fxBuzz(H,0.01);}},
       {l:'Wait for state and federal money',n:'It comes, months later',fx:(M,H)=>{fxBuzz(H,-0.08);fxOrg(H,H.id==='chelsea'?'colab':'services',-0.2);H.later.push({t:M.t+4,id:'cares'});}}]},
+  {id:'mbtacut',when:(M,H)=>!!(M.transit&&typeof zoneLines==='function'&&zoneLines(M,H.z)),title:'The MBTA cuts bus service',txt:(M,H)=>'Facing its own deficit, the MBTA is cutting bus frequency on routes through '+H.name+' for a year. Buses will come less often; more people will drive. The city has no vote on the MBTA board.',
+    ch:[{l:'Pay the MBTA to keep the frequency',n:'Cities can buy extra service; it costs',fx:(M,H)=>{fxRes(H,S$(H,0.8));}},
+      {l:'Lobby the Legislature and the governor',n:'Free; works sometimes',fx:(M,H)=>{const z=M.zones[H.z];if(hallRnd(H)<0.4){hallNote(H,M.t,'The Legislature found money to reverse the MBTA cuts.','good');}else{z.busBoost=1.3;M.transit.forceTT=true;H.later.push({t:M.t+12,id:'busback'});fxBuzz(H,-0.03);}}},
+      {l:'Accept it',n:'Slower buses for a year',fx:(M,H)=>{const z=M.zones[H.z];z.busBoost=1.3;M.transit.forceTT=true;H.later.push({t:M.t+12,id:'busback'});fxBuzz(H,-0.04);}}]},
+  {id:'fare',when:(M,H)=>!!(M.transit&&typeof zoneLines==='function'&&zoneLines(M,H.z)),title:'An MBTA fare increase',txt:()=>'The MBTA board approved a fare increase. Riders in your city, many of them low-wage workers, will pay more. The city can’t set fares.',
+    ch:[{l:'Fund free bus passes for low-income residents',n:'Like Boston’s fare-free routes; costs',fx:(M,H)=>{fxRes(H,S$(H,0.5));fxBuzz(H,0.03);fxOrg(H,H.id==='chelsea'?'colab':'services',0.1);}},
+      {l:'Write a letter of protest',n:'Free; changes nothing',fx:(M,H)=>{fxBuzz(H,-0.02);}}]},
   {id:'charter',when:()=>true,title:'Charter school assessment',txt:(M,H)=>'The state approved more charter school seats. Under state law the city’s charter tuition assessment rises by '+fmtM(S$(H,1.0))+' a year; state reimbursement covers only part of it.',
     ch:[{l:'Absorb it from reserves this year',n:'Fixed costs rise for good',fx:(M,H)=>{fxRes(H,S$(H,1.0));H.spend.fixed+=S$(H,1.0);}},
       {l:'Cut city hall to cover it',n:'Services slip',fx:(M,H)=>{H.spend.fixed+=S$(H,1.0);H.spend.admin-=S$(H,1.0);}}]}];
@@ -182,6 +189,7 @@ function laterMonth(M,H,t){const z=M.zones[H.z];for(const L of H.later){if(L.don
   if(L.id==='units'){const u=Math.max(1,Math.round(L.n/H.scale));z.units+=u;z.added=(z.added||0)+u;if(L.aff)H.builtAff+=L.aff;hallNote(H,t,'The waterfront building opened: '+L.n+' apartments'+(L.aff?', '+L.aff+' of them affordable':'')+'.','good');}
   if(L.id==='fuel'){const yes=hallRnd(H)<L.p;if(yes){H.env-=6;fxBuzz(H,-0.04);}hallNote(H,t,'The state '+(yes?'approved':'denied')+' the fuel-storage permit on Chelsea Creek.',yes?'warn':'good');}
   if(L.id==='mitig'){const yes=hallRnd(H)<0.55;if(yes){H.detour=Math.max(0,(H.detour||0)-8);H.grant=(H.grant||0)+S$(H,0.5);}hallNote(H,t,'MassDOT '+(yes?'agreed to pay for police details and signal changes on the detours.':'said no to mitigation money.'),yes?'good':'warn');}
+  if(L.id==='busback'){z.busBoost=1;M.transit.forceTT=true;hallNote(H,t,'The MBTA restored bus frequency through '+H.name+'.','good');}
   if(L.id==='cares'){H.reserves+=S$(H,2.0);hallNote(H,t,'Federal relief money arrived: '+fmtM(S$(H,2.0))+' for the city.','good');}
   if(L.id==='appeal'){const win=hallRnd(H)<0.25;if(!win){H.need.safety*=1.03;H.spend.safety*=1.03;fxRes(H,S$(H,1.6));}hallNote(H,t,'The court '+(win?'sided with the city on the arbitration award.':'upheld the arbitration award; the city owes the raises plus interest.'),win?'good':'warn');}}
   H.later=H.later.filter(L=>!L.done);}
@@ -206,6 +214,9 @@ function civicMonth(M,H,t){if(!H.orgs)return;const z=M.zones[H.z],mo=(t-1)%12;
   if(t>=H.termEnd&&!H.pending&&!H.over){H.report=termReport(M,H);H.pending={kind:'term',t};}}
 function civicAdopted(M,H,p,log){if(!H.orgs)return;
   for(const o of H.orgs){const met=o.askId&&askMet(H,o,p);o.rel=clampv(o.rel+(met?0.12:-0.04),0,1);o.met=met;}
+  if(H.cls&&H.clsLast!==undefined&&H.cls.shift!==H.clsLast){const d=H.cls.shift-H.clsLast;for(const id of ['chamber','port','devs'])fxOrg(H,id,-d*0.5);log.push(d>0?'Businesses say the shift onto commercial property will cost jobs.':'Businesses welcomed the lower commercial rate; homeowners noticed their bills.');}
+  if(H.cls)H.clsLast=H.cls.shift;
+  if(H.sc){const pr=hallProject(M,H,p),r=pr.spend.schools/pr.need.schools;if(r<0.985)hallNote(H,M.t,'School Committee chair '+H.sc.name+': “This budget means larger classes and fewer aides. The committee will decide what to cut, but the council should know what it voted for.”','warn');else if(r>1.03)hallNote(H,M.t,'School Committee chair '+H.sc.name+' thanked the council: the committee will put the extra money into reading specialists and counsellors.','good');}
   // promises: deals made last year must be kept this year, or councillors remember
   for(const old of H.deals||[]){const b=H.board.find(x=>x.name===old.who);if(!b)continue;const kept=(p.deals||[]).some(d=>d.who===old.who)||old.cond==='levy2'&&p.levy<=2.0001||old.k&&(p.d[old.k]||0)>=DEPTS.find(d=>d.k===old.k).g*100;
     if(kept){remember(b,M.t,'favor','You kept your promise: '+old.what);b.trust=clampv(b.trust+0.05,0,1);}
@@ -219,7 +230,8 @@ function civicAdopted(M,H,p,log){if(!H.orgs)return;
 // the term in review
 // ---- fiscal distress: when a city can't balance its books, the state steps in (Chelsea 1991: receiver; Springfield 2004: control board; Lawrence 2010: overseer) ----
 function fiscalCheck(M,H,t){const tot=DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend.fixed);const a=H.adoptedLast;const deepCut=a&&a.p&&DEPTS.every(d=>(a.p.d[d.k]||0)<=-2);
-  const broke=H.reserves<0.01*tot;H.distress=broke&&(deepCut||H.gapLeft>0)?(H.distress||0)+1:Math.max(0,(H.distress||0)-1);
+  const broke=H.reserves<0.015*tot;const base=hallBase(H);base.draw=0;const structural=hallProject(M,H,base).gap/tot;// what level services would cost beyond what the levy and aid bring in
+  H.distress=(broke&&deepCut)||structural>0.06||H.gapLeft>0?(H.distress||0)+1:Math.max(0,(H.distress||0)-1);
   if(H.overseer&&!broke&&H.distress===0&&t-H.overseerT>=24){H.overseer=false;hallNote(H,t,'The state’s fiscal overseer signed off: the city’s books are balanced and the oversight ended.','good');}
   if(H.distress===1&&!H.overseer)hallNote(H,t,'The Division of Local Services flagged '+H.name+' for fiscal distress: no reserves and a budget balanced by cuts. Another year like this and the state steps in.','warn');
   if(H.distress>=2&&!H.overseer){H.overseer=true;H.overseerT=t;hallNote(H,t,'The state appointed a fiscal overseer, as it did in Lawrence in 2010. Your budgets now need the overseer’s approval: no reserve draws, and the levy stays within the limit.','bad');}
@@ -233,7 +245,8 @@ function termReport(M,H){const z=M.zones[H.z],tot=DEPTS.reduce((s,d)=>s+H.spend[
     {txt:'Rents rose no faster than in neighbouring places',val:(rentG>=0?'+':'')+Math.round(rentG*100)+'% compared with them',ok:rentG<=0.01},
     {txt:'Community groups and businesses on speaking terms',val:Math.round(orgAvg*100)+'%',ok:orgAvg>=0.5},
     {txt:'Affordable homes built or saved',val:String(H.builtAff),ok:H.builtAff>=Math.round(60*H.gscale)}];
-  const n=g.filter(x=>x.ok).length;return{g,stars:n>=7?3:n>=5?2:n>=3?1:0,t:M.t,years:Math.round((M.t-H.t0)/12)};}
+  const n=g.filter(x=>x.ok).length;const score=Math.round(n*100+H.approval*150+H.conf*100+clampv(H.reserves/tot,0,0.1)*500+Math.min(60,H.builtAff/Math.max(1,H.gscale)/2)-(H.overseer?100:0))*(H.diff==='hard'?1.5:H.diff==='normal'?1.2:1);
+  return{g,stars:n>=7?3:n>=5?2:n>=3?1:0,score:Math.round(score),diff:H.diff,t:M.t,years:Math.round((M.t-H.t0)/12)};}
 function restRent(M,H){let s=0,n=0;M.zones.forEach((z,i)=>{if(i!==H.z){s+=z.rentU;n++;}});return n?s/n:1;}
 function termContinue(H){H.termEnd+=48;H.pending=null;H.report=null;}
 if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{CHELSEA_HISTORY,scenario1991,fiscalCheck,civicStart,civicMonth,hallDeals,acceptDeal,c311Act,eventChoose,termReport,EVENTS,ORGS_CHELSEA});

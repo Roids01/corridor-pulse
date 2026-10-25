@@ -149,7 +149,7 @@ function transitGraph(M){const N=netOf(M),Z=M.zones,idx=Object.fromEntries(Z.map
   const node=(zi,l,wait)=>{if(!wait)return zi;const k=zi+'|'+l;if(stop[k]===undefined){stop[k]=adj.length;adj.push([]);info.push({z:zi,l});const r=ROUTE_BY[l],acc=r&&r.acc&&r.acc[geo]?(r.acc[geo][Z[zi].id]??6):3,c=(wait/2)*(crowd[l]||1)+acc;adj[zi].push([stop[k],c,'board']);adj[stop[k]].push([zi,c,'board']);}return stop[k];};
   for(const[a,b,m,line]of N.edges){if(!(a in idx)||!(b in idx))continue;const f=st[line]===undefined?1:st[line];if(f===0)continue;const L=N.lines[line]||{};let t=m*f;if(L.lanes&&P.busLanes)t*=0.7;
     const za=Z[idx[a]],zb=Z[idx[b]],bus=L.kind==='bus';if(bus&&(za.lanes||zb.lanes))t*=0.88;if(bus&&(za.stateLanes||zb.stateLanes))t*=0.9;// City Hall: lanes on the town's streets; a lane MassDOT agreed to
-    const w=(L.wait||0)*(f>=SHUTTLE?1.4:1)*(bus&&(za.busBoost||zb.busBoost)?0.75:1),u=node(idx[a],line,w),v=node(idx[b],line,w);adj[u].push([v,t,line]);adj[v].push([u,t,line]);}
+    const w=(L.wait||0)*(f>=SHUTTLE?1.4:1)*(bus?(za.busBoost||zb.busBoost||1):1),u=node(idx[a],line,w),v=node(idx[b],line,w);adj[u].push([v,t,line]);adj[v].push([u,t,line]);}
   return{adj,info};}
 function travelTimes(M,roadOnly){const N=netOf(M),Z=M.zones,n=Z.length,idx=Object.fromEntries(Z.map((z,i)=>[z.id,i])),st=M.transit.status;
   const pen=M.roadPen||{},pz=i=>pen[i]||0;// minutes lost on a town's worn local streets (City Hall)
