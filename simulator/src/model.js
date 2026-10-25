@@ -29,7 +29,7 @@ const BUILD_MONTHS=12,CAP0={rapid:0.05,rail:0.04,adjacent:0.03,small:0.02}; // s
 const sumv=a=>a.reduce((x,y)=>x+y,0),normv=a=>{const t=sumv(a)||1;return a.map(v=>v/t);};
 function pickW(w,tot){let x=rnd()*(tot===undefined?sumv(w):tot);for(let i=0;i<w.length;i++){x-=w[i];if(x<0)return i;}return w.length-1;}
 const fmt$=v=>'$'+Math.round(v*((CUR&&CUR.money)||MONEY)).toLocaleString('en-US');
-const DEFAULTS={arrivals:1,remote:false,auto:true,rate:3,incomeTax:15,corpTax:21,gov:20,benefit:40,ubi:0,minWage:40,freeFares:false,busLanes:false,mbta3a:false,override:false,training:false,seas:false,seawall:false};
+const DEFAULTS={dorms:false,freecc:false,convert:false,arrivals:1,remote:false,auto:true,rate:3,incomeTax:15,corpTax:21,gov:20,benefit:40,ubi:0,minWage:40,freeFares:false,busLanes:false,mbta3a:false,override:false,training:false,seas:false,seawall:false};
 // MBTA Communities Act (Section 3A): multifamily zoning capacity as a share of each town's housing stock, by community type
 const CAP3A={rapid:0.25,rail:0.15,adjacent:0.10,small:0.05};
 // ---- transit network between corridor neighbourhoods (minutes per hop, in-vehicle plus typical wait) ----
@@ -119,7 +119,7 @@ function newModel(opts){opts=opts||{};const sigma=opts.sigma||0.45;const ZD=opts
     // about a quarter of renters (the lowest-paid in each neighbourhood) live in subsidised housing and pay 30% of income
     M.zones.forEach((z,i)=>{const rs=M.hh.filter(h=>h.zone===i&&h.renter).sort((a,b)=>a.skill-b.skill);rs.slice(0,Math.round(rs.length*0.25)).forEach(h=>h.sub=true);});
     const avg=M.zones.reduce((a,z)=>a+z.rentU,0)/M.zones.length;M.zones.forEach((z,i)=>{z.rel=z.rentU/avg;z.v0=Math.max(0.03,(z.units-z.n0)/z.units);});}
-  M.moves=[];if(M.zones)initTowns(M);
+  M.moves=[];if(M.zones)initTowns(M);initCampuses(M,ZD);
   return M;}
 // industry shocks: each is a multiplier on one kind of demand for one industry, for some months (Infinity = lasting)
 function sectorShocks(M){const sx={exp:SECTORS.map(()=>1),gov:SECTORS.map(()=>1),hh:SECTORS.map(()=>1)};M.sshock=(M.sshock||[]).filter(x=>x.months>0);
@@ -134,7 +134,7 @@ function initTowns(M){const gb=M.net==='gb';const inc=M.zones.map(()=>0),n=M.zon
 function towns(M,P,t,aws){const Z=M.zones;if(Z[0].levy===undefined){M.townSpend=0;}
   else{// every year: costs follow wages; the levy may rise 2.5% plus new homes, or more with an override
     if(t%12===0){const H=M.hist.wage,g=H.length>13?H[H.length-1]/H[H.length-13]*(M.cpi/(M.cpiHist[M.cpiHist.length-13]||M.cpi)):1.03;
-      for(const z of Z){z.cost*=clampv(g,0.95,1.12);const grow=(z.added||0)-(z.lastAdded||0);z.lastAdded=z.added||0;const allowed=1.025+grow/Math.max(1,z.n0);const need=z.cost*z.levy0*Math.max(1,(z.nE||z.n0)/Math.max(1,z.n0))/z.levy;
+      for(const z of Z){z.cost*=clampv(g,0.95,1.12);const grow=(z.added||0)-(z.lastAdded||0);z.lastAdded=z.added||0;const allowed=(1.025+grow/Math.max(1,z.n0))*(z.ws0?1-(z.cs||0.25)*clampv((z.wvac||0)-(z.wvac0===undefined?(z.wvac0=z.wvac||0.07):z.wvac0),-0.2,0.6)*0.25:1);const need=z.cost*z.levy0*Math.max(1,(z.nE||z.n0)/Math.max(1,z.n0))/z.levy;
         z.levy*=P.override?Math.max(allowed,Math.min(need,1.08)):allowed;}}
     const zi=Z.map(()=>0),zn=Z.map(()=>0);for(const h of M.hh){zi[h.zone]+=Math.max(0,h.gross||0);zn[h.zone]++;}
     let tot=0;for(const h of M.hh){const z=Z[h.zone];if(!zi[h.zone])continue;const tax=z.levy*Math.max(0,h.gross||0)/zi[h.zone];h.savings-=tax;h.inc-=tax;tot+=tax;}
@@ -201,6 +201,43 @@ function demography(M,P,t,aws){const Z=M.zones,occ=Z?Z.map(()=>0):null;if(Z)for(
       M.arrivals=(M.arrivals||0)+1;}}
   M.hh.forEach((h,i)=>h.id=i);M.nh=M.hh.length;
   if(t%12===0)M.potential=M.hh.reduce((a,h)=>a+h.skill*(h.ret?RETW:1),0)*0.95;}
+// ---- colleges and universities: students need housing near campus; community colleges train adults ----
+const DORM0={research:0.5,college:0.45,cc:0};
+function initCampuses(M,ZD){M.campuses=[];if(!M.zones||typeof COLLEGES==='undefined')return;const key=M.net==='gb'?'gb':'cz';
+  COLLEGES.forEach((c,i)=>{const id=c[key];if(!id)return;const z=M.zones.findIndex(x=>x.id===id);if(z<0)return;M.campuses.push({i,zone:z,t:c.t,s0:c.s,s:c.s,dorm:DORM0[c.t],enr:0,grads:0});});
+  M.zones.forEach((z,i)=>{z.hhReal=ZD[i].hh;z.off0=offCampus(M,i);});}
+function offCampus(M,zi){let n=0;for(const c of M.campuses||[])if(c.zone===zi)n+=c.s*(1-c.dorm);return n;}
+function nearestCC(M,h){let best=null,bt=1e9;for(const c of M.campuses||[]){if(c.t!=='cc')continue;const tt=M.tt&&h.zone>=0?ttFor(M,h.zone,c.zone,h.car):0;if(tt<bt){bt=tt;best=c;}}return best;}
+function colleges(M,P,t,aws){const C=M.campuses||[];
+  // enrolment drifts toward its target; more dorms move students out of neighbourhood rentals
+  for(const c of C){const goal=c.s0*(M.enrollMult||1);c.s+=(goal-c.s)*0.03;const dGoal=Math.min(0.9,DORM0[c.t]+(P.dorms&&c.t!=='cc'?0.25:0));c.dorm+=(dGoal-c.dorm)*(P.dorms?0.017:0.03);}
+  if(M.zones)M.zones.forEach((z,i)=>{if(z.off0===undefined)return;if(z.rel0===undefined)z.rel0=z.rel||1;const d=(offCampus(M,i)-z.off0)/Math.max(1,(z.hhReal||1000)*2.4+z.off0);z.rel=z.rel0*clampv(1+0.6*d,0.85,1.15);z.stud=offCampus(M,i);});
+  // community college: job training happens there, and free tuition draws working adults
+  let enr=0;const freeCost=0.08*aws;for(const c of C)c.enr=0;
+  for(const h of M.hh){if(h.ret)continue;
+    if(P.freecc&&!(h.cc>0)&&h.age<55&&h.skill<0.9&&rnd()<0.004){h.cc=12;const cc=nearestCC(M,h);h.ccName=cc?COLLEGES[cc.i].n:'a community college';story(h,t,'Started classes at '+h.ccName+(P.freecc?', tuition-free':''));}
+    if(h.cc>0){h.cc--;h.skill*=1.006;enr++;const cc=nearestCC(M,h);if(cc)cc.enr++;if(h.cc===0)story(h,t,'Finished a certificate at '+(h.ccName||'a community college'));}
+    else if(h.trained>0){const cc=nearestCC(M,h);if(cc)cc.enr++;}}
+  M.ccEnrolled=enr;M.ccSpend=P.freecc?enr*freeCost:0;}
+// ---- offices and labs: firms need workspace; builders add towers when it fills up; remote work and cuts empty it ----
+const OFFW=[0.25,0.3,1,0,0.05,0.1,0,0.35,0.05],WS_MONTHS=18;
+function workspace(M,P,t,aws){const Z=M.zones,D=Z.map(()=>0),Dfull=Z.map(()=>0);
+  for(const f of M.firms){if(f.zone<0)continue;const w=OFFW[f.sec||0]*f.workers.length;Dfull[f.zone]+=w;D[f.zone]+=w*(M.remoteOn?1-0.6*(REMOTE[f.sec||0]||0):1);}
+  let dev=0,conv=[],open=[];
+  Z.forEach((z,i)=>{if(z.ws===undefined||t===1){z.ws=Math.max(1,Dfull[i]*1.08);z.ws0=z.ws;z.wsD=D[i];z.wpipe=z.wpipe||[];z.wblds=z.wblds||[];z.cs=z.id==='boston'||z.id==='cambridge'?0.6:z.id==='downtown'||z.id==='backbay'?0.6:0.25;}
+    z.wsD=0.9*z.wsD+0.1*D[i];z.ws=Math.max(1,z.ws*(1-0.0008-0.0015*Math.max(0,(z.wvac||0)-0.12)));z.wvac=clampv(1-z.wsD/z.ws,0,0.9);
+    for(let k=z.wpipe.length-1;k>=0;k--){const b=z.wpipe[k];b.m--;dev+=b.seats*0.25*aws/WS_MONTHS;if(b.m<=0){z.wpipe.splice(k,1);z.ws+=b.seats;z.wblds.push({id:b.id,t,kind:b.kind,fl:b.fl,seats:b.seats});open.push(z.name);if(z.wblds.length>30)z.wblds.shift();}}
+    if(z.wvac<0.04&&z.wpipe.length<3&&z.wsD>3&&rnd()<0.06){const seats=Math.max(4,0.06*z.ws),lab=rnd()<(LAB_SHARE[z.id]||0.05);
+      z.wpipe.push({m:WS_MONTHS,id:M.bid=(M.bid||0)+1,t0:t,kind:lab?'lab':'office',fl:lab?4+Math.floor(rnd()*5):Math.round(clampv(seats/2,6,40)),seats});
+      if(rnd()<0.3)logEv(M,(lab?'A new lab building':'A new office tower')+' breaks ground in '+z.name,'');}
+    // empty offices can become homes
+    if(P.convert&&z.ws0>=20&&z.wvac>0.15&&rnd()<1/12){const seats=Math.max(4,0.05*z.ws);z.ws=Math.max(1,z.ws-seats);z.units+=1;z.added=(z.added||0)+1;z.blds=z.blds||[];z.blds.push({id:M.bid=(M.bid||0)+1,t,conv:true,fl:8});dev+=seats*0.15*aws;conv.push(z.name);M.converted=(M.converted||0)+1;}});
+  M.wsDev=dev;
+  if(open.length&&rnd()<0.35)logEv(M,'New offices and labs open in '+[...new Set(open)].slice(0,3).join(', '),'good');
+  if(conv.length)logEv(M,'An empty office building in '+conv[0]+' is turned into homes','good');}
+// how tall new homes are: high-rises by the subway and downtown, mid-rise on commuter rail, low-rise elsewhere; zoning near transit adds floors
+const TALL={downtown:[14,30],backbay:[10,24],westend:[10,20],charlestown:[5,10],eastboston:[4,9],chelsea:[4,9],southend:[5,10],fenway:[6,14],longwood:[6,12],northend:[4,6],beaconhill:[4,5],missionhill:[4,7],roxbury:[4,7]};
+function storeys(M,z,P){const r=TALL[z.id]||(z.cat==='rapid'?[6,16]:z.cat==='rail'?[3,6]:z.cat==='adjacent'?[2,4]:[2,3]);let f=r[0]+Math.floor(rnd()*(r[1]-r[0]+1));if(P.mbta3a&&(z.cat==='rapid'||z.cat==='rail'))f+=2;return f;}
 function medianOf(a){const s=a.slice().sort((x,y)=>x-y);return s[Math.floor(s.length/2)]||1;}
 function newFirm(M,p,w){return{zone:-1,id:M.fid++,p:p*(0.97+rnd()*0.06),w:w*(0.97+rnd()*0.06),inv:0,cash:0,debt:0,workers:[],L:0,expD:0,lastSales:0,vac:0,unfilled:0,age:0,rev:0,revAvg:0,out:0,sold:0,unmet:0,wb:0,energyCost:0,story:[]};}
 function story(o,t,txt){o.story.push({t,txt});if(o.story.length>8)o.story.shift();}
@@ -286,7 +323,8 @@ function step(M,P){CUR=M;
   if(M.zones){const fare=90/M.money*M.cpi;let n=0;for(const h of M.hh){h.rides=byTransit(M,h);if(h.rides)n++;}
     M.transitRiders=n;M.transitSpend=n*fare;// fares, or the state when fares are free, pay transit workers
     if(P.freeFares){M.fareCost=n*fare;}else{for(const h of M.hh)if(h.rides){h.savings-=fare;h.inc-=fare;}taxes+=n*fare;M.fareCost=0;}}
-  if(M.zones){towns(M,P,t,aws);climate(M,P,t);if(M.repairLeft>0){M.repairLeft--;if(!M.repairLeft)M.repairSpend=0;}}
+  colleges(M,P,t,aws);
+  if(M.zones){workspace(M,P,t,aws);towns(M,P,t,aws);climate(M,P,t);if(M.repairLeft>0){M.repairLeft--;if(!M.repairLeft)M.repairSpend=0;}}
   // ---- housing: renters pay rent, the overburdened move, better-off renters move up ----
   if(M.zones)housing(M,P,t);
   // ---- consumption ----
@@ -321,11 +359,11 @@ function step(M,P){CUR=M;
   // ---- town services, job training, homebuilding, flood repairs and the seawall ----
   {const spendOn=(w,amt)=>{let left=amt;const tot=sumv(w);if(tot<=0||amt<=0)return amt;for(let j=0;j<200&&left>0.0001;j++){const k=pickW(w,tot);const pool=bySec[k];if(!pool.length)continue;left-=buy(pool[Math.floor(rnd()*pool.length)],Math.min(left,amt/30));}return left;};
     if(M.townSpend)spendOn(TOWNW,M.townSpend);
-    if(M.trainSpend)spendOn(SECTORS.map(x=>x.id==='edu'?1:0),M.trainSpend);
+    if(M.trainSpend||M.ccSpend)spendOn(SECTORS.map(x=>x.id==='edu'?1:0),(M.trainSpend||0)+(M.ccSpend||0));
     const hwv=SECTORS.map(x=>x.id==='health'?1:0);M.medicare=M.hh.reduce((a,h)=>a+(h.ret?0.07*aws:0),0);spendOn(hwv,M.medicare+medBills);
-    const bw=SECTORS.map(x=>x.id==='build'?1:0),cons=(M.devSpend||0)+(M.repairSpend||0)+(M.wallSpend||0);
-    if(cons>0){spendOn(bw,cons);const priv=(M.devSpend||0)+(M.repairSpend||0);if(priv>0){const ow=M.hh.filter(h=>h.owner&&h.savings>0),tot=ow.reduce((a,h)=>a+h.savings,0)||1;for(const h of ow)h.savings-=priv*h.savings/tot;}}}
-  const gSpent=G-gLeft+(M.trainSpend||0)+(M.wallSpend||0)+(M.medicare||0);
+    const bw=SECTORS.map(x=>x.id==='build'?1:0),cons=(M.devSpend||0)+(M.wsDev||0)+(M.repairSpend||0)+(M.wallSpend||0);
+    if(cons>0){spendOn(bw,cons);const priv=(M.devSpend||0)+(M.wsDev||0)+(M.repairSpend||0);if(priv>0){const ow=M.hh.filter(h=>h.owner&&h.savings>0),tot=ow.reduce((a,h)=>a+h.savings,0)||1;for(const h of ow)h.savings-=priv*h.savings/tot;}}}
+  const gSpent=G-gLeft+(M.trainSpend||0)+(M.ccSpend||0)+(M.wallSpend||0)+(M.medicare||0);
   // ---- firm accounts, credit, bankruptcy ----
   const loans0=M.firms.reduce((a,f)=>a+f.debt,0);const capRatio=loans0?M.bank.capital/loans0:1;
   const approve=capRatio>=0.1?0.97:capRatio>=0.05?0.3+(capRatio-0.05)/0.05*0.67:0.08;
@@ -414,11 +452,11 @@ function housing(M,P,t){const Z=M.zones;let pool=0;const occ=Z.map(()=>0);for(co
     for(let i=0;i<Z.length;i++){const z=Z[i];z.pipe=z.pipe||[];z.blds=z.blds||[];
       // each project is a building with a lasting id, so the map can show it rising and then standing
       for(let k=z.pipe.length-1;k>=0;k--){let b=z.pipe[k];if(typeof b==='number')b=z.pipe[k]={m:b,id:M.bid=(M.bid||0)+1,t0:t-(BUILD_MONTHS-b)};
-        b.m--;if(b.m<=0){z.pipe.splice(k,1);z.units++;z.added=(z.added||0)+1;done++;where[z.name]=1;z.blds.push({id:b.id,t});if(z.blds.length>60)z.blds.shift();}}
+        b.m--;if(b.m<=0){const u=(b.fl||4)>=12?2:1;z.pipe.splice(k,1);z.units+=u;z.added=(z.added||0)+u;done+=u;where[z.name]=1;z.blds.push({id:b.id,t,fl:b.fl||4});if(z.blds.length>60)z.blds.shift();}}
       dev+=z.pipe.length*120*z.rentU/BUILD_MONTHS;
       const cap=Math.round(z.n0*((z.cap0||0.04)+(P.mbta3a&&M.net==='gb'&&z.id!=='boston'?CAP3A[z.cat]||0:0)));const left=cap-(z.added||0)-z.pipe.length;if(left<=0)continue;
       const realRent=z.rentU/Math.max(1e-9,z.rent0*M.cpi/cpi0),tight=(z.v0||0.06)-vac(i)/z.units,margin=(realRent-1)*2+tight*3+(z.demand>0?0.05:0);
-      if(margin<=0)continue;if(rnd()<Math.min(0.6,0.03*left*margin)){z.pipe.push({m:BUILD_MONTHS,id:M.bid=(M.bid||0)+1,t0:t});started.push(z.name);}}
+      if(margin<=0)continue;if(rnd()<Math.min(0.6,0.03*left*margin)){z.pipe.push({m:BUILD_MONTHS,id:M.bid=(M.bid||0)+1,t0:t,fl:storeys(M,z,P)});started.push(z.name);}}
     M.devSpend=dev;M.builtAll=(M.builtAll||0)+done;if(P.mbta3a)M.built3a=(M.built3a||0)+done;
     M.lastBuilt={t,done,started:started.length};
     if(done&&rnd()<0.25)logEv(M,'New homes open in '+Object.keys(where).slice(0,3).join(', '),'good');
@@ -457,6 +495,8 @@ function applyShock(M,kind){CUR=M;const t=M.t;
   if(kind==='storm'){addSectorShock(M,'sea',['exp','hh'],0.25,3,'Harbor reopened after the storm');addSectorShock(M,'retail',['exp'],0.6,3);
     if(M.transit){const tr=M.transit;for(const l of Object.keys(netOf(M).lines))if(/ferry/.test(l)||l==='ferry'){tr.status[l]=0;tr.out[l]=1;}if(netOf(M).lines.Blue){tr.status.Blue=1.6;tr.out.Blue=1;}travelTimes(M);}
     logEv(M,'Nor’easter storm surge: the harbor closes, ferries stop, and coastal businesses lose most of three months','shock');}
+  if(kind==='cliff'){M.enrollMult=0.85;addSectorShock(M,'edu',['exp','hh'],0.88,48,'College enrolment has settled at its new level');logEv(M,'Enrolment cliff: fewer 18-year-olds, so colleges enrol 15% fewer students over the next few years','shock');}
+  if(kind==='labboom'){addSectorShock(M,'prof',['exp'],1.25,24,'The biotech boom cools');addSectorShock(M,'health',['exp'],1.15,24);logEv(M,'Biotech boom: drug and research companies expand for two years and need lab space','shock');}
   if(kind==='bailout'){const loans=M.firms.reduce((a,f)=>a+f.debt,0);const need=Math.max(0,0.13*loans-M.bank.capital);M.bank.capital+=need;M.gov.debt+=need;logEv(M,'Government recapitalizes the bank','shock');}
   if(M.zones&&M.transit){const tr=M.transit,N=netOf(M),gb=M.net==='gb';const has=l=>!!N.lines[l];
     const shut=(ls,months,why,f)=>{ls=ls.filter(has);if(!ls.length)return;for(const l of ls){tr.status[l]=f===undefined?SHUTTLE:f;tr.out[l]=months;}logEv(M,why,'shock');};
@@ -472,10 +512,10 @@ function applyShock(M,kind){CUR=M;const t=M.t;
   M.marks.push({t,kind});}
 
 // ---- save / restore ----
-const HH_KEYS=['uid','age','size0','skill','savings','wage','unemp','lastWage','perm','div','inc','res','zone','size','burden','bm','gross'];
+const HH_KEYS=['cc','uid','age','size0','skill','savings','wage','unemp','lastWage','perm','div','inc','res','zone','size','burden','bm','gross'];
 const F_KEYS3=['sec'];
 const F_KEYS=['zone','id','p','w','inv','cash','debt','L','expD','lastSales','vac','unfilled','age','rev','revAvg','out','sold','unmet','wb','energyCost','distress'];
-const M_KEYS=['bid','payroll','nh0','uid','departures','arrivals','formed','medicare','remoteOn','lock','cpi0','sea','wallStart','wallDone','repairSpend','repairLeft','devSpend','builtAll','townSpend','trainSpend','trainees','nh','nf','expBase','exports','imports','built3a','net','transitRiders','transitSpend','fareCost','carry','seed','sigma','place','money','t','t0','A','fid','r','cpi','energy','piE','lastRateLogged','mw','ngdpTrend','lastNGDP','potential','inRec','hotInfl','hiU','bankrMonth'];
+const M_KEYS=['enrollMult','ccEnrolled','ccSpend','wsDev','converted','campuses','bid','payroll','nh0','uid','departures','arrivals','formed','medicare','remoteOn','lock','cpi0','sea','wallStart','wallDone','repairSpend','repairLeft','devSpend','builtAll','townSpend','trainSpend','trainees','nh','nf','expBase','exports','imports','built3a','net','transitRiders','transitSpend','fareCost','carry','seed','sigma','place','money','t','t0','A','fid','r','cpi','energy','piE','lastRateLogged','mw','ngdpTrend','lastNGDP','potential','inRec','hotInfl','hiU','bankrMonth'];
 function serialize(M,compact){const R=compact?(v=>v==null||!isFinite(v)?0:+(+v).toPrecision(6)):(v=>v==null?0:v);
   const o={v:3};const dc=v=>v!==null&&typeof v==='object'?JSON.parse(JSON.stringify(v)):v;for(const k of M_KEYS)o[k]=M[k]===undefined?null:dc(M[k]);
   o.cpiHist=M.cpiHist.slice(-13);o.shock=Object.assign({},M.shock);o.bank=Object.assign({},M.bank);o.gov=Object.assign({},M.gov);

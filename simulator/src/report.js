@@ -6,7 +6,7 @@ function rsum(M,t0){const H=M.hist,av=(a,k)=>{const s=(a||[]).slice(-k);return s
   let zone=null,com=0,emp=0,rent=0;if(M.zones){zone=M.zones.map(z=>({n:z.lE||z.nE||0,un:z.uE||0,com:0,emp:0}));for(const h of M.hh){const z=zone[h.zone];if(!z)continue;if(h.emp!==null){const c=Math.min(150,commute(M,h));z.emp++;z.com+=c;com+=c;emp++;}}
     rent=M.zones.reduce((a,z,i)=>a+z.rentU*zone[i].n,0)/Math.max(1,M.nh)*M.money;}
   return{t:M.t,u:av(H.unemp,3),working:M.hh.filter(h=>h.emp!==null).length,gdp:av(H.gdp,6),cpi:M.cpi,rate:M.r*100,debt:av(H.debt,3),wage:av(H.wage,6),sec,zone,rent,com:emp?com/emp:0,
-    pop:M.hh.length,ret:M.hh.filter(h=>h.ret).length,age:M.hh.reduce((a,h)=>a+(h.age||0),0)/Math.max(1,M.hh.length),disp:M.zones?M.zones.reduce((a,z)=>a+(z.displacedOut||0),0):0,builtAll:M.builtAll||0,skill:M.hh.reduce((a,h)=>a+h.skill,0)/Math.max(1,M.nh),svc:M.zones&&M.zones[0].svc!==undefined?M.zones.reduce((a,z)=>a+(z.svc||1),0)/M.zones.length:null,moved:M.zones?M.zones.reduce((a,z)=>a+(z.movedIn||0),0):0,riders:M.transitRiders||0,built:M.built3a||0,firms:M.firms.length};}
+    wvac:M.zones?(()=>{let a=0,b=0;for(const z of M.zones)if(z.ws0){a+=(z.wvac||0)*z.ws;b+=z.ws;}return b?a/b*100:0;})():0,offBuilt:M.zones?M.zones.reduce((a,z)=>a+(z.wblds||[]).length,0):0,cc:M.ccEnrolled||0,pop:M.hh.length,ret:M.hh.filter(h=>h.ret).length,age:M.hh.reduce((a,h)=>a+(h.age||0),0)/Math.max(1,M.hh.length),disp:M.zones?M.zones.reduce((a,z)=>a+(z.displacedOut||0),0):0,builtAll:M.builtAll||0,skill:M.hh.reduce((a,h)=>a+h.skill,0)/Math.max(1,M.nh),svc:M.zones&&M.zones[0].svc!==undefined?M.zones.reduce((a,z)=>a+(z.svc||1),0)/M.zones.length:null,moved:M.zones?M.zones.reduce((a,z)=>a+(z.movedIn||0),0):0,riders:M.transitRiders||0,built:M.built3a||0,firms:M.firms.length};}
 const WHY={
  energy:'Energy became three times as expensive. Firms passed the cost on in prices and had less left for wages, so people could buy less.',
  pandemic:'People stayed home and spent less, and some could not work, so firms sold less and cut staff.',
@@ -28,8 +28,10 @@ const WHY={
  travel:'Logan, hotels and the businesses that serve visitors depend on people flying in. With two thirds of them gone for a year, those jobs went first.',
  tourboom:'Half again as many visitors filled hotels, restaurants and Logan for eight months, money that comes from outside the region.',
  covid:'COVID-19 shut offices, restaurants and travel. Many people could not work, and spending on anything in person collapsed for months.',
+ cliff:'With fewer 18-year-olds, colleges enrol fewer students and lose tuition, so they cut staff, and apartments near campus open up.',
+ labboom:'Drug and research companies sell mostly outside the region. When they expand, they hire, fill lab space and set off a round of lab construction.',
  rail:'With no commuter rail, people in rail towns without a car had no good way to reach jobs in Boston.'};
-const SHOCK_SECTORS={travel:['air'],tourboom:['air','retail'],flood:['sea','retail'],techbust:['prof'],research:['health','edu'],fish:['sea'],wind:['sea','build'],storm:['sea','retail']};
+const SHOCK_SECTORS={cliff:['edu'],labboom:['prof','health'],travel:['air'],tourboom:['air','retail'],flood:['sea','retail'],techbust:['prof'],research:['health','edu'],fish:['sea'],wind:['sea','build'],storm:['sea','retail']};
 function realN(n){const pl=PLACES[place];if(!pl||!pl.realHH)return'';const v=Math.abs(n)*pl.realHH/A.M.nh;if(v<50)return'';const r=v>=1e6?(v/1e6).toFixed(1)+' million':v>=10000?Math.round(v/1000).toLocaleString('en-US')+',000':v>=1000?(Math.round(v/100)*100).toLocaleString('en-US'):Math.round(v/10)*10+'';return r;}
 const sgn=(v,d)=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(d===undefined?1:d);
 // two independent pairs (the real run and its shadow, plus a twin pair with different luck): an effect counts only when both pairs agree
@@ -57,6 +59,8 @@ function buildReport(P,ctx){const M=A.M,[X,Y]=P[0],months=X.t-ctx.t0,items=[],wh
     const bl=eff((x,y)=>(x.builtAll||0)-(y.builtAll||0),1);if(bl.ok){const r=realN(bl.v);items.push(Math.abs(Math.round(bl.v))+(bl.v>0?' more':' fewer')+' new homes built'+(r?' (each stands for about '+Math.round(PLACES[place].realHH/M.nh)+' real homes)':''));}
     if(X.svc!==null&&Y.svc!==null)add('town services',(x,y)=>(x.svc-y.svc)*100,2,v=>'Town schools and services '+sgn(v,0)+'% of their starting level');}
   add('skills',(x,y)=>(x.skill/y.skill-1)*100,0.3,v=>'Average skills '+sgn(v)+'%');
+  if(M.zones){add('office vacancy',(x,y)=>x.wvac-y.wvac,1,v=>'Empty office and lab space '+sgn(v,0)+' points');add('office building',(x,y)=>x.offBuilt-y.offBuilt,1,v=>Math.abs(Math.round(v))+(v>0?' more':' fewer')+' new office and lab buildings');}
+  add('community college',(x,y)=>x.cc-y.cc,2,v=>Math.abs(Math.round(v))+(v>0?' more':' fewer')+' people from the simulation in community college classes');
   add('population',(x,y)=>(x.pop/y.pop-1)*100,0.5,v=>'Households in the region '+sgn(v)+'%');
   add('government debt',(x,y)=>x.debt-y.debt,2,v=>'Government debt '+sgn(v,0)+' points of a year’s output');
   const rr=eff((x,y)=>x.rate-y.rate,0.25);if(rr.ok)items.push('Interest rate '+((P[0][0].rate+P[1][0].rate)/2).toFixed(2)+'% instead of '+((P[0][1].rate+P[1][1].rate)/2).toFixed(2)+'%');
@@ -86,7 +90,10 @@ function buildReport(P,ctx){const M=A.M,[X,Y]=P[0],months=X.t-ctx.t0,items=[],wh
   const title=ctx.policy?'How B differs from A':'What the '+ctx.label.toLowerCase()+' did';
   const lede=ctx.policy?'After '+months+' month'+(months===1?'':'s')+', B compared with A, which started from the same people at '+whenLong(ctx.t0)+'.':'After '+months+' month'+(months===1?'':'s')+', compared with the same economy without the '+ctx.label.toLowerCase()+'.';
   return{title,lede,items,secLines,placeLines,why,months,note:'Measured twice, against the same economy and against a copy with different luck. Only changes that both agree on are shown.'+(unclear.length?' Too small to tell apart from chance: '+unclear.join(', ')+'.':'')};}
-function policyWhy(d){if(/newcomers/.test(d))return'Newcomers fill jobs that would otherwise go unfilled and spend their pay locally, but they also need homes, which pushes rents up where housing is short.';
+function policyWhy(d){if(/free community college/.test(d))return'Free community college lets working adults without a degree take classes for a year and come out more skilled, so they can move into better-paid work. The state pays the tuition.';
+  if(/more dorms/.test(d))return'More dorms take students out of the rental market near campus, which eases rents for families in places like Fenway, Mission Hill and Allston.';
+  if(/office-to-home/.test(d))return'Turning empty offices into apartments adds homes downtown and shrinks the glut of empty workspace, though it trims the commercial tax base a little.';
+  if(/newcomers/.test(d))return'Newcomers fill jobs that would otherwise go unfilled and spend their pay locally, but they also need homes, which pushes rents up where housing is short.';
   if(/remote and hybrid/.test(d))return'With fewer days in the office, commutes shrink, people can take jobs farther from home, and lunch-hour spending moves from downtown to the neighbourhoods where people live.';
   if(/job training/.test(d))return'Job training takes people who have been out of work for three months and raises their skills over six months, so they can get better-paid jobs and firms can produce more.';
   if(/Proposition 2/.test(d))return'Proposition 2½ limits property tax growth to 2.5% a year plus new homes. When costs rise faster, towns without overrides cut schools and services; with overrides they keep them whole, and property taxes rise.';

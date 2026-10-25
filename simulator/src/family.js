@@ -32,3 +32,13 @@ function drawSpark(){const cv=$('fam-spark');if(!cv||!fam)return;const r=cv.getB
   line('inc',TOK['--serA']||'#13805f');if(L.some(p=>p.rent>0))line('rent',TOK['--serB']||'#7a4fc9');}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-fam]');if(!b)return;if(b.dataset.fam==='all'){fam.expanded='all';renderFam('all');}else famPick(b.dataset.fam);});
 
+
+// ---------- colleges card ----------
+function renderColleges(){const el=$('col-card');if(!el||!A)return;const C=A.M.campuses||[];if(!C.length){el.hidden=true;return;}el.hidden=false;
+  const by=t=>C.filter(c=>c.t===t),sum=a=>a.reduce((x,c)=>x+c.s,0),fmtN=n=>Math.round(n/100)*100;
+  const top=C.slice().sort((a,b)=>b.s-a.s).slice(0,6),ccs=by('cc').slice().sort((a,b)=>b.enr-a.enr).slice(0,4);
+  const key=C.map(c=>Math.round(c.s/50)+':'+c.enr+':'+Math.round(c.dorm*100)).join(',');if(el.dataset.k===key)return;el.dataset.k=key;
+  el.innerHTML='<h2>Colleges</h2><p class="note">'+C.length+' campuses on the map: '+by('research').length+' research universities, '+by('college').length+' colleges and '+by('cc').length+' community colleges, with about '+fmtN(sum(C)).toLocaleString('en-US')+' students. Students who live off campus compete for apartments nearby.</p>'+
+    '<table class="ind"><thead><tr><th scope="col">Largest</th><th scope="col" class="num">Students</th><th scope="col" class="num">In dorms</th></tr></thead><tbody>'+
+    top.map(c=>'<tr><th scope="row">'+esc(COLLEGES[c.i].n)+'</th><td class="num">'+fmtN(c.s).toLocaleString('en-US')+'</td><td class="num">'+Math.round(c.dorm*100)+'%</td></tr>').join('')+'</tbody></table>'+
+    (ccs.some(c=>c.enr)?'<p class="note"><b style="color:var(--ink)">Studying at community colleges in the simulation:</b> '+ccs.filter(c=>c.enr).map(c=>esc(COLLEGES[c.i].n)+' '+c.enr).join(' · ')+'. Each simulated household stands for many real ones.</p>':'<p class="note">Turn on job training or free community college to see people from the simulation enrol.</p>');}

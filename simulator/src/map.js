@@ -15,6 +15,7 @@ const METRICS={
   flood:{label:'Flood risk',fmt:v=>Math.round(v)+'%'},
   svc:{label:'Town services',fmt:v=>Math.round(v)+'%'},
   age:{label:'Median age',fmt:v=>Math.round(v)},
+  office:{label:'Empty offices',fmt:v=>Math.round(v)+'%'},
   built:{label:'New homes',fmt:v=>'+'+Math.round(v)+'%'},
   growth:{label:'Population change',fmt:v=>(v>0?'+':'')+Math.round(v)+'%'}};
 const TCOL={ferry:'#008EAA',Blue:'#003DA5','Green-E':'#00843D','111':'#FFC72C',SL3:'#7C878E',Red:'#DA291C',Orange:'#ED8B00',Green:'#00843D',Mattapan:'#DA291C',bus:'#FFC72C',CR:'#80276C'};
@@ -33,7 +34,7 @@ function zoneStats0(M){const Z=M.zones,n=Z.length;
       burden:a.rs?a.rsB/a.rs*100:0,renters:a.renters,sub:a.sub,jobs:a.jobs,firms:a.firms,sec:a.sec,
       moves:z.movedIn-z.movedOut,movedIn:z.movedIn,movedOut:z.movedOut,displaced:z.displacedOut,vacancy:(z.vacancy||0)*100,commute:a.emp?a.com/a.emp:0,reach:all?reach/all*100:0,
       transit:a.emp?a.tr/a.emp*100:0,emp:a.emp,cars:a.cars,added:z.added||0,rs:a.rs,flood:typeof floodShare==='function'?floodShare(M,z)*100:0,svc:(z.svc===undefined?1:z.svc)*100,
-      pipe:(z.pipe||[]).length,built:z.n0?(z.added||0)/z.n0*100:0,dmg:(z.dmg||[]).reduce((x,d)=>x+d.n,0)};});}
+      office:z.ws0>=3?(z.wvac||0)*100:0,stud:z.stud||0,pipe:(z.pipe||[]).length,built:z.n0?(z.added||0)/z.n0*100:0,dmg:(z.dmg||[]).reduce((x,d)=>x+d.n,0)};});}
 // with ~180 towns, small towns hold only a few simulated households; blend their rates toward the regional rate so one person doesn't paint a town red
 function shrink(st,M){if(st.length<=30)return st;const k=10;{let num=0,den=0;for(const x of st){num+=x.age*x.n;den+=x.n;}const g=den?num/den:40;for(const x of st){x.ageRaw=x.age;x.age=(x.age*x.n+g*k)/(x.n+k);}}for(const key of ['unemp','burden','transit']){const wkey=key==='unemp'?'lf':key==='burden'?'rs':'emp';let num=0,den=0;for(const s of st){num+=s[key]*s[wkey];den+=s[wkey];}const g=den?num/den:0;for(const s of st){s[key+'Raw']=s[key];s[key]=(s[key]*s[wkey]+g*k)/(s[wkey]+k);}}return st;}
 function commute_(M,h){return typeof commute==='function'?Math.min(120,commute(M,h)):0;}
@@ -59,7 +60,7 @@ function layoutMap(){const cv=$('map');const r=cv.getBoundingClientRect();if(!r.
 function dotFor(h){let d=MAPM.dots.get(h.uid);if(!d||d.zone!==h.zone){d={zone:h.zone,p:randomIn(h.zone,h.uid*7919+h.zone*31+1)};MAPM.dots.set(h.uid,d);}return d;}
 function placeDots(){const M=A.M;MAPM.dots=new Map();MAPM.dotsFor=M;for(const h of M.hh)dotFor(h);MAPM.firmPts={};MAPM.seenMoves=M.moves.length?M.moves[M.moves.length-1].t:0;MAPM.trails=[];}
 function rampCol(t){const dark=TOK.isDark;const a=dark?[26,46,40]:[230,242,236],b=dark?[120,214,180]:[15,90,69];t=Math.max(0,Math.min(1,t));return'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join(',')+')';}
-function metricRange(stats,m){const v=stats.map(s=>s[m]);if(m==='moves'){const a=Math.max(1,...v.map(Math.abs));return[-a,a];}let lo=Math.min(...v),hi=Math.max(...v);if(m==='unemp'||m==='burden'||m==='transit'||m==='flood'||m==='built')lo=0;if(m==='growth'){const a=Math.max(1,...v.map(Math.abs));return[-a,a];}if(hi-lo<1e-9)hi=lo+1;return[lo,hi];}
+function metricRange(stats,m){const v=stats.map(s=>s[m]);if(m==='moves'){const a=Math.max(1,...v.map(Math.abs));return[-a,a];}let lo=Math.min(...v),hi=Math.max(...v);if(m==='unemp'||m==='burden'||m==='transit'||m==='flood'||m==='built'||m==='office')lo=0;if(m==='growth'){const a=Math.max(1,...v.map(Math.abs));return[-a,a];}if(hi-lo<1e-9)hi=lo+1;return[lo,hi];}
 function drawMap(now){const card=$('mapcard');if(card.hidden||!A.M.zones)return;if(!layoutMap())return;const cv=$('map');const dpr=Math.min(2,window.devicePixelRatio||1);
   if(cv.width!==Math.round(MAPM.w*dpr)){cv.width=Math.round(MAPM.w*dpr);cv.height=Math.round(MAPM.h*dpr);}
   const ctx=cv.getContext&&cv.getContext('2d');if(!ctx)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,MAPM.w,MAPM.h);
@@ -116,37 +117,74 @@ function transitLegend(){const M=A.M;if(!M.transit)return'';const gb=M.net==='gb
 // ---- new buildings: a crane and a rising frame while under construction, then a finished building ----
 function bldPos(zi,id){const k=zi+':'+id;let p=MAPM.bpos&&MAPM.bpos.get(k);if(!p){if(!MAPM.bpos)MAPM.bpos=new Map();p=randomIn(zi,id*2654435761+zi*97+5);MAPM.bpos.set(k,p);}return p;}
 function bldScale(){const base=GEOS().length>30?0.75:1;if(MAPM.leaf)return clampv(base*(0.7+(MAPM.leaf.getZoom()-11)*0.45),0.6,2.6);return clampv(base*Math.sqrt(VIEW.k),0.7,2.8);}
-function drawBuildings(ctx,M,now){if(!M.zones)return;const sc=bldScale(),S=6.5*sc,H=S*1.6,tNow=M.t;const seen=MAPM.bseen||(MAPM.bseen=new Map());
-  const ink=TOK['--ink'],mark=TOK['--mark'],acc=TOK['--accent'],surf=TOK['--surface'];ctx.save();ctx.lineJoin='miter';
-  M.zones.forEach((z,zi)=>{
-    for(const b of z.blds||[]){const[x,y]=MAPM.proj(bldPos(zi,b.id)),age=tNow-b.t;
-      if(!seen.has(b.id))seen.set(b.id,age<=1?now:0);const t0=seen.get(b.id);
-      if(t0&&now-t0<2600){const k=(now-t0)/2600;ctx.strokeStyle=acc;ctx.globalAlpha=(1-k)*0.9;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y-H/2,S*(1+3*k),0,7);ctx.stroke();ctx.globalAlpha=1;}
-      ctx.fillStyle=ink;ctx.globalAlpha=age<12?0.85:0.6;ctx.fillRect(x-S/2,y-H,S,H);ctx.globalAlpha=1;
-      if(S>=8){ctx.fillStyle=surf;ctx.globalAlpha=0.8;const w=Math.max(1,S*0.16);for(let r=1;r<4;r++)for(let c=0;c<2;c++)ctx.fillRect(x-S/2+S*(0.22+c*0.4),y-H+H*r/4.2,w,w);ctx.globalAlpha=1;}
-      if(age<12){ctx.strokeStyle=acc;ctx.lineWidth=1.5;ctx.strokeRect(x-S/2-1.5,y-H-1.5,S+3,H+3);}}
-    for(const b of z.pipe||[]){if(typeof b!=='object')continue;const[x,y]=MAPM.proj(bldPos(zi,b.id)),p=clampv(1-b.m/BUILD_MONTHS,0.05,1);
-      ctx.strokeStyle=ink;ctx.globalAlpha=0.35;ctx.lineWidth=1;ctx.setLineDash([2,2]);ctx.strokeRect(x-S/2,y-H,S,H);ctx.setLineDash([]);ctx.globalAlpha=1;
-      ctx.fillStyle=mark;ctx.globalAlpha=0.55;ctx.fillRect(x-S/2,y-H*p,S,H*p);ctx.globalAlpha=1;
-      ctx.strokeStyle=mark;ctx.lineWidth=Math.max(1.2,sc*0.9);const mx=x+S/2+S*0.35,top=y-H*1.35;
-      ctx.beginPath();ctx.moveTo(mx,y);ctx.lineTo(mx,top);ctx.moveTo(mx+S*0.4,top);ctx.lineTo(mx-S*1.3,top);ctx.stroke();
-      const hook=mx-S*0.9,sway=Math.sin(now/700+b.id)*S*0.08,drop=top+H*(0.35+0.25*Math.sin(now/1100+b.id*1.7));ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(hook,top);ctx.lineTo(hook+sway,drop);ctx.stroke();
-      ctx.fillStyle=mark;ctx.fillRect(hook+sway-1.5,drop,3,3);}});
+const OFFICE_C='#5a7fa8',LAB_C='#3f8f86',LIT='#ffd86b',DARK='#2b3442',CAMPUS_C={research:'#7a4fc9',college:null,cc:null};
+function hitAdd(x0,y0,x1,y1,txt){(MAPM.hits=MAPM.hits||[]).push([x0,y0,x1,y1,txt]);}
+function windows(ctx,x,y,S,H,rows,lit,seed){const cols=S>=12?3:2,w=Math.max(1,S*0.14),hgap=H/(rows+0.6);for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const k=Math.abs(Math.sin(seed*12.9898+r*78.233+c*37.719))%1;ctx.fillStyle=k<lit?LIT:DARK;ctx.fillRect(x-S/2+S*(0.18+c*(0.64/(cols-1||1))),y-H+hgap*(r+0.55),w,w);}}
+function crane(ctx,x,y,S,H,now,id,col,sc){ctx.strokeStyle=col;ctx.lineWidth=Math.max(1.2,sc*0.9);const mx=x+S/2+S*0.35,top=y-H*1.15-S*0.4;
+  ctx.beginPath();ctx.moveTo(mx,y);ctx.lineTo(mx,top);ctx.moveTo(mx+S*0.4,top);ctx.lineTo(mx-S*1.3,top);ctx.stroke();
+  const hook=mx-S*0.9,sway=Math.sin(now/700+id)*S*0.08,drop=top+Math.min(H*0.6,S*2)*(0.4+0.3*Math.sin(now/1100+id*1.7));ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(hook,top);ctx.lineTo(hook+sway,drop);ctx.stroke();ctx.fillStyle=col;ctx.fillRect(hook+sway-1.5,drop,3,3);}
+const tallH=(S,fl)=>S*clampv(0.55+0.2*(fl||4),1,7.5);
+function drawBuildings(ctx,M,now){if(!M.zones)return;const sc=bldScale(),S=6.5*sc,tNow=M.t;const seen=MAPM.bseen||(MAPM.bseen=new Map());MAPM.hits=[];
+  const ink=TOK['--ink'],mark=TOK['--mark'],acc=TOK['--accent'],surf=TOK['--surface'],many=GEOS().length>30,showStock=!many||sc>=1.1;
+  ctx.save();ctx.lineJoin='miter';
+  const items=[];
+  M.zones.forEach((z,zi)=>{const occ=1-(z.wvac||0);
+    // the existing office district: a few towers, lit where offices are in use
+    if(showStock&&z.ws0){const per=(M.nh0||M.nh)/40,n=Math.min(9,Math.round(z.ws0/per));const core=CORE_POINT[z.id];
+      for(let k=0;k<n;k++){let g;if(core){const r=0.0022*(1+k*0.35),a=k*2.4;g=[core[0]+Math.cos(a)*r*1.3,core[1]+Math.sin(a)*r];}else g=bldPos(zi,90000+k);
+        const big=core||z.cat==='rapid'||TALL[z.id],fl=big?20+((k*7+zi*3)%5)*5:z.cat==='rail'?4+(k+zi)%4:3+(k+zi)%3;items.push({g,kind:'stock',fl,occ,id:zi*100+k,zone:z});}}
+    for(const b of z.wblds||[])items.push({g:bldPos(zi,b.id),kind:b.kind,fl:b.fl,occ,id:b.id,t:b.t,zone:z,done:true});
+    for(const b of z.wpipe||[])items.push({g:bldPos(zi,b.id),kind:b.kind,fl:b.fl,id:b.id,p:clampv(1-b.m/WS_MONTHS,0.05,1),zone:z});
+    for(const b of z.blds||[])items.push({g:bldPos(zi,b.id),kind:b.conv?'conv':'home',fl:b.fl||4,id:b.id,t:b.t,zone:z,done:true});
+    for(const b of z.pipe||[])if(typeof b==='object')items.push({g:bldPos(zi,b.id),kind:'home',fl:b.fl||4,id:b.id,p:clampv(1-b.m/BUILD_MONTHS,0.05,1),zone:z});});
+  // draw back to front so nearer (lower) buildings overlap farther ones
+  for(const it of items){const q=MAPM.proj(it.g);it.x=q[0];it.y=q[1];}
+  items.sort((a,b)=>a.y-b.y);
+  for(const it of items){const{x,y}=it,wS=it.kind==='stock'?S*1.15:it.kind==='lab'?S*1.6:it.kind==='office'?S*1.1:S,H=it.kind==='lab'?S*clampv(0.6+0.25*it.fl,1,3):tallH(S,it.fl);
+    if(x<-50||y<-50||x>MAPM.w+50||y>MAPM.h+H+50)continue;
+    const col=it.kind==='office'||it.kind==='stock'?OFFICE_C:it.kind==='lab'?LAB_C:ink;
+    if(it.p!==undefined){// under construction: a frame rising toward its final height, with a crane
+      ctx.strokeStyle=ink;ctx.globalAlpha=0.35;ctx.lineWidth=1;ctx.setLineDash([2,2]);ctx.strokeRect(x-wS/2,y-H,wS,H);ctx.setLineDash([]);
+      ctx.fillStyle=it.kind==='home'?mark:col;ctx.globalAlpha=0.55;ctx.fillRect(x-wS/2,y-H*it.p,wS,H*it.p);ctx.globalAlpha=1;crane(ctx,x,y,wS,H,now,it.id,mark,sc);
+      hitAdd(x-wS/2,y-H,x+wS/2,y,(it.kind==='home'?'New homes':it.kind==='lab'?'New lab building':'New office tower')+' going up in '+it.zone.name+', '+it.fl+' floors, '+Math.round(it.p*100)+'% built');continue;}
+    const age=it.t!==undefined?tNow-it.t:99;
+    if(it.done&&it.kind!=='stock'){if(!seen.has(it.id))seen.set(it.id,age<=1?now:0);const t0=seen.get(it.id);
+      if(t0&&now-t0<2600){const k=(now-t0)/2600;ctx.strokeStyle=acc;ctx.globalAlpha=(1-k)*0.9;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y-H/2,S*(1+3*k),0,7);ctx.stroke();ctx.globalAlpha=1;}}
+    ctx.fillStyle=it.kind==='conv'?OFFICE_C:col;ctx.globalAlpha=it.kind==='stock'?0.8:age<12?0.9:0.7;ctx.fillRect(x-wS/2,y-H,wS,H);ctx.globalAlpha=1;
+    if(it.kind==='lab'){ctx.fillStyle=surf;ctx.globalAlpha=0.7;ctx.fillRect(x-wS*0.3,y-H-S*0.3,S*0.35,S*0.3);ctx.fillRect(x+wS*0.05,y-H-S*0.25,S*0.3,S*0.25);ctx.globalAlpha=1;}
+    if(it.kind==='conv'){ctx.fillStyle=acc;ctx.beginPath();ctx.moveTo(x-wS/2-1,y-H);ctx.lineTo(x,y-H-S*0.6);ctx.lineTo(x+wS/2+1,y-H);ctx.fill();}
+    if(S>=7){const rows=Math.min(it.kind==='lab'?3:10,Math.max(1,Math.round(H/(S*0.55))));const lit=it.kind==='home'||it.kind==='conv'?0.8:it.occ;windows(ctx,x,y,wS,H,rows,lit,it.id);}
+    if(age<12&&it.kind!=='stock'){ctx.strokeStyle=acc;ctx.lineWidth=1.5;ctx.strokeRect(x-wS/2-1.5,y-H-1.5,wS+3,H+3);}
+    const name=it.kind==='home'?'New homes':it.kind==='conv'?'Offices turned into homes':it.kind==='lab'?'Lab building':it.kind==='stock'?'Office tower':'New office tower';
+    hitAdd(x-wS/2,y-H,x+wS/2,y,name+' in '+it.zone.name+', '+it.fl+' floors'+(it.kind==='office'||it.kind==='stock'||it.kind==='lab'?' · '+Math.round((it.zone.wvac||0)*100)+'% of workspace here is empty':'')+(it.t!==undefined?' · opened '+when(it.t):''));}
+  drawCampuses(ctx,M,sc);
   ctx.restore();}
+function drawCampuses(ctx,M,sc){const C=M.campuses||[];if(!C.length)return;const zoomed=(MAPM.leaf?MAPM.leaf.getZoom()>=13:VIEW.k>=2.5)||GEOS().length<=30&&VIEW.k>=1.6;
+  ctx.font='600 10px "IBM Plex Sans", sans-serif';ctx.textAlign='center';ctx.textBaseline='top';
+  for(const c of C){const d=COLLEGES[c.i],[x,y]=MAPM.proj([d.lon,d.lat]);const r=clampv(3+Math.sqrt(c.s/1000)*1.6,4,14)*Math.min(1.6,sc);
+    const col=c.t==='research'?CAMPUS_C.research:c.t==='cc'?TOK['--mark']:TOK['--ink'];
+    // a little temple: pediment, columns, base
+    ctx.fillStyle=TOK['--surface'];ctx.globalAlpha=0.9;ctx.fillRect(x-r-1,y-r-1,2*r+2,2*r+2);ctx.globalAlpha=1;
+    ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(x-r,y-r*0.35);ctx.lineTo(x,y-r);ctx.lineTo(x+r,y-r*0.35);ctx.closePath();ctx.fill();
+    for(let k=0;k<3;k++)ctx.fillRect(x-r*0.8+k*r*0.65,y-r*0.25,Math.max(1.2,r*0.22),r*0.95);ctx.fillRect(x-r,y+r*0.75,2*r,Math.max(1.5,r*0.22));
+    const stu=Math.round(c.s/100)*100,txt=d.n+' · '+(c.t==='research'?'research university':c.t==='cc'?'community college':'college')+' · about '+stu.toLocaleString('en-US')+' students'+(c.t!=='cc'?', '+Math.round(c.dorm*100)+'% in dorms':'')+(c.enr?' · '+c.enr+' people from the simulation studying here':'');
+    hitAdd(x-r-2,y-r-2,x+r+2,y+r+2,txt);
+    if(zoomed&&(c.s>=5000||(MAPM.leaf?MAPM.leaf.getZoom()>=15:VIEW.k>=5)||GEOS().length<=30)){ctx.lineWidth=3;ctx.strokeStyle=TOK['--surface'];ctx.strokeText(d.n,x,y+r+3);ctx.fillStyle=col;ctx.fillText(d.n,x,y+r+3);}}}
 function renderMapLegend(lo,hi){const m=MAPM.metric,f=METRICS[m].fmt;const el=$('maplegend');const tl=MAPM.extra?'':transitLegend();const key=m+lo.toFixed(2)+hi.toFixed(2)+(TOK.isDark?1:0)+tl;if(el.dataset.key===key)return;el.dataset.key=key;
   const dv=m==='moves'||m==='growth';const stops=[0,.25,.5,.75,1].map(t=>dv?(t<0.5?'':rampCol(0.15+0.85*(t-0.5)*2)):rampCol(0.1+0.9*t));
   const grad=dv?'linear-gradient(90deg,'+(TOK.isDark?'rgb(116,66,60)':'rgb(190,126,122)')+','+(TOK.isDark?'rgb(26,46,40)':'rgb(230,236,232)')+','+rampCol(1)+')':'linear-gradient(90deg,'+stops.join(',')+')';
   el.innerHTML='<span>'+(m==='moves'?'More leaving':m==='growth'?'Shrinking':esc(f(lo)))+'</span><i style="background:'+grad+'"></i><span>'+(m==='moves'?'More arriving':m==='growth'?'Growing':esc(f(hi)))+'</span>'+
-   '<span class="k"><b class="crane"></b>Being built</span><span class="k"><b class="bld"></b>New building'+(PLACES[place]&&PLACES[place].realHH?', about '+Math.round(PLACES[place].realHH/(A.M.nh0||A.M.nh)/10)*10+' homes':'')+'</span><span class="k"><b class="dot u"></b>Out of work</span><span class="k"><b class="dot e"></b>Working</span><span class="k"><b class="sq"></b>Firm</span><span class="k"><b class="ln"></b>Priced out, moving</span>'+tl;}
+   '<span class="k"><b class="crane"></b>Being built</span><span class="k"><b class="off"></b>Offices</span><span class="k"><b class="lab"></b>Labs</span>'+(A.M.campuses&&A.M.campuses.length?'<span class="k"><b class="campus"></b>Colleges</span>':'')+'<span class="k"><b class="bld"></b>New building'+(PLACES[place]&&PLACES[place].realHH?', about '+Math.round(PLACES[place].realHH/(A.M.nh0||A.M.nh)/10)*10+' homes':'')+'</span><span class="k"><b class="dot u"></b>Out of work</span><span class="k"><b class="dot e"></b>Working</span><span class="k"><b class="sq"></b>Firm</span><span class="k"><b class="ln"></b>Priced out, moving</span>'+tl;}
 function zoneAt(e){const cv=$('map'),r=cv.getBoundingClientRect();return zoneAtXY(e.clientX-r.left,e.clientY-r.top);}
 function zoneAtXY(x,y){const cv=$('map');const ctx=cv.getContext&&cv.getContext('2d');if(!ctx||!MAPM.paths)return-1;const dpr=cv.width/Math.max(1,MAPM.w);ctx.setTransform(dpr,0,0,dpr,0,0);
   for(let gi=0;gi<GEOS().length;gi++){if(ctx.isPointInPath(MAPM.paths[gi],x*dpr,y*dpr))return zoneIndexOfGeo(gi);}return-1;}
-function mapTip(e,zi){const tip=$('tip');if(zi<0){tip.hidden=true;return;}const s=(MAPM.stats||zoneStats(A.M))[zi];tip.hidden=false;
+function hitAt(e){const cv=$('map'),r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;const H=MAPM.hits||[];for(let i=H.length-1;i>=0;i--){const h=H[i];if(x>=h[0]&&x<=h[2]&&y>=h[1]&&y<=h[3])return h[4];}return null;}
+function mapTip(e,zi){const tip=$('tip');const hit=hitAt(e);if(hit){tip.hidden=false;tip.textContent=hit;const w=tip.offsetWidth;tip.style.left=Math.min(window.innerWidth-w-8,e.clientX+12)+'px';tip.style.top=(e.clientY-36)+'px';return;}if(zi<0){tip.hidden=true;return;}const s=(MAPM.stats||zoneStats(A.M))[zi];tip.hidden=false;
   tip.textContent=s.name+' · '+METRICS.unemp.fmt(s.unemp)+' out of work · rent '+METRICS.rent.fmt(s.rent)+' · '+Math.round(s.burden)+'% burdened · '+Math.round(s.commute)+' min commute · median age '+Math.round(s.age)+(A.M.net==='gb'?' · '+s.n+' simulated household'+(s.n===1?'':'s'):'');
   const w=tip.offsetWidth;tip.style.left=Math.min(window.innerWidth-w-8,e.clientX+12)+'px';tip.style.top=(e.clientY-36)+'px';}
 function renderZoneCard(){const el=$('zone-card');const M=A.M;if(!M.zones||MAPM.sel<0){el.hidden=true;return;}el.hidden=false;const s=zoneStats(M)[MAPM.sel],z=M.zones[MAPM.sel],src=ZDATA()[MAPM.sel],gb=M.net==='gb';
   const recent=M.hh.filter(h=>h.zone===MAPM.sel||M.moves.some(mv=>mv.h===h.uid&&mv.from===MAPM.sel)).flatMap(h=>h.story.filter(st=>/Moved|Priced/.test(st.txt)&&st.txt.includes(z.name)).map(st=>({t:st.t,txt:st.txt}))).sort((a,b)=>b.t-a.t).slice(0,4);
-  el.innerHTML='<h2>'+esc(z.name)+'</h2><dl class="facts"><dt>Households</dt><dd>'+s.n+' of '+s.units+' homes filled</dd><dt>Out of work</dt><dd>'+(gb?s.unempRaw.toFixed(0)+'% of '+s.lf+' simulated households in the labour force':s.unemp.toFixed(1)+'% of the labour force')+'</dd><dt>People</dt><dd>Median age '+Math.round(s.age)+' · '+s.ret+' retired · '+(s.growth>=0?'+':'')+Math.round(s.growth)+'% households since the start</dd><dt>Median income</dt><dd>'+withScale(()=>fmt$(s.income))+'/mo before tax</dd><dt>Typical rent</dt><dd>'+withScale(()=>fmt$(s.rent))+'/mo ('+(s.rentChg>=0?'+':'')+s.rentChg.toFixed(0)+'% since start)</dd><dt>Rent-burdened</dt><dd>'+Math.round(s.burden)+'% of market renters pay over 30%</dd><dt>Subsidised</dt><dd>'+s.sub+' households</dd><dt>Average commute</dt><dd>'+Math.round(s.commute)+' minutes each way</dd><dt>Get to work by transit</dt><dd>'+Math.round(s.transitRaw!==undefined?s.transitRaw:s.transit)+'% of workers'+(gb?' · '+Math.round(s.cars/Math.max(1,s.n)*100)+'% have a car':'')+'</dd>'+(s.flood>=1?'<dt>Flood risk</dt><dd>'+Math.round(s.flood)+'% of homes in a severe coastal storm'+(s.dmg?' · '+s.dmg+' homes under repair':'')+'</dd>':'')+(z.levy!==undefined?'<dt>Town services</dt><dd>'+Math.round(s.svc)+'% of what the town could pay for at the start'+(s.svc<92?', after cuts':'')+'</dd>':'')+(s.pipe||(z.blds&&z.blds.length)?'<dt>New buildings</dt><dd>'+(z.blds?z.blds.length:0)+' finished'+(s.pipe?', '+s.pipe+' under construction':'')+'</dd>':'')+'<dt>Jobs within 45 min</dt><dd>'+Math.round(s.reach)+'% of the '+(gb?'region’s jobs'+' (by car or transit)':'corridor’s jobs')+'</dd><dt>Jobs here</dt><dd>'+s.jobs+' at '+s.firms+' firm'+(s.firms===1?'':'s')+(s.jobs?': '+s.sec.map((v,k)=>[v,k]).filter(x=>x[0]>0).sort((a,b)=>b[0]-a[0]).slice(0,3).map(x=>esc(SECTORS[x[1]].name.split(/[,:]/)[0].toLowerCase())+' '+Math.round(x[0]/s.jobs*100)+'%').join(', '):'')+'</dd><dt>Moves</dt><dd>'+s.movedIn+' in · '+s.movedOut+' out · '+s.displaced+' priced out</dd></dl>'+
+  el.innerHTML='<h2>'+esc(z.name)+'</h2><dl class="facts"><dt>Households</dt><dd>'+s.n+' of '+s.units+' homes filled</dd><dt>Out of work</dt><dd>'+(gb?s.unempRaw.toFixed(0)+'% of '+s.lf+' simulated households in the labour force':s.unemp.toFixed(1)+'% of the labour force')+'</dd><dt>People</dt><dd>Median age '+Math.round(s.age)+' · '+s.ret+' retired · '+(s.growth>=0?'+':'')+Math.round(s.growth)+'% households since the start</dd><dt>Median income</dt><dd>'+withScale(()=>fmt$(s.income))+'/mo before tax</dd><dt>Typical rent</dt><dd>'+withScale(()=>fmt$(s.rent))+'/mo ('+(s.rentChg>=0?'+':'')+s.rentChg.toFixed(0)+'% since start)</dd><dt>Rent-burdened</dt><dd>'+Math.round(s.burden)+'% of market renters pay over 30%</dd><dt>Subsidised</dt><dd>'+s.sub+' households</dd><dt>Average commute</dt><dd>'+Math.round(s.commute)+' minutes each way</dd><dt>Get to work by transit</dt><dd>'+Math.round(s.transitRaw!==undefined?s.transitRaw:s.transit)+'% of workers'+(gb?' · '+Math.round(s.cars/Math.max(1,s.n)*100)+'% have a car':'')+'</dd>'+(s.flood>=1?'<dt>Flood risk</dt><dd>'+Math.round(s.flood)+'% of homes in a severe coastal storm'+(s.dmg?' · '+s.dmg+' homes under repair':'')+'</dd>':'')+(z.levy!==undefined?'<dt>Town services</dt><dd>'+Math.round(s.svc)+'% of what the town could pay for at the start'+(s.svc<92?', after cuts':'')+'</dd>':'')+(s.pipe||(z.blds&&z.blds.length)?'<dt>New buildings</dt><dd>'+(z.blds?z.blds.length:0)+' finished'+(s.pipe?', '+s.pipe+' under construction':'')+'</dd>':'')+(z.ws0>=3?'<dt>Offices and labs</dt><dd>'+Math.round((z.wvac||0)*100)+'% empty'+((z.wblds||[]).length?' · '+z.wblds.length+' new building'+(z.wblds.length===1?'':'s'):'')+((z.wpipe||[]).length?' · '+z.wpipe.length+' going up':'')+'</dd>':'')+(()=>{const cs=(M.campuses||[]).filter(c=>c.zone===MAPM.sel);return cs.length?'<dt>Colleges</dt><dd>'+cs.map(c=>esc(COLLEGES[c.i].n)).join(', ')+'</dd>':'';})()+'<dt>Jobs within 45 min</dt><dd>'+Math.round(s.reach)+'% of the '+(gb?'region’s jobs'+' (by car or transit)':'corridor’s jobs')+'</dd><dt>Jobs here</dt><dd>'+s.jobs+' at '+s.firms+' firm'+(s.firms===1?'':'s')+(s.jobs?': '+s.sec.map((v,k)=>[v,k]).filter(x=>x[0]>0).sort((a,b)=>b[0]-a[0]).slice(0,3).map(x=>esc(SECTORS[x[1]].name.split(/[,:]/)[0].toLowerCase())+' '+Math.round(x[0]/s.jobs*100)+'%').join(', '):'')+'</dd><dt>Moves</dt><dd>'+s.movedIn+' in · '+s.movedOut+' out · '+s.displaced+' priced out</dd></dl>'+
     (gb?'<p class="note"><b style="color:var(--ink)">'+esc(CATNAME[src.cat]||'Boston')+'</b>'+(src.id==='boston'?' · Boston isn’t covered by the MBTA Communities law':' under the MBTA Communities law · zoning '+esc(src.mbta==='compliant'?'compliant':src.mbta==='noncompliant'?'not compliant':src.mbta==='interim'?'interim compliance':(src.mbta||'status unknown')))+(s.added?' · '+s.added+' new multifamily buildings in the simulation':'')+'</p>':'')+
     '<p class="note"><b style="color:var(--ink)">Real starting point:</b> median household income $'+src.median.toLocaleString('en-US')+' a year'+(gb&&src.src==='est'?' (estimated from home values)':'')+', '+Math.round(src.renter*100)+'% renters, '+src.hh.toLocaleString('en-US')+' households'+(gb?', '+src.jobsN.toLocaleString('en-US')+' jobs, '+Math.round(src.burden0)+'% of renters cost-burdened':'')+'.</p>'+
     (recent.length?'<ol class="timeline">'+recent.map(r=>'<li><time>'+when(r.t)+'</time><span>'+esc(r.txt)+'</span></li>').join('')+'</ol>':'')+'<div class="row"><button data-zone-close="1">Close</button></div>';}

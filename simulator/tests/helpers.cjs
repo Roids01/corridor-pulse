@@ -1,7 +1,7 @@
 // Loads the simulation scripts in Node the same way the page does (as one shared scope).
 const fs = require("node:fs"), path = require("node:path"), vm = require("node:vm");
 const SRC = path.join(__dirname, "..", "src");
-const FILES = ["data/greater-boston.js", "model.js", "data/corridor.js", "data/history.js"];
+const FILES = ["data/greater-boston.js", "data/colleges.js", "model.js", "data/corridor.js", "data/history.js"];
 
 function load() {
   const ctx = { console, Math, JSON, Object, Array, Set, Map, Float64Array, Number, String, isFinite, Infinity, NaN, process: undefined };

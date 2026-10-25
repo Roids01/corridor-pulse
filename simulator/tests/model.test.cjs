@@ -90,3 +90,20 @@ test("the 2019-2024 replay roughly tracks what happened", () => {
   assert.ok(peak - pre > 5, `the 2020 shutdown should push unemployment up sharply (got +${(peak - pre).toFixed(1)})`);
   assert.ok(late < pre + 2, "and it should come back down by 2022");
 });
+
+test("colleges, offices and taller buildings behave sensibly", () => {
+  const base = run("corridor", { seed: 21, months: 96 });
+  assert.ok(base.campuses.length >= 10, "corridor campuses are placed");
+  const floors = base.zones.flatMap((z) => (z.blds || []).map((b) => [z.id, b.fl || 0]));
+  const dt = floors.filter(([id]) => id === "downtown" || id === "backbay").map(([, f]) => f), other = floors.filter(([id]) => id === "roxbury" || id === "missionhill").map(([, f]) => f);
+  if (dt.length && other.length) assert.ok(mean(dt) > mean(other), "downtown builds taller than Roxbury");
+  // remote work leaves more office space empty in the business districts
+  const P = Object.assign({}, S.DEFAULTS), withRemote = S.cloneModel(base), without = S.cloneModel(base);
+  const RP = Object.assign({}, P, { remote: true });
+  for (let t = 0; t < 12; t++) { S.step(withRemote, RP); S.step(without, P); }
+  const vac = (M) => { let a = 0, b = 0; for (const z of M.zones) if (z.ws0 >= 20) { a += z.wvac * z.ws; b += z.ws; } return a / b; };
+  assert.ok(vac(withRemote) > vac(without), "remote work empties offices");
+  // free community college gets people into classes
+  const cc = run("corridor", { seed: 22, months: 30, P: { freecc: true } });
+  assert.ok(cc.ccEnrolled > 0 && cc.campuses.some((c) => c.enr > 0));
+});

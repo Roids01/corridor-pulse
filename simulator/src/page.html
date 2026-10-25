@@ -138,6 +138,7 @@ th:first-child,td:first-child{text-align:left}
 .maplegend .dot.u{background:var(--red)} .maplegend .dot.e{background:var(--ink);opacity:.35;border-radius:1px;width:5px;height:5px}
 .maplegend .sq{display:inline-block;width:7px;height:7px;background:var(--ink);opacity:.7}
 .maplegend .ln{display:inline-block;width:16px;height:0;border-top:2px solid var(--red)}
+.maplegend .off{display:inline-block;width:7px;height:11px;background:#5a7fa8;vertical-align:-1px}.maplegend .lab{display:inline-block;width:11px;height:7px;background:#3f8f86;vertical-align:0}.maplegend .campus{display:inline-block;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:6px solid #7a4fc9;vertical-align:1px}
 .maplegend .bld{display:inline-block;width:6px;height:10px;background:var(--ink);opacity:.8;outline:1.5px solid var(--accent);outline-offset:1px;vertical-align:-1px}
 .maplegend .crane{display:inline-block;width:12px;height:11px;border-top:2px solid var(--mark);border-right:2px solid var(--mark);box-sizing:border-box;vertical-align:-1px}
 #zone-card[hidden]{display:none}
@@ -187,6 +188,8 @@ th:first-child,td:first-child{text-align:left}
           <button data-shock="techbust">Tech downturn<span>Outside demand for tech falls 40%</span></button>
           <button data-shock="travel">Travel slump<span>Logan and hotels lose two thirds</span></button>
           <button data-shock="tourboom">Tourism boom<span>Half again as many visitors</span></button>
+          <button data-shock="cliff">Enrolment cliff<span>Colleges lose 15% of students</span></button>
+          <button data-shock="labboom">Biotech boom<span>Labs expand for two years</span></button>
           <button data-shock="research">Research funding cut<span>Hospitals and universities lose 25%</span></button>
         </div>
         <div class="shocks" id="transit-shocks" hidden style="margin-top:6px">
@@ -196,6 +199,11 @@ th:first-child,td:first-child{text-align:left}
         <div class="seg" role="group" aria-label="Newcomers from abroad"><button data-arr="0" aria-pressed="false">Few</button><button data-arr="1" aria-pressed="true">Typical</button><button data-arr="2" aria-pressed="false">Many</button></div>
         <small>People arrive when there are jobs and empty homes. Newcomers from abroad tend to settle first in places like Chelsea, East Boston, Lynn and Lawrence.</small>
         <label class="chk"><input type="checkbox" id="c-remote"> Remote and hybrid work</label><small>Office jobs go to the office two or three days a week: shorter commutes, farther moves, and less lunch money downtown.</small></div>
+      <div class="ctl"><span class="lbl">Colleges</span>
+        <label class="chk"><input type="checkbox" id="c-freecc"> Free community college</label><small>Adults without a degree can take a year of classes at the nearest community college, tuition-free, while they keep working. The state pays, as under MassEducate.</small>
+        <div id="p-dorms" hidden><label class="chk"><input type="checkbox" id="c-dorms"> Universities build more dorms</label><small>Over five years, colleges house a quarter more of their students on campus, so fewer compete with families for apartments in places like Fenway, Mission Hill and Allston.</small></div></div>
+      <div class="ctl" id="p-convert" hidden><span class="lbl">Offices</span>
+        <label class="chk"><input type="checkbox" id="c-convert"> Turn empty offices into homes</label><small>Where more than 15% of office space sits empty, owners convert a building a year into apartments.</small></div>
       <div class="ctl"><span class="lbl">Skills</span>
         <label class="chk"><input type="checkbox" id="c-training"> Job training for people out of work</label><small>After three months without work, people can take a six-month course that raises their skills. The state pays.</small></div>
       <div class="ctl" id="transit-policy" hidden><span class="lbl">Transit</span>
@@ -215,7 +223,7 @@ th:first-child,td:first-child{text-align:left}
       <section class="card report" id="report" hidden aria-live="polite"></section>
       <div class="compare" id="compare" hidden><p id="cmp-text"></p><div class="row"><button id="b-keepA">Keep A</button><button id="b-keepB">Keep B</button></div></div>
       <section class="mapcard" id="mapcard" hidden aria-label="Map of the corridor">
-        <div class="maphead"><h2 id="map-title">The corridor</h2><div class="metrics" role="group" aria-label="Colour neighbourhoods by"><button data-metric="unemp" aria-pressed="true">Unemployment</button><button data-metric="income" aria-pressed="false">Income</button><button data-metric="rent" aria-pressed="false">Rent</button><button data-metric="burden" aria-pressed="false">Rent burden</button><button data-metric="moves" aria-pressed="false">Moving</button><button data-metric="commute" aria-pressed="false">Commute</button><button data-metric="transit" aria-pressed="false">Transit riders</button><button data-metric="age" aria-pressed="false">Age</button><button data-metric="growth" aria-pressed="false">Growth</button><button data-metric="built" aria-pressed="false">New homes</button><button data-metric="flood" aria-pressed="false">Flood risk</button><button data-metric="svc" aria-pressed="false" class="gbonly">Town services</button></div></div>
+        <div class="maphead"><h2 id="map-title">The corridor</h2><div class="metrics" role="group" aria-label="Colour neighbourhoods by"><button data-metric="unemp" aria-pressed="true">Unemployment</button><button data-metric="income" aria-pressed="false">Income</button><button data-metric="rent" aria-pressed="false">Rent</button><button data-metric="burden" aria-pressed="false">Rent burden</button><button data-metric="moves" aria-pressed="false">Moving</button><button data-metric="commute" aria-pressed="false">Commute</button><button data-metric="transit" aria-pressed="false">Transit riders</button><button data-metric="age" aria-pressed="false">Age</button><button data-metric="growth" aria-pressed="false">Growth</button><button data-metric="built" aria-pressed="false">New homes</button><button data-metric="office" aria-pressed="false">Empty offices</button><button data-metric="flood" aria-pressed="false">Flood risk</button><button data-metric="svc" aria-pressed="false" class="gbonly">Town services</button></div></div>
         <canvas id="map" aria-label="Map of Chelsea and Boston neighbourhoods from East Boston to Mission Hill, shaded by the chosen measure, with a dot for every household"></canvas>
         <div class="maplegend" id="maplegend"></div>
         <p class="note"><span class="zoomhint" hidden>Use + and − to zoom in, then drag to move around. </span>Hover a place for its numbers, or click it to follow it. Each dot is a household, standing for about <span class="dotscale">120</span> real ones.</p>
@@ -229,6 +237,7 @@ th:first-child,td:first-child{text-align:left}
     <div class="card" id="zone-card" hidden></div>
     <div class="card" id="place-card"></div>
     <div class="card" id="ind-card"></div>
+    <div class="card" id="col-card" hidden></div>
     <div class="card" id="fam-card"></div>
     <div class="card" id="hist-card" hidden></div>
     <div class="card" id="saved-card"><h2>Saved economies</h2><div id="saved-body"><p class="note">Loading…</p></div>
@@ -248,6 +257,7 @@ th:first-child,td:first-child{text-align:left}
       <div><h3>Getting to work</h3><p>In the Chelsea and Boston corridor, people only take jobs they can reach in about an hour on the Blue Line, Green Line E, Route 111, Silver Line 3, commuter rail or other buses. A longer trip makes a job less attractive, tires workers so they produce less, and eventually makes them quit. When a line shuts down, shuttle buses take over, trips slow, and the effect spreads to the firms and neighbourhoods that depend on it. People who move look for homes closer to their jobs.</p></div>
       <div><h3>Industries and the sea</h3><p>Firms belong to nine industries, from health care and universities to shops, construction, the port, and Logan Airport and tourism. Households buy from all of them, the government mostly from health, education and construction, and the rest of the world from the industries the region exports: tech, research, medicine, manufactured goods and seafood. When outside buyers pull back, as in a tech downturn or a fishing collapse, the money stops coming in, those workers spend less, and the loss spreads to local shops. Harbor ferries are part of the transit network, and a storm can close them.</p></div>
       <div><h3>People</h3><p>Households age a month at a time. They have children, who grow up and move out, often nearby; people retire in their sixties and live on Social Security, paid for by a payroll tax on today’s workers, with Medicare covering much of their health care. Older households spend more on health care, and now and then a family gets a big medical bill. People also leave, and newcomers arrive, from abroad and from other states, when there are jobs and empty homes. With remote and hybrid work, office jobs mean fewer trips downtown, so people can live farther out and more shopping happens near home.</p></div>
+      <div><h3>Building the region</h3><p>Builders put up homes where rents beat costs and zoning leaves room: high-rises downtown and by the subway, mid-rise on commuter rail, low-rise in the suburbs. Firms need offices and labs; when workspace fills up, towers and labs go up, and when remote work or cuts empty them, Boston and Cambridge lose commercial property tax. Universities and colleges bring students who rent near campus; community colleges train working adults.</p></div>
       <div><h3>Towns, skills and climate</h3><p>In Greater Boston, each town pays for schools and services with property tax, which Proposition 2½ lets grow only 2.5% a year plus new homes unless voters pass an override. Good schools slowly raise skills, people learn on the job and lose ground in long unemployment, and job training can help. Builders put up homes where rents beat costs and zoning leaves room. Coastal towns face floods that rising seas make more frequent; a seawall protects the most exposed waterfronts.</p></div>
       <div><h3>What this is, and isn’t</h3><p>This is a laboratory for intuition, not a forecast. Real economies have far more sectors, trade, housing, and expectations that this model simplifies. But the mechanisms are real ones economists study, and you will see recessions arrive without any shock at all, inflation outrun a timid central bank, and an unfunded basic income push prices up until taxes pay for it.</p></div>
     </div>
