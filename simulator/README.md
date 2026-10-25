@@ -36,6 +36,18 @@ Policies are a plain object (`DEFAULTS` in `model.js`); shocks are `applyShock(M
 
 The health-care employers in each place take the names of its hospitals (`src/data/hospitals.js`, with approximate beds), largest first. About 30% of their staff are registered nurses, and nursing posts are kept for nurses. When posts sit empty, hospitals pay travel nurses about twice a staff nurse's pay for half the gap and close beds for the rest (less care sold, higher prices), nurses' pay rises, and some nurses burn out and leave. Each year about 4.5% of the nursing workforce's worth of people start a two-year program; about 9 in 10 pass the NCLEX-RN the first time, and most who don't pass on a retake. *Train more nurses* funds about 70% more places; *Safe-staffing ratios* raise the nurses hospitals need by 15%.
 
+## City Hall (`src/govern.js`, `src/hall-ui.js`)
+
+Run one city or town. *Run Chelsea as city manager* starts the corridor economy with Chelsea as your city; on the Greater Boston or Massachusetts map, click any town and choose *Run this town*. Your job comes from the town's charter (`src/data/ma-gov.js`, all 351 places): a city manager answers to the council, a mayor to voters, a town administrator or manager to the select board.
+
+- **The budget, every April.** Five departments (schools, police and fire, streets and public works, housing and human services, city hall) plus fixed costs nobody can skip (health insurance, pensions, debt, charter and regional school assessments, rising about 6.5% a year). Revenue is the property tax levy, state aid and local receipts. The budget must balance; you can draw on reserves. The levy may rise 2.5% a year plus new growth (homes built in the simulation); past that, voters must pass a Proposition 2½ override, and if they say no the budget is cut to fit.
+- **Getting it passed.** Councillors each represent a district (Chelsea: 8 district seats and 3 at-large) and weigh what the proposal does for their households (taxes, schools, safety, streets, rents, jobs) against the fallback budget, plus their own temperament and trust in you. A council can cut a budget but not add to it. In towns, town meeting (open or representative, its turnout skewed toward older homeowners) votes instead. No budget by June means a level-service budget balanced with reserves and cuts.
+- **What it does to the economy.** Households in town pay the levy; school and service quality drift toward what they're funded for and feed skills and the map; worn local streets add minutes to every trip in and out; a housing fund adds income-restricted homes; rezoning adds room to build; bus lanes on the town's own streets speed its buses.
+- **What isn't yours.** More frequent buses (MBTA), a bus lane on a state highway (MassDOT), extra Chapter 90 road money or Chapter 70 school aid, and rent stabilization (only by a home-rule petition to the Legislature, since the 1994 ballot question) are requests: months to answer, often no. *Who owns what* lists the state highways, parkways and transit in each town.
+- **Staying in office.** Residents' approval adapts to change over a couple of years and judges taxes and rents against pay. Councillors face elections every other November (select boards each May) and can lose to challengers running on the district's worst grievance. A manager or administrator whose board's confidence falls below a third at the July review is let go; a mayor below half loses the election.
+
+Real figures: Chelsea's FY2027 total ($272.4 million: $156.2 million schools, $116.1 million city, $4.5 million from reserves) is the City Manager's proposed budget (April 2026); the split between departments, the revenue mix and every other town's budget are modelled from size and income. Forms of government are from the Massachusetts Municipal Association's 2020–21 directory, so a few towns have changed since.
+
 ## Reports and challenges
 
 - **Printable report**: from any "What did it do?" report, a one-page summary with the numbers side by side, what changed, who gained and who lost (income left after housing and bills, for the lowest, middle and highest-income fifths, renters, homeowners, parents, retirees and nurses), places, industries and why. Print it or save it as a PDF.
@@ -155,6 +167,7 @@ node 4_routes.mjs       # writes ../src/data/routes.js from the MBTA schedule in
 ```sh
 cd simulator/tools
 python3 ma_build.py     # all 351 towns: boundaries, incomes, households, jobs, neighbours, roads -> ../src/data/massachusetts.js
+python3 ma_gov.py       # forms of government (input/ma_forms_mma_2020.csv) -> ../src/data/ma-gov.js
 node 4_routes.mjs       # also writes the statewide (ma) hops and walking times
 ```
 

@@ -99,6 +99,19 @@ table.ind{width:100%;min-width:0;border-collapse:collapse;font-size:13px;table-l
 .chal-meta{font-size:12px;color:var(--muted)}.chal-bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:6px 0}.chal-bar i{display:block;height:100%;background:var(--accent)}
 .chal-goals{list-style:none;padding:0;margin:8px 0 0}.chal-goals li{padding:4px 0;border-top:1px solid var(--line)}.chal-goals li span{display:inline-block;width:1.2em;font-weight:700}.chal-goals li.ok span{color:var(--accent)}.chal-goals li.no span{color:var(--red)}
 .chal-result{font-size:18px;margin:6px 0}
+.hall h3{font-size:15px;margin:16px 0 6px}.hall-src{font-size:12px;color:var(--muted)}.hall-kpis{margin:10px 0}
+.hall-over{border:1px solid var(--red);border-radius:10px;padding:10px 12px;margin:8px 0;color:var(--ink)}
+.hall-q{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:4px 16px;margin:6px 0}.hq{display:grid;grid-template-columns:170px 1fr;gap:2px 8px;align-items:center;font-size:13px}
+.hq i{height:6px;border-radius:3px;background:var(--line);overflow:hidden;display:block}.hq i b{display:block;height:100%;background:var(--accent)}.hq em{grid-column:2;font-style:normal;font-size:12px;color:var(--muted)}
+.hall-budget{border:1px solid var(--accent);border-radius:12px;padding:10px 12px;margin:10px 0;background:var(--surface)}.hall-budget h3{margin-top:0}
+.hall-t{width:100%;border-collapse:collapse;font-size:13px}.hall-t th{text-align:left;font-weight:600;color:var(--muted);font-size:12px;border-bottom:1px solid var(--line);padding:4px}.hall-t td{border-bottom:1px solid var(--line);padding:6px 4px;vertical-align:top}
+.hall-t .num{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}.hall-t input[type=range]{width:100%;min-width:90px}
+.neg{color:var(--red)}.pos{color:var(--accent)}.hall-rev{display:flex;flex-direction:column;gap:6px;margin:10px 0}.hall-rev label{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px}.hall-rev input[type=range]{flex:1;min-width:120px}
+.hall-sum{font-size:14px;margin:6px 0}.hall-vote{font-size:14px;margin:8px 0}
+.hall-board{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:6px}.hb{border:1px solid var(--line);border-radius:8px;padding:6px 8px;display:flex;flex-direction:column;font-size:13px}.hb span{color:var(--muted);font-size:12px}.hb .hb-m.ok{color:var(--accent)}.hb .hb-m.no{color:var(--red)}
+.hall-asks{display:flex;flex-direction:column;gap:6px}.ha{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;border-top:1px solid var(--line);padding-top:6px;font-size:14px}.ha button{flex:none}.ha-st{font-size:12px;color:var(--mark)}
+.hall-own{margin:0;padding-left:18px;font-size:14px}.hall-own li{margin:3px 0}.hall-real{margin:10px 0;font-size:14px}.hall-inbox li.warn span{color:var(--mark)}.hall-inbox li.bad span{color:var(--red)}
+@media (max-width:640px){.hall-t th:nth-child(2),.hall-t td:nth-child(2){display:none}.hq{grid-template-columns:120px 1fr}}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
 .kpi{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
 .kpi .kt{font-size:12.5px;color:var(--muted)}.kpi .kv{font-family:var(--f-mono);font-size:22px;font-variant-numeric:tabular-nums;line-height:1.25;color:var(--ink)}.kpi .kd{font-size:12px;color:var(--muted)}
@@ -270,6 +283,7 @@ th:first-child,td:first-child{text-align:left}
       <div class="scenbar"><button id="b-save">Save this economy</button><button id="b-compare">Compare a policy</button><select id="s-rewind" aria-label="Go back to an earlier year"><option value="">Go back to…</option></select><span class="msg" id="scen-msg" role="status"></span></div>
       <div class="kpis" id="kpis" aria-live="off" aria-label="The economy at a glance"></div>
       <section class="card chal" id="chal-card" aria-live="polite"></section>
+      <section class="card hall" id="hall-card" hidden></section>
       <div class="reportbar" id="reportbar" hidden><span id="rb-text"></span><button id="rb-go" class="primary">What did it do?</button></div>
       <section class="card report" id="report" hidden aria-live="polite"></section>
       <div class="compare" id="compare" hidden><p id="cmp-text"></p><div class="row"><button id="b-keepA">Keep A</button><button id="b-keepB">Keep B</button></div></div>

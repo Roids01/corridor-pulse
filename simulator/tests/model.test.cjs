@@ -1,7 +1,7 @@
 // Run with: npm run test:sim   (or: node --test simulator/tests/)
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { S, run, mean } = require("./helpers.cjs");
+const { S, run, mean, PLACES } = require("./helpers.cjs");
 
 const after = (M, k) => M.hist.unemp.slice(k);
 
@@ -193,4 +193,39 @@ test("all of Massachusetts runs, with every town and a believable economy", () =
   const sp = M.zones.findIndex((z) => z.id === "springfield"), w = M.hh.filter((h) => h.zone === sp && h.emp !== null);
   assert.ok(w.length > 30 && w.filter((h) => h.firm.zone === sp || S.commute(M, h) < 80).length >= 0.95 * w.length, "Springfield's workers have jobs within reach (a few hybrid workers keep a job in Boston)");
   assert.ok(Object.keys(S.MA_ZONES).length && M.driveShare > 0.7, "most cross-town commuters drive outside Boston");
+});
+
+test("City Hall: every town has a form of government, and Chelsea's manager can pass a budget", () => {
+  assert.equal(Object.keys(S.MA_GOV).length, 351);
+  for (const z of S.MA_ZONES) assert.ok(S.MA_GOV[z.id], "form of government for " + z.id);
+  const g = S.MA_GOV;
+  assert.equal(g.chelsea.ex, "mgr"); assert.equal(g.chelsea.n, 11);
+  assert.equal(g.boston.ex, "mayor"); assert.equal(g.cambridge.ex, "mayormgr");
+  assert.equal(g.lexington.leg, "rtm"); assert.equal(g.sudbury.leg, "otm");
+  assert.match(S.govDescribe("middlesex" in g ? "middlesex" : "cambridge").county, /abolished/);
+  const M = S.newModel(Object.assign({ seed: 5 }, PLACES.corridor())), P = Object.assign({}, S.DEFAULTS);
+  for (let i = 0; i < 2; i++) S.step(M, P);
+  const H = S.hallStart(M, M.zones.findIndex((z) => z.id === "chelsea"));
+  assert.equal(H.role.title, "city manager"); assert.equal(H.board.length, 11);
+  assert.ok(Math.abs(Object.values(H.spend).reduce((a, b) => a + b, 0) - 272.378) < 0.01, "Chelsea's real FY2027 total");
+  let budgets = 0;
+  for (let i = 0; i < 30; i++) {
+    S.step(M, P);
+    if (M.hall.pending) {
+      const p = S.hallBase(M.hall), pr = S.hallProject(M, M.hall, p);
+      assert.ok(pr.fixed > M.hall.spend.fixed, "fixed costs grow");
+      const bad = S.hallSubmit(M, M.hall, Object.assign({}, p, { draw: 0, levy: 0 }));
+      assert.equal(bad.ok, false, "an unbalanced budget is refused");
+      const r = S.hallSubmit(M, M.hall, S.hallAuto(M, M.hall));
+      assert.ok(r.ok); budgets++;
+    }
+  }
+  assert.ok(budgets >= 2, "a budget each spring");
+  const s = S.hallSummary(M);
+  assert.ok(s.approval > 0.1 && s.approval < 0.95 && s.conf > 0 && s.reserves >= 0);
+  assert.ok(M.hall.rev.levy <= M.hall.limit + 1e-6, "the levy stays within the Proposition 2½ limit without an override");
+  // a big tax increase needs an override; one councillors dislike gets cut
+  const p = S.hallBase(M.hall); p.levy = 9; const pr = S.hallProject(M, M.hall, p);
+  assert.ok(pr.over > 0, "past the limit");
+  const N = S.deserialize(S.serialize(M)); assert.ok(N.hall && N.hall.board.length === 11, "City Hall is saved with the economy");
 });
