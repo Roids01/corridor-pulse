@@ -208,6 +208,9 @@ test("City Hall: every town has a form of government, and Chelsea's manager can 
   const H = S.hallStart(M, M.zones.findIndex((z) => z.id === "chelsea"));
   assert.equal(H.role.title, "city manager"); assert.equal(H.board.length, 11);
   assert.ok(Math.abs(Object.values(H.spend).reduce((a, b) => a + b, 0) - 272.378) < 0.01, "Chelsea's real FY2027 total");
+  assert.ok(Math.abs(H.spend.safety - 35.177) < 0.01 && Math.abs(H.rev.levy + H.rev.aid + H.rev.local + 4.495 - 272.378) < 0.02, "the real department split and revenue mix");
+  assert.ok(H.ceiling > 160 && H.ceiling < 170, "the levy ceiling is 2.5% of assessed value");
+  const far = S.hallBase(H); far.levy = 90; assert.match(S.hallSubmit(M, H, far).msg || "", /ceiling/, "no override past the ceiling");
   let budgets = 0;
   for (let i = 0; i < 30; i++) {
     S.step(M, P);
@@ -349,6 +352,9 @@ test("The State House: a representative for a real district, leadership, amendme
   assert.ok(R.parts.some((p) => p.id === "chelsea"), "Chelsea is the 11th Suffolk under the 2021 map");
   assert.ok(S.MA_FIN.chelsea && S.MA_FIN.chelsea.enr === 7029 && S.MA_FIN.chelsea.ch70 > 130, "DESE figures for Chelsea");
   assert.ok(Object.keys(S.MA_VOTES).length > 300, "debt-exclusion history for most towns");
+  assert.equal(Object.keys(S.MA_LEVY).length, 351, "a Proposition 2½ levy for every city and town");
+  assert.ok(S.MA_LEVY.chelsea.fy === 2026 && Math.abs(S.MA_LEVY.chelsea.limit - 87.747) < 0.01 && S.MA_LEVY.chelsea.ceiling > 161, "Chelsea's FY2026 levy limit and ceiling (DLS)");
+  assert.ok(S.MA_CS.years[0] === 2010 && S.MA_CS.ch70[S.MA_CS.ch70.length - 1] > 6.6, "statewide cherry sheets since 2010");
   assert.ok(M.gov2 && M.gov2.ai, "a computer-run governor files the budgets");
   const kinds = new Set(); let helped = 0;
   for (let i = 0; i < 26; i++) {

@@ -5,7 +5,7 @@ const TOUR=[
  {sel:'#charts',t:'The economy at a glance',x:'Output, inflation, unemployment, interest rates, inequality and debt, month by month. Nobody programs the booms and recessions; they come out of millions of small decisions.'},
  {sel:'.shocks',t:'Throw a shock at it',x:'An energy crisis, a pandemic, a tech downturn, a travel slump. On the map pages you can also shut a subway line, call a commuter rail strike, or send a coastal storm.'},
  {sel:'#reportbar',t:'Ask what it did',x:'After a shock, the simulation quietly runs the same economy without it. Press “What did it do?” for a plain-English report on jobs, industries and places, and why.',pre:()=>{renderReportBar();$('reportbar').hidden=false;if(!ghost){$('rb-text').textContent='Try a shock, then come back here.';$('rb-go').disabled=true;}}},
- {sel:'#b-compare',t:'Compare a policy',x:'Split the economy in two. Change a policy in B, such as job training, the MBTA Communities law or a seawall, and watch the futures part ways.'},
+ {sel:'#b-compare',t:'Compare a policy',x:'Split the economy in two. Change a policy in economy B, such as job training, the MBTA Communities law or a seawall, and watch the futures part ways.'},
  {sel:'#ind-card',t:'Industries',x:'Nine industries, from health care to Logan and tourism, each selling to households, the government and the rest of the world.'},
  {sel:'#fam-card',t:'Follow a family',x:'One household’s story: jobs, rent, moves and commutes, with its income and rent over the years.'},
  {sel:'#saved-card',t:'Save and share',x:'Save an economy to come back to, or share it as a code that rebuilds exactly the same economy for someone else.'}];

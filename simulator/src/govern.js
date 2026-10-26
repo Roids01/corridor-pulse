@@ -13,16 +13,24 @@ const DEPTS=[
   {k:'admin',name:'City hall and services',g:0.035,note:'permits, inspections, assessing, IT, 311'}];
 // fixed costs no budget can skip: health insurance, pensions, debt, and assessments (charter tuition, the regional vocational school)
 const FIXED_G=0.065;
-// real figures for Chelsea: the City Manager's proposed FY2027 budget (April 28, 2026): $272,378,292 in all, $156,248,491 for the schools,
-// $116,129,801 for the city; it draws $4,495,000 from reserves; health insurance up $1,053,545, charter school costs up $2.6 million,
-// the Northeast Metro regional vocational school's debt share $3.2 million (from $1.4 million in FY24), enrolment down nearly 350.
-// The split of the city side and of revenues into property tax, state aid and local receipts is estimated.
+// real figures for Chelsea: the City Manager's proposed FY2027 budget (April 28, 2026) as published on the city's OpenGov site:
+// $272,378,292 in all; by function: education $159,438,491 (the school department $156,248,491 plus the Northeast Metro regional
+// vocational school), public safety $35,177,296, public works $10,722,689, health & human services $3,722,384, general government
+// $9,479,844, other $2,416,224, employee benefits $21,614,901, debt service $3,005,226, state assessments $26,801,237 (charter tuition, MBTA).
+// Revenue: taxes $104,591,189 (the Proposition 2½ levy plus motor-vehicle excise and other taxes), cherry sheet $146,596,708,
+// federal Medicaid $675,000, charges $3,828,244, licenses $1,733,290, fines $3,250,000, interfund $2,558,861, miscellaneous $4,650,000,
+// free cash $4,495,000. FY2026 final: $261,701,228 ($110,809,868 city, $150,891,360 schools). DLS: FY2026 levy limit $87,747,162,
+// levy $87,716,694 (excess capacity 0.03%), levy ceiling $161,315,617 on $6.45 billion of assessed value; the FY2016 levy was $48.3 million.
 const HALL_REAL={chelsea:{fy:'FY2027 proposed',total:272.378,schools:156.248,city:116.130,reserveDraw:4.495,
-  split:{safety:34,works:12,housing:8,admin:22.13,fixed:40},rev:{levy:92,aid:146,local:34.378},reserves:24,
-  notes:['The City Manager proposed a $272.4 million FY2027 budget: $156.2 million for the schools (up 3.55%) and $116.1 million for the city (up 4.80%).',
-    'Fixed costs drove most of the city’s increase: health insurance (+$1.05 million), charter school tuition (+$2.6 million) and the regional vocational school’s debt.',
-    'The city drew $4.5 million from reserves to close the school gap; school enrolment fell by nearly 350 students in a year.',
-    'Under Chelsea’s charter the City Council can cut the manager’s budget but cannot add to it without the manager’s approval, and must act within 45 days.']}};
+  split:{safety:35.177,works:10.723,housing:3.722,admin:11.896,fixed:54.612},rev:{levy:92.1,aid:147.272,local:28.511},reserves:24,
+  lines:[['Education',159.438,153.791],['Public safety',35.177,33.608],['State assessments',26.801,24.002],['Employee benefits',21.615,20.926],['Public works',10.723,10.386],['General government',9.480,9.476],['Health & human services',3.722,3.671],['Debt service',3.005,3.161],['Other',2.416,2.680]],
+  revLines:[['Cherry sheet (state aid)',146.597,144.865],['Taxes',104.591,100.855],['Miscellaneous',4.650,4.650],['Free cash',4.495,1.711],['Charges for services',3.828,3.828],['Fines',3.250,3.250],['Interfund transfers',2.559,2.559],['Licenses & permits',1.733,1.733],['Federal Medicaid',0.675,0.675]],
+  notes:['The City Manager proposed a $272.4 million FY2027 budget: $156.2 million for the schools (up 3.55%) and $116.1 million for the city (up 4.80%, the smallest increase since FY22; 0.92% without the non-negotiables).',
+    'Fixed costs drove most of the city’s increase: health insurance (+$1.05 million, against +$25,000 in FY22), charter school tuition (+$2.6 million) and the regional vocational school ($3.2 million, from $1.4 million in FY24, including $1.57 million of debt on the new Northeast Metro Tech in Wakefield).',
+    'The city drew $4.5 million of free cash to close the school gap; DESE says Chelsea spends 5.6% above its required net school spending, and enrolment fell by nearly 350 students in a year.',
+    'The fire department grows from 98 to 108 firefighters, the biggest public-safety investment since receivership, after 14 large fires in 2024 and the loss of Engine 4.',
+    'The levy sits $30,000 under its Proposition 2½ limit (0.03% excess capacity); at 1.36% of assessed value it is far below the 2.5% ceiling, so new growth, not an override, is the way out.',
+    'Under Chelsea’s charter the City Council can cut the manager’s budget but cannot add to it without the manager’s approval, must act within 45 days, and gets a five-year projection with every budget.']}};
 // who owns what: named roads and assets where we are sure; elsewhere the rule of thumb
 const OWNERS={
   chelsea:[['MassDOT','Route 1 and the Tobin Bridge'],['DCR','Route 16, the Revere Beach Parkway'],['MBTA','the Silver Line (SL3), the Newburyport/Rockport commuter rail, and the buses'],['City of Chelsea','Broadway, Everett Avenue and the other local streets, sidewalks, signals and parking']],
@@ -67,12 +75,18 @@ function hallStart(M,zi,opts){opts=opts||{};const z=M.zones[zi],F=typeof MA_GOV!
   else{B0=src.hh*13000*(0.85+0.15*f)/1e6;sp={schools:0.52*B0,fixed:0.17*B0,safety:0.13*B0,works:0.06*B0,housing:0.03*B0,admin:0.09*B0};
     const aid=clampv(0.32-0.3*Math.log(f),0.06,0.6);rv={aid:aid*B0,local:0.1*B0,levy:(0.9-aid)*B0};H.reserves=0.07*B0;}
   if(opts.diff==='normal')H.reserves*=0.5;H.diff=opts.scenario==='1991'?'hard':opts.diff||'easy';
-  const FIN=typeof MA_FIN!=='undefined'?MA_FIN[z.id]:null;H.fin=FIN||null;
-  if(FIN&&!real){// DESE's figures replace the estimate: schools spend a bit above the state's floor; Chapter 70 is most of state aid
+  const FIN=typeof MA_FIN!=='undefined'?MA_FIN[z.id]:null;H.fin=FIN||null;const LV=typeof MA_LEVY!=='undefined'?MA_LEVY[z.id]:null;H.levyData=LV||null;
+  if(LV&&!real){// the real Proposition 2½ levy (DLS) sets the size of the budget; DESE's school figures set the school share; the rest is estimated
+    rv.levy=LV.levy;rv.aid=(FIN?FIN.ch70:0.08*LV.levy)+0.05*LV.levy;rv.local=0.14*LV.levy;B0=rv.levy+rv.aid+rv.local;
+    sp.schools=FIN?clampv(Math.max(FIN.nss*1.08,0.42*B0),0.3*B0,0.68*B0):0.5*B0;/* wealthy towns spend well above the state's foundation budget */const rest=B0-sp.schools;sp.fixed=0.17/0.48*rest;sp.safety=0.13/0.48*rest;sp.works=0.06/0.48*rest;sp.housing=0.03/0.48*rest;sp.admin=0.09/0.48*rest;
+    H.reserves=(opts.diff==='normal'?0.04:0.08)*B0;H.realSchools=!!FIN;}
+  else if(FIN&&!real){// DESE's figures replace the estimate: schools spend a bit above the state's floor; Chapter 70 is most of state aid
     sp.schools=Math.max(sp.schools,FIN.nss*1.12);rv.aid=FIN.ch70+0.06*B0;rv.local=0.1*B0;const tot=sp.schools+sp.fixed+sp.safety+sp.works+sp.housing+sp.admin;rv.levy=Math.max(0.25*tot,tot-rv.aid-rv.local);H.realSchools=true;}
-  H.spend=sp;H.need=Object.assign({},sp);H.rev=rv;H.rev0=Object.assign({},rv);H.limit=rv.levy*(real?1.001:1.004);H.excl=0;
+  H.spend=sp;H.need=Object.assign({},sp);H.rev=rv;H.rev0=Object.assign({},rv);H.limit=LV&&!real?Math.max(LV.limit,rv.levy):rv.levy*(real?1.001:1.004);H.excl=0;
+  // the levy ceiling: 2.5% of assessed value, which no override can pass (Springfield and other poor cities sit near it; wealthy towns are far below)
+  H.ceiling=LV?LV.ceiling*(real?1.03:1):Infinity;H.value=LV?LV.value*(real?1.03:1):0;
   // the state's floor on school spending (net school spending): Chelsea's FY2027 budget sits 5.6% above it
-  H.nssFloor=real?sp.schools/1.056:FIN?FIN.nss:sp.schools/1.03;H.votesHist=typeof MA_VOTES!=='undefined'?MA_VOTES[z.id]||null:null;H.sc={name:FIRST[Math.floor(hallRnd(H)*FIRST.length)]+' '+LAST[Math.floor(hallRnd(H)*LAST.length)],mood:0};H.enrol0=H.enrol=M.hh.filter(h=>h.zone===zi&&h.kids&&h.kids.length).length;
+  H.nssFloor=real?sp.schools/1.056:FIN?Math.min(FIN.nss,sp.schools/1.03):sp.schools/1.03;H.votesHist=typeof MA_VOTES!=='undefined'?MA_VOTES[z.id]||null:null;H.sc={name:FIRST[Math.floor(hallRnd(H)*FIRST.length)]+' '+LAST[Math.floor(hallRnd(H)*LAST.length)],mood:0};H.enrol0=H.enrol=M.hh.filter(h=>h.zone===zi&&h.kids&&h.kids.length).length;
   // tax classification: cities may shift the levy onto commercial property, up to 175% of its share (Chelsea, like most cities, uses the shift)
   H.cls={shift:F.city?1.5:1,res0:F.city?0.6:0.85};H.opt={meals:F.city,cpa:z.id==='chelsea',resex:false};
   // the council or select board: districts and at-large seats; their concerns come from the households they represent
@@ -123,7 +137,7 @@ function hallBase(H){// a starting proposal: keep every department where it is, 
   return{levy:+clampv((lim/H.rev.levy-1)*100,0,2.5).toFixed(2),d,draw:0,upzone:!!H.upzone,lanes:!!H.lanes,grants:Object.assign({},H.grants||{}),deals:[],shift:H.cls?H.cls.shift:undefined,resex:H.opt?!!H.opt.resex:undefined};}
 // level services if the money is there; otherwise reserves, then equal cuts: what happens when no one decides
 function hallAuto(M,H){const p=hallBase(H);let pr=hallProject(M,H,p);if(pr.gap>0&&!H.overseer)p.draw=+Math.min(pr.gap+0.001,H.reserves*0.5).toFixed(3);cutToFit(M,H,p,null);return p;}
-function hallLimitNext(H){return H.noLimit?Infinity:H.limit*1.025+(H.newGrowth||0);}
+function hallLimitNext(H){return H.noLimit?Infinity:Math.min(H.limit*1.025+(H.newGrowth||0),H.ceiling||Infinity);}
 function hallProject(M,H,p){const g=DEPTS.reduce((o,d)=>(o[d.k]=H.need[d.k]*(1+d.g),o),{});const fixed=H.spend.fixed*(1+FIXED_G);
   const spend={};let tot=fixed;for(const d of DEPTS){spend[d.k]=H.spend[d.k]*(1+(p.d[d.k]||0)/100)+(p.deals||[]).filter(x=>x.k===d.k).reduce((s,x)=>s+x.amt,0);tot+=spend[d.k];}
   const grants=typeof grantCost==='function'?grantCost(H,p):0;tot+=grants+(H.carry||0);
@@ -161,6 +175,7 @@ function hallSubmit(M,H,p0,force){const p=JSON.parse(JSON.stringify(p0)),log=[];
   else if(pr.gap>0.0005)return{ok:false,msg:'The budget doesn’t balance: spending is '+fmtM(pr.gap)+' more than revenue and reserves. Massachusetts towns must pass balanced budgets.'};
   if(pr.belowFloor&&!force)return{ok:false,msg:'Schools are '+fmtM(pr.floor-pr.spend.schools)+' below the state’s required net school spending. DESE would withhold aid; the school committee would sue. Raise the schools line to at least '+fmtM(pr.floor)+'.'};
   if(H.overseer&&(p.draw>0||pr.over>0.0005)&&!force)return{ok:false,msg:'The state’s fiscal overseer won’t approve this: no reserve draws and no levy past the limit while the city is under oversight.'};
+  if(H.ceiling&&pr.levy>H.ceiling+0.0005&&!force)return{ok:false,msg:'The levy would pass the Proposition 2½ ceiling of '+fmtM(H.ceiling)+' (2.5% of assessed value). No override can go past the ceiling; only new growth in the tax base raises it.'};
   const town=H.F.leg==='otm'||H.F.leg==='rtm';let amended=false;
   // the override comes first: if voters say no, the levy stops at the limit and the budget is cut to fit
   let ballot=null;if(pr.over>0.0005){let yes=hallBallot(M,H,pr,p);const LB=H.lastBallot;
@@ -243,6 +258,7 @@ function hallMonth(M,P,t){const H=M.hall;if(!H||H.over)return;const z=M.zones[H.
 function hallNewYear(M,H,t){H.year++;const a=H.adopted;
   // what was built last year adds to the levy limit ("new growth"), as in the real formula
   const z=M.zones[H.z],built=(z.added||0)-(H.added0===undefined?(H.added0=z.added||0):H.added0);H.added0=z.added||0;H.newGrowth=Math.max(0,built)*H.rev.levy/Math.max(1,z.n0)*0.8;
+  if(H.ceiling<Infinity){const g=1.03+Math.max(0,built)/Math.max(1,z.n0)*0.8;H.ceiling*=g;H.value*=g;}
   H.nssFloor*=1.025;if(a&&a.pr&&H.sc){H.sc.mood=clampv((a.pr.spend.schools/a.pr.need.schools-1)*10,-1,1);}
   if(a&&a.pr){const pr=a.pr;for(const d of DEPTS){H.spend[d.k]=pr.spend[d.k];H.need[d.k]=pr.need[d.k];}H.spend.fixed=pr.fixed;H.rev.levy=pr.levy;H.rev.aid=pr.aid;H.rev.local=pr.local;H.reserves-=pr.draw;
     H.limit=Math.max(pr.lim,pr.levy);}// an override that passed raises the limit for good
