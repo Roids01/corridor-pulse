@@ -106,6 +106,10 @@ Real figures: Chelsea's FY2027 total ($272.4 million: $156.2 million schools, $1
 - **2.5× the households** builds a larger economy (10,000 households in Greater Boston): small towns are less noisy, but it takes a few seconds to build and runs slower.
 - Both are part of shared codes, so a shared economy replays the same way.
 
+## Picking a role
+
+The page opens with a lobby: run Chelsea as city manager (or replay its turning points), govern Massachusetts, serve in the Legislature for a real district, or explore the economy with no role. While a role is active an office bar stays at the top with the date, your standing, what's waiting for you (it pulses when a decision is due), play and pause, and a way back to the lobby. Each office has a briefing built from the state's own figures: how much of a town's required school spending Chapter 70 covers against the median town, aid per student, and its record on Proposition 2½ ballot questions.
+
 ## Reading the page
 
 - **City view** (`src/city.js`, the ▶ button above the map) plays a day in the life of the region, one day per month of the economy. Every working household (up to 2,600 figures) leaves home at its own time, walks to a stop, waits as long as the line's rush-hour frequency says, rides the lines the model's fastest route uses (changing where it changes), or drives along the road network, and comes home after its shift; hospitals, the airport and shops also run evening and overnight shifts, part-time parents come home early, remote workers stay home, and people out of work run errands at midday. Trains, buses and ferries run along their real paths as often as the schedule says, less at night; a shut line runs yellow shuttle buses. Night falls from about 7:30 pm. Riders walk to their line's real station or nearest stop, and wait longer where trains are too full to board; drivers slow down in rush-hour traffic; parents stop at childcare or school on the way (the region's education employers stand in for centres and schools; schools close in July and August). Click a figure to follow it: its route, what it's doing now, where it lives and works, and a button to follow the household's story.
@@ -185,6 +189,10 @@ Commit the rebuilt `index.html`; Netlify publishes the folder as it is.
 | Unemployment 2019–2024 | BLS LAUS, Boston-Cambridge-Newton, via FRED | |
 | Prices 2019–2024 | BLS CPI-U, Boston-Cambridge-Newton (CUUSA103SA0), via FRED | |
 | Live unemployment and prices | BLS public API, fetched daily by the collector | |
+| House and Senate districts | MassGIS HOUSE2021 and SENATE2021 shapefiles (in force since the 2022 election), via `tools/ma_districts.py` | shares of each town by area |
+| School finance by town | DESE, FY2026 Chapter 70 district summary (foundation enrollment and budget, required contribution, Chapter 70 aid, required net school spending), via `tools/ma_finance.py` | 232 towns with their own districts; regional-district towns keep estimates |
+| Proposition 2½ debt-exclusion votes | DLS, every vote since 1988 with yes and no counts, via `tools/ma_finance.py` | per-town pass rates shift override odds |
+| Statewide cherry sheets FY2027 | DLS Final Municipal and Regional School Cherry Sheet estimates (July 2026): Chapter 70 $6.70B to municipalities and $0.96B to regionals, UGGA $1.363B, charter reimbursement $188M, MBTA assessments $203M | used in the governor's budget |
 
 Starting rents outside the corridor, car ownership and travel times are modelled, not measured.
 

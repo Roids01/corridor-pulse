@@ -3,7 +3,7 @@ let HDRAFT=null;// the budget you are writing (not part of the economy until you
 const GOVERNABLE=id=>typeof MA_GOV!=='undefined'&&!!MA_GOV[id];
 function hallCanRun(M,zi){return!!(M.zones&&M.zones[zi]&&GOVERNABLE(M.zones[zi].id)&&!M.hall);}
 function hallRun(zi,opts){const M=A.M;if(!hallCanRun(M,zi))return;opts=Object.assign({diff:($('hall-diff')||{}).value||'easy'},opts||{});const H=opts.era&&typeof eraStart==='function'?eraStart(M,zi,opts.era,opts):hallStart(M,zi,opts);if(H&&H.pending&&playing)$('b-play').click();if(!H)return;HDRAFT=null;
-  logEv(M,'You took office as '+H.role.title+' of '+H.name,'good');dirty=true;renderHall();renderZoneCard();$('hall-card').scrollIntoView({behavior:'smooth',block:'start'});}
+  logEv(M,'You took office as '+H.role.title+' of '+H.name,'good');MODE='city';dirty=true;renderHall();applyMode();renderZoneCard();$('hall-card').scrollIntoView({behavior:'smooth',block:'start'});}
 // the shortcut: Chelsea, in the corridor economy (Chelsea and its Boston neighbours, with every bus and train)
 // 2.5 times the households, so Chelsea has about 600 simulated households to govern
 function hallRunChelsea(opts){opts=Object.assign({diff:($('hall-diff')||{}).value||'easy'},opts||{});if(CHAL){CHAL=null;renderChal();}if(CITY&&CITY.on)setCity(false);place='corridor';$('s-place').value=place;sizeMult=2.5;$('s-size').value='2.5';
@@ -62,6 +62,7 @@ function renderHall(){const el=$('hall-card');if(!el)return;const M=A.M,H=M.hall
   h+='</div><div class="hall-sec" data-tab="about">';
   // who owns what
   h+='<h3>Who owns what in '+esc(H.name)+'</h3><ul class="hall-own">'+hallOwners(M,H).map(([o,w])=>'<li><b>'+esc(o)+'</b>'+(OWN_WHO[o]?' <span class="chal-meta">'+esc(OWN_WHO[o])+'</span>':'')+': '+esc(w)+'</li>').join('')+'</ul>';
+  if(typeof briefing==='function'&&(!H.era||H.era==='present'||H.era==='2020'))h+=briefing('city',H.id);
   if(H.id==='chelsea')h+='<details class="hall-real"><summary>Chelsea’s history</summary><ol class="timeline hall-hist">'+CHELSEA_HISTORY.map(([y,t])=>'<li><time>'+y+'</time><span>'+esc(t)+'</span></li>').join('')+'</ol></details>';
   if(H.real&&(!H.era||H.era==='present'||H.era==='2020'))h+='<details class="hall-real"><summary>Chelsea’s real budget</summary><ul>'+HALL_REAL.chelsea.notes.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul><p class="note">Source: City of Chelsea, City Manager’s proposed FY2027 budget, April 2026. The split between departments and the revenue mix in this game are estimates.</p></details>';
   // news

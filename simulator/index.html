@@ -139,6 +139,15 @@ table.ind{width:100%;min-width:0;border-collapse:collapse;font-size:13px;table-l
 .lg-sym b.own{display:inline-block;width:16px;height:3px;border-radius:2px;vertical-align:middle;margin-right:4px}.lg-sym b.own.dash{background:repeating-linear-gradient(90deg,#5b7bd5 0 5px,transparent 5px 9px)}
 .hall-hist{margin-top:6px;font-size:13.5px}
 .hall[data-tab] .hall-sec{}
+.lobby-head h2{margin:0 0 4px}.lobby-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-top:8px}
+.lobby-tile{display:flex;flex-direction:column;gap:6px;text-align:left;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);cursor:pointer;min-height:170px}.lobby-tile:hover{border-color:var(--accent)}.lobby-tile.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.lobby-tile .lt-who{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.lobby-tile b{font-size:18px}.lobby-tile .lt-txt{font-size:13.5px;color:var(--muted);line-height:1.45;font-weight:400}.lobby-tile .lt-time{font-size:12px;color:var(--accent);margin-top:auto}
+.officebar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:12px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.ob-role{display:flex;flex-direction:column;min-width:0;flex:1}.ob-role b{font-size:15px}.ob-role span{font-size:12.5px;color:var(--muted)}
+.ob-cta{border-radius:999px;padding:6px 14px;font-weight:600;border:1px solid var(--line);background:var(--surface)}.ob-cta.hot{background:var(--accent);color:var(--surface);border-color:var(--accent);animation:obpulse 1.6s ease-in-out infinite}
+@keyframes obpulse{0%,100%{box-shadow:0 0 0 0 var(--accent-soft)}50%{box-shadow:0 0 0 6px var(--accent-soft)}}
+.ob-run{display:flex;gap:6px}.card.folded{display:none}
+@media (max-width:640px){.officebar{border-radius:0;margin-left:-16px;margin-right:-16px;padding:8px 12px}.ob-cta{width:100%;order:3}}
 .hall-eras{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px}.he{display:grid;grid-template-columns:56px 1fr auto;gap:10px;align-items:start;border-top:1px solid var(--line);padding-top:8px}.he-y{font-family:var(--f-mono);font-size:18px;color:var(--accent);font-weight:600}.he button{align-self:center}
 .hall-story{font-size:15px;line-height:1.55}.hall-story p{margin:8px 0}.hs-kicker{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.hs-who{font-weight:600;margin-bottom:0}.hs-line{font-family:var(--f-serif,Georgia,serif);font-size:17px}
 .hall-paper{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:10px 0;background:var(--surface)}.hp-mast{font-family:Georgia,'Times New Roman',serif;font-size:19px;font-weight:700;border-bottom:2px solid var(--ink);padding-bottom:4px;margin-bottom:4px}.hp-mast span{font-family:inherit;font-size:11px;font-weight:400;color:var(--muted);margin-left:6px}
@@ -247,9 +256,9 @@ th:first-child,td:first-child{text-align:left}
 </head>
 <body>
 <div class="app">
+  <div class="officebar" id="officebar" hidden></div>
   <header>
     <div>
-      <a class="backlink" href="/">← Corridor Pulse</a>
       <h1>A Thousand <em>Households</em></h1>
       <p class="lede">An agent-based economy. Thousands of households, hundreds of firms in nine industries, one bank, town and state governments and a central bank each follow simple rules every month. Booms, recessions, inflation and inequality are not programmed in. They emerge.</p>
     </div>
@@ -331,6 +340,7 @@ th:first-child,td:first-child{text-align:left}
 
     <main style="min-width:0;display:flex;flex-direction:column;gap:12px">
       <div class="scenbar"><button id="b-save">Save this economy</button><button id="b-compare">Compare a policy</button><select id="s-rewind" aria-label="Go back to an earlier year"><option value="">Go back to…</option></select><span class="msg" id="scen-msg" role="status"></span></div>
+      <section class="card lobby" id="lobby"></section>
       <div class="kpis" id="kpis" aria-live="off" aria-label="The economy at a glance"></div>
       <section class="card chal" id="chal-card" aria-live="polite"></section>
       <section class="card hall" id="hall-card" hidden></section>
@@ -3641,7 +3651,7 @@ let HDRAFT=null;// the budget you are writing (not part of the economy until you
 const GOVERNABLE=id=>typeof MA_GOV!=='undefined'&&!!MA_GOV[id];
 function hallCanRun(M,zi){return!!(M.zones&&M.zones[zi]&&GOVERNABLE(M.zones[zi].id)&&!M.hall);}
 function hallRun(zi,opts){const M=A.M;if(!hallCanRun(M,zi))return;opts=Object.assign({diff:($('hall-diff')||{}).value||'easy'},opts||{});const H=opts.era&&typeof eraStart==='function'?eraStart(M,zi,opts.era,opts):hallStart(M,zi,opts);if(H&&H.pending&&playing)$('b-play').click();if(!H)return;HDRAFT=null;
-  logEv(M,'You took office as '+H.role.title+' of '+H.name,'good');dirty=true;renderHall();renderZoneCard();$('hall-card').scrollIntoView({behavior:'smooth',block:'start'});}
+  logEv(M,'You took office as '+H.role.title+' of '+H.name,'good');MODE='city';dirty=true;renderHall();applyMode();renderZoneCard();$('hall-card').scrollIntoView({behavior:'smooth',block:'start'});}
 // the shortcut: Chelsea, in the corridor economy (Chelsea and its Boston neighbours, with every bus and train)
 // 2.5 times the households, so Chelsea has about 600 simulated households to govern
 function hallRunChelsea(opts){opts=Object.assign({diff:($('hall-diff')||{}).value||'easy'},opts||{});if(CHAL){CHAL=null;renderChal();}if(CITY&&CITY.on)setCity(false);place='corridor';$('s-place').value=place;sizeMult=2.5;$('s-size').value='2.5';
@@ -3700,6 +3710,7 @@ function renderHall(){const el=$('hall-card');if(!el)return;const M=A.M,H=M.hall
   h+='</div><div class="hall-sec" data-tab="about">';
   // who owns what
   h+='<h3>Who owns what in '+esc(H.name)+'</h3><ul class="hall-own">'+hallOwners(M,H).map(([o,w])=>'<li><b>'+esc(o)+'</b>'+(OWN_WHO[o]?' <span class="chal-meta">'+esc(OWN_WHO[o])+'</span>':'')+': '+esc(w)+'</li>').join('')+'</ul>';
+  if(typeof briefing==='function'&&(!H.era||H.era==='present'||H.era==='2020'))h+=briefing('city',H.id);
   if(H.id==='chelsea')h+='<details class="hall-real"><summary>Chelsea’s history</summary><ol class="timeline hall-hist">'+CHELSEA_HISTORY.map(([y,t])=>'<li><time>'+y+'</time><span>'+esc(t)+'</span></li>').join('')+'</ol></details>';
   if(H.real&&(!H.era||H.era==='present'||H.era==='2020'))h+='<details class="hall-real"><summary>Chelsea’s real budget</summary><ul>'+HALL_REAL.chelsea.notes.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul><p class="note">Source: City of Chelsea, City Manager’s proposed FY2027 budget, April 2026. The split between departments and the revenue mix in this game are estimates.</p></details>';
   // news
@@ -3813,7 +3824,7 @@ function paperStrip(M,H){const name=H.yearOf&&H.yearOf<1950?'The Chelsea Gazette
 // ===== The Corner Office card: the state budget, the Legislature, bills, events, the paper =====
 let GDRAFT=null,GBILL=null,GVETO=[];
 function govRun(){if(CHAL){CHAL=null;renderChal();}if(CITY&&CITY.on)setCity(false);place='ma';$('s-place').value=place;sizeMult=1;$('s-size').value='1';
-  say('Building all 351 cities and towns: this takes a few seconds…');setTimeout(()=>{reset();syncControls();const G=govStart(A.M,{});GDRAFT=null;GBILL=null;if(G){logEv(A.M,'You took the oath as Governor of Massachusetts','good');}dirty=true;renderGov();$('gov-card').scrollIntoView({behavior:'smooth',block:'start'});if(G&&G.pending&&playing)$('b-play').click();},40);}
+  say('Building all 351 cities and towns: this takes a few seconds…');setTimeout(()=>{reset();syncControls();const G=govStart(A.M,{});GDRAFT=null;GBILL=null;if(G){logEv(A.M,'You took the oath as Governor of Massachusetts','good');}MODE='gov';dirty=true;renderGov();applyMode();$('gov-card').scrollIntoView({behavior:'smooth',block:'start'});if(G&&G.pending&&playing)$('b-play').click();},40);}
 function govLeave(){const M=A.M;if(!M.gov2)return;logEv(M,'You left the corner office','info');M.gov2=null;GDRAFT=null;GBILL=null;dirty=true;renderGov();}
 function govTick(){const G=A.M.gov2;if(!G)return;if(G.pending&&playing){$('b-play').click();GDRAFT=null;GBILL=null;renderGov();const k=G.pending.kind;say(k==='budget'?'January: file your budget. The House and Senate will rewrite it by July.':k==='event'?'Something landed on your desk.':k==='scene'?'Someone is in the corner office.':k==='ninec'?'Revenue is short. You can make mid-year cuts.':k==='intro'?'':'Your term is up.');$('gov-card').scrollIntoView({behavior:'smooth',block:'start'});}}
 function renderGov(){const el=$('gov-card');if(!el)return;const M=A.M,G=M.gov2;el.hidden=!!(G&&G.ai);if(G&&G.ai)return;
@@ -3840,7 +3851,7 @@ function renderGov(){const el=$('gov-card');if(!el)return;const M=A.M,G=M.gov2;e
   h+='<div class="hall-sec" data-tab="bills"><h3>Your agenda</h3><p class="note">File a bill; the committees take months; leadership decides whether it reaches the floor. Each one that passes changes how the economy below runs.</p><div class="hall-asks">'+BILLS.map(b=>{const r=G.bills.filter(x=>x.id===b.id).slice(-1)[0];const st=r?(r.status==='pending'?'in committee · due '+govDate(G,r.due):r.status==='passed'?'law since '+govDate(G,r.due):'died '+govDate(G,r.due)):'';
     const can=!G.over&&!(r&&(r.status==='pending'||r.status==='passed'));return'<div class="ha"><div><b>'+esc(b.txt)+'</b><br><span class="note">'+esc(b.why)+'</span>'+(st?'<br><span class="ha-st">'+esc(st)+'</span>':'')+'</div>'+(can?'<button data-gov-file="'+b.id+'">File</button>':'')+'</div>';}).join('')+'</div></div>';
   // about
-  h+='<div class="hall-sec" data-tab="about"><h3>Where the money comes from and goes (FY2026)</h3><table class="hall-t"><thead><tr><th>Revenue</th><th class="num">Billions</th><th>Note</th></tr></thead><tbody>'+ST_REV.map(r=>'<tr><td>'+esc(r.name)+'</td><td class="num">'+G.rev[r.k].toFixed(1)+'</td><td><span class="chal-meta">'+esc(r.note)+'</span></td></tr>').join('')+'</tbody></table>'+
+  h+='<div class="hall-sec" data-tab="about">'+(typeof briefing==='function'?briefing('gov'):'')+'<h3>Where the money comes from and goes (FY2026)</h3><table class="hall-t"><thead><tr><th>Revenue</th><th class="num">Billions</th><th>Note</th></tr></thead><tbody>'+ST_REV.map(r=>'<tr><td>'+esc(r.name)+'</td><td class="num">'+G.rev[r.k].toFixed(1)+'</td><td><span class="chal-meta">'+esc(r.note)+'</span></td></tr>').join('')+'</tbody></table>'+
     '<table class="hall-t"><thead><tr><th>Spending</th><th class="num">Billions</th><th>Note</th></tr></thead><tbody>'+ST_SPEND.map(s=>'<tr><td>'+esc(s.name)+'</td><td class="num">'+G.spend[s.k].toFixed(1)+'</td><td><span class="chal-meta">'+esc(s.note)+'</span></td></tr>').join('')+'</tbody></table>'+
     '<p class="note">Real: the $60.9 billion FY2026 budget, $7.362 billion Chapter 70, $1.64 billion higher education, $470 million surtax support for the MBTA, $276 million family shelter, $253 million rental vouchers, $43.614 billion consensus tax revenue including $2.4 billion surtax, $8.165 billion rainy day fund (June 2025). Estimated: the split of the rest. Sources in the project README.</p></div>';
   if(el.dataset.h!==h){const f=document.activeElement&&el.contains(document.activeElement)?document.activeElement.id:null;el.dataset.h=h;el.innerHTML=h;if(f&&$(f))$(f).focus();}el.dataset.tab=tab;}
@@ -3901,7 +3912,7 @@ let RPICK=[],RTAB=null;
 function repRun(chamber,district){if(CHAL){CHAL=null;renderChal();}if(CITY&&CITY.on)setCity(false);place='ma';$('s-place').value=place;sizeMult=1;$('s-size').value='1';
   say('Building all 351 cities and towns: this takes a few seconds…');setTimeout(()=>{reset();syncControls();const M=A.M;let n=0;while((M.t-1)%12!==0&&n<12){step(M,A.P);n++;}
     const R=repStart(M,{chamber,district});if(R){logEv(M,'You were sworn in for the '+R.dist+' district','good');const zi=R.parts.slice().sort((a,b)=>b.share*M.zones[b.zi].n0-a.share*M.zones[a.zi].n0)[0].zi;MAPM.sel=zi;}
-    RPICK=[];dirty=true;renderAll();$('rep-card').scrollIntoView({behavior:'smooth',block:'start'});if(R&&R.pending&&playing)$('b-play').click();},40);}
+    RPICK=[];MODE='rep';dirty=true;renderAll();$('rep-card').scrollIntoView({behavior:'smooth',block:'start'});if(R&&R.pending&&playing)$('b-play').click();},40);}
 function repLeave(){const M=A.M;if(!M.rep)return;logEv(M,'You left the Legislature','info');M.rep=null;if(M.gov2&&M.gov2.ai)M.gov2=null;dirty=true;renderAll();}
 function repTick(){const R=A.M.rep;if(!R)return;if(R.pending&&playing){$('b-play').click();RPICK=[];renderRep();const k=R.pending.kind;
   say(k==='speaker'?'The session opens with the vote for '+(R.chamber==='House'?'Speaker':'Senate President')+'.':k==='committee'?'Committee assignments are out.':k==='budget'?'Budget debate: file your amendments.':k==='vote'?'A roll call on the floor.':k==='term'?'Your term in review.':'');$('rep-card').scrollIntoView({behavior:'smooth',block:'start'});}}
@@ -3934,7 +3945,7 @@ function renderRep(){const el=$('rep-card');if(!el)return;const M=A.M,R=M.rep;el
       return'<div class="ha"><div><b>'+esc(b.txt)+'</b> <span class="chal-meta">leadership '+(lp>0.3?'supports':lp<-0.3?'opposes':'is neutral')+' · your district '+Math.round(districtView(M,R,b.id)*100)+'% in favour</span>'+(st?'<br><span class="ha-st">'+esc(st)+'</span>':'')+'</div>'+
         (R.over?'':!r||r.status!=='committee'?(r&&r.status==='law'?'':'<button data-rep-file="'+b.id+'">File</button>'):'<button data-rep-cos="'+b.id+'">Ask colleagues to co-sponsor</button>')+'</div>';}).join('')+'</div></div>';
   // how it works
-  h+='<div class="hall-sec" data-tab="about"><h3>How it really works</h3><ul class="hall-own"><li>Each session opens with the vote for '+(R.chamber==='House'?'Speaker':'Senate President')+'. It is rarely close, and members who withhold their vote are remembered.</li><li>Leadership assigns committees, and the chairs and vice-chairs of committees get extra pay; Ways and Means writes the budget.</li><li>In budget debate members file well over a thousand amendments; most are bundled by subject into a handful of “consolidated amendments” drafted out of public view, then passed by lopsided votes.</li><li>The governor can veto line items, including your earmarks; the Legislature overrides the ones leadership chooses to.</li><li>Controversial bills usually die without a recorded vote: leadership simply doesn’t bring them to the floor.</li><li>Most incumbents face no opponent at all; the real risk is a primary.</li></ul><p class="note">The district you represent comes from MassGIS boundaries (2012–2022 maps, via an open-source project); shares of towns are by area. Leaders, challengers and constituents are invented.</p></div>';
+  h+='<div class="hall-sec" data-tab="about">'+(typeof briefing==='function'?briefing('rep',R.parts):'')+'<h3>How it really works</h3><ul class="hall-own"><li>Each session opens with the vote for '+(R.chamber==='House'?'Speaker':'Senate President')+'. It is rarely close, and members who withhold their vote are remembered.</li><li>Leadership assigns committees, and the chairs and vice-chairs of committees get extra pay; Ways and Means writes the budget.</li><li>In budget debate members file well over a thousand amendments; most are bundled by subject into a handful of “consolidated amendments” drafted out of public view, then passed by lopsided votes.</li><li>The governor can veto line items, including your earmarks; the Legislature overrides the ones leadership chooses to.</li><li>Controversial bills usually die without a recorded vote: leadership simply doesn’t bring them to the floor.</li><li>Most incumbents face no opponent at all; the real risk is a primary.</li></ul><p class="note">The district you represent comes from MassGIS’s 2021 district boundaries, in force since the 2022 election; shares of towns are by area. Leaders, challengers and constituents are invented.</p></div>';
   if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h;}el.dataset.tab=tab;}
 function repPanel(M,R){const k=R.pending.kind,lead=R.chamber==='House'?CHAMBERS.house.leader:CHAMBERS.senate.leader;
   if(k==='intro')return'<div class="hall-budget hall-story"><div class="hs-kicker">'+esc(repDate(R,R.t0))+' · The State House</div><p>You take the oath in the '+(R.chamber==='House'?'House chamber, one of 160':'Senate chamber, one of 40')+'. Your district: '+esc(R.parts.map(p=>M.zones[p.zi].name).join(', '))+'.</p><p>You have a desk, two staffers, a district office and one vote. The people who decide what reaches the floor are the leaders. Your first vote is for '+esc(lead)+'.</p><div class="row"><button class="primary" data-rep-begin>Begin</button></div></div>';
@@ -3959,6 +3970,66 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
   if(t.dataset.repFile){repFile(M,R,t.dataset.repFile);renderRep();return;}
   if(t.dataset.repCos){repCosponsor(M,R,t.dataset.repCos);renderRep();return;}
   if(t.dataset.repMore!==undefined){R.pending=null;R.reported=false;R.term+=24;return go();}});
+
+// ===== The lobby and the office bar: pick a role, then keep your bearings =====
+let MODE=null,LOBBY=true;// MODE: 'city' | 'gov' | 'rep' | 'explore'; LOBBY: the picker is open
+const ROLES=[
+  {k:'city',title:'Run Chelsea',who:'City manager',txt:'Write the city’s real $272 million budget under Proposition 2½, get it past an eleven-member council, deal with GreenRoots, TND and La Colaborativa, and survive four years. Or replay 1908, 1973, 1991, 1995 or 2020.',time:'About 20 minutes a term'},
+  {k:'gov',title:'Govern Massachusetts',who:'Governor',txt:'File a $61 billion budget, watch the House and Senate rewrite it, veto and get overridden, push your bills, fund (or starve) the MBTA, and face the voters in four years. Every one of the 351 towns feels it.',time:'About 30 minutes a term'},
+  {k:'rep',title:'Serve in the Legislature',who:'Representative or senator',txt:'One of 160 or 40, for a real district. Leadership decides your committee and your bills’ fate; your district decides whether you keep the seat. Bring money home, help constituents, choose when to buck the Speaker.',time:'About 15 minutes a term'},
+  {k:'explore',title:'Explore the economy',who:'Economist',txt:'No role: run the simulation, pull the policy levers, break things with shocks, compare two economies, and read the reports. The classic dashboard.',time:'As long as you like'}];
+function renderLobby(){const el=$('lobby');if(!el)return;el.hidden=!LOBBY;if(!LOBBY)return;
+  const html='<div class="lobby-head"><h2>Who do you want to be?</h2><p class="note">Three offices and one laboratory, all on the same simulated Massachusetts: thousands of households working, renting, commuting and voting under real budgets and real laws. Nothing here is a forecast; everything is a way to see who decides what.</p></div><div class="lobby-grid">'+
+    ROLES.map(r=>'<button class="lobby-tile'+(MODE===r.k?' on':'')+'" data-mode="'+r.k+'"><span class="lt-who">'+esc(r.who)+'</span><b>'+esc(r.title)+'</b><span class="lt-txt">'+esc(r.txt)+'</span><span class="lt-time">'+esc(r.time)+'</span></button>').join('')+'</div>';
+  if(el.dataset.h!==html){el.dataset.h=html;el.innerHTML=html;}}
+function setMode(k){MODE=k;LOBBY=false;const M=A.M;
+  if(k!=='explore'){if(M.hall&&k!=='city')hallLeave();if(M.gov2&&!M.gov2.ai&&k!=='gov')govLeave();if(M.rep&&k!=='rep')repLeave();}
+  if(k==='city'){if(!M.hall){$('hall-card').hidden=false;$('hall-card').scrollIntoView({behavior:'smooth',block:'start'});}}
+  if(k==='gov'&&!M.gov2)govRun();
+  if(k==='rep'&&!M.rep){$('rep-card').hidden=false;$('rep-card').scrollIntoView({behavior:'smooth',block:'start'});}
+  if(k==='explore'){$('kpis').scrollIntoView({behavior:'smooth',block:'start'});}
+  applyMode();}
+// which cards show: the active role first; the others fold away until you change role
+function applyMode(){const M=A.M;const role=M.hall?'city':M.gov2&&!M.gov2.ai?'gov':M.rep?'rep':null;if(role&&MODE!==role){MODE=role;LOBBY=false;}
+  const show={hall:!MODE||MODE==='city'||!!M.hall,gov:!MODE||MODE==='gov'||!!(M.gov2&&!M.gov2.ai),rep:!MODE||MODE==='rep'||!!M.rep};
+  if(MODE==='explore'){show.hall=!!M.hall;show.gov=!!(M.gov2&&!M.gov2.ai);show.rep=!!M.rep;}
+  for(const[id,on]of[['hall-card',show.hall],['gov-card',show.gov],['rep-card',show.rep]]){const el=$(id);if(el)el.classList.toggle('folded',!on);}
+  const chal=$('chal-card');if(chal)chal.classList.toggle('folded',!!(MODE&&MODE!=='explore'));
+  const main=document.querySelector('main');if(main){const first=MODE==='gov'?'gov-card':MODE==='rep'?'rep-card':MODE==='city'?'hall-card':null;if(first){const el=$(first),anchor=$('kpis');if(el&&anchor&&el.previousElementSibling!==anchor)anchor.insertAdjacentElement('afterend',el);}}
+  renderLobby();renderOfficeBar();}
+function officeState(){const M=A.M;const H=M.hall,G=M.gov2&&!M.gov2.ai?M.gov2:null,R=M.rep;
+  if(R){const k=R.pending&&R.pending.kind;return{role:(R.chamber==='House'?'Rep., ':'Sen., ')+R.dist,date:repDate(R,M.t),stat:'approval '+Math.round(R.approval*100)+'% · leadership '+Math.round(R.trust*100)+'%',cta:k==='budget'?'Budget debate: file your amendments':k==='vote'?'Roll call on the floor':k==='speaker'?'Vote for the leader':k==='committee'?'Ask for a committee':k==='term'?'Your term in review':k==='intro'?'Read the opening':R.over?'Out of office':'In session · cases waiting: '+R.cases.filter(c=>!c.done).length,card:'rep-card',hot:!!k};}
+  if(G){const k=G.pending&&G.pending.kind;return{role:'Governor',date:govDate(G,M.t),stat:'approval '+Math.round(G.approval*100)+'% · rainy day '+fmtB(G.rainy),cta:k==='budget'?'January: file your budget':k==='event'?'A decision on your desk':k==='scene'?'Someone is in the corner office':k==='ninec'?'Revenue short: 9C cuts?':k==='term'?'Your term in review':k==='intro'?'Read the opening':G.over?'Out of office':'Governing · next budget in January',card:'gov-card',hot:!!k};}
+  if(H){const k=H.pending&&H.pending.kind;return{role:hcap(H.role.title)+' of '+H.name,date:hwhen(H,M.t),stat:'approval '+Math.round(H.approval*100)+'% · reserves '+fmtM(H.reserves),cta:k==='budget'?'Budget season: write and send it':k==='event'?'A decision on your desk':k==='scene'?'Someone is in your office':k==='term'?'Your term in review':k==='intro'?'Read the opening':H.over?'Out of office':'Governing · budget due in April',card:'hall-card',hot:!!k};}
+  return null;}
+function renderOfficeBar(){const el=$('officebar');if(!el)return;const s=officeState();if(!s){el.hidden=true;document.body.classList.remove('has-office');return;}el.hidden=false;document.body.classList.add('has-office');
+  const html='<div class="ob-role"><b>'+esc(s.role)+'</b><span>'+esc(s.date)+' · '+esc(s.stat)+'</span></div><button class="ob-cta'+(s.hot?' hot':'')+'" data-ob-go="'+s.card+'">'+esc(s.cta)+'</button><div class="ob-run"><button class="ob-play" data-ob-play>'+(playing?'Pause':'Play')+'</button><button data-ob-change>Change role</button></div>';
+  if(el.dataset.h!==html){el.dataset.h=html;el.innerHTML=html;}}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-mode],[data-ob-go],[data-ob-play],[data-ob-change]');if(!t)return;
+  if(t.dataset.mode)return setMode(t.dataset.mode);
+  if(t.dataset.obGo){const el=$(t.dataset.obGo);if(el){el.classList.remove('folded');el.scrollIntoView({behavior:'smooth',block:'start'});}return;}
+  if(t.dataset.obPlay!==undefined){$('b-play').click();renderOfficeBar();return;}
+  if(t.dataset.obChange!==undefined){LOBBY=true;renderLobby();$('lobby').scrollIntoView({behavior:'smooth',block:'start'});return;}});
+
+// ---- briefings: what the real data says about your place, for the story ----
+function finStats(){if(finStats.c)return finStats.c;const F=typeof MA_FIN!=='undefined'?MA_FIN:{},V=typeof MA_VOTES!=='undefined'?MA_VOTES:{};const rows=Object.entries(F).map(([id,f])=>({id,share:f.nss?f.ch70/f.nss:0,per:f.enr?f.ch70*1e6/f.enr:0,f}));
+  const shares=rows.map(r=>r.share).sort((a,b)=>a-b),med=shares[Math.floor(shares.length/2)]||0;const pers=rows.map(r=>r.per).sort((a,b)=>a-b),medPer=pers[Math.floor(pers.length/2)]||0;
+  const top=rows.slice().sort((a,b)=>b.share-a.share).slice(0,5),big=rows.slice().sort((a,b)=>b.f.ch70-a.f.ch70).slice(0,5);
+  let vn=0,vy=0,recent=0,recentY=0;for(const id in V){vn+=V[id].n;vy+=V[id].yes;for(const e of V[id].ex||[]){recent++;if(e[2]>=0.5)recentY++;}}
+  const tot=rows.reduce((s,r)=>s+r.f.ch70,0);return finStats.c={rows,med,medPer,top,big,vn,vy,recent,recentY,tot};}
+const nameOf=id=>{const z=A.M.zones&&A.M.zones.find(z=>z.id===id);if(z)return z.name;const t=(typeof MA_ZONES!=='undefined'?MA_ZONES:[]).find(z=>z.id===id);return t?t.name:id;};
+function briefing(kind,arg){const S=finStats();if(!S.rows.length)return'';
+  if(kind==='city'){const id=arg,F=MA_FIN[id],V=MA_VOTES[id];if(!F&&!V)return'';const r=S.rows.find(x=>x.id===id);let h='<h3>Briefing: what the state’s own figures say</h3><ul class="hall-own">';
+    if(F&&r){h+='<li>Chapter 70 pays <b>'+Math.round(r.share*100)+'%</b> of the school spending the state requires here (the median town: '+Math.round(S.med*100)+'%). That is '+(r.share>S.med+0.15?'a gateway-city pattern: the state carries the schools, so the city’s own budget is mostly police, fire, streets and fixed costs.':r.share<S.med-0.15?'a wealthy-town pattern: local taxes carry the schools, so an override fight is usually a school fight.':'close to typical.')+'</li>';
+      h+='<li>About <b>$'+Math.round(r.per).toLocaleString('en-US')+'</b> of state aid per student (median town: $'+Math.round(S.medPer).toLocaleString('en-US')+'), for '+F.enr.toLocaleString('en-US')+' students in the foundation count.</li>';}
+    if(V&&V.n)h+='<li>'+V.n+' debt-exclusion votes since 1988, <b>'+Math.round(V.yes/V.n*100)+'%</b> passed. Statewide, '+Math.round(S.vy/S.vn*100)+'% of such votes have passed, and '+Math.round(S.recentY/Math.max(1,S.recent)*100)+'% of recent ones.</li>';
+    else h+='<li>No debt-exclusion votes on record since 1988. Cities with councils raise what they can within the limit and borrow inside it; the ballot box is a town-meeting habit.</li>';
+    return h+'</ul>';}
+  if(kind==='gov'){return'<h3>Briefing: where Chapter 70 goes</h3><ul class="hall-own"><li>The '+S.rows.length+' towns and cities with their own school districts get <b>'+fmtB(S.tot/1000)+'</b> of Chapter 70 (regional districts get the rest). The state pays a median <b>'+Math.round(S.med*100)+'%</b> of what it requires each town to spend on schools; in '+S.top.map(r=>nameOf(r.id)).join(', ')+' it pays over '+Math.round(S.top[4].share*100)+'%.</li><li>The biggest recipients: '+S.big.map(r=>nameOf(r.id)+' ($'+r.f.ch70.toFixed(0)+'M)').join(', ')+'. Cut Chapter 70 and those are the cities that feel it first.</li><li>Cities and towns have held '+S.vn.toLocaleString('en-US')+' Proposition 2½ debt-exclusion votes since 1988 and passed '+Math.round(S.vy/S.vn*100)+'%. Every dollar of aid you hold back is one they must ask their own voters for.</li></ul>';}
+  if(kind==='rep'){const parts=arg;let h='<h3>Briefing: your district in the state’s figures</h3><ul class="hall-own">';for(const p of parts){const F=MA_FIN[p.id],V=MA_VOTES[p.id];const r=S.rows.find(x=>x.id===p.id);
+      h+='<li><b>'+esc(nameOf(p.id))+'</b>: '+(F&&r?F.enr.toLocaleString('en-US')+' students; Chapter 70 $'+F.ch70.toFixed(1)+'M, '+Math.round(r.share*100)+'% of required school spending ($'+Math.round(r.per).toLocaleString('en-US')+' per student; median town $'+Math.round(S.medPer).toLocaleString('en-US')+'). ':'in a regional school district. ')+(V&&V.n?V.n+' debt-exclusion votes since 1988, '+Math.round(V.yes/V.n*100)+'% passed.':'no debt-exclusion votes on record.')+'</li>';}
+    return h+'</ul>';}
+  return'';}
 
 // ===== Dashboard =====
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -4115,7 +4186,7 @@ function renderPlace(){const pl=PLACES[place],M=A.M;let h='<h2>'+esc(pl.name)+'<
     if(place==='chelsea'||place==='boston')h+='<p class="note"><button data-goto="corridor">See Chelsea and Boston on the map</button> <button data-goto="gb">See all of Greater Boston</button></p>';
     h+='<p class="note"><b style="color:var(--ink)">In the simulation now:</b> median take-home pay '+withScale(()=>fmt$(takeHome))+' a month, unemployment '+M.hist.unemp.at(-1).toFixed(1)+'%.</p><p class="note">'+esc(pl.note)+'</p><p class="note">Sources: '+pl.src.map(([t,u])=>'<a href="'+u+'" target="_blank" rel="noopener">'+esc(t)+'</a>').join(' · ')+'</p>';}
   $('place-card').innerHTML=h;}
-function renderAll(){renderChal();renderHall();renderGov();renderRep();renderColleges();renderFam();renderInd();renderReportBar();renderValues();drawCharts();renderLog();renderHH();renderFirm();renderTable();renderPlace();$('mapcard').hidden=!A.M.zones;if(A.M.zones)syncMapPlace();$('transit-shocks').hidden=!A.M.zones;$('transit-policy').hidden=!A.M.zones;$('town-policy').hidden=!A.M.zones;$('p-dorms').hidden=!A.M.zones;$('p-housing').hidden=!A.M.zones;$('p-convert').hidden=!A.M.zones;$('p-override').hidden=!(A.M.net==='gb'||A.M.net==='ma');document.querySelectorAll('.gbonly').forEach(e=>e.hidden=!(A.M.net==='gb'||A.M.net==='ma'));if(!(A.M.net==='gb'||A.M.net==='ma')&&(MAPM.metric==='svc'||MAPM.metric==='school'))MAPM.metric='unemp';$('s-metric').value=MAPM.metric;renderTransitShocks();MAPM.viewKey=null;renderZoneCard();if(window.__onMapShown)window.__onMapShown();}
+function renderAll(){renderChal();renderHall();renderGov();renderRep();applyMode();renderColleges();renderFam();renderInd();renderReportBar();renderValues();drawCharts();renderLog();renderHH();renderFirm();renderTable();renderPlace();$('mapcard').hidden=!A.M.zones;if(A.M.zones)syncMapPlace();$('transit-shocks').hidden=!A.M.zones;$('transit-policy').hidden=!A.M.zones;$('town-policy').hidden=!A.M.zones;$('p-dorms').hidden=!A.M.zones;$('p-housing').hidden=!A.M.zones;$('p-convert').hidden=!A.M.zones;$('p-override').hidden=!(A.M.net==='gb'||A.M.net==='ma');document.querySelectorAll('.gbonly').forEach(e=>e.hidden=!(A.M.net==='gb'||A.M.net==='ma'));if(!(A.M.net==='gb'||A.M.net==='ma')&&(MAPM.metric==='svc'||MAPM.metric==='school'))MAPM.metric='unemp';$('s-metric').value=MAPM.metric;renderTransitShocks();MAPM.viewKey=null;renderZoneCard();if(window.__onMapShown)window.__onMapShown();}
 // ---------- controls ----------
 const SL=[['incomeTax','%'],['corpTax','%'],['gov','%'],['benefit','%'],['ubi','%'],['minWage','%']];
 function syncControls(){const br=cur(),P=br.P;for(const[k,u]of SL){$('c-'+k).value=P[k];$('o-'+k).textContent=P[k]+u;}
@@ -4136,7 +4207,7 @@ $('br-a').onclick=()=>{editing='A';syncControls();};$('br-b').onclick=()=>{editi
 document.addEventListener('click',e=>{const b=e.target.closest('[data-shock]');if(!b)return;const kind=b.dataset.shock,label=(b.childNodes[0]&&b.childNodes[0].textContent||kind).trim();
   logShock(kind);if(!B)startShockShadow(kind,label);else shadowShock(kind);
   applyShock(A.M,kind);if(B)applyShock(B.M,kind);dirty=true;renderAll();renderReportBar();});
-$('b-play').onclick=()=>{playing=!playing;$('b-play').textContent=playing?'Pause':'Play';};
+$('b-play').onclick=()=>{playing=!playing;$('b-play').textContent=playing?'Pause':'Play';if(typeof renderOfficeBar==='function')renderOfficeBar();};
 $('b-step').onclick=()=>{advance();};
 $('b-reset').onclick=()=>{reset();syncControls();say('A new economy for '+PLACES[place].name+'.');};
 $('s-place').onchange=e=>{place=e.target.value;const go=()=>{reset();syncControls();say('A new economy for '+PLACES[place].name+', starting from its census figures.');};
@@ -4231,7 +4302,7 @@ function frame(now){const dt=Math.min(0.25,(now-last)/1000);last=now;
     // big maps take longer per month: stop after ~40 ms and rest as long as the work took, so the page keeps drawing between months
     while(acc>=1&&n<10){advance();acc-=1;n++;if(performance.now()-t0>40){acc=Math.min(acc,1);restUntil=performance.now()+(performance.now()-t0);break;}}}
   uiAcc+=dt;if(dirty&&uiAcc>0.12){uiAcc=0;dirty=false;renderValues();drawCharts();renderLog();const br=cur();if(br.P.auto){$('o-rate').textContent=(br.M.r*100).toFixed(2)+'%';$('c-rate').value=br.M.r*100;}
-    slow+=1;if(slow%8===0){renderInd();renderColleges();renderReportBar();if(fam&&fam.events.length!==fam.shown){fam.shown=fam.events.length;renderFam(fam.expanded);}else drawSpark();renderHH();renderFirm();renderTable();renderPlace();renderZoneCard();renderHall();renderGov();renderRep();if(!B)renderRewind();}}
+    slow+=1;if(slow%8===0){renderInd();renderColleges();renderReportBar();if(fam&&fam.events.length!==fam.shown){fam.shown=fam.events.length;renderFam(fam.expanded);}else drawSpark();renderHH();renderFirm();renderTable();renderPlace();renderZoneCard();renderHall();renderGov();renderRep();renderOfficeBar();if(!B)renderRewind();}}
   if(A.M.zones)drawMap(now);
   requestAnimationFrame(frame);}
 if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',readTok);
