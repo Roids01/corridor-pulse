@@ -339,3 +339,26 @@ test("The Corner Office: a governor's budget goes through the Legislature and re
   S.govFile(M, M.gov2, "training"); assert.ok(M.gov2.bills.some((b) => b.id === "training"));
   const N = S.deserialize(S.serialize(M)); assert.ok(N.gov2 && N.gov2.rainy > 0, "the governor is saved with the economy");
 });
+
+test("The State House: a representative for a real district, leadership, amendments, votes and cases", () => {
+  assert.equal(S.MA_DISTRICTS.filter((d) => d.c === "House").length, 160);
+  assert.equal(S.MA_DISTRICTS.filter((d) => d.c === "Senate").length, 40);
+  const M = S.newModel(Object.assign({ seed: 4 }, PLACES.ma())), P = Object.assign({}, S.DEFAULTS);
+  for (let i = 0; i < 2; i++) S.step(M, P); while ((M.t - 1) % 12 !== 0) S.step(M, P);
+  const R = S.repStart(M, { chamber: "House", district: "2nd Suffolk" });
+  assert.ok(R.parts.some((p) => p.id === "chelsea"), "Chelsea is in the 2nd Suffolk");
+  assert.ok(M.gov2 && M.gov2.ai, "a computer-run governor files the budgets");
+  const kinds = new Set(); let helped = 0;
+  for (let i = 0; i < 26; i++) {
+    S.step(M, P); const r = M.rep;
+    for (const c of r.cases.filter((c) => !c.done).slice(0, 2)) { S.repHelp(M, r, c.id); helped++; }
+    if (r.pending) { const k = r.pending.kind; kinds.add(k);
+      if (k === "intro") r.pending = null; else if (k === "speaker") S.repSpeaker(M, r, 1); else if (k === "committee") S.repCommittee(M, r, "wm");
+      else if (k === "budget") S.repBudget(M, r, S.repAmendOptions(M, r).slice(0, 3).map((o) => o.id), true); else if (k === "vote") S.repVote(M, r, true); else if (k === "term") break; }
+    if (r.over) break;
+  }
+  for (const k of ["speaker", "committee", "budget"]) assert.ok(kinds.has(k), k);
+  assert.ok(M.rep.rebel >= 1 && M.rep.trust < 0.55, "withholding the Speaker vote costs trust");
+  assert.ok(helped > 5 && M.rep.cases.length > 0);
+  assert.ok(M.rep.report || M.rep.over, "the term ends in a review or an election");
+});

@@ -224,7 +224,10 @@ function govMonth(M,P,t){const G=M.gov2;if(!G||G.over)return;const mo=(t-1)%12;i
   if(t-G.t0===G.term-2&&!G.over){const str=G.rival?G.rival.str:0.4;const v=clampv(G.approval+0.03+(0.5-str)*0.2+(stRnd(G)-0.5)*0.06,0,1);G.vote=v;
     if(v<0.5){G.over={t,why:'You lost the election with '+Math.round(v*100)+'% of the vote.'};govNote(G,t,G.over.why,'bad');gpaper(G,t,'Governor defeated','');}else{govNote(G,t,'Re-elected with '+Math.round(v*100)+'% of the vote.','good');gpaper(G,t,'Governor re-elected with '+Math.round(v*100)+'%','');G.term+=48;}}
   if(t-G.t0===G.term-1&&!G.pending&&!G.over&&!G.reported){G.report=govReport(M,G);G.reported=true;G.pending={kind:'term',t};}
-  govPaperMonth(M,G,t);if(mo===0||mo===6)G.hist.push({t,ap:G.approval,rainy:G.rainy,unin:G.uninsured});}
+  govPaperMonth(M,G,t);if(mo===0||mo===6)G.hist.push({t,ap:G.approval,rainy:G.rainy,unin:G.uninsured});
+  // a computer-run governor (while you play a legislator): files baseline budgets, takes the first option, never quits
+  if(G.ai&&G.pending){const k=G.pending.kind;if(k==='budget'){const bill=legislate(M,G,govBase(G));govSign(M,G,bill,[]);}else if(k==='event')govEventChoose(M,G,0);else if(k==='scene')govSceneChoose(M,G,0);else if(k==='ninec'){gov9C(M,G,G.pending.amt);G.pending=null;}else G.pending=null;}
+  if(G.ai&&G.over){G.over=null;G.term+=48;}}
 function govPaperMonth(M,G,t){if(G.paper.some(p=>p.t===t))return;const notes=G.inbox.filter(n=>n.t===t);const rank={bad:0,warn:1,good:2,info:3};const top=notes.sort((a,b)=>(rank[a.kind]??4)-(rank[b.kind]??4))[0];
   const u=M.hist.unemp.length?M.hist.unemp[M.hist.unemp.length-1]:0;const stat='Unemployment '+u.toFixed(1)+'% · approval '+Math.round(G.approval*100)+'% · rainy day fund '+fmtB(G.rainy);
   if(top&&top.kind!=='info')gpaper(G,t,top.txt.split(/(?<=[.!?])\s/)[0].replace(/^You /,'Governor '),stat);else if((t-1)%3===0)gpaper(G,t,'A quiet month on Beacon Hill',stat);}

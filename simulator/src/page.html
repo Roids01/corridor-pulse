@@ -124,7 +124,7 @@ table.ind{width:100%;min-width:0;border-collapse:collapse;font-size:13px;table-l
 .hall-coach{border-left:3px solid var(--accent);background:var(--accent-soft);padding:8px 10px;border-radius:6px;font-size:13.5px;margin:6px 0 10px}
 .hall-cls,.hall-opts{border-top:1px solid var(--line);padding-top:8px;margin-top:8px;font-size:13.5px;display:flex;flex-direction:column;gap:4px}.hall-cls label{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.hall-cls input[type=range]{flex:1;min-width:120px}
 .hall-diff{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}.hall-score{font-size:14px;color:var(--muted);font-weight:500}
-@media (max-width:760px){.hall-tabs{display:flex}.hall .hall-sec{display:none}.hall[data-tab="now"] .hall-sec[data-tab="now"],.hall[data-tab="council"] .hall-sec[data-tab="council"],.hall[data-tab="groups"] .hall-sec[data-tab="groups"],.hall[data-tab="c311"] .hall-sec[data-tab="c311"],.hall[data-tab="asks"] .hall-sec[data-tab="asks"],.hall[data-tab="about"] .hall-sec[data-tab="about"]{display:block}}
+@media (max-width:760px){.hall-tabs{display:flex}.hall .hall-sec{display:none}.hall[data-tab="now"] .hall-sec[data-tab="now"],.hall[data-tab="council"] .hall-sec[data-tab="council"],.hall[data-tab="groups"] .hall-sec[data-tab="groups"],.hall[data-tab="c311"] .hall-sec[data-tab="c311"],.hall[data-tab="asks"] .hall-sec[data-tab="asks"],.hall[data-tab="about"] .hall-sec[data-tab="about"],.hall[data-tab="cases"] .hall-sec[data-tab="cases"],.hall[data-tab="bills"] .hall-sec[data-tab="bills"],.hall[data-tab="leg"] .hall-sec[data-tab="leg"]{display:block}}
 .hb .hb-mem{font-size:12px;color:var(--muted);font-style:italic}.hb .hb-mem.grudge{color:var(--red)}.hb .hb-mem.favor{color:var(--accent)}
 .hall-orgs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px}.ho{border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:4px;font-size:13px}.ho .note{font-size:12.5px;margin:0}
 .ho-rel{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}.ho-rel i{height:6px;border-radius:3px;background:var(--line);overflow:hidden;display:block}.ho-rel i b{display:block;height:100%;background:var(--accent)}.ho-rel em{font-style:normal;font-size:12px;color:var(--muted)}.ho-ask{font-size:12.5px;color:var(--mark)}
@@ -308,6 +308,7 @@ th:first-child,td:first-child{text-align:left}
       <section class="card chal" id="chal-card" aria-live="polite"></section>
       <section class="card hall" id="hall-card" hidden></section>
       <section class="card hall" id="gov-card" hidden></section>
+      <section class="card hall" id="rep-card" hidden></section>
       <div class="reportbar" id="reportbar" hidden><span id="rb-text"></span><button id="rb-go" class="primary">What did it do?</button></div>
       <section class="card report" id="report" hidden aria-live="polite"></section>
       <div class="compare" id="compare" hidden><p id="cmp-text"></p><div class="row"><button id="b-keepA">Keep A</button><button id="b-keepB">Keep B</button></div></div>
