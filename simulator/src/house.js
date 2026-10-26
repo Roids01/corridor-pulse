@@ -85,6 +85,7 @@ function repMonth(M,P,t){const R=M.rep;if(!R||R.over)return;const mo=(t-1)%12,yr
   else if(t-R.pending.t>=2&&R.pending.kind!=='term')repAuto(M,R);
   if(mo===6&&yr%2===1){const dead=R.bills.filter(b=>b.status==='committee');for(const b of dead){b.status='died';b.due=t;}if(dead.length)repNote(R,t,'Formal sessions ended July 31. '+dead.length+' of your bills died in committee, like most of the thousands filed each session.','warn');}
   // elections: primary in September, general in November, every even year
+  if((mo===5||mo===8)&&yr%2===1&&R.fac&&typeof polRepPoll==='function')polRepPoll(M,R,t);
   if(mo===8&&yr%2===1)repPrimary(M,R,t);
   if(mo===10&&yr%2===1&&!R.over)repGeneral(M,R,t);
   if(t-R.t0>=R.term&&!R.over&&!R.pending&&!R.reported){R.report=repReport(M,R);R.reported=true;R.pending={kind:'term',t};}

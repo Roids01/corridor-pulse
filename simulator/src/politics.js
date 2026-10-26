@@ -84,17 +84,26 @@ function polRepPrimary(M,R,t){const P=repParty(R);if(!P.caucus){repNote(R,t,'Une
   else{R.primaryWon=(R.primaryWon||0)+1;repNote(R,t,'You beat '+rival+', '+from+', '+Math.round(v*100)+'% to '+Math.round((1-v)*100)+'%.','good');rpaper(R,t,'Incumbent survives a primary in the '+R.dist,'');}
   return true;}
 // November: a Democrat in a blue district is usually unopposed; everyone else has a real race
-function polRepGeneral(M,R,t){const P=repParty(R),f=R.fac,n=(rRnd(R)-0.5)*0.06;let v,opp;
-  if(P.caucus==='dem'){if(R.lean>0.7){repNote(R,t,'You won the general election without a major-party opponent.','good');return true;}v=R.lean*0.7+R.approval*0.35+(f.ind.sup-50)/500+n;opp='a Republican';}
-  else if(P.caucus==='rep'){v=(1-R.lean)*0.75+R.approval*0.25+0.02+(R.cross||0)*0.85+(f.ind.sup-50)/400+(f.rep.sup-50)/600+n;opp='a Democrat';}
-  else if(R.party==='ind'){v=0.01+R.approval*0.4+(R.cross||0)*0.6+(f.ind.sup-50)/300+n;opp='a Democrat and a Republican';}
-  else{v=0.06+R.approval*0.42+(R.cross||0)*0.5+(f.lib.sup+f.ind.sup-100)/400+n;opp='a Democrat and a Republican';}
-  // a base that feels betrayed stays home
-  const core=f[P.core].sup;if(core<45)v-=(45-core)/300;
-  v=clampv(v,0,1);
-  if(v<0.5){R.over={t,why:'You lost the general election to '+opp+', with '+Math.round(v*100)+'% of the vote.'};repNote(R,t,R.over.why,'bad');rpaper(R,t,'Incumbent loses in the '+R.dist,'');}
+// the November race without the luck: what the polls would say, and why
+function polRepProjection(R){const P=repParty(R),f=R.fac,c=R.cross||0,parts=[];let v;
+  if(P.caucus==='dem'){if(R.lean>0.7)return{v:1,unopposed:true,parts:[]};v=R.lean*0.7+R.approval*0.35+(f.ind.sup-50)/500;parts.push(['Your district’s Democratic lean',R.lean*0.7],['Your approval',R.approval*0.35],['Independents',(f.ind.sup-50)/500]);}
+  else if(P.caucus==='rep'){const base=(1-R.lean)*0.75;v=base+R.approval*0.25+0.02+c*0.85+(f.ind.sup-50)/400+(f.rep.sup-50)/600;parts.push(['Republican-leaning voters in the district',base+0.02],['Your approval ('+Math.round(R.approval*100)+'%)',R.approval*0.25],['Crossover credit from local fights',c*0.85],['Independents and your base',(f.ind.sup-50)/400+(f.rep.sup-50)/600]);}
+  else if(R.party==='ind'){v=0.01+R.approval*0.4+c*0.6+(f.ind.sup-50)/300;parts.push(['Your approval ('+Math.round(R.approval*100)+'%)',R.approval*0.4+0.01],['Crossover credit from local fights',c*0.6],['Independents',(f.ind.sup-50)/300]);}
+  else{v=0.06+R.approval*0.42+c*0.5+(f.lib.sup+f.ind.sup-100)/400;parts.push(['Your approval ('+Math.round(R.approval*100)+'%)',R.approval*0.42+0.06],['Crossover credit from local fights',c*0.5],['Libertarians and independents',(f.lib.sup+f.ind.sup-100)/400]);}
+  const core=f[P.core].sup;if(core<45){v-=(45-core)/300;parts.push(['Your base staying home',-(45-core)/300]);}
+  return{v,parts};}
+function polRepWhy(R,pr){const opp=repParty(R).caucus?'':'';const lines=pr.parts.map(([k,x])=>k+': '+(x>=0?'+':'−')+Math.round(Math.abs(x)*100));
+  const tip=repParty(R).caucus==='dem'?'':(R.cross||0)<0.08?' What moves votes across party lines here: bringing money home, solving constituents’ cases, voting with the district on local issues, and taking the district’s side in its crises.':'';
+  return lines.join(' · ')+'.'+tip;}
+function polRepGeneral(M,R,t){const P=repParty(R),n=(rRnd(R)-0.5)*0.06,pr=polRepProjection(R);
+  if(pr.unopposed){repNote(R,t,'You won the general election without a major-party opponent.','good');return true;}
+  const opp=P.caucus==='dem'?'a Republican':P.caucus==='rep'?'a Democrat':'a Democrat and a Republican';const v=clampv(pr.v+n,0,1);
+  if(v<0.5){R.over={t,why:'You lost the general election to '+opp+', with '+Math.round(v*100)+'% of the vote.'};repNote(R,t,R.over.why,'bad');repNote(R,t,'How the vote added up: '+polRepWhy(R,pr),'info');rpaper(R,t,'Incumbent loses in the '+R.dist,'');}
   else{repNote(R,t,'Re-elected over '+opp+' with '+Math.round(v*100)+'% of the vote.','good');if(!P.caucus||P.caucus==='rep')rpaper(R,t,'The '+R.dist+' re-elects its '+POL_SHORT[R.party].toLowerCase(),Math.round(v*100)+'% of the vote');}
   return true;}
+// polls before November, so a close race is never a surprise
+function polRepPoll(M,R,t){const P=repParty(R);if(P.caucus==='dem'&&R.lean>0.7)return;const pr=polRepProjection(R),v=Math.round(clampv(pr.v,0,1)*100);
+  rpaper(R,t,'Poll: '+(v>=50?'you lead ':'you trail ')+v+' to '+(100-v)+' in the '+R.dist,'Margin of error about 4 points');repNote(R,t,'A poll of the November race has you at '+v+'%. '+polRepWhy(R,pr),v>=52?'good':v>=48?'warn':'bad');}
 
 const rIs=(R,...ks)=>ks.includes(R.party);
 const POL_RSCENES=[
@@ -104,7 +113,7 @@ const POL_RSCENES=[
       {l:'Keep your name on it and make noise',n:'Your base likes it; the bill likely dies',fx:(M,R)=>{rFl(M,R,'giveaway',0);polBump(R,'rep',8);polPC(R,4);}},
       {l:'Start a ballot question',n:'Costs political capital; a year of signatures',fx:(M,R)=>{rFl(M,R,'ballot','go');polPC(R,-12);polBump(R,'rep',6);polBump(R,'lib',6);}}]},
   {id:'lp-ballot',pri:1,when:(M,R)=>R.flags.ballot==='go'&&rSince(M,R,'ballot')>=10,who:()=>'Your ballot committee',txt:(M,R)=>'“We turned in the signatures. The question is on the November ballot. The Legislature can still pass its own version to head it off. Leadership has called to ask what you’d accept.”',
-    ch:[{l:'Hold out for the ballot',n:'All or nothing',fx:(M,R)=>{const win=rRnd(R)<0.3+R.approval*0.4+(R.fac.ind.sup-50)/200;rFl(M,R,'ballot',win?'won':'lost');if(win){rApp(R,0.05);polBump(R,'rep',10);polBump(R,'ind',8);polPC(R,10);rpaper(R,M.t,'Voters pass a question the Legislature wouldn’t','The '+R.dist+' led the campaign');}else{rApp(R,-0.02);polBump(R,'rep',-4);}}},
+    ch:[{l:'Hold out for the ballot',n:'All or nothing',fx:(M,R)=>{const win=rRnd(R)<0.3+R.approval*0.4+(R.fac.ind.sup-50)/200;rFl(M,R,'ballot',win?'won':'lost');if(win){rApp(R,0.05);R.cross=(R.cross||0)+0.06;polBump(R,'rep',10);polBump(R,'ind',8);polPC(R,10);rpaper(R,M.t,'Voters pass a question the Legislature wouldn’t','The '+R.dist+' led the campaign');}else{rApp(R,-0.02);polBump(R,'rep',-4);}}},
       {l:'Take the Legislature’s compromise',n:'Half a loaf, and a law',fx:(M,R)=>{rFl(M,R,'ballot','deal');R.trust=clampv(R.trust+0.08,0,1);polBump(R,'ind',6);polBump(R,'lib',-6);polBump(R,'rep',2);}}]},
   {id:'lp-rep2',when:(M,R)=>rIs(R,'rep','biz')&&M.t-R.t0>=10&&R.votes.length>=3,who:()=>'A reporter from the State House News Service',txt:(M,R)=>{const w=R.votes.filter(v=>v.yes===(v.lp>0)).length;return'“You voted with Democratic leadership on '+w+' of '+R.votes.length+' roll calls. Your party’s activists are calling you a Democrat in all but name. Are they wrong?”';},
     ch:[{l:'“I vote for my district, not a party.”',n:'Independents nod; activists don’t',fx:(M,R)=>{polBump(R,'ind',6);polBump(R,R.party==='rep'?'rep':'dsa',R.party==='rep'?-6:-3);}},
@@ -316,4 +325,4 @@ function polTable(X,shares,intro,outro){if(!X.fac)return'';return'<h3>Factions</
     '<div class="fbars"><span>Support</span><i class="fb"><i style="width:'+Math.round(st.sup)+'%"></i></i><b>'+Math.round(st.sup)+'</b><span>Radicalization</span><i class="fb rad"><i style="width:'+Math.round(st.rad)+'%"></i></i><b>'+Math.round(st.rad)+'</b></div></div>';}).join('')+'</div><p class="note">'+outro+'</p>';}
 function polPartyPicker(table,attr){return'<h3>Which party do you run under?</h3><div class="hall-choices">'+POL_ORDER.map(k=>{const P=table[k];return'<button '+attr+'="'+k+'"><b>As '+esc(P.who)+'</b><span>'+esc(P.blurb)+'</span></button>';}).join('')+'</div>';}
 
-if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{polRepReport,polGovReport,polRepGoals,polGovGoals,PARTY_REP,PARTY_GOV,BILL_FAC,polPickRep,polPickGov,polRepMonth,polGovMonth,polRepPrimary,polRepGeneral,polGovPrimary,polGovElect,POL_RSCENES,POL_GSCENES,MA_SHARES});
+if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{polRepProjection,polRepWhy,polRepReport,polGovReport,polRepGoals,polGovGoals,PARTY_REP,PARTY_GOV,BILL_FAC,polPickRep,polPickGov,polRepMonth,polGovMonth,polRepPrimary,polRepGeneral,polGovPrimary,polGovElect,POL_RSCENES,POL_GSCENES,MA_SHARES});
