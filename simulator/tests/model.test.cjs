@@ -495,7 +495,7 @@ test("Parties on Beacon Hill: a Republican legislator and a Libertarian governor
   const seen = [];
   for (let i = 0; i < 26; i++) { S.step(M, P); const r = M.rep; if (!r || r.over) break; const k = r.pending && r.pending.kind;
     if (k === "scene") { seen.push(r.pending.id); S.repSceneChoose(M, r, 0); }
-    else if (k === "speaker") S.repSpeaker(M, r, 1); else if (k === "committee") S.repCommittee(M, r, "wm"); else if (k === "budget") S.repBudget(M, r, [], true); else if (k === "vote") S.repVote(M, r, false); else if (k === "term") break; }
+    else if (k === "speaker") S.repSpeaker(M, r, 1); else if (k === "committee") S.repCommittee(M, r, "wm"); else if (k === "budget") S.repBudget(M, r, [], true); else if (k === "vote") S.repVote(M, r, ((S.BILL_FAC[r.pending.id] || {}).rep || 0) > 0); else if (k === "term") break; }
   assert.ok(seen.includes("lp-rep1"), "the minority leader explains how it works");
   assert.ok(M.rep.fac.rep.sup >= 40, "voting with the base keeps it");
   assert.ok(S.repEpilogue(M, M.rep).some((l) => /Republican/.test(l)), "the epilogue names the party");
@@ -509,4 +509,13 @@ test("Parties on Beacon Hill: a Republican legislator and a Libertarian governor
     if (k === "scene") { gs.push(g.pending.id); S.govSceneChoose(N, g, 0); } else if (k === "event") S.govEventChoose(N, g, 0); else if (k === "budget") { const bill = S.legislate(N, g, S.govBase(g)); S.govSign(N, g, bill, []); } else if (k === "term") break; else g.pending = null; }
   assert.ok(gs.some((id) => /^g[pf]-/.test(id)), "party or faction scenes reach the governor: " + gs.join(","));
   assert.ok(N.gov2.pc >= 0 && N.gov2.pc <= 100);
+});
+
+test("Wins on your own terms: party-line goals can't be met by skipping the votes, and ideological reports have four parts", () => {
+  const R = { party: "rep", votes: [], flags: {}, fac: { ind: { sup: 60 } }, delivered: 2, approval: 0.6 };
+  const line = S.polRepGoals(R)[0][1];
+  assert.equal(line(R), false, "no roll calls on the base's issues: the line goal isn't met by default");
+  R.votes.push({ id: "taxcut", yes: true }); assert.equal(line(R), true);
+  R.votes.push({ id: "rentcap", yes: true }); assert.equal(line(R), false, "one vote against the base breaks it");
+  for (const k of ["dem", "rep", "ind", "lib", "dsa", "biz"]) assert.equal(S.polGovGoals({}, Object.assign({ party: k, tax: {}, log: [], policy: {}, fac: { dem: {}, rep: {} } }, {})).length, 4, k);
 });

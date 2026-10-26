@@ -260,7 +260,7 @@ function fiscalCheck(M,H,t){const tot=DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend
 // families kept in their homes: evictions in your last year, against your first
 function evGoal(M,H){const e=H.evHist||[];if(e.length<13)return{txt:'Families kept in their homes',val:'too early to tell',ok:true};const last=e[e.length-1]-e[e.length-13],n=M.hh.filter(h=>h.zone===H.z).length,cap=Math.max(4,Math.round(n*0.02));
   return{txt:'Families kept in their homes: under 2 in 100 evicted last year',val:last+' of '+n+' simulated households',ok:last<cap};}
-function termReport(M,H){const z=M.zones[H.z],tot=DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend.fixed),qAvg=DEPTS.reduce((s,d)=>s+H.q[d.k],0)/DEPTS.length,q0=DEPTS.reduce((s,d)=>s+H.q0[d.k],0)/DEPTS.length;
+function termReport(M,H){if(H.ideo&&H.fac&&typeof ideoTermReport==='function'){const r=ideoTermReport(M,H);if(r)return r;}const z=M.zones[H.z],tot=DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend.fixed),qAvg=DEPTS.reduce((s,d)=>s+H.q[d.k],0)/DEPTS.length,q0=DEPTS.reduce((s,d)=>s+H.q0[d.k],0)/DEPTS.length;
   const rentG=(z.rentU/H.rent0)/(restRent(M,H)/H.rentRest0)-1,orgAvg=H.orgs.reduce((s,o)=>s+o.rel,0)/H.orgs.length;
   const g=[{txt:'Residents approve of the job you’re doing',val:Math.round(H.approval*100)+'%',ok:H.approval>=0.5},
     {txt:H.role.boss==='voters'?'The council still backs you':(/^the /i.test(H.role.boss)?hcapS(H.role.boss):'The '+H.role.boss)+' still back'+(/ and /.test(H.role.boss)?'':'s')+' you',val:Math.round(H.conf*100)+'%',ok:H.conf>=0.5},

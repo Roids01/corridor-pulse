@@ -81,14 +81,14 @@ const LEGIS_SCENES=[
       {l:'Stay in the House',n:'Seniority has its uses',fx:(M,R)=>{rFl(M,R,'sen','stay');R.trust=clampv(R.trust+0.03,0,1);}}]}];
 // campaign scenes for each election: endorsements, where to knock, the debate
 function campScenes(e){const inYear=(M,R)=>{const y=rYr(M,R);return y===e*2-1;};
-  return[{id:'camp1-'+e,pri:1,when:(M,R)=>inYear(M,R)&&rMo(M)>=1&&rMo(M)<=6,who:()=>'Your campaign manager',txt:()=>'“The primary is in September. Endorsements come early. We can chase one big one this spring.”',
+  return[{id:'camp1-'+e,pri:2,when:(M,R)=>inYear(M,R)&&rMo(M)>=1&&rMo(M)<=6,who:()=>'Your campaign manager',txt:()=>'“The primary is in September. Endorsements come early. We can chase one big one this spring.”',
     ch:[{l:'The building trades and the teachers’ union',n:'Money and doors',fx:(M,R)=>{rFl(M,R,'end'+e,'labor');R.primaryAdj=(R.primaryAdj||0)-0.05;R.chest=(R.chest||0)+1;}},
       {l:'The progressive groups',n:'Volunteers; leadership raises an eyebrow',fx:(M,R)=>{rFl(M,R,'end'+e,'prog');R.primaryAdj=(R.primaryAdj||0)-0.06;R.trust=clampv(R.trust-0.03,0,1);}},
       {l:'The local mayors and managers',n:'Quiet credibility',fx:(M,R)=>{rFl(M,R,'end'+e,'local');R.primaryAdj=(R.primaryAdj||0)-0.03;}}]},
-    {id:'camp2-'+e,pri:1,when:(M,R)=>inYear(M,R)&&rMo(M)>=3&&rMo(M)<=7&&R.flags['end'+e]&&rSince(M,R,'end'+e)>=1,who:()=>'Your field director',txt:()=>'“We have six weekends of volunteers. Where do they knock?”',
+    {id:'camp2-'+e,pri:2,when:(M,R)=>inYear(M,R)&&rMo(M)>=3&&rMo(M)<=7&&R.flags['end'+e]&&rSince(M,R,'end'+e)>=1,who:()=>'Your field director',txt:()=>'“We have six weekends of volunteers. Where do they knock?”',
     ch:[{l:'The neighborhoods that always vote',n:'Turn out your base',fx:(M,R)=>{R.primaryAdj=(R.primaryAdj||0)-0.03;rFl(M,R,'field'+e,'base');}},
       {l:'The neighborhoods that never get a knock, in Spanish and Portuguese too',n:'New voters; slower',fx:(M,R)=>{R.primaryAdj=(R.primaryAdj||0)-0.04;rApp(R,0.03);rFl(M,R,'field'+e,'new');}}]},
-    {id:'camp3-'+e,pri:1,when:(M,R)=>inYear(M,R)&&rMo(M)>=5&&rMo(M)<=7&&R.flags['field'+e]&&rSince(M,R,'field'+e)>=1,who:()=>'The moderator of the candidates’ forum',txt:(M,R)=>'“Your opponent says you vote however the '+(R.chamber==='House'?'Speaker':'Senate President')+' tells you. Will you commit tonight to voting against '+rLead(R)+' for leader next session?”',
+    {id:'camp3-'+e,pri:2,when:(M,R)=>inYear(M,R)&&rMo(M)>=5&&rMo(M)<=7&&R.flags['field'+e]&&rSince(M,R,'field'+e)>=1,who:()=>'The moderator of the candidates’ forum',txt:(M,R)=>'“Your opponent says you vote however the '+(R.chamber==='House'?'Speaker':'Senate President')+' tells you. Will you commit tonight to voting against '+rLead(R)+' for leader next session?”',
     ch:[{l:'“I’ll vote for whoever is best for this district.”',n:'A dodge, a careful one',fx:(M,R)=>{rFl(M,R,'debate'+e,'dodge');}},
       {l:'“Yes. It’s time for new leadership.”',n:'The room cheers; leadership hears it',fx:(M,R)=>{rFl(M,R,'debate'+e,'yes');R.primaryAdj=(R.primaryAdj||0)-0.05;R.trust=clampv(R.trust-0.15,0,1);}},
       {l:'“No. Seniority brings money home, and here’s the list.”',n:'Honest; some boos',fx:(M,R)=>{rFl(M,R,'debate'+e,'no');R.primaryAdj=(R.primaryAdj||0)+0.02;R.trust=clampv(R.trust+0.04,0,1);}}]}];}

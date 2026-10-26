@@ -174,6 +174,7 @@ table.ind{width:100%;min-width:0;border-collapse:collapse;font-size:13px;table-l
 .fbars{display:grid;grid-template-columns:auto 1fr auto;gap:3px 8px;align-items:center;font-size:12px;margin:6px 0 2px;font-variant-numeric:tabular-nums}.fb{display:block;height:7px;background:var(--paper,var(--grid));border-radius:3px;overflow:hidden;border:1px solid var(--rule,var(--line))}.fb i{display:block;height:100%;background:var(--cA)}.fb.rad i{background:var(--stamp,var(--red))}
 .pcc{font-style:normal;font-family:var(--f-mono);font-size:10.5px;color:var(--cC);margin-left:4px;white-space:nowrap}.card.hall .eff:disabled{opacity:.5}
 .facl{font-weight:600}.facl.f-dem{color:var(--cB)}.facl.f-rep{color:var(--stamp,var(--red))}.facl.f-ind{color:var(--pmut)}.facl.f-lib{color:var(--cC)}.facl.f-dsa{color:var(--cG,var(--cD))}.facl.f-biz{color:var(--cA)}
+.chal-goals li.goal-sec{list-style:none;font-family:var(--f-mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--pmut,var(--muted));margin:10px 0 2px;padding:0}.chal-goals li.goal-sec:first-child{margin-top:0}
 .lobby-head h2{margin:0 0 4px}.lobby-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-top:8px}
 .lobby-tile{display:flex;flex-direction:column;gap:6px;text-align:left;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);cursor:pointer;min-height:170px}.lobby-tile:hover{border-color:var(--accent)}.lobby-tile.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
 .lobby-tile .lt-who{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.lobby-tile b{font-size:18px}.lobby-tile .lt-txt{font-size:13.5px;color:var(--muted);line-height:1.45;font-weight:400}.lobby-tile .lt-time{font-size:12px;color:var(--accent);margin-top:auto}
@@ -1870,8 +1871,11 @@ function amendBy(M,H,p,log,passes){const cuts=[];for(let i=0;i<12&&!passes(p);i+
   if(cuts.length)log.push('Cuts made: '+[...new Set(cuts)].join(', ')+'.');}
 // the finance director's plans: balanced budgets with different politics, built from this year's numbers
 function hallPlans(M,H){const base=()=>{const p=hallBase(H);p.eff=[];return p;},used=H.effUsed||[],plans=[];
-  const balance=(p,order,maxDraw)=>{let pr=hallProject(M,H,p);if(pr.gap>0&&maxDraw>0&&!H.overseer){p.draw=+Math.min(pr.gap+0.001,H.reserves*maxDraw).toFixed(3);pr=hallProject(M,H,p);}
-    let n=0;while(pr.gap>0.0005&&n<120){for(const k of order)p.d[k]=+(p.d[k]-0.25).toFixed(2);pr=hallProject(M,H,p);n++;}return pr;};
+  const balance=(p,order,maxDraw)=>{let pr=hallProject(M,H,p);
+    // schools never go below the state's required net school spending
+    let f=0;while(pr.belowFloor&&f<60){p.d.schools=+(p.d.schools+0.25).toFixed(2);pr=hallProject(M,H,p);f++;}if(pr.gap>0&&maxDraw>0&&!H.overseer){p.draw=+Math.min(pr.gap+0.001,H.reserves*maxDraw).toFixed(3);pr=hallProject(M,H,p);}
+    // no department loses more than 10% in one year while others can give; past that, everyone gives
+    let n=0;while(pr.gap>0.0005&&n<240){const ok=order.filter(k=>!(k==='schools'&&pr.spend.schools<=pr.floor+0.05));const open=ok.filter(k=>p.d[k]>-10);const go=open.length?open:ok.length?ok:order;for(const k of go)p.d[k]=+(p.d[k]-0.25).toFixed(2);pr=hallProject(M,H,p);n++;}return pr;};
   const sum=(p,pr)=>{const slip=DEPTS.filter(d=>pr.spend[d.k]/pr.need[d.k]<0.985).map(d=>d.name.toLowerCase());const w=H.F.board==='council'?hallWhip(M,H,p):null;return{slip,yes:w?w.yes:null,n:w?w.n:null,resLeft:H.reserves-(p.draw||0),over:pr.over>0.0005};};
   // 1: protect schools and safety; the rest gives
   {const p=base();const pr=balance(p,['admin','works','housing'],0.25);plans.push({id:'protect',name:'Protect schools and safety',p,why:'Streets, City Hall and housing programs take the cuts; a quarter of the reserves fills part of the gap.',...sum(p,pr)});}
@@ -1881,10 +1885,14 @@ function hallPlans(M,H){const base=()=>{const p=hallBase(H);p.eff=[];return p;},
   // 3: ask for more (an override), unless the state is watching or there is no limit
   if(!H.overseer&&!H.noLimit){const p=base();let pr=hallProject(M,H,p);if(pr.gap>0){p.levy=+(p.levy+pr.gap/H.rev.levy*100+0.05).toFixed(2);pr=hallProject(M,H,p);}const odds=pr.over>0.0005?hallBallot(M,H,pr,p):null;
     plans.push({id:'override',name:'Ask voters for more',p,why:pr.over>0.0005?'Holds every service and puts a '+fmtM(pr.over)+' override on the ballot. Today it would get about '+Math.round(odds*100)+'% yes'+(H.id==='chelsea'?'; Chelsea voters turned down the last one, in 1991':'')+'.':'No override needed this year.',...sum(p,pr)});}
-  if(H.ideo==='rep'||H.ideo==='lib'){const p=base();p.levy=0;const pr=balance(p,['admin','housing','works','safety','schools'],0);plans.unshift({id:'lean',name:'Lean and flat: no tax increase',p,why:'The levy stays where it is; every department but schools and safety trims first, and the reserves stay whole.',...sum(p,pr)});}
-  if(H.ideo==='dsa'){const p=base();p.d.housing+=6;p.eff=effAvail(H).filter(e=>e.id==='social'||e.id==='pb').map(e=>e.id).slice(0,2);if(H.cls)p.shift=1.75;const pr=balance(p,['admin','works'],0.35);plans.unshift({id:'invest',name:'Invest in housing, tax property to the limit',p,why:'Housing grows, social housing and participatory budgeting start, commercial property pays the most allowed, and reserves cover the rest.',...sum(p,pr)});}
-  if(H.ideo==='biz'){const p=base();p.eff=effAvail(H).filter(e=>e.id==='bid'||e.id==='parkmin').map(e=>e.id);p.upzone=true;if(H.cls)p.shift=Math.max(1,H.cls.shift-0.1);const pr=balance(p,['admin','housing','works'],0.3);plans.unshift({id:'grow',name:'Grow the tax base',p,why:'Rezone for growth, ease the commercial tax, a business district on Broadway; City Hall and housing trim to make room.',...sum(p,pr)});}
-  if(H.ideo==='dem'){const p=base();p.eff=effAvail(H).filter(e=>e.id==='housingtrust'||e.id==='gic').map(e=>e.id);const pr=balance(p,['admin','works'],0.3);plans.unshift({id:'core',name:'Protect the core, grow housing',p,why:'Schools and safety hold, the housing trust grows, the health plan switch saves money, and reserves bridge the rest.',...sum(p,pr)});}
+  // the philosophies' own plans: each keeps faith with its platform and protects what its voters can't do without
+  const mine=ids=>effAvail(H).filter(e=>ids.includes(e.id)).map(e=>e.id);
+  if(H.ideo==='rep'){const p=base();p.levy=+Math.min(p.levy,1.5+(H.newGrowth||0)/H.rev.levy*100).toFixed(2);p.eff=mine(['privatize','zbb','freeze','gic','dispatch','shared']);p.d.safety=+(p.d.safety+1).toFixed(2);const pr=balance(p,['admin','admin','works','housing','schools'],0.3);plans.unshift({id:'lean',name:'Lean: hold tax growth under 2%',p,why:'The tax on existing property grows 1.5%, well under the limit; new construction adds the rest. Police, fire and schools are protected; contracting out, a hiring freeze and a line-by-line review pay for it, and City Hall and streets trim the rest.',...sum(p,pr)});}
+  if(H.ideo==='lib'){const p=base();p.levy=+Math.min(p.levy,1+(H.newGrowth||0)/H.rev.levy*100).toFixed(2);p.eff=mine(['privatize','zbb','landsale','byright','parkmin','freeze','gic','dispatch','shared']);const pr=balance(p,['admin','admin','works','safety','housing','schools'],0.3);plans.unshift({id:'lean',name:'Smaller government: hold tax bills flat, sell what we don’t need',p,why:'The tax on existing property grows just 1%; new construction adds the rest. Contract out, sell surplus land, end parking minimums and cut City Hall hardest; schools, safety and housing keep up with their costs as long as the money lasts.',...sum(p,pr)});}
+  if(H.ideo==='ind'){const p=base();p.eff=mine(['opendata','commission','zbb','gic','dispatch','shared','energy']);const pr=balance(p,['admin','works','housing','safety','schools'],0.05);plans.unshift({id:'steady',name:'Steady hands: savings first, cuts shared, numbers public',p,why:'The levy rises to the limit, every savings tool that works is switched on, and what remains is shared across departments, with the books online for anyone to check.',...sum(p,pr)});}
+  if(H.ideo==='dsa'){const p=base();p.d.housing+=6;p.eff=mine(['social','pb','gic']);if(H.cls)p.shift=1.75;const pr=balance(p,['admin','works'],0.35);plans.unshift({id:'invest',name:'Invest in housing, tax property to the limit',p,why:'Housing grows, social housing and participatory budgeting start, commercial property pays the most allowed, and reserves cover the rest.',...sum(p,pr)});}
+  if(H.ideo==='biz'){const p=base();p.eff=mine(['bid','parkmin','byright','gic','dispatch']);p.upzone=true;if(H.cls)p.shift=Math.max(1,H.cls.shift-0.1);p.d.works=+(p.d.works+1).toFixed(2);const pr=balance(p,['admin','admin','works'],0.3);plans.unshift({id:'grow',name:'Grow the tax base',p,why:'Rezone for growth, ease the commercial tax, a business district on Broadway, and put the new money into streets and parking so growth doesn’t choke the city; City Hall trims to make room.',...sum(p,pr)});}
+  if(H.ideo==='dem'){const p=base();p.eff=mine(['housingtrust','gic','dispatch']);const pr=balance(p,['admin','works'],0.3);plans.unshift({id:'core',name:'Protect the core, grow housing',p,why:'Schools and safety hold, the housing trust grows, the health plan switch saves money, and reserves bridge the rest.',...sum(p,pr)});}
   // 4: share the pain evenly, keep the reserves
   {const p=base();const pr=balance(p,['schools','safety','works','housing','admin'],0);plans.push({id:'even',name:'Everyone trims, keep the reserves',p,why:'Every department gives a little; the reserves stay whole for a bad year.',...sum(p,pr)});}
   return plans;}
@@ -1944,7 +1952,7 @@ function hallMonth(M,P,t){const H=M.hall;if(!H||H.over)return;const z=M.zones[H.
   if(mo===0||mo===6)H.hist.push({t,ap:H.approval,conf:H.conf,res:H.reserves,levy:H.rev.levy,q:Object.assign({},H.q)});}
 function hallNewYear(M,H,t){H.year++;const a=H.adopted;
   // what was built last year adds to the levy limit ("new growth"), as in the real formula
-  const z=M.zones[H.z],built=(z.added||0)-(H.added0===undefined?(H.added0=z.added||0):H.added0);H.added0=z.added||0;H.newGrowth=Math.max(0,built)*H.rev.levy/Math.max(1,z.n0)*0.8+(H.growthBonus||0)+(H.upzone&&typeof S$==='function'?S$(H,0.8):0);H.growthBonus=0;// rezoning brings permits, renovations and new value onto the rolls
+  const z=M.zones[H.z],built=(z.added||0)-(H.added0===undefined?(H.added0=z.added||0):H.added0);H.added0=z.added||0;H.newGrowth=Math.max(0,built)*H.rev.levy/Math.max(1,z.n0)*0.8+(H.growthBonus||0)+(H.upzone&&typeof S$==='function'?S$(H,0.8):0);H.ngCum=(H.ngCum||0)+H.newGrowth;H.growthBonus=0;// rezoning brings permits, renovations and new value onto the rolls
   if(H.ceiling<Infinity){const g=1.03+Math.max(0,built)/Math.max(1,z.n0)*0.8;H.ceiling*=g;H.value*=g;}
   H.nssFloor*=1.025;if(a&&a.pr&&H.sc){H.sc.mood=clampv((a.pr.spend.schools/a.pr.need.schools-1)*10,-1,1);}
   if(a&&a.pr){const pr=a.pr;for(const d of DEPTS){H.spend[d.k]=pr.spend[d.k];H.need[d.k]=pr.need[d.k];}H.spend.fixed=pr.fixed;H.rev.levy=pr.levy;H.rev.aid=pr.aid;H.rev.local=pr.local;H.reserves-=pr.draw;
@@ -2253,7 +2261,7 @@ function fiscalCheck(M,H,t){const tot=DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend
 // families kept in their homes: evictions in your last year, against your first
 function evGoal(M,H){const e=H.evHist||[];if(e.length<13)return{txt:'Families kept in their homes',val:'too early to tell',ok:true};const last=e[e.length-1]-e[e.length-13],n=M.hh.filter(h=>h.zone===H.z).length,cap=Math.max(4,Math.round(n*0.02));
   return{txt:'Families kept in their homes: under 2 in 100 evicted last year',val:last+' of '+n+' simulated households',ok:last<cap};}
-function termReport(M,H){const z=M.zones[H.z],tot=DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend.fixed),qAvg=DEPTS.reduce((s,d)=>s+H.q[d.k],0)/DEPTS.length,q0=DEPTS.reduce((s,d)=>s+H.q0[d.k],0)/DEPTS.length;
+function termReport(M,H){if(H.ideo&&H.fac&&typeof ideoTermReport==='function'){const r=ideoTermReport(M,H);if(r)return r;}const z=M.zones[H.z],tot=DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend.fixed),qAvg=DEPTS.reduce((s,d)=>s+H.q[d.k],0)/DEPTS.length,q0=DEPTS.reduce((s,d)=>s+H.q0[d.k],0)/DEPTS.length;
   const rentG=(z.rentU/H.rent0)/(restRent(M,H)/H.rentRest0)-1,orgAvg=H.orgs.reduce((s,o)=>s+o.rel,0)/H.orgs.length;
   const g=[{txt:'Residents approve of the job you’re doing',val:Math.round(H.approval*100)+'%',ok:H.approval>=0.5},
     {txt:H.role.boss==='voters'?'The council still backs you':(/^the /i.test(H.role.boss)?hcapS(H.role.boss):'The '+H.role.boss)+' still back'+(/ and /.test(H.role.boss)?'':'s')+' you',val:Math.round(H.conf*100)+'%',ok:H.conf>=0.5},
@@ -2853,21 +2861,21 @@ const IDEOS={
   dem:{name:'Democrat',who:'a Democrat',blurb:'The party of most Chelsea voters who pick one: protect schools and services, back city workers, build affordable housing, and pay for it carefully. Democrats hold every statewide office and supermajorities in the Legislature.',
     goals:[['Schools better than when you started',(M,H)=>H.q.schools>=H.q0.schools+2],['At least 60 homes made affordable',(M,H)=>H.builtAff>=Math.round(60*H.gscale)],['City workers’ unions on good terms',(M,H)=>{const o=(H.orgs||[]).find(x=>x.id==='unions');return!o||o.rel>=0.55;}],['Approval of at least 50%',(M,H)=>H.approval>=0.5]]},
   rep:{name:'Republican',who:'a Republican',blurb:'Lower taxes, public safety, sound finances. Only about 5% of Chelsea voters are registered Republicans, but the party has held the governor’s office for long stretches, most recently 2015 to 2023.',
-    goals:[['Levy growing under 2% a year on average',(M,H)=>{const m=Math.max(12,M.t-H.t0);return Math.pow(H.rev.levy/H.rev0.levy,12/m)-1<0.02;}],['Police and fire better than when you started',(M,H)=>H.q.safety>=H.q0.safety+2],['Reserves of at least 8% of the budget',(M,H)=>{const tot=DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend.fixed);return H.reserves>=0.08*tot;}],['No override',(M,H)=>!H.overridePassed]]},
+    goals:[['Existing taxpayers: levy growth under 2% a year, new construction aside',(M,H)=>{const m=Math.max(12,M.t-H.t0);return Math.pow((H.rev.levy-(H.ngCum||0))/H.rev0.levy,12/m)-1<0.02;}],['Police and fire better than when you started',(M,H)=>H.q.safety>=H.q0.safety+2],['Reserves of at least 8% of the budget',(M,H)=>{const tot=DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend.fixed);return H.reserves>=0.08*tot;}],['No override',(M,H)=>!H.overridePassed]]},
   ind:{name:'Independent',who:'an independent',blurb:'Most Chelsea voters, about six in ten, are unenrolled in any party. No platform but competence: services that work, honest numbers, promises kept.',
-    goals:[['Approval of at least 55%',(M,H)=>H.approval>=0.55],['Democrats and Republicans both at least 45',(M,H)=>!!H.fac&&H.fac.dem.sup>=45&&H.fac.rep.sup>=45],['Every promise the reporter checked was kept',(M,H)=>{const p=(H.promises||[]).filter(x=>x.checked);return p.length>0&&p.every(x=>x.kept);}],['Reserves of at least 5%',(M,H)=>{const tot=DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend.fixed);return H.reserves>=0.05*tot;}]]},
+    goals:[['Approval of at least 50%',(M,H)=>H.approval>=0.5],['Democrats and Republicans both at least 45',(M,H)=>!!H.fac&&H.fac.dem.sup>=45&&H.fac.rep.sup>=45],['Every promise the reporter checked was kept',(M,H)=>{const p=(H.promises||[]).filter(x=>x.checked);return p.length>0&&p.every(x=>x.kept);}],['Reserves of at least 5%',(M,H)=>{const tot=DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend.fixed);return H.reserves>=0.05*tot;}]]},
   biz:{name:'Free-market capitalist',who:'a free-market capitalist',blurb:'Growth is the answer: let builders build, keep commercial taxes competitive, partner with business, and let new value on the tax rolls pay for services.',
     goals:[['At least three new buildings',(M,H)=>((H.pulse&&H.pulse.added)||0)>=3],['Unemployment no higher than when you started',(M,H)=>!H.pulse||!H.pulse0||H.pulse.u<=H.pulse0.u+0.003],['Commercial tax shift at 150% or lower',(M,H)=>!H.cls||H.cls.shift<=1.5],['Business on good terms',(M,H)=>{const o=(H.orgs||[]).find(x=>x.id==='chamber');return!o||o.rel>=0.6;}]]},
   lib:{name:'Libertarian',who:'a libertarian',blurb:'The smallest government that works: lower taxes, private contractors where they do the job cheaper, fewer rules on building and parking. Proposition 2½ came from this tradition, a taxpayers’ campaign that voters passed in 1980.',
-    goals:[['Property tax levy lower, after inflation, than when you started',(M,H)=>H.rev.levy/H.rev0.levy<=M.cpi/H.cpi0],['City spending per resident down, after inflation',(M,H)=>{const tot=DEPTS.reduce((s,d)=>s+H.spend[d.k],0),t0=H.tot0||tot,n=M.hh.filter(h=>h.zone===H.z).length,n0=H.pop0||n;return(tot/n)/(t0/n0)<=M.cpi/H.cpi0;}],
+    goals:[['Tax bills held flat: the levy on existing property grew no more than 1% a year',(M,H)=>{const m=Math.max(12,M.t-H.t0);return Math.pow((H.rev.levy-(H.ngCum||0))/H.rev0.levy,12/m)-1<=0.01;}],['Government smaller: spending at least 5% below what today’s services would cost',(M,H)=>{const sp=DEPTS.reduce((s,d)=>s+H.spend[d.k],0),nd=DEPTS.reduce((s,d)=>s+(H.need[d.k]||H.spend[d.k]),0);return sp<=0.95*nd;}],
       ['Reserves of at least 10% of the budget',(M,H)=>{const tot=DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend.fixed);return H.reserves>=0.1*tot;}],['No override, ever',(M,H)=>!H.overridePassed]]},
   dsa:{name:'Democratic socialist',who:'a democratic socialist',blurb:'Housing as a right, public options where the market fails, higher pay for the people who do the city’s work, and residents deciding how money is spent. In 2019 and 2021 Somerville voters elected several city councillors endorsed by the Democratic Socialists of America.',
     goals:[['Homes made permanently affordable: at least 120',(M,H)=>H.builtAff>=Math.round(120*H.gscale)],['Families kept housed: under 1 in 100 evicted last year',(M,H)=>{const e=H.evHist||[];if(e.length<13)return false;const n=M.hh.filter(h=>h.zone===H.z).length;return e[e.length-1]-e[e.length-13]<Math.max(3,Math.round(n*0.01));}],
       ['City workers and contractors paid at least $25 an hour',(M,H)=>!!(H.effUsed||[]).includes('wage25')],['Residents decide part of the budget (participatory budgeting)',(M,H)=>!!(H.effUsed||[]).includes('pb')]]}};
 // platform tools join the savings list for that path only
 const IDEO_EFFS=[
-  {id:'privatize',ideo:['rep','lib','biz'],name:'Contract out trash and recycling',note:'Cheaper per ton; the union fights it; service depends on the contractor',need:{works:-0.07},org:['unions',-0.3],flag:'privatized'},
-  {id:'zbb',ideo:['rep','lib','ind'],name:'Zero-based budgeting: every department justifies every dollar',note:'A hard year of reviews; real savings in City Hall',need:{admin:-0.06},flag:'zbb'},
+  {id:'privatize',ideo:['rep','lib','biz'],name:'Contract out trash and recycling',note:'Cheaper per ton; the union fights it; service depends on the contractor',need:{works:-0.1},org:['unions',-0.3],flag:'privatized'},
+  {id:'zbb',ideo:['rep','lib','ind'],name:'Zero-based budgeting: every department justifies every dollar',note:'A hard year of reviews; real savings in City Hall',need:{admin:-0.08},flag:'zbb'},
   {id:'landsale',ideo:['lib','biz','rep'],name:'Sell surplus city land to builders',note:'Cash for reserves and new taxpayers; the land is gone for good',once:2.5,flag:'landsale',org:['greenroots',-0.1]},
   {id:'byright',ideo:['lib','biz'],name:'Let builders build by right: cut permit reviews',note:'Faster homes and new growth; neighbors lose a say',local:0.3,flag:'byright',org:['devs',0.2]},
   {id:'social',ideo:'dsa',name:'A municipal social-housing fund',note:'The city builds and owns mixed-income homes, with state housing credits; costs money every year',add:{housing:1.5},homes:30,flag:'social',org:['tnd',0.1]},
@@ -2979,7 +2987,7 @@ const FACTIONS=[
 const MARKET_TOOLS=['privatize','zbb','landsale','byright','parkmin','tif','bid','freeze'],LEFT_TOOLS=['social','clt','wage25','pb','freebus'];
 // what each faction is reacting to this month (each signal is roughly -1..1)
 function facSignals(M,H){const months=Math.max(6,M.t-H.t0),tot=DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend.fixed),u=H.effUsed||[],f=H.flags||{};
-  const levyG=Math.pow(H.rev.levy/H.rev0.levy,12/months)-1,q=k=>(H.q[k]-H.q0[k])/20,qa=DEPTS.reduce((s,d)=>s+q(d.k),0)/DEPTS.length;
+  const levyG=Math.pow((H.rev.levy-(H.ngCum||0))/H.rev0.levy,12/months)-1,q=k=>(H.q[k]-H.q0[k])/20,qa=DEPTS.reduce((s,d)=>s+q(d.k),0)/DEPTS.length;
   const e=H.evHist||[],ev=e.length>=13?(e[e.length-1]-e[e.length-13]):0,n=M.hh.filter(h=>h.zone===H.z).length,org=id=>{const o=(H.orgs||[]).find(x=>x.id===id);return o?(o.rel-0.5)*2:0;};
   const pr=(H.promises||[]).filter(p=>p.checked),prom=pr.length?(pr.filter(p=>p.kept).length*2-pr.length)/pr.length:0;
   return{levy:clampv((levyG-0.025)/0.02,-1,1.5),svc:clampv(qa,-1,1),sch:clampv(q('schools'),-1,1),saf:clampv(q('safety'),-1,1),res:clampv((H.reserves/tot-0.05)/0.05,-1,1),
@@ -2996,10 +3004,18 @@ const FAC_W={dem:{sch:0.25,svc:0.15,aff:0.15,union:0.15,appr:0.2,ev:-0.1,levy:-0
 function facInit(H){H.fac={};for(const F of FACTIONS)H.fac[F.k]={sup:F.k==='dem'?58:F.k==='ind'?52:F.k==='rep'?42:F.k==='lib'?38:F.k==='dsa'?46:50,rad:F.k==='lib'||F.k==='dsa'?15:5,low:0};H.pc=H.pc===undefined?45:H.pc;}
 function facMonth(M,H,t){if(!H.fac)facInit(H);const S=facSignals(M,H);
   for(const F of FACTIONS){const w=FAC_W[F.k],st=H.fac[F.k];let target=50;for(const k in w)target+=100*w[k]*(S[k]||0)*0.5;if(H.ideo===F.k)target+=6;
+    if(H.ideo===F.k)target+=facExpect(M,H);if(F.k==='biz'&&H.cls&&H.cls.shift>1.6&&(H.effUsed||[]).includes('wage25'))target-=10;
     target+=(st.bump||0);st.bump=(st.bump||0)*0.85;st.sup=clampv(st.sup+(clampv(target,0,100)-st.sup)*0.25,0,100);
     if(st.sup<30){st.low++;st.rad=clampv(st.rad+(30-st.sup)*0.15+(st.low>6?1:0),0,100);}else{st.low=0;if(st.sup>45)st.rad=clampv(st.rad-2,0,100);}}
   // political capital: earned by approval and council trust, spent on hard things
-  const trust=H.board&&H.board.length?H.board.reduce((s,b)=>s+b.trust,0)/H.board.length:0.5;H.pc=clampv((H.pc||0)+0.8+(H.approval-0.5)*6+(trust-0.5)*4,0,100);}
+  const trust=H.board&&H.board.length?H.board.reduce((s,b)=>s+b.trust,0)/H.board.length:0.5;H.pc=clampv((H.pc||0)+0.8+(H.approval-0.5)*6+(trust-0.5)*4,0,100);
+  // a base that feels abandoned: political capital drains, and its councillors drift away
+  const own=H.ideo&&H.fac[H.ideo];if(own&&own.sup<40){H.pc=clampv(H.pc-(40-own.sup)*0.15-(own.rad>=40?1.5:0),0,100);for(const b of H.board)if(b.fac===H.ideo||(H.ideo==='biz'&&b.fac==='biz'))b.trust=clampv(b.trust-(40-own.sup)*0.0008,0,1);}
+  // capital flight: a mobilized business community doesn't just complain
+  if(H.fac.biz.rad>=65&&hallRnd(H)<1/6&&M.t-(H.flightT||-99)>=6){const f=bigFirm(M,H);if(f){H.flightT=M.t;H.flight=(H.flight||0)+1;const ws=f.workers.slice(0,Math.ceil(f.workers.length*0.5));for(const h of ws)fire(M,h,'Laid off when '+firmLabel(f)+' moved out of Chelsea');H.rev.local-=S$(H,0.5);H.growthBonus=(H.growthBonus||0)-S$(H,0.4);paper(H,M.t,firmLabel(f)+' moves out of Chelsea','The Chamber points to taxes and mandates');hallNote(H,M.t,firmLabel(f)+' left the city, taking jobs and some local revenue with it.','bad');}}}
+// what your own faction expects of you: delivery on the platform, and the tools that signal it
+function facExpect(M,H){const pc=typeof platformCard==='function'?platformCard(M,H):null;const met=pc?pc.ok:0;const tools=(H.effUsed||[]).filter(x=>{const e=typeof IDEO_EFFS!=='undefined'&&IDEO_EFFS.find(y=>y.id===x);return e&&e.ideo&&e.ideo.includes(H.ideo);}).length;
+  const months=M.t-H.t0;return months<6?0:-20+4*met+3*Math.min(3,tools);}
 function facBump(H,k,d){if(H.fac&&H.fac[k])H.fac[k].bump=(H.fac[k].bump||0)+d;}
 function facStatus(st){return st.rad>=65?['mobilized','bad']:st.rad>=40?['organizing','warn']:st.sup>=60?['with you','good']:st.sup>=45?['watching','ok']:st.sup>=30?['unhappy','warn']:['angry','bad'];}
 // councillors carry a faction (Chelsea's council is nonpartisan on the ballot; these are the members' own leanings)
@@ -3041,7 +3057,7 @@ const FAC_SCENES=[
   {id:'fx-biz1',pri:1,era:'present',when:(M,H)=>!!H.fac&&H.fac.biz.rad>=40,who:()=>'The president of the Chamber of Commerce',txt:(M,H)=>{const f=bigFirm(M,H);return'“'+(f?firmLabel(f):'One of our biggest employers')+' is looking at a site in Revere. Commercial taxes, the wage floor, permit delays: they told me it adds up. If they go, so do '+(f?f.workers.length*4:'a hundred')+' jobs.”';},
     ch:[{l:'Offer a ten-year tax break to stay',n:'Jobs stay; Democratic socialists call it a giveaway',fx:(M,H)=>{fl(M,H,'fxbiz','tif');H.rev.local-=S$(H,0.3);facBump(H,'biz',12);H.fac.biz.rad=Math.max(0,H.fac.biz.rad-20);facBump(H,'dsa',-8);}},
       {l:'Lower the commercial tax shift a notch',n:'Homeowners pay a bit more',fx:(M,H)=>{fl(M,H,'fxbiz','shift');if(H.cls)H.cls.shift=Math.max(1,H.cls.shift-0.1);facBump(H,'biz',8);facBump(H,'rep',3);facBump(H,'dsa',-6);}},
-      {l:'Call the bluff',n:'Maybe they stay; maybe they don’t',fx:(M,H)=>{fl(M,H,'fxbiz','bluff');if(hallRnd(H)<0.5){const f=bigFirm(M,H);if(f){const ws=f.workers.slice(0,Math.ceil(f.workers.length*0.6));for(const h of ws)fire(M,h,'Laid off when '+firmLabel(f)+' moved to Revere');}paper(H,M.t,'Employer leaves Chelsea for Revere','Chamber blames taxes; City Hall blames the market');}else{facBump(H,'dsa',6);paper(H,M.t,'Employer stays put after all','The Chamber’s warning fades');}}}]},
+      {l:'Call the bluff',n:'Maybe they stay; maybe they don’t',fx:(M,H)=>{fl(M,H,'fxbiz','bluff');if(hallRnd(H)<0.5){const f=bigFirm(M,H);if(f){H.flight=(H.flight||0)+1;const ws=f.workers.slice(0,Math.ceil(f.workers.length*0.6));for(const h of ws)fire(M,h,'Laid off when '+firmLabel(f)+' moved to Revere');}paper(H,M.t,'Employer leaves Chelsea for Revere','Chamber blames taxes; City Hall blames the market');}else{facBump(H,'dsa',6);paper(H,M.t,'Employer stays put after all','The Chamber’s warning fades');}}}]},
   // the independents' verdict: competence
   {id:'fx-ind1',pri:1,era:'present',when:(M,H)=>!!H.fac&&H.fac.ind.sup<38&&M.t-H.t0>=10,who:()=>'The author of an invented good-government report card',txt:(M,H)=>'“We grade every city manager in the region on services, honesty with numbers and follow-through. You got a C-minus. Most voters here aren’t Democrats or Republicans. They just want things to work. What do you say to them?”',
     ch:[{l:'Publish an open budget and performance dashboard',n:'A small cost; independents notice',fx:(M,H)=>{fl(M,H,'fxind','open');grow(H,'admin',S$(H,0.1));facBump(H,'ind',10);}},
@@ -3060,7 +3076,25 @@ if(typeof STORY_ARCS!=='undefined')STORY_ARCS.present.push(['What your choices s
 function facElection(H,t){if(!H.fac)return[];const out=[];for(const F of FACTIONS){const st=H.fac[F.k];if(st.rad>=55||H.slate==='right'&&(F.k==='rep'||F.k==='lib')||H.slate==='left'&&F.k==='dsa')out.push(F.k);}H.slate=null;return out;}
 function facEpilogue(M,H){if(!H.fac)return[];const L=[],top=FACTIONS.slice().sort((a,b)=>H.fac[b.k].sup-H.fac[a.k].sup),rad=FACTIONS.filter(F=>H.fac[F.k].rad>=40);
   L.push('Your strongest support was among '+top[0].name+' ('+Math.round(H.fac[top[0].k].sup)+'); your weakest among '+top[top.length-1].name+' ('+Math.round(H.fac[top[top.length-1].k].sup)+').');if(rad.length)L.push(rad.map(F=>F.name).join(' and ')+' ended your term organizing against you.');return L;}
-if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{FACTIONS,facInit,facMonth,facSignals,facStatus,facVote,pcCost,FAC_SCENES,facEpilogue,PC_PER_VOTE});
+// ---- a win, on your own terms ----
+// keep your job; deliver your platform; keep your base; survive the weakness your philosophy is known for
+const IDEO_WEAK={
+  dem:['No structural deficit: reserves at least 5%',(M,H,tot)=>H.reserves>=0.05*tot],
+  rep:['Schools held: no worse than when you started',(M,H)=>H.q.schools>=H.q0.schools-2],
+  ind:['No faction mobilized against you',(M,H)=>FACTIONS.every(F=>H.fac[F.k].rad<65)],
+  lib:['The city still works: no service allowed to collapse (every department at 30 or better)',(M,H)=>DEPTS.every(d=>H.q[d.k]>=30)],
+  dsa:['The money held: reserves at least 3% and no major employer driven out',(M,H,tot)=>H.reserves>=0.03*tot&&!H.flight],
+  biz:['Residents not pushed out: under 2 in 100 evicted last year',(M,H)=>{const e=H.evHist||[];if(e.length<13)return true;const n=M.hh.filter(h=>h.zone===H.z).length;return e[e.length-1]-e[e.length-13]<Math.max(3,Math.round(n*0.02));}]};
+function ideoTermReport(M,H){const I=IDEOS[H.ideo];if(!I||!IDEO_WEAK[H.ideo])return null;const tot=DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend.fixed),own=H.fac[H.ideo],F=FACTIONS.find(f=>f.k===H.ideo);
+  const surv=[{sec:'Keep your job',txt:'The council still backs you',val:Math.round(H.conf*100)+'%',ok:H.conf>=0.5},{sec:'Keep your job',txt:'Approval of at least 35%: low enough and the council can’t defend you',val:Math.round(H.approval*100)+'%',ok:H.approval>=0.35}];
+  const plat=I.goals.map(([txt,f])=>({sec:'Your platform',txt,val:'',ok:!!f(M,H)}));
+  const base={sec:'Your base',txt:F.name+' still with you (support 50+, not organizing against you)',val:String(Math.round(own.sup)),ok:own.sup>=50&&own.rad<40};
+  const W=IDEO_WEAK[H.ideo],weak={sec:'Your weak spot',txt:W[0],val:'',ok:!!W[1](M,H,tot)};
+  const g=[...surv,...plat,base,weak],alive=surv.every(x=>x.ok),pm=plat.filter(x=>x.ok).length;
+  const stars=!alive?0:pm===plat.length&&base.ok&&weak.ok?3:pm>=plat.length-1&&base.ok?2:1;
+  const score=Math.round((g.filter(x=>x.ok).length*100+H.approval*150+H.conf*100+own.sup*2)*(H.diff==='hard'?1.5:H.diff==='normal'?1.2:1));
+  return{g,stars,ideo:true,style:typeof hallStyle==='function'?hallStyle(M,H):[],end:typeof ERA_END!=='undefined'?ERA_END[H.era||'present']:'',score,diff:H.diff,t:M.t,years:Math.round((M.t-H.t0)/12)};}
+if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{ideoTermReport,IDEO_WEAK,facExpect,FACTIONS,facInit,facMonth,facSignals,facStatus,facVote,pcCost,FAC_SCENES,facEpilogue,PC_PER_VOTE});
 
 // ===== The Corner Office: govern Massachusetts =====
 // You are the governor, on the statewide map. You file a budget each January; the House and Senate rewrite it by July;
@@ -3169,11 +3203,13 @@ function govSign(M,G,bill,vetoes){const p=JSON.parse(JSON.stringify(bill.p));con
   govNote(G,M.t,'The FY'+(G.year0+Math.floor((M.t-G.t0)/12)+1)+' budget is law: '+fmtB(pr.tot)+'. '+bill.log.concat(log).join(' '),'good');gpaper(G,M.t,'Governor signs '+fmtB(pr.tot)+' budget'+(vetoes&&vetoes.length?' with '+vetoes.length+' vetoes':''),bill.log[0]);
   G.log.push({tax:p.tax.income,draw:p.draw,spend:ST_SPEND.reduce((s,x)=>s+(p.d[x.k]||0),0)/ST_SPEND.length,vetoes:(vetoes||[]).length,human:(p.d.humansvc||0)+(p.d.masshealth||0),aid:(p.d.ch70||0)+(p.d.localaid||0),transit:p.d.transport||0});return{ok:true,log};}
 // July 1: the year begins; revenue is realized; what you funded reaches the economy
-function govNewYear(M,G,t){G.yr=(G.yr||0)+1;const a=G.adopted;const r=govRevenue(M,G);let rt=0;for(const k in r){G.rev[k]=r[k];rt+=r[k];}
-  if(a){for(const s of ST_SPEND){G.spend[s.k]=a.pr.spend[s.k];G.need[s.k]=G.need[s.k]*(1+s.g);}G.tax=Object.assign({},a.p.tax);G.rainy-=a.pr.draw;
+function govNewYear(M,G,t){G.yr=(G.yr||0)+1;const a=G.adopted;
+  // costs grow with the economy's own inflation, plus each line's real growth (the rates assume about 2.5% inflation)
+  const cpiY=G.cpiY||G.cpi0;const adj=clampv(M.cpi/cpiY-1-0.025,-0.03,0.03);G.cpiY=M.cpi;const r=govRevenue(M,G);let rt=0;for(const k in r){G.rev[k]=r[k];rt+=r[k];}
+  if(a){for(const s of ST_SPEND){G.spend[s.k]=a.pr.spend[s.k];G.need[s.k]=G.need[s.k]*(1+s.g+adj);}G.tax=Object.assign({},a.p.tax);G.rainy-=a.pr.draw;
     const miss=rt-a.pr.rt;G.lastMiss=miss;if(Math.abs(miss)>0.15)govNote(G,t,'Revenue came in '+fmtB(Math.abs(miss))+(miss>0?' above':' below')+' the forecast the budget was built on.'+(miss<-0.4?' You have 9C powers to cut spending mid-year.':''),miss>0?'good':'warn');
     if(miss<-0.4)G.flags.shortfall=miss;}
-  else{for(const s of ST_SPEND){G.spend[s.k]*=1+s.g;G.need[s.k]*=1+s.g;}}
+  else{for(const s of ST_SPEND){G.spend[s.k]*=1+s.g+adj;G.need[s.k]*=1+s.g+adj;}}
   // capital gains above the threshold go to the rainy day fund; interest accrues
   const cg=ST_REAL.capgains*(1+(G.capGain||0));const dep=Math.max(0,cg-1.6)*0.9;G.rainy=G.rainy*1.03+dep*0.5;if(dep>0.2)govNote(G,t,'Capital gains above the threshold sent '+fmtB(dep*0.5)+' to the rainy day fund, now '+fmtB(G.rainy)+'.','info');
   G.capGain=(stRnd(G)-0.5)*0.4;G.corpSwing=(stRnd(G)-0.5)*0.16;G.forecast=1+(stRnd(G)-0.5)*0.03;
@@ -3305,7 +3341,8 @@ function govSceneChoose(M,G,i){const P=G.pending;if(!P||P.kind!=='scene')return;
 // ---- every month ----
 function govMonth(M,P,t){const G=M.gov2;if(!G||G.over)return;const mo=(t-1)%12;if(G.honey>0)G.honey--;G.buzz*=0.93;G.W=hallWage(M);
   // the economy policies the Legislature has passed stay in force
-  for(const id in G.policy){const b=BILLS.find(x=>x.id===id);if(b&&id!=='taxcut'&&id!=='rentcap')b.fx(M,G,P);}
+  // (their one-time budget lines were added when they passed; only the economic effects repeat)
+  for(const id in G.policy){const b=BILLS.find(x=>x.id===id);if(b&&id!=='taxcut'&&id!=='rentcap'){const sv=Object.assign({},G.spend);b.fx(M,G,P);G.spend=sv;}}
   P.incomeTax=15+(G.tax.income-5);
   // uninsured people get sick more and work less: a small drag on the economy
   if(G.uninsured>0.04)M.healthCap=Math.min(M.healthCap||1,1-(G.uninsured-0.03)*0.5);
@@ -3336,7 +3373,7 @@ function govPaperMonth(M,G,t){if(G.paper.some(p=>p.t===t))return;const notes=G.i
   if(top&&top.kind!=='info')gpaper(G,t,top.txt.split(/(?<=[.!?])\s/)[0].replace(/^You /,'Governor '),stat);else if((t-1)%3===0)gpaper(G,t,'A quiet month on Beacon Hill',stat);}
 
 // ---- the report ----
-function govReport(M,G){const tot=gTot(G),u=M.hist.unemp[M.hist.unemp.length-1]||0;const crowd=M.crowd?Math.max(...Object.values(M.crowd).concat([1])):1;
+function govReport(M,G){if(G.fac&&!G._raw&&typeof polGovReport==='function')return polGovReport(M,G);const tot=gTot(G),u=M.hist.unemp[M.hist.unemp.length-1]||0;const crowd=M.crowd?Math.max(...Object.values(M.crowd).concat([1])):1;
   const g=[{txt:'Residents approve of the job you’re doing',val:Math.round(G.approval*100)+'%',ok:G.approval>=0.5},
     {txt:'Re-elected',val:G.vote!==undefined?Math.round(G.vote*100)+'%':'—',ok:!G.over&&G.vote>=0.5},
     {txt:'Rainy day fund at least 10% of the budget',val:fmtB(G.rainy)+' ('+Math.round(G.rainy/tot*100)+'%)',ok:G.rainy>=0.1*tot},
@@ -3415,12 +3452,12 @@ function repDate(R,t){const mo=(t-1)%12,y=R.year0+Math.floor((t-1)/12)-Math.floo
 const rRnd=R=>hallRnd(R);
 // a lasting reputation in the district (scenes move it; the monthly mood includes it)
 // a scheduled or campaign scene that is due comes before a random roll call
-function repDueScene(M,R,t){const m=t-R.t0;return(R.seen?RSCENES.some(sc=>!R.seen.includes(sc.id)&&((sc.at!==undefined&&m>=sc.at&&m<=sc.at+6)||(sc.pri&&sc.when&&sc.when(M,R)))):false);}
+function repDueScene(M,R,t){const m=t-R.t0;return(R.seen?RSCENES.some(sc=>!R.seen.includes(sc.id)&&((sc.at!==undefined&&m>=sc.at&&m<=sc.at+9)||(sc.pri&&sc.when&&sc.when(M,R)))):false);}
 function rApp(R,d){R.repu=clampv((R.repu||0)+d,-0.35,0.35);}
 
 // how the district feels about you: the economy they live in, what you brought home, who you helped, how you voted
-function repMood(M,R){const hh=repHH(M,R);let w=0,yes=0;const W=hallWage(M);
-  for(const h of hh){let s=(h.emp===null&&!h.ret?-0.3:0)+((M.stateAid||1)-1)*0.6+(R.boost||0)+(R.helpedSet&&R.helpedSet.includes(h.uid)?0.4:0)+(R.alignBuzz||0);
+function repMood(M,R){const hh=repHH(M,R);let w=0,yes=0;const W=hallWage(M);const part=R.party&&typeof polPartisan==='function'?polPartisan(R):0;
+  for(const h of hh){let s=(h.emp===null&&!h.ret?-0.3:0)+((M.stateAid||1)-1)*0.6+(R.boost||0)+(R.helpedSet&&R.helpedSet.includes(h.uid)?0.4:0)+(R.alignBuzz||0)+part;
     const z=M.zones[h.zone];s+=((z.svc||1)-1)*0.2;const m=lean(h)+0.12+squash(s+(R.repu||0));w++;yes+=approve(m);}
   R.approval=w?yes/w:0.5;R.nhh=hh.length;}
 
@@ -3453,8 +3490,9 @@ function repMonth(M,P,t){const R=M.rep;if(!R||R.over)return;const mo=(t-1)%12,yr
     else if(!R.flags['cmte'+yr]&&mo>=0&&mo<=2&&R.flags['spk'+yr]&&yr%2===0){R.flags['cmte'+yr]=1;R.pending={kind:'committee',t};}
     else if(!R.flags['bud'+yr]&&mo===(R.chamber==='House'?3:4)){R.flags['bud'+yr]=1;R.pending={kind:'budget',t};}
     else if(!R.flags['veto'+yr]&&mo===7&&R.amend.some(a=>a.yr===yr&&a.in)){R.flags['veto'+yr]=1;repVetoes(M,R,t);}
-    else if(mo>=4&&mo<=10&&!(mo===6&&yr%2===1)&&t-(R.lastVote||R.t0)>=4&&!repDueScene(M,R,t)&&rRnd(R)<0.5){const v=repPickVote(M,R);if(v){R.pending={kind:'vote',id:v,t};R.lastVote=t;}}
-    if(!R.pending&&t-R.t0<R.term){R.seen=R.seen||[];const m=t-R.t0;const paced=t-(R.lastSceneT||-9)>=2;const ok=RSCENES.filter(sc=>!R.seen.includes(sc.id)&&((sc.at!==undefined&&m>=sc.at&&m<=sc.at+6)||((paced||sc.pri)&&sc.when&&sc.at===undefined&&sc.when(M,R))));const sc=ok.find(x=>x.pri)||ok.filter(x=>x.at!==undefined).sort((a,b)=>a.at-b.at)[0]||ok[0];if(sc){R.pending={kind:'scene',id:sc.id,t};R.seen.push(sc.id);R.lastSceneT=t;}}}
+    else if(mo>=3&&mo<=10&&!(mo===6&&yr%2===1)&&t-(R.lastVote||R.t0)>=3&&(!repDueScene(M,R,t)||t-(R.lastVote||R.t0)>=5)&&rRnd(R)<0.6){const v=repPickVote(M,R);if(v){R.pending={kind:'vote',id:v,t};R.lastVote=t;}}
+    if(!R.pending&&t-R.t0<R.term){R.seen=R.seen||[];const m=t-R.t0;const paced=t-(R.lastSceneT||-9)>=2;const ok=RSCENES.filter(sc=>!R.seen.includes(sc.id)&&((sc.at!==undefined&&m>=sc.at&&m<=sc.at+9)||((paced||sc.pri)&&sc.when&&sc.at===undefined&&sc.when(M,R))));const np=ok.filter(x=>!x.pri),regular=np.filter(x=>x.at!==undefined).sort((a,b)=>a.at-b.at)[0]||np[0];// priority scenes and the session's own storylines take turns
+      const top=ok.filter(x=>x.pri).sort((a,b)=>(b.pri||0)-(a.pri||0))[0];const sc=top&&top.pri>=2?top:(R.lastPri&&regular)?regular:top||regular;if(sc){R.pending={kind:'scene',id:sc.id,t};R.seen.push(sc.id);R.lastSceneT=t;R.lastPri=!!sc.pri;}}}
   else if(t-R.pending.t>=2&&R.pending.kind!=='term')repAuto(M,R);
   if(mo===6&&yr%2===1){const dead=R.bills.filter(b=>b.status==='committee');for(const b of dead){b.status='died';b.due=t;}if(dead.length)repNote(R,t,'Formal sessions ended July 31. '+dead.length+' of your bills died in committee, like most of the thousands filed each session.','warn');}
   // elections: primary in September, general in November, every even year
@@ -3519,7 +3557,7 @@ function repAmendOptions(M,R){const out=[];const big=R.parts.slice().sort((a,b)=
 function repBudget(M,R,picks,voteYes){const yr=Math.floor((M.t-R.t0)/12);const opts=repAmendOptions(M,R);let got=0,log=[];
   for(const id of (picks||[]).slice(0,3)){const o=opts.find(x=>x.id===id);if(!o)continue;const p=clampv(0.2+R.trust*0.6+(R.committee==='wm'?0.2:0)+R.clout*0.03,0.05,0.95);const inn=rRnd(R)<p;
     R.amend.push({yr,id,txt:o.txt,amt:o.amt,zi:o.zi,boost:o.boost,in:inn});if(inn){got++;log.push('✓ '+o.txt);}else log.push('✗ '+o.txt+' (left out of the consolidated amendment)');}
-  if(voteYes){R.trust=clampv(R.trust+0.03,0,1);R.loyal++;}else{R.trust=clampv(R.trust-0.15,0,1);R.rebel++;for(const a of R.amend.filter(a=>a.yr===yr&&a.in)){if(rRnd(R)<0.5){a.in=false;log.push('Leadership pulled '+a.txt+' after your no vote.');}}}
+  R.budVotes=(R.budVotes||0)+1;if(voteYes){R.trust=clampv(R.trust+0.03,0,1);R.loyal++;}else{R.budNo=(R.budNo||0)+1;R.trust=clampv(R.trust-0.15*(R.party&&typeof polLeadScale==='function'?polLeadScale(R):1),0,1);R.rebel++;for(const a of R.amend.filter(a=>a.yr===yr&&a.in)){if(rRnd(R)<0.5){a.in=false;log.push('Leadership pulled '+a.txt+' after your no vote.');}}}
   const vote=R.chamber==='House'?(voteYes?'157':'156')+' to '+(voteYes?'3':'4'):(voteYes?'39':'38')+' to '+(voteYes?'1':'2');
   repNote(R,M.t,'The '+R.chamber+' passed the budget '+vote+'; you voted '+(voteYes?'yes':'no')+'. '+log.join(' '),got?'good':'warn');rpaper(R,M.t,R.chamber+' passes budget '+vote,got+' of your amendments made it in');R.pending=null;}
 // July: the governor's line-item vetoes hit some earmarks; leadership decides which overrides happen
@@ -3555,7 +3593,7 @@ function repGeneral(M,R,t){if(R.fac&&typeof polRepGeneral==='function'){polRepGe
   if(v<0.5){R.over={t,why:'You lost the general election, '+Math.round(v*100)+'% to '+Math.round((1-v)*100)+'%.'};repNote(R,t,R.over.why,'bad');}else repNote(R,t,'Re-elected with '+Math.round(v*100)+'% of the vote.','good');}
 // when no one is at the screen, the cautious choice happens
 function repAuto(M,R){const k=R.pending.kind;if(k==='speaker')repSpeaker(M,R,0);else if(k==='committee')repCommittee(M,R,'housing');else if(k==='budget')repBudget(M,R,repAmendOptions(M,R).slice(0,2).map(o=>o.id),true);else if(k==='vote')repVote(M,R,(LEAD_POS[R.chamber][R.pending.id]||0)>0);else if(k==='scene')repSceneChoose(M,R,0);else R.pending=null;}
-function repReport(M,R){const n=R.loyal+R.rebel||1;const loy=R.loyal/n;const yrs=Math.round((M.t-R.t0)/12);
+function repReport(M,R){if(R.fac&&!R._raw&&typeof polRepReport==='function')return polRepReport(M,R);const n=R.loyal+R.rebel||1;const loy=R.loyal/n;const yrs=Math.round((M.t-R.t0)/12);
   const g=[{txt:'Your district approves of you',val:Math.round(R.approval*100)+'%',ok:R.approval>=0.55},{txt:'Still in office',val:R.over?'no':'yes',ok:!R.over},
     {txt:'Money brought home through the budget',val:fmtM(R.delivered),ok:R.delivered>=0.8},{txt:'Constituent cases solved',val:String(R.helped),ok:R.helped>=8},
     {txt:'Leadership trusts you',val:Math.round(R.trust*100)+'%',ok:R.trust>=0.55},{txt:'Votes with leadership',val:Math.round(loy*100)+'%',ok:true},
@@ -3651,14 +3689,14 @@ const LEGIS_SCENES=[
       {l:'Stay in the House',n:'Seniority has its uses',fx:(M,R)=>{rFl(M,R,'sen','stay');R.trust=clampv(R.trust+0.03,0,1);}}]}];
 // campaign scenes for each election: endorsements, where to knock, the debate
 function campScenes(e){const inYear=(M,R)=>{const y=rYr(M,R);return y===e*2-1;};
-  return[{id:'camp1-'+e,pri:1,when:(M,R)=>inYear(M,R)&&rMo(M)>=1&&rMo(M)<=6,who:()=>'Your campaign manager',txt:()=>'“The primary is in September. Endorsements come early. We can chase one big one this spring.”',
+  return[{id:'camp1-'+e,pri:2,when:(M,R)=>inYear(M,R)&&rMo(M)>=1&&rMo(M)<=6,who:()=>'Your campaign manager',txt:()=>'“The primary is in September. Endorsements come early. We can chase one big one this spring.”',
     ch:[{l:'The building trades and the teachers’ union',n:'Money and doors',fx:(M,R)=>{rFl(M,R,'end'+e,'labor');R.primaryAdj=(R.primaryAdj||0)-0.05;R.chest=(R.chest||0)+1;}},
       {l:'The progressive groups',n:'Volunteers; leadership raises an eyebrow',fx:(M,R)=>{rFl(M,R,'end'+e,'prog');R.primaryAdj=(R.primaryAdj||0)-0.06;R.trust=clampv(R.trust-0.03,0,1);}},
       {l:'The local mayors and managers',n:'Quiet credibility',fx:(M,R)=>{rFl(M,R,'end'+e,'local');R.primaryAdj=(R.primaryAdj||0)-0.03;}}]},
-    {id:'camp2-'+e,pri:1,when:(M,R)=>inYear(M,R)&&rMo(M)>=3&&rMo(M)<=7&&R.flags['end'+e]&&rSince(M,R,'end'+e)>=1,who:()=>'Your field director',txt:()=>'“We have six weekends of volunteers. Where do they knock?”',
+    {id:'camp2-'+e,pri:2,when:(M,R)=>inYear(M,R)&&rMo(M)>=3&&rMo(M)<=7&&R.flags['end'+e]&&rSince(M,R,'end'+e)>=1,who:()=>'Your field director',txt:()=>'“We have six weekends of volunteers. Where do they knock?”',
     ch:[{l:'The neighborhoods that always vote',n:'Turn out your base',fx:(M,R)=>{R.primaryAdj=(R.primaryAdj||0)-0.03;rFl(M,R,'field'+e,'base');}},
       {l:'The neighborhoods that never get a knock, in Spanish and Portuguese too',n:'New voters; slower',fx:(M,R)=>{R.primaryAdj=(R.primaryAdj||0)-0.04;rApp(R,0.03);rFl(M,R,'field'+e,'new');}}]},
-    {id:'camp3-'+e,pri:1,when:(M,R)=>inYear(M,R)&&rMo(M)>=5&&rMo(M)<=7&&R.flags['field'+e]&&rSince(M,R,'field'+e)>=1,who:()=>'The moderator of the candidates’ forum',txt:(M,R)=>'“Your opponent says you vote however the '+(R.chamber==='House'?'Speaker':'Senate President')+' tells you. Will you commit tonight to voting against '+rLead(R)+' for leader next session?”',
+    {id:'camp3-'+e,pri:2,when:(M,R)=>inYear(M,R)&&rMo(M)>=5&&rMo(M)<=7&&R.flags['field'+e]&&rSince(M,R,'field'+e)>=1,who:()=>'The moderator of the candidates’ forum',txt:(M,R)=>'“Your opponent says you vote however the '+(R.chamber==='House'?'Speaker':'Senate President')+' tells you. Will you commit tonight to voting against '+rLead(R)+' for leader next session?”',
     ch:[{l:'“I’ll vote for whoever is best for this district.”',n:'A dodge, a careful one',fx:(M,R)=>{rFl(M,R,'debate'+e,'dodge');}},
       {l:'“Yes. It’s time for new leadership.”',n:'The room cheers; leadership hears it',fx:(M,R)=>{rFl(M,R,'debate'+e,'yes');R.primaryAdj=(R.primaryAdj||0)-0.05;R.trust=clampv(R.trust-0.15,0,1);}},
       {l:'“No. Seniority brings money home, and here’s the list.”',n:'Honest; some boos',fx:(M,R)=>{rFl(M,R,'debate'+e,'no');R.primaryAdj=(R.primaryAdj||0)+0.02;R.trust=clampv(R.trust+0.04,0,1);}}]}];}
@@ -3714,9 +3752,9 @@ const PARTY_GOV={
   dem:{who:'a Democrat',leg:0.62,bill:0.08,over:-0.15,elect:0.05,core:'dem',prim:'dsa',blurb:'Your party runs both chambers. That helps less than you’d think: the Speaker and the Senate President answer to their members, not to you.'},
   dsa:{who:'a democratic socialist, elected as a Democrat',leg:0.45,bill:0,over:-0.05,elect:-0.02,core:'dsa',prim:'dem',blurb:'Your party runs the Legislature; its leaders don’t share your agenda. You have the bully pulpit and a movement behind you.'},
   biz:{who:'a moderate, business-minded Republican',leg:0.45,bill:-0.04,over:0.1,elect:0.04,core:'biz',prim:'rep',blurb:'The Weld and Baker tradition: Massachusetts has often elected governors like you. Your own state party may not like you much.'},
-  rep:{who:'a conservative Republican',leg:0.3,bill:-0.12,over:0.2,elect:-0.08,core:'rep',prim:null,blurb:'Every veto you cast can be overridden in an afternoon. You can still set the agenda, and take it to the ballot.'},
+  rep:{who:'a conservative Republican',leg:0.3,bill:-0.12,over:0.2,elect:-0.02,core:'rep',prim:'rep',blurb:'Every veto you cast can be overridden in an afternoon. You can still set the agenda, and take it to the ballot.'},
   ind:{who:'an unenrolled independent',leg:0.4,bill:-0.06,over:0.1,elect:-0.04,core:'ind',prim:null,blurb:'No party behind you in the Legislature and no state committee. Two-thirds of voters are unenrolled like you.'},
-  lib:{who:'a Libertarian',leg:0.25,bill:-0.15,over:0.25,elect:-0.12,core:'lib',prim:null,blurb:'A Legislature with no one from your party in it, and a state government you want to shrink.'}};
+  lib:{who:'a Libertarian',leg:0.25,bill:-0.15,over:0.25,elect:-0.05,core:'lib',prim:null,blurb:'A Legislature with no one from your party in it, and a state government you want to shrink.'}};
 const POL_ORDER=['dem','rep','ind','lib','dsa','biz'];
 
 // how each faction feels about each bill (roughly -1..1)
@@ -3750,17 +3788,25 @@ function polPickRep(M,R,k){const P=PARTY_REP[k]||PARTY_REP.dem;R.party=k in PART
   repNote(R,M.t,'You ran and won as '+P.who+'.'+(P.caucus==='dem'?'':P.caucus==='rep'?' The Republican caucus is '+ST_REAL.house.r+' of 160 in the House and '+ST_REAL.senate.r+' of 40 in the Senate.':' You sit with neither caucus.'),'good');}
 // trust lost by voting against Democratic leadership: they expect it from the minority
 const polLeadScale=R=>{const c=repParty(R).caucus;return c==='dem'?1:c==='rep'?0.35:0.5;};
-function polRepVote(M,R,id,yes){const L=BILL_FAC[id];if(!L||!R.fac)return;R.facRec=R.facRec||{};for(const k in L){R.facRec[k]=(R.facRec[k]||0)+L[k]*(yes?1:-1)*10;}}
+function polRepVote(M,R,id,yes){const L=BILL_FAC[id];if(!L||!R.fac)return;R.facRec=R.facRec||{};const dv=districtView(M,R,id);R.cross=(R.cross||0)+((dv>0.5)===yes?0.012:-0.015)*Math.min(1,Math.abs(dv-0.5)*4);for(const k in L){R.facRec[k]=(R.facRec[k]||0)+L[k]*(yes?1:-1)*14;}}
 function polRepMonth(M,R){if(!R.party){if(R.pending&&R.pending.kind==='intro'&&M.t-R.pending.t<1)return;polPickRep(M,R,'dem');}const P=repParty(R),tg={};
   for(const F of FACTIONS){const rec=(R.facRec&&R.facRec[F.k])||0;let v=50+clampv(rec,-35,35)+(R.approval-0.5)*(F.k==='ind'?40:20);
-    if(F.k===P.core)v+=8;if(F.k==='dem'&&P.caucus==='dem')v+=(R.trust-0.5)*20;if(F.k==='rep'&&P.caucus==='rep')v+=4;tg[F.k]=v;}
-  if(R.facRec)for(const k in R.facRec)R.facRec[k]*=0.97;
-  polTick(R,tg);polPC(R,0.6+(R.approval-0.5)*4+(R.trust-0.5)*3);}
+    if(F.k===P.core){v+=8+polRepExpect(M,R);const crossed=R.votes.filter(x=>!x.skipped&&BILL_FAC[x.id]&&Math.abs(BILL_FAC[x.id][P.core]||0)>=0.5&&x.yes!==(BILL_FAC[x.id][P.core]>0)).length;v-=crossed*9;}if(F.k==='dem'&&P.caucus==='dem')v+=(R.trust-0.5)*20;if(F.k==='rep'&&P.caucus==='rep')v+=4;tg[F.k]=v;}
+  if(R.facRec)for(const k in R.facRec)R.facRec[k]*=0.98;
+  polTick(R,tg);polPC(R,0.6+(R.approval-0.5)*4+(R.trust-0.5)*3);
+  const own=R.fac[P.core];if(own.sup<40)polPC(R,-(40-own.sup)*0.15-(own.rad>=40?1.5:0));
+  // local credibility: what crosses party lines in a district that doesn't share yours
+  R.cross=(R.cross||0)*0.99;const dd=R.delivered-(R.del0||0),dh=R.helped-(R.help0||0);R.del0=R.delivered;R.help0=R.helped;if(dd>0)R.cross+=dd*0.03;if(dh>0)R.cross+=dh*0.001;R.cross=clampv(R.cross,-0.1,0.15);}
+// partisan drag: voters who don't share your label approve of you less, unless you've earned local credibility
+function polPartisan(R){const P=repParty(R),L=R.lean,c=clampv((R.cross||0)/0.2,0,1)*0.7;if(P.caucus==='dem')return L<0.5?-(0.5-L)*0.6:0;
+  const gap=Math.max(0,L-0.5);return-(gap*(P.caucus==='rep'?0.9:R.party==='lib'?0.6:0.35))*(1-c)-(R.party==='lib'?0.03:0);}
+// what your base expects: a record on its issues, measured by your platform
+function polRepExpect(M,R){const m=M.t-R.t0;if(m<6)return 0;const pg=polRepGoals(R).filter(([,f])=>f(R)).length;return -16+5*pg;}
 // your bills: odds scale with your party's standing in the building
 const polBill=R=>repParty(R).bill;
 // September: who runs against you depends on your party
 function polRepPrimary(M,R,t){const P=repParty(R);if(!P.caucus){repNote(R,t,'Unenrolled and third-party candidates have no primary; you went straight to the November ballot.','info');return true;}
-  const core=R.fac[P.core].sup;let threat=clampv(0.5-R.approval+(50-core)/150+(P.core==='biz'?(R.fac.dsa.rad-30)/200:0)+(P.core==='dsa'?(50-R.fac.dem.sup)/200:0)-Math.min(0.1,(R.chest||0)*0.02)+(R.primaryAdj||0),0,1);
+  const core=R.fac[P.core].sup;let threat=clampv(0.5-R.approval+(50-core)/150+(P.core==='biz'?(R.fac.dsa.rad-30)/200:0)+(P.core==='dsa'?(50-R.fac.dem.sup)/200:0)+(P.core==='dem'?(R.fac.dsa.rad-30)/200:0)-Math.min(0.1,(R.chest||0)*0.02)+(R.primaryAdj||0),0,1);
   if(P.caucus==='rep')threat*=0.6;// few Republicans face primaries
   if(rRnd(R)>threat*1.6){repNote(R,t,'No one ran against you in the primary.','good');return true;}
   const from=P.core==='biz'?'a progressive challenger':P.core==='dsa'?'a challenger backed by the Democratic establishment':P.caucus==='rep'?'a challenger from your party’s right':'a progressive challenger';
@@ -3771,9 +3817,11 @@ function polRepPrimary(M,R,t){const P=repParty(R);if(!P.caucus){repNote(R,t,'Une
 // November: a Democrat in a blue district is usually unopposed; everyone else has a real race
 function polRepGeneral(M,R,t){const P=repParty(R),f=R.fac,n=(rRnd(R)-0.5)*0.06;let v,opp;
   if(P.caucus==='dem'){if(R.lean>0.7){repNote(R,t,'You won the general election without a major-party opponent.','good');return true;}v=R.lean*0.7+R.approval*0.35+(f.ind.sup-50)/500+n;opp='a Republican';}
-  else if(P.caucus==='rep'){v=(1-R.lean)*0.75+R.approval*0.4+0.06+(f.ind.sup-50)/400+(f.rep.sup-50)/600+n;opp='a Democrat';}
-  else if(R.party==='ind'){v=0.1+R.approval*0.5+(f.ind.sup-50)/300+n;opp='a Democrat and a Republican';}
-  else{v=0.06+R.approval*0.5+(f.lib.sup+f.ind.sup-100)/400+n;opp='a Democrat and a Republican';}
+  else if(P.caucus==='rep'){v=(1-R.lean)*0.75+R.approval*0.25+0.02+(R.cross||0)*0.85+(f.ind.sup-50)/400+(f.rep.sup-50)/600+n;opp='a Democrat';}
+  else if(R.party==='ind'){v=0.01+R.approval*0.4+(R.cross||0)*0.6+(f.ind.sup-50)/300+n;opp='a Democrat and a Republican';}
+  else{v=0.06+R.approval*0.42+(R.cross||0)*0.5+(f.lib.sup+f.ind.sup-100)/400+n;opp='a Democrat and a Republican';}
+  // a base that feels betrayed stays home
+  const core=f[P.core].sup;if(core<45)v-=(45-core)/300;
   v=clampv(v,0,1);
   if(v<0.5){R.over={t,why:'You lost the general election to '+opp+', with '+Math.round(v*100)+'% of the vote.'};repNote(R,t,R.over.why,'bad');rpaper(R,t,'Incumbent loses in the '+R.dist,'');}
   else{repNote(R,t,'Re-elected over '+opp+' with '+Math.round(v*100)+'% of the vote.','good');if(!P.caucus||P.caucus==='rep')rpaper(R,t,'The '+R.dist+' re-elects its '+POL_SHORT[R.party].toLowerCase(),Math.round(v*100)+'% of the vote');}
@@ -3796,7 +3844,7 @@ const POL_RSCENES=[
   {id:'lp-ind1',pri:1,when:(M,R)=>rIs(R,'ind','lib')&&M.t-R.t0>=2,who:()=>'The Majority Whip',txt:(M,R)=>'“Caucus day. Both parties are behind closed doors deciding the session, and you’re in the hallway. I’ll be blunt: enroll as a Democrat and I can find you a vice-chair. Stay out, and you’re a vote nobody needs to count.”',
     ch:[{l:'Enroll as a Democrat',n:'Your bills get easier; your base feels betrayed',fx:(M,R)=>{rFl(M,R,'switch',R.party);polBump(R,R.party,-18);polRad(R,R.party,10);polBump(R,'dem',10);R.party='dem';R.trust=clampv(R.trust+0.2,0,1);repNote(R,M.t,'You enrolled as a Democrat.','warn');rpaper(R,M.t,'Independent lawmaker joins the Democrats','The '+R.dist+' switches');}},
       {l:'Stay out, and say why',n:'Voters like independence; leadership shrugs',fx:(M,R)=>{rFl(M,R,'switch','no');polBump(R,R.party,8);polBump(R,'ind',6);rApp(R,0.02);R.trust=clampv(R.trust-0.03,0,1);}}]},
-  {id:'lp-audit',when:(M,R)=>M.t-R.t0>=8,who:()=>'The State Auditor’s office',txt:(M,R)=>'“Voters approved an audit of the Legislature. Leadership is fighting it. We need members willing to say on the record that the Auditor should be let in. You’d be one of very few.”',
+  {id:'lp-audit',pri:1,when:(M,R)=>M.t-R.t0>=8&&!!R.party&&(repParty(R).caucus!=='dem'||R.flags.rules==='reform'),who:()=>'The State Auditor’s office',txt:(M,R)=>'“Voters approved an audit of the Legislature. Leadership is fighting it. We need members willing to say on the record that the Auditor should be let in. You’d be one of very few.”',
     ch:[{l:'Go on the record for the audit',n:'Popular at home; costly inside',fx:(M,R)=>{rFl(M,R,'audit','yes');rApp(R,0.03);R.trust=clampv(R.trust-(repParty(R).caucus==='dem'?0.15:0.05),0,1);polBump(R,'ind',8);polBump(R,'lib',8);polBump(R,'rep',6);}},
       {l:'Let the courts sort it out',n:'Leadership is grateful',fx:(M,R)=>{rFl(M,R,'audit','no');R.trust=clampv(R.trust+0.03,0,1);polBump(R,'ind',-4);}}]},
   // the democratic socialist: the base or the building
@@ -3839,7 +3887,7 @@ function polRepEpilogue(M,R){if(!R.fac)return[];const f=R.flags||{},L=[],P=repPa
 
 // ---- the governor ----
 const govParty=G=>PARTY_GOV[G.party||'dem'];
-function polPickGov(M,G,k){const P=PARTY_GOV[k]||PARTY_GOV.dem;G.party=k in PARTY_GOV?k:'dem';G.leg.house.trust=P.leg;G.leg.senate.trust=P.leg;polInit(G,G.party,P.core);
+function polPickGov(M,G,k){const P=PARTY_GOV[k]||PARTY_GOV.dem;G.tot0=gTot(G);G.revTot0=gRev(G);G.taxMax={income:G.tax.income,surtax:G.tax.surtax,sales:G.tax.sales};G.party=k in PARTY_GOV?k:'dem';G.leg.house.trust=P.leg;G.leg.senate.trust=P.leg;polInit(G,G.party,P.core);
   govNote(G,M.t,'You won as '+P.who+'.','good');}
 function polGovSignals(M,G){const tot=gTot(G),L=G.log[G.log.length-1]||{},pol=G.policy||{},u=M.hist.unemp[M.hist.unemp.length-1]||G.unemp0;
   const n=ids=>ids.filter(i=>pol[i]).length;
@@ -3853,19 +3901,20 @@ const GOV_W={dem:{human:0.15,aid:0.2,transit:0.1,appr:0.2,unin:0.15,left:0.1,tax
   dsa:{left:0.4,unin:0.2,human:0.2,mkt:-0.3,housing:0.1,transit:0.15,tax:0.1},
   biz:{tax:-0.35,mkt:0.3,housing:0.2,left:-0.25,unemp:-0.2,transit:0.1}};
 function polGovMonth(M,G,t){if(G.ai)return;if(!G.party){if(G.pending&&G.pending.kind==='intro'&&t-G.pending.t<1)return;polPickGov(M,G,'dem');}const S=polGovSignals(M,G),P=govParty(G),tg={};
-  for(const F of FACTIONS){let v=50;const w=GOV_W[F.k];for(const k in w)v+=100*w[k]*(S[k]||0)*0.5;if(F.k===P.core)v+=6;tg[F.k]=v;}
-  polTick(G,tg);polPC(G,0.8+(G.approval-0.5)*6+((G.leg.house.trust+G.leg.senate.trust)/2-0.5)*3+(G.honey>0?0.5:0));
+  for(const F of FACTIONS){let v=50;const w=GOV_W[F.k];for(const k in w)v+=100*w[k]*(S[k]||0)*0.5;if(F.k===P.core)v+=6+polGovExpect(M,G);tg[F.k]=v;}
+  polTick(G,tg);{const own=G.fac[P.core];if(own.sup<40)polPC(G,-(40-own.sup)*0.15-(own.rad>=40?1.5:0));}
+  polGovFlight(M,G,t);polPC(G,0.8+(G.approval-0.5)*6+((G.leg.house.trust+G.leg.senate.trust)/2-0.5)*3+(G.honey>0?0.5:0));
   // a Democratic Legislature takes its cues from Democrats
   const d=(G.fac.dem.sup-50)/4000;G.leg.house.trust=clampv(G.leg.house.trust+d,0,1);G.leg.senate.trust=clampv(G.leg.senate.trust+d,0,1);
   // the September primary, two months before the election
   if(t-G.t0===G.term-4&&P.prim&&!G.over)polGovPrimary(M,G,t);}
-function polGovPrimary(M,G,t){const P=govParty(G),core=G.fac[P.core].sup,ch=G.fac[P.prim];const threat=clampv((50-core)/60+(ch.rad-30)/120+(0.5-G.approval),0,1);
+function polGovPrimary(M,G,t){const P=govParty(G),core=G.fac[P.core].sup,ch=G.fac[P.prim];const threat=clampv((50-core)/60+(P.prim===P.core?(core<40?0.3:-0.2):(ch.rad-30)/120)+(0.5-G.approval),0,1);
   if(stRnd(G)>threat*1.4){govNote(G,t,'You won your party’s primary without a serious challenge.','good');return;}
-  const from={dsa:'a progressive challenger',dem:'a challenger backed by the party establishment',rep:'a conservative challenger endorsed by the state party'}[P.prim];
+  const from=P.prim===P.core?'a challenger from your party’s base, who says you abandoned it':{dsa:'a progressive challenger',dem:'a challenger backed by the party establishment',rep:'a conservative challenger endorsed by the state party'}[P.prim];
   const v=clampv(G.approval*0.6+core/100*0.45+(stRnd(G)-0.5)*0.1,0,1);
   if(v<0.5){G.over={t,why:'You lost your party’s primary to '+from+', '+Math.round((1-v)*100)+'% to '+Math.round(v*100)+'%.'};govNote(G,t,G.over.why,'bad');gpaper(G,t,'Governor loses the primary','');}
   else{govNote(G,t,'You beat '+from+' in the primary, '+Math.round(v*100)+'% to '+Math.round((1-v)*100)+'%.','good');gpaper(G,t,'Governor survives a primary challenge',Math.round(v*100)+'%');G.primWon=1;}}
-const polGovElect=G=>G.fac?govParty(G).elect+polElect(G,MA_SHARES):0;
+const polGovElect=G=>{if(!G.fac)return 0;const core=G.fac[govParty(G).core].sup;return govParty(G).elect+polElect(G,MA_SHARES)-(core<45?(45-core)/300:0);};
 const polGovBill=(G,id)=>{if(!G.fac)return 0;let s=govParty(G).bill;const L=BILL_FAC[id];if(L)for(const k in L)s+=L[k]*(G.fac[k].sup-50)/1500;return s;};
 const polGovOver=G=>G.party?govParty(G).over:0;
 function polGovBillDone(M,G,id){const L=BILL_FAC[id];if(L&&G.fac)for(const k in L)polBump(G,k,L[k]*10);}
@@ -3922,6 +3971,74 @@ function polGovEpilogue(M,G){if(!G.fac)return[];const f=G.flags||{},L=['You gove
   for(const F of FACTIONS){const s=G.fac[F.k];if(s.rad>=40)L.push(F.name+' ended up organizing against you.');else if(s.sup>=65)L.push(F.name+' ended up firmly with you.');}
   return L;}
 
+// ---- a win, on your own terms (legislator) ----
+const LEFT_B=['rentcap','counsel','freebus','childcare'],PROG_B=['training','nurses','seawall','remote','housing'];
+const vOf=(R,ids)=>R.votes.filter(v=>!v.skipped&&ids.includes(v.id));
+const allYes=(R,ids)=>vOf(R,ids).every(v=>v.yes),allNo=(R,ids)=>vOf(R,ids).every(v=>!v.yes);
+// voting your base's line: at least two roll calls on bills it cares about, and never against it
+function lineVotes(R,core){const vs=R.votes.filter(v=>!v.skipped&&BILL_FAC[v.id]&&Math.abs(BILL_FAC[v.id][core]||0)>=0.5);return vs.length>=1&&vs.every(v=>v.yes===(BILL_FAC[v.id][core]>0));}
+function polRepGoals(R){return({
+  dem:[['Brought home at least $2 million',R=>R.delivered>=2],['Leadership trusts you (65% or more)',R=>R.trust>=0.65],['Your signature bill became law',R=>!!R.sig&&R.sig.result==='law'],['District approval of 60% or more',R=>R.approval>=0.6]],
+  dsa:[['Voted the left’s line on every bill it cared about (at least one roll call)',R=>lineVotes(R,'dsa')],['Kept faith with the chapter',R=>R.flags.pledge!=='broke'&&R.flags.chap!=='split'],['Brought home at least $0.8 million, with leadership against you',R=>R.delivered>=0.8],['District approval of 50% or more',R=>R.approval>=0.5]],
+  biz:[['Voted business’s line on every bill it cared about (at least one roll call)',R=>lineVotes(R,'biz')],['Brought home at least $2 million',R=>R.delivered>=2],['Leadership trusts you (60% or more)',R=>R.trust>=0.6],['District approval of 50% or more',R=>R.approval>=0.5]],
+  rep:[['Voted the conservative line on every bill it cared about (at least one roll call)',R=>lineVotes(R,'rep')],['Brought home at least $1 million for your district',R=>R.delivered>=1],['District approval of 55% or more',R=>R.approval>=0.55],['Independents at 55 or more',R=>R.fac.ind.sup>=55]],
+  ind:[['District approval of 60% or more',R=>R.approval>=0.6],['Independents at 60 or more',R=>R.fac.ind.sup>=60],['Went on record for auditing the Legislature',R=>R.flags.audit==='yes'],['Stayed unenrolled',R=>!R.flags.switch||R.flags.switch==='no']],
+  lib:[['Voted the libertarian line on every bill it cared about (at least one roll call)',R=>lineVotes(R,'lib')],['Voted against the state budget every year',R=>(R.budVotes||0)>=1&&(R.budNo||0)>=R.budVotes],['Went on record for auditing the Legislature',R=>R.flags.audit==='yes'],['District approval of 45% or more',R=>R.approval>=0.45]]})[R.party||'dem'];}
+function polRepReport(M,R){R._raw=1;const old=repReport(M,R);R._raw=0;R.reportT=M.t;const P=repParty(R),own=R.fac[P.core],F=FACTIONS.find(f=>f.k===P.core);
+  const surv={sec:'Keep your seat',txt:'Still in office',val:R.over?'no':'yes',ok:!R.over};
+  const plat=polRepGoals(R).map(([txt,f])=>({sec:'Your platform',txt,val:'',ok:!!f(R)}));
+  const base={sec:'Your base',txt:F.name+' still with you (support 50+, not organizing against you)',val:String(Math.round(own.sup)),ok:own.sup>=50&&own.rad<40};
+  const g=[surv,...plat,base],pm=plat.filter(x=>x.ok).length;
+  const stars=!surv.ok?0:pm===plat.length&&base.ok?3:pm>=plat.length-1&&base.ok?2:1;
+  return Object.assign(old,{g,stars,ideo:true,score:Math.round(g.filter(x=>x.ok).length*100+R.approval*150+own.sup*2)});}
+
+// local crises: where a legislator from the wrong party for the district earns crossover votes
+const lTown=(M,R)=>rTown(M,R).name;
+POL_RSCENES.push(
+  {id:'lp-school',pri:1,when:(M,R)=>!!R.fac&&M.t-R.t0>=5&&(repParty(R).caucus!=='dem'||R.lean<0.6),who:(M,R)=>'The superintendent of '+lTown(M,R)+'’s schools',txt:(M,R)=>'“Chapter 70 didn’t keep up with health insurance and charter costs. We’re short, and layoff notices go out in March unless the delegation wins emergency aid in the budget. Every family in this district will hear what you did.”',
+    ch:[{l:'Fight for emergency aid, whatever your caucus thinks',n:'Local credibility; your party’s purists object',fx:(M,R)=>{const P=repParty(R);rFl(M,R,'local','aid');R.cross=(R.cross||0)+(P.caucus==='dem'?0.02:0.05);rApp(R,0.03);if(rRnd(R)<0.35+R.trust*0.5){R.delivered+=0.5;repNote(R,M.t,'The emergency school aid made it into the budget.','good');}if(P.caucus==='rep')polBump(R,'rep',-6);if(R.party==='lib')polBump(R,'lib',-12);polBump(R,'dem',4);polBump(R,'dsa',3);}},
+      {l:'Push for a permanent formula fix instead of a one-time patch',n:'Costs political capital; slower, and it lasts',fx:(M,R)=>{rFl(M,R,'local','formula');polPC(R,-8);R.cross=(R.cross||0)+0.04;polBump(R,'ind',5);polBump(R,'rep',2);polBump(R,'lib',-3);}},
+      {l:'Hold the line: the city has to live within its means',n:'Your base approves; the district notices',fx:(M,R)=>{rFl(M,R,'local','hold');R.cross=(R.cross||0)-0.03;rApp(R,-0.03);polBump(R,'rep',6);polBump(R,'lib',8);polBump(R,'dem',-4);}}]},
+  {id:'lp-deficit',pri:1,when:(M,R)=>!!R.fac&&M.t-R.t0>=13&&repParty(R).caucus!=='dem',who:(M,R)=>lTown(M,R)+'’s city manager',txt:(M,R)=>'“We’re facing a deficit we can’t close. Reserves are nearly gone. Some people are saying the words nobody here wants to hear again: state receivership, like 1991. We need the delegation to file a home-rule petition so we can raise local revenue, or broker state help.”',
+    ch:[{l:'File the city’s home-rule petition for new local revenue',n:'The district thanks you; it’s still a tax',fx:(M,R)=>{const P=repParty(R);rFl(M,R,'deficit','petition');R.cross=(R.cross||0)+(P.caucus==='dem'?0.02:0.045);rApp(R,0.02);polBump(R,'rep',-8);polBump(R,'lib',-10);polBump(R,'dsa',4);polBump(R,'dem',3);}},
+      {l:'Broker state help with an oversight board attached',n:'Costs political capital; independents like the accountability',fx:(M,R)=>{rFl(M,R,'deficit','board');polPC(R,-8);R.cross=(R.cross||0)+0.05;R.delivered+=0.4;polBump(R,'ind',6);polBump(R,'rep',3);polBump(R,'dsa',-5);}},
+      {l:'Say no: the city made its own choices',n:'Your base approves; the district remembers',fx:(M,R)=>{rFl(M,R,'deficit','no');R.cross=(R.cross||0)-0.04;rApp(R,-0.04);polBump(R,'rep',6);polBump(R,'lib',8);polBump(R,'dem',-5);}}]});
+if(typeof RSCENES!=='undefined')for(const s of POL_RSCENES.slice(-2))RSCENES.push(s);
+
+// ---- a win, on your own terms (governor) ----
+const gLeft=G=>LEFT_B.filter(i=>G.policy[i]).length;
+const gAidBase=()=>ST_SPEND.find(s=>s.k==='ch70').g*100+ST_SPEND.find(s=>s.k==='localaid').g*100;
+const gVetoes=G=>G.log.reduce((s,L)=>s+(L.vetoes||0),0);
+const gUnemp=(M,G)=>M.hist.unemp[M.hist.unemp.length-1]||G.unemp0;
+function polGovGoals(M,G){const tm=G.taxMax||G.tax;return({
+  dem:[['Nearly everyone insured (under 4.5%)',()=>G.uninsured<0.045],['Schools and towns funded: Chapter 70 and local aid keeping up with costs',()=>(G.spend.ch70/G.need.ch70)>=0.98&&(G.spend.localaid/G.need.localaid)>=0.98],['A housing production law',()=>!!G.policy.housing],['Approval of 50% or more',()=>G.approval>=0.5]],
+  rep:[['Income tax never raised',()=>tm.income<=5&&tm.surtax<=4],['Rainy day fund at least what you inherited',()=>G.rainy>=ST_REAL.rainy],['Spending grew slower than revenue',()=>gTot(G)/G.tot0<=gRev(G)/G.revTot0],['At least three line-item vetoes cast',()=>gVetoes(G)>=3]],
+  biz:[['Unemployment no higher than when you started',()=>gUnemp(M,G)<=G.unemp0+0.3],['A housing production law',()=>!!G.policy.housing],['No new broad-based taxes',()=>tm.income<=5&&tm.surtax<=4],['Rainy day fund at least 8% of the budget',()=>G.rainy>=0.08*gTot(G)]],
+  ind:[['Approval of 55% or more',()=>G.approval>=0.55],['Rainy day fund at least 8% of the budget',()=>G.rainy>=0.08*gTot(G)],['MBTA at full funding (100% or more)',()=>G.fund>=1],['Democrats and Republicans both at 45 or more',()=>G.fac.dem.sup>=45&&G.fac.rep.sup>=45]],
+  lib:[['Income tax cut below 5%',()=>G.tax.income<5],['State spending down, after inflation',()=>gTot(G)/G.tot0<=M.cpi/G.cpi0],['No tax ever raised',()=>tm.income<=5&&tm.surtax<=4&&tm.sales<=6.25],['At least five line-item vetoes cast',()=>gVetoes(G)>=5]],
+  dsa:[['Uninsured under 2.5%',()=>G.uninsured<0.025],['Two progressive laws: rent stabilization, right to counsel, fare-free buses or childcare',()=>gLeft(G)>=2],['MBTA funded at 105% or more',()=>G.fund>=1.05],['A housing law: production or rent stabilization',()=>!!(G.policy.housing||G.policy.rentcap)]]})[G.party||'dem'];}
+const GOV_WEAK={
+  dem:['No structural deficit: rainy day fund at least 5% of the budget',(M,G)=>G.rainy>=0.05*gTot(G)],
+  rep:['Towns held: local aid never cut',(M,G)=>G.log.every(L=>L.aid>=0)],
+  biz:['Rents grew no faster than pay',(M,G)=>avgRent(M)/G.W<=G.rent0/G.W0*1.02],
+  ind:['No faction mobilized against you',(M,G)=>FACTIONS.every(F=>G.fac[F.k].rad<65)],
+  lib:['Services survived: MBTA at 90% or more and uninsured under 5%',(M,G)=>G.fund>=0.9&&G.uninsured<0.05],
+  dsa:['The money held: rainy day fund at least 5% of the budget, unemployment no more than a point above where you started',(M,G)=>G.rainy>=0.05*gTot(G)&&gUnemp(M,G)<=G.unemp0+1]};
+function polGovExpect(M,G){if(M.t-G.t0<6)return 0;return -16+5*polGovGoals(M,G).filter(([,f])=>f()).length;}
+function polGovReport(M,G){G._raw=1;const old=govReport(M,G);G._raw=0;const P=govParty(G),own=G.fac[P.core],F=FACTIONS.find(f=>f.k===P.core);
+  const surv={sec:'Keep your office',txt:'Re-elected',val:G.vote!==undefined?Math.round(G.vote*100)+'%':'—',ok:!G.over&&(G.vote===undefined||G.vote>=0.5)};
+  const plat=polGovGoals(M,G).map(([txt,f])=>({sec:'Your platform',txt,val:'',ok:!!f()}));
+  const base={sec:'Your base',txt:F.name+' still with you (support 50+, not organizing against you)',val:String(Math.round(own.sup)),ok:own.sup>=50&&own.rad<40};
+  const W=GOV_WEAK[G.party||'dem'],weak={sec:'Your weak spot',txt:W[0],val:'',ok:!!W[1](M,G)};
+  const g=[surv,...plat,base,weak],pm=plat.filter(x=>x.ok).length;
+  const stars=!surv.ok?0:pm===plat.length&&base.ok&&weak.ok?3:pm>=plat.length-1&&base.ok?2:1;
+  return Object.assign(old,{g,stars,ideo:true,score:Math.round(g.filter(x=>x.ok).length*100+G.approval*200+(G.vote||0)*100+own.sup*2)});}
+// capital flight: a mobilized business community moves jobs and revenue out of state
+function polGovFlight(M,G,t){const tm=G.taxMax=G.taxMax||{income:G.tax.income,surtax:G.tax.surtax,sales:G.tax.sales};tm.income=Math.max(tm.income,G.tax.income);tm.surtax=Math.max(tm.surtax,G.tax.surtax);tm.sales=Math.max(tm.sales,G.tax.sales);
+  if(G.fac.biz.rad>=65&&stRnd(G)<1/5&&t-(G.flightT||-99)>=6){G.flightT=t;G.flight=(G.flight||0)+1;const f=M.firms.filter(x=>x.workers&&x.workers.length>=8).sort((a,b)=>b.workers.length-a.workers.length)[Math.floor(stRnd(G)*5)];
+    if(f){for(const h of f.workers.slice(0,Math.ceil(f.workers.length*0.4)))fire(M,h,'Laid off when the company moved jobs out of state');}
+    for(const k in G.rev)G.rev[k]*=0.993;govNote(G,t,'A major employer moved jobs out of Massachusetts, citing taxes and mandates. Revenue dips.','bad');gpaper(G,t,'Employer moves jobs out of state','Business groups blame Beacon Hill');}}
+
 // ---- shared display: the politics strip on the desk, and the full table ----
 function polStrip(X,tabAttr,tab,label){if(!X.fac)return'';return'<div class="pol"><div class="pol-pc"><span class="pol-t">'+esc(label)+' · Political capital</span><b>'+Math.round(X.pc)+'</b><i class="pcbar"><i style="width:'+Math.round(clampv(X.pc,0,100))+'%"></i></i></div><div class="pol-f">'+
   FACTIONS.map(F=>{const st=X.fac[F.k],[w,c]=facStatus(st);return'<button type="button" class="fchip '+c+'" '+tabAttr+'="'+tab+'" title="'+esc(F.name+': '+w)+'"><span>'+esc(POL_SHORT[F.k])+'</span><b>'+Math.round(st.sup)+'</b><em>'+esc(w)+'</em></button>';}).join('')+'</div></div>';}
@@ -3930,7 +4047,7 @@ function polTable(X,shares,intro,outro){if(!X.fac)return'';return'<h3>Factions</
     '<div class="fbars"><span>Support</span><i class="fb"><i style="width:'+Math.round(st.sup)+'%"></i></i><b>'+Math.round(st.sup)+'</b><span>Radicalization</span><i class="fb rad"><i style="width:'+Math.round(st.rad)+'%"></i></i><b>'+Math.round(st.rad)+'</b></div></div>';}).join('')+'</div><p class="note">'+outro+'</p>';}
 function polPartyPicker(table,attr){return'<h3>Which party do you run under?</h3><div class="hall-choices">'+POL_ORDER.map(k=>{const P=table[k];return'<button '+attr+'="'+k+'"><b>As '+esc(P.who)+'</b><span>'+esc(P.blurb)+'</span></button>';}).join('')+'</div>';}
 
-if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{PARTY_REP,PARTY_GOV,BILL_FAC,polPickRep,polPickGov,polRepMonth,polGovMonth,polRepPrimary,polRepGeneral,polGovPrimary,polGovElect,POL_RSCENES,POL_GSCENES,MA_SHARES});
+if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{polRepReport,polGovReport,polRepGoals,polGovGoals,PARTY_REP,PARTY_GOV,BILL_FAC,polPickRep,polPickGov,polRepMonth,polGovMonth,polRepPrimary,polRepGeneral,polGovPrimary,polGovElect,POL_RSCENES,POL_GSCENES,MA_SHARES});
 
 // households, median income (ACS), renter share, typical rent ($/mo), share of jobs located here, and the industry mix of those jobs
 // industry mix order: health, education, tech/finance/professional, shops & food, construction, manufacturing, maritime, government & other, airport & tourism.
@@ -4943,6 +5060,10 @@ function awardsLine(kind,ids){const fresh=awardsAdd(ids.map(i=>kind+':'+i));if(!
 function awardsShelf(){const a=awardsGet(),n=AWARDS.filter(x=>a[x[0]+':'+x[1]]).length;if(!n)return'';const lab={city:'City Hall',rep:'State House',gov:'Corner Office'};
   return'<div class="shelf"><div class="shelf-h"><b>Your awards</b> <span class="chal-meta">'+n+' of '+AWARDS.length+' · kept in this browser</span></div>'+['city','rep','gov'].map(k=>'<div class="shelf-row"><span class="chal-meta">'+lab[k]+'</span>'+AWARDS.filter(x=>x[0]===k).map(x=>'<span class="award'+(a[k+':'+x[1]]?' got':'')+'" title="'+esc(x[3])+'">'+(a[k+':'+x[1]]?esc(x[2]):'?')+'</span>').join('')+'</div>').join('')+'</div>';}
 
+// a term's goals as a list; ideological terms come in sections: keep your job, your platform, your base, your weak spot
+function goalsList(g){let prev=null;return'<ul class="chal-goals">'+g.map(x=>{const head=x.sec&&x.sec!==prev?'<li class="goal-sec">'+esc(x.sec)+'</li>':'';prev=x.sec||prev;return head+'<li class="'+(x.ok?'ok':'no')+'"><span>'+(x.ok?'✓':'✗')+'</span> '+esc(x.txt)+(x.val?' <b>'+esc(x.val)+'</b>':'')+'</li>';}).join('')+'</ul>';}
+function winRule(){return'<p class="note">A win on your own terms. One star: you kept your job. Two: you also delivered all but one of your platform’s goals and kept your base. Three: all of it, and you survived the weakness your philosophy is known for.</p>';}
+
 // ===== City Hall card: the budget, the council, requests to others, who owns what =====
 let HDRAFT=null;// the budget you are writing (not part of the economy until you submit it)
 const GOVERNABLE=id=>typeof MA_GOV!=='undefined'&&!!MA_GOV[id];
@@ -5155,8 +5276,8 @@ function c311Section(M,H){if((H.yearOf||2026)<2005)return'<h3>Complaints</h3><p 
     (fixed?'<p class="note">'+fixed+' fixed recently.</p>':'')+'<p class="note" id="c311-msg"></p>';}
 function eventCard(M,H){const e=EVENTS.find(x=>x.id===H.pending.id);if(!e)return'';return'<div class="hall-budget hall-event"><h3>'+esc(e.title)+'</h3><p>'+gloss(esc(e.txt(M,H)))+'</p><div class="hall-choices">'+
   e.ch.map((c,i)=>'<button data-hall-ev="'+i+'"><b>'+esc(c.l)+'</b><span>'+esc(c.n)+'</span></button>').join('')+'</div></div>';}
-function termCard(M,H){const r=H.report;if(!r)return'';return'<div class="hall-budget"><h3>Your term in review '+stars(r.stars)+' <span class="hall-score">'+r.score+' points · '+esc(r.diff)+'</span></h3><p class="note">'+r.years+' years as '+esc(H.role.title)+' of '+esc(H.name)+'.</p><ul class="chal-goals">'+
-  r.g.map(x=>'<li class="'+(x.ok?'ok':'no')+'"><span>'+(x.ok?'✓':'✗')+'</span> '+esc(x.txt)+' <b>'+esc(x.val)+'</b></li>').join('')+'</ul>'+(r.style&&r.style.length?'<h3>What kind of '+esc(H.role.title)+' you were</h3>'+r.style.map(([n,d])=>'<p class="hall-style"><b>'+esc(n)+'.</b> '+esc(d)+'</p>').join('')+'<p class="note">There’s no right answer; other players will make other choices and get other cities.</p>':'')+(typeof hallEpilogue==='function'&&hallEpilogue(M,H).length?'<h3>Your '+esc(H.name)+'</h3><p class="hall-story">'+hallEpilogue(M,H).map(esc).join(' ')+'</p>':'')+(r.end?'<p class="hall-end"><b>What really happened:</b> '+esc(r.end)+'</p>':'')+(function(){const pc=typeof platformCard==='function'?platformCard(M,H):null;if(!pc)return'';return'<h3>Your platform: '+esc(pc.name)+'</h3><ul class="chal-goals">'+pc.g.map(x=>'<li class="'+(x.ok?'ok':'no')+'"><span>'+(x.ok?'✓':'✗')+'</span> '+esc(x.txt)+'</li>').join('')+'</ul>';})()+(typeof awardsLine==='function'?awardsLine('city',cityAwards(M,H)):'')+'<div class="row"><button class="primary" data-hall-more>Keep going: another four years</button><button data-hall-share>Download a card to share</button><button data-hall-copy>Copy a summary</button><button data-hall-leave>Leave office</button></div><p class="note" id="hall-share-msg"></p></div>';}
+function termCard(M,H){const r=H.report;if(!r)return'';return'<div class="hall-budget"><h3>Your term in review '+stars(r.stars)+' <span class="hall-score">'+r.score+' points · '+esc(r.diff)+'</span></h3><p class="note">'+r.years+' years as '+esc(H.role.title)+' of '+esc(H.name)+'.</p>'+
+  (r.ideo?winRule():'')+goalsList(r.g)+(r.style&&r.style.length?'<h3>What kind of '+esc(H.role.title)+' you were</h3>'+r.style.map(([n,d])=>'<p class="hall-style"><b>'+esc(n)+'.</b> '+esc(d)+'</p>').join('')+'<p class="note">There’s no right answer; other players will make other choices and get other cities.</p>':'')+(typeof hallEpilogue==='function'&&hallEpilogue(M,H).length?'<h3>Your '+esc(H.name)+'</h3><p class="hall-story">'+hallEpilogue(M,H).map(esc).join(' ')+'</p>':'')+(r.end?'<p class="hall-end"><b>What really happened:</b> '+esc(r.end)+'</p>':'')+(function(){const pc=typeof platformCard==='function'&&!r.ideo?platformCard(M,H):null;if(!pc)return'';return'<h3>Your platform: '+esc(pc.name)+'</h3><ul class="chal-goals">'+pc.g.map(x=>'<li class="'+(x.ok?'ok':'no')+'"><span>'+(x.ok?'✓':'✗')+'</span> '+esc(x.txt)+'</li>').join('')+'</ul>';})()+(typeof awardsLine==='function'?awardsLine('city',cityAwards(M,H)):'')+'<div class="row"><button class="primary" data-hall-more>Keep going: another four years</button><button data-hall-share>Download a card to share</button><button data-hall-copy>Copy a summary</button><button data-hall-leave>Leave office</button></div><p class="note" id="hall-share-msg"></p></div>';}
 function termText(M,H){const r=H.report;return'My '+r.years+'-year term as '+H.role.title+' of '+H.name+' ('+r.diff+'): '+stars(r.stars)+' '+r.score+' points. '+r.g.map(x=>(x.ok?'✓ ':'✗ ')+x.txt+' ('+x.val+')').join('; ')+'. A Thousand Households, City Hall.';}
 // a 1200×630 image of the term, drawn on a canvas
 function termImage(M,H){const r=H.report,c=document.createElement('canvas');c.width=1200;c.height=630;const x=c.getContext('2d');const dark=TOK.isDark;
@@ -5258,7 +5379,7 @@ function govBudgetPanel(M,G){if(!GDRAFT)GDRAFT=govBase(G);const p=GDRAFT;
 function govEventCard(M,G){const e=GEVENTS.find(x=>x.id===G.pending.id);if(!e)return'';return'<div class="hall-budget hall-event"><h3>'+esc(e.title)+'</h3><p>'+esc(e.txt(M,G))+'</p><div class="hall-choices">'+e.ch.map((c,i)=>'<button data-gov-ev="'+i+'"><b>'+esc(c.l)+'</b><span>'+esc(c.n)+'</span></button>').join('')+'</div></div>';}
 function govSceneCard(M,G){const s=GSCENES.find(x=>x.id===G.pending.id);if(!s)return'';return'<div class="hall-budget hall-story">'+sceneArt('gov')+'<div class="hs-kicker">'+esc(govDate(G,M.t))+' · The corner office</div><p class="hs-who">'+esc(s.who())+'</p><p class="hs-line">'+esc(s.txt(M,G))+'</p><div class="hall-choices">'+s.ch.map((c,i)=>'<button data-gov-scene="'+i+'"><b>'+esc(c.l)+'</b><span>'+esc(c.n)+'</span></button>').join('')+'</div></div>';}
 function govNineC(M,G){return'<div class="hall-budget hall-event"><h3>Revenue is '+fmtB(G.pending.amt)+' below forecast</h3><p>Under section 9C of the state finance law, the governor may cut executive-branch spending mid-year without the Legislature when revenue falls short. Governors used it in 2008, 2016 and January 2024 ($375 million). Local aid and school aid are exempt.</p><div class="hall-choices"><button data-gov-9c="1"><b>Make the cuts</b><span>Across agencies, about '+fmtB(Math.min(G.pending.amt,0.03*gTot(G)))+'; the Senate objects</span></button><button data-gov-9c="0"><b>Cover it from the rainy day fund</b><span>Reserves fall; nobody is cut</span></button></div></div>';}
-function govTermCard(M,G){const r=G.report;if(!r)return'';return'<div class="hall-budget"><h3>Your term in review '+stars(r.stars)+' <span class="hall-score">'+r.score+' points</span></h3><ul class="chal-goals">'+r.g.map(x=>'<li class="'+(x.ok?'ok':'no')+'"><span>'+(x.ok?'✓':'✗')+'</span> '+esc(x.txt)+' <b>'+esc(x.val)+'</b></li>').join('')+'</ul>'+
+function govTermCard(M,G){const r=G.report;if(!r)return'';return'<div class="hall-budget"><h3>Your term in review '+stars(r.stars)+' <span class="hall-score">'+r.score+' points</span></h3>'+(r.ideo?winRule():'')+goalsList(r.g)+
   awardsLine('gov',govAwards(M,G))+(govEpilogue(M,G).length?'<h3>Your Commonwealth</h3><p class="hall-story">'+govEpilogue(M,G).map(esc).join(' ')+'</p>':'')+'<h3>What kind of governor you were</h3>'+r.style.map(([n,d])=>'<p class="hall-style"><b>'+esc(n)+'.</b> '+esc(d)+'</p>').join('')+'<p class="note">No right answer; other players will build other Commonwealths.</p><div class="row">'+(G.over?'':'<button class="primary" data-gov-more>Serve another term</button>')+'<button data-gov-share>Download a card to share</button><button data-gov-leave>Leave office</button></div><p class="note" id="gov-share-msg"></p></div>';}
 function govPaper(M,G){return'<div class="hall-paper"><div class="hp-mast">The Beacon Hill Ledger <span>a newspaper invented for the game</span></div>'+G.paper.slice(0,4).map((p,i)=>'<div class="hp-item'+(i===0?' lead':'')+'"><time>'+esc(govDate(G,p.t))+'</time><b>'+esc(p.head)+'</b>'+(p.sub?'<span>'+esc(p.sub)+'</span>':'')+'</div>').join('')+'</div>';}
 function govImage(M,G){const r=G.report,c=document.createElement('canvas');c.width=1200;c.height=630;const x=c.getContext('2d');const dark=TOK.isDark;
@@ -5341,7 +5462,7 @@ function repPanel(M,R){const k=R.pending.kind,lead=R.chamber==='House'?CHAMBERS.
     '<div class="hall-choices"><button data-rep-bud="1"><b>File these and vote yes on the budget</b><span>Nearly everyone does.</span></button><button data-rep-bud="0"><b>File these and vote no</b><span>Leadership may pull your amendments.</span></button></div></div>';}
   if(k==='vote'){const b=BILLS.find(x=>x.id===R.pending.id),lp=LEAD_POS[R.chamber][b.id]||0,dv=districtView(M,R,b.id);return'<div class="hall-budget hall-event"><h3>Roll call: '+esc(b.txt)+'</h3><p>'+esc(b.why)+'</p><p class="note">Leadership '+(lp>0?'wants a yes':'wants a no')+'. Your district is about '+Math.round(dv*100)+'% in favor (estimated from who lives there).</p><div class="hall-choices"><button data-rep-vote="1"><b>Vote yes</b><span>'+(lp>0?'With leadership':'Against leadership')+'; '+(dv>0.5?'with':'against')+' most of your district</span></button><button data-rep-vote="0"><b>Vote no</b><span>'+(lp>0?'Against leadership':'With leadership')+'; '+(dv<=0.5?'with':'against')+' most of your district</span></button></div></div>';}
   if(k==='scene'){const sc=RSCENES.find(x=>x.id===R.pending.id);if(!sc)return'';const w=typeof sc.who==='function'?sc.who(M,R):sc.who;return'<div class="hall-budget hall-story">'+sceneArt('rep')+'<div class="hs-kicker">'+esc(repDate(R,M.t))+' · Your office</div><p class="hs-who">'+esc(w)+'</p><p class="hs-line">'+gloss(esc(sc.txt(M,R)))+'</p><div class="hall-choices">'+sc.ch.map((c,i)=>'<button data-rep-scene="'+i+'"><b>'+esc(c.l)+'</b><span>'+esc(c.n)+'</span></button>').join('')+'</div></div>';}
-  if(k==='term'){const r=R.report;return'<div class="hall-budget"><h3>Your term in review '+stars(r.stars)+' <span class="hall-score">'+r.score+' points</span></h3><ul class="chal-goals">'+r.g.map(x=>'<li class="'+(x.ok?'ok':'no')+'"><span>'+(x.ok?'✓':'✗')+'</span> '+esc(x.txt)+' <b>'+esc(x.val)+'</b></li>').join('')+'</ul><h3>What kind of legislator you were</h3>'+r.style.map(([n,d])=>'<p class="hall-style"><b>'+esc(n)+'.</b> '+esc(d)+'</p>').join('')+'<p class="note">No right answer.</p>'+awardsLine('rep',repAwards(M,R))+(repEpilogue(M,R).length?'<h3>Your '+esc(R.dist)+'</h3><p class="hall-story">'+repEpilogue(M,R).map(esc).join(' ')+'</p>':'')+'<div class="row">'+(R.over?'':'<button class="primary" data-rep-more>Serve another term</button>')+'<button data-rep-leave>Leave office</button></div></div>';}
+  if(k==='term'){const r=R.report;return'<div class="hall-budget"><h3>Your term in review '+stars(r.stars)+' <span class="hall-score">'+r.score+' points</span></h3>'+(r.ideo?winRule():'')+goalsList(r.g)+'<h3>What kind of legislator you were</h3>'+r.style.map(([n,d])=>'<p class="hall-style"><b>'+esc(n)+'.</b> '+esc(d)+'</p>').join('')+'<p class="note">No right answer.</p>'+awardsLine('rep',repAwards(M,R))+(repEpilogue(M,R).length?'<h3>Your '+esc(R.dist)+'</h3><p class="hall-story">'+repEpilogue(M,R).map(esc).join(' ')+'</p>':'')+'<div class="row">'+(R.over?'':'<button class="primary" data-rep-more>Serve another term</button>')+'<button data-rep-leave>Leave office</button></div></div>';}
   return'';}
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.repAm){if(t.checked){if(RPICK.length>=3){t.checked=false;return;}RPICK.push(t.dataset.repAm);}else RPICK=RPICK.filter(x=>x!==t.dataset.repAm);}});
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-rep-party],[data-rep-run],[data-rep-scene],[data-rep-leave],[data-rep-begin],[data-rep-tab],[data-rep-spk],[data-rep-cmte],[data-rep-bud],[data-rep-vote],[data-rep-help],[data-rep-file],[data-rep-cos],[data-rep-more]');if(!t)return;const M=A.M,R=M.rep;

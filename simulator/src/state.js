@@ -105,11 +105,13 @@ function govSign(M,G,bill,vetoes){const p=JSON.parse(JSON.stringify(bill.p));con
   govNote(G,M.t,'The FY'+(G.year0+Math.floor((M.t-G.t0)/12)+1)+' budget is law: '+fmtB(pr.tot)+'. '+bill.log.concat(log).join(' '),'good');gpaper(G,M.t,'Governor signs '+fmtB(pr.tot)+' budget'+(vetoes&&vetoes.length?' with '+vetoes.length+' vetoes':''),bill.log[0]);
   G.log.push({tax:p.tax.income,draw:p.draw,spend:ST_SPEND.reduce((s,x)=>s+(p.d[x.k]||0),0)/ST_SPEND.length,vetoes:(vetoes||[]).length,human:(p.d.humansvc||0)+(p.d.masshealth||0),aid:(p.d.ch70||0)+(p.d.localaid||0),transit:p.d.transport||0});return{ok:true,log};}
 // July 1: the year begins; revenue is realized; what you funded reaches the economy
-function govNewYear(M,G,t){G.yr=(G.yr||0)+1;const a=G.adopted;const r=govRevenue(M,G);let rt=0;for(const k in r){G.rev[k]=r[k];rt+=r[k];}
-  if(a){for(const s of ST_SPEND){G.spend[s.k]=a.pr.spend[s.k];G.need[s.k]=G.need[s.k]*(1+s.g);}G.tax=Object.assign({},a.p.tax);G.rainy-=a.pr.draw;
+function govNewYear(M,G,t){G.yr=(G.yr||0)+1;const a=G.adopted;
+  // costs grow with the economy's own inflation, plus each line's real growth (the rates assume about 2.5% inflation)
+  const cpiY=G.cpiY||G.cpi0;const adj=clampv(M.cpi/cpiY-1-0.025,-0.03,0.03);G.cpiY=M.cpi;const r=govRevenue(M,G);let rt=0;for(const k in r){G.rev[k]=r[k];rt+=r[k];}
+  if(a){for(const s of ST_SPEND){G.spend[s.k]=a.pr.spend[s.k];G.need[s.k]=G.need[s.k]*(1+s.g+adj);}G.tax=Object.assign({},a.p.tax);G.rainy-=a.pr.draw;
     const miss=rt-a.pr.rt;G.lastMiss=miss;if(Math.abs(miss)>0.15)govNote(G,t,'Revenue came in '+fmtB(Math.abs(miss))+(miss>0?' above':' below')+' the forecast the budget was built on.'+(miss<-0.4?' You have 9C powers to cut spending mid-year.':''),miss>0?'good':'warn');
     if(miss<-0.4)G.flags.shortfall=miss;}
-  else{for(const s of ST_SPEND){G.spend[s.k]*=1+s.g;G.need[s.k]*=1+s.g;}}
+  else{for(const s of ST_SPEND){G.spend[s.k]*=1+s.g+adj;G.need[s.k]*=1+s.g+adj;}}
   // capital gains above the threshold go to the rainy day fund; interest accrues
   const cg=ST_REAL.capgains*(1+(G.capGain||0));const dep=Math.max(0,cg-1.6)*0.9;G.rainy=G.rainy*1.03+dep*0.5;if(dep>0.2)govNote(G,t,'Capital gains above the threshold sent '+fmtB(dep*0.5)+' to the rainy day fund, now '+fmtB(G.rainy)+'.','info');
   G.capGain=(stRnd(G)-0.5)*0.4;G.corpSwing=(stRnd(G)-0.5)*0.16;G.forecast=1+(stRnd(G)-0.5)*0.03;
@@ -241,7 +243,8 @@ function govSceneChoose(M,G,i){const P=G.pending;if(!P||P.kind!=='scene')return;
 // ---- every month ----
 function govMonth(M,P,t){const G=M.gov2;if(!G||G.over)return;const mo=(t-1)%12;if(G.honey>0)G.honey--;G.buzz*=0.93;G.W=hallWage(M);
   // the economy policies the Legislature has passed stay in force
-  for(const id in G.policy){const b=BILLS.find(x=>x.id===id);if(b&&id!=='taxcut'&&id!=='rentcap')b.fx(M,G,P);}
+  // (their one-time budget lines were added when they passed; only the economic effects repeat)
+  for(const id in G.policy){const b=BILLS.find(x=>x.id===id);if(b&&id!=='taxcut'&&id!=='rentcap'){const sv=Object.assign({},G.spend);b.fx(M,G,P);G.spend=sv;}}
   P.incomeTax=15+(G.tax.income-5);
   // uninsured people get sick more and work less: a small drag on the economy
   if(G.uninsured>0.04)M.healthCap=Math.min(M.healthCap||1,1-(G.uninsured-0.03)*0.5);
@@ -272,7 +275,7 @@ function govPaperMonth(M,G,t){if(G.paper.some(p=>p.t===t))return;const notes=G.i
   if(top&&top.kind!=='info')gpaper(G,t,top.txt.split(/(?<=[.!?])\s/)[0].replace(/^You /,'Governor '),stat);else if((t-1)%3===0)gpaper(G,t,'A quiet month on Beacon Hill',stat);}
 
 // ---- the report ----
-function govReport(M,G){const tot=gTot(G),u=M.hist.unemp[M.hist.unemp.length-1]||0;const crowd=M.crowd?Math.max(...Object.values(M.crowd).concat([1])):1;
+function govReport(M,G){if(G.fac&&!G._raw&&typeof polGovReport==='function')return polGovReport(M,G);const tot=gTot(G),u=M.hist.unemp[M.hist.unemp.length-1]||0;const crowd=M.crowd?Math.max(...Object.values(M.crowd).concat([1])):1;
   const g=[{txt:'Residents approve of the job you’re doing',val:Math.round(G.approval*100)+'%',ok:G.approval>=0.5},
     {txt:'Re-elected',val:G.vote!==undefined?Math.round(G.vote*100)+'%':'—',ok:!G.over&&G.vote>=0.5},
     {txt:'Rainy day fund at least 10% of the budget',val:fmtB(G.rainy)+' ('+Math.round(G.rainy/tot*100)+'%)',ok:G.rainy>=0.1*tot},

@@ -41,12 +41,12 @@ function repDate(R,t){const mo=(t-1)%12,y=R.year0+Math.floor((t-1)/12)-Math.floo
 const rRnd=R=>hallRnd(R);
 // a lasting reputation in the district (scenes move it; the monthly mood includes it)
 // a scheduled or campaign scene that is due comes before a random roll call
-function repDueScene(M,R,t){const m=t-R.t0;return(R.seen?RSCENES.some(sc=>!R.seen.includes(sc.id)&&((sc.at!==undefined&&m>=sc.at&&m<=sc.at+6)||(sc.pri&&sc.when&&sc.when(M,R)))):false);}
+function repDueScene(M,R,t){const m=t-R.t0;return(R.seen?RSCENES.some(sc=>!R.seen.includes(sc.id)&&((sc.at!==undefined&&m>=sc.at&&m<=sc.at+9)||(sc.pri&&sc.when&&sc.when(M,R)))):false);}
 function rApp(R,d){R.repu=clampv((R.repu||0)+d,-0.35,0.35);}
 
 // how the district feels about you: the economy they live in, what you brought home, who you helped, how you voted
-function repMood(M,R){const hh=repHH(M,R);let w=0,yes=0;const W=hallWage(M);
-  for(const h of hh){let s=(h.emp===null&&!h.ret?-0.3:0)+((M.stateAid||1)-1)*0.6+(R.boost||0)+(R.helpedSet&&R.helpedSet.includes(h.uid)?0.4:0)+(R.alignBuzz||0);
+function repMood(M,R){const hh=repHH(M,R);let w=0,yes=0;const W=hallWage(M);const part=R.party&&typeof polPartisan==='function'?polPartisan(R):0;
+  for(const h of hh){let s=(h.emp===null&&!h.ret?-0.3:0)+((M.stateAid||1)-1)*0.6+(R.boost||0)+(R.helpedSet&&R.helpedSet.includes(h.uid)?0.4:0)+(R.alignBuzz||0)+part;
     const z=M.zones[h.zone];s+=((z.svc||1)-1)*0.2;const m=lean(h)+0.12+squash(s+(R.repu||0));w++;yes+=approve(m);}
   R.approval=w?yes/w:0.5;R.nhh=hh.length;}
 
@@ -79,8 +79,9 @@ function repMonth(M,P,t){const R=M.rep;if(!R||R.over)return;const mo=(t-1)%12,yr
     else if(!R.flags['cmte'+yr]&&mo>=0&&mo<=2&&R.flags['spk'+yr]&&yr%2===0){R.flags['cmte'+yr]=1;R.pending={kind:'committee',t};}
     else if(!R.flags['bud'+yr]&&mo===(R.chamber==='House'?3:4)){R.flags['bud'+yr]=1;R.pending={kind:'budget',t};}
     else if(!R.flags['veto'+yr]&&mo===7&&R.amend.some(a=>a.yr===yr&&a.in)){R.flags['veto'+yr]=1;repVetoes(M,R,t);}
-    else if(mo>=4&&mo<=10&&!(mo===6&&yr%2===1)&&t-(R.lastVote||R.t0)>=4&&!repDueScene(M,R,t)&&rRnd(R)<0.5){const v=repPickVote(M,R);if(v){R.pending={kind:'vote',id:v,t};R.lastVote=t;}}
-    if(!R.pending&&t-R.t0<R.term){R.seen=R.seen||[];const m=t-R.t0;const paced=t-(R.lastSceneT||-9)>=2;const ok=RSCENES.filter(sc=>!R.seen.includes(sc.id)&&((sc.at!==undefined&&m>=sc.at&&m<=sc.at+6)||((paced||sc.pri)&&sc.when&&sc.at===undefined&&sc.when(M,R))));const sc=ok.find(x=>x.pri)||ok.filter(x=>x.at!==undefined).sort((a,b)=>a.at-b.at)[0]||ok[0];if(sc){R.pending={kind:'scene',id:sc.id,t};R.seen.push(sc.id);R.lastSceneT=t;}}}
+    else if(mo>=3&&mo<=10&&!(mo===6&&yr%2===1)&&t-(R.lastVote||R.t0)>=3&&(!repDueScene(M,R,t)||t-(R.lastVote||R.t0)>=5)&&rRnd(R)<0.6){const v=repPickVote(M,R);if(v){R.pending={kind:'vote',id:v,t};R.lastVote=t;}}
+    if(!R.pending&&t-R.t0<R.term){R.seen=R.seen||[];const m=t-R.t0;const paced=t-(R.lastSceneT||-9)>=2;const ok=RSCENES.filter(sc=>!R.seen.includes(sc.id)&&((sc.at!==undefined&&m>=sc.at&&m<=sc.at+9)||((paced||sc.pri)&&sc.when&&sc.at===undefined&&sc.when(M,R))));const np=ok.filter(x=>!x.pri),regular=np.filter(x=>x.at!==undefined).sort((a,b)=>a.at-b.at)[0]||np[0];// priority scenes and the session's own storylines take turns
+      const top=ok.filter(x=>x.pri).sort((a,b)=>(b.pri||0)-(a.pri||0))[0];const sc=top&&top.pri>=2?top:(R.lastPri&&regular)?regular:top||regular;if(sc){R.pending={kind:'scene',id:sc.id,t};R.seen.push(sc.id);R.lastSceneT=t;R.lastPri=!!sc.pri;}}}
   else if(t-R.pending.t>=2&&R.pending.kind!=='term')repAuto(M,R);
   if(mo===6&&yr%2===1){const dead=R.bills.filter(b=>b.status==='committee');for(const b of dead){b.status='died';b.due=t;}if(dead.length)repNote(R,t,'Formal sessions ended July 31. '+dead.length+' of your bills died in committee, like most of the thousands filed each session.','warn');}
   // elections: primary in September, general in November, every even year
@@ -145,7 +146,7 @@ function repAmendOptions(M,R){const out=[];const big=R.parts.slice().sort((a,b)=
 function repBudget(M,R,picks,voteYes){const yr=Math.floor((M.t-R.t0)/12);const opts=repAmendOptions(M,R);let got=0,log=[];
   for(const id of (picks||[]).slice(0,3)){const o=opts.find(x=>x.id===id);if(!o)continue;const p=clampv(0.2+R.trust*0.6+(R.committee==='wm'?0.2:0)+R.clout*0.03,0.05,0.95);const inn=rRnd(R)<p;
     R.amend.push({yr,id,txt:o.txt,amt:o.amt,zi:o.zi,boost:o.boost,in:inn});if(inn){got++;log.push('✓ '+o.txt);}else log.push('✗ '+o.txt+' (left out of the consolidated amendment)');}
-  if(voteYes){R.trust=clampv(R.trust+0.03,0,1);R.loyal++;}else{R.trust=clampv(R.trust-0.15,0,1);R.rebel++;for(const a of R.amend.filter(a=>a.yr===yr&&a.in)){if(rRnd(R)<0.5){a.in=false;log.push('Leadership pulled '+a.txt+' after your no vote.');}}}
+  R.budVotes=(R.budVotes||0)+1;if(voteYes){R.trust=clampv(R.trust+0.03,0,1);R.loyal++;}else{R.budNo=(R.budNo||0)+1;R.trust=clampv(R.trust-0.15*(R.party&&typeof polLeadScale==='function'?polLeadScale(R):1),0,1);R.rebel++;for(const a of R.amend.filter(a=>a.yr===yr&&a.in)){if(rRnd(R)<0.5){a.in=false;log.push('Leadership pulled '+a.txt+' after your no vote.');}}}
   const vote=R.chamber==='House'?(voteYes?'157':'156')+' to '+(voteYes?'3':'4'):(voteYes?'39':'38')+' to '+(voteYes?'1':'2');
   repNote(R,M.t,'The '+R.chamber+' passed the budget '+vote+'; you voted '+(voteYes?'yes':'no')+'. '+log.join(' '),got?'good':'warn');rpaper(R,M.t,R.chamber+' passes budget '+vote,got+' of your amendments made it in');R.pending=null;}
 // July: the governor's line-item vetoes hit some earmarks; leadership decides which overrides happen
@@ -181,7 +182,7 @@ function repGeneral(M,R,t){if(R.fac&&typeof polRepGeneral==='function'){polRepGe
   if(v<0.5){R.over={t,why:'You lost the general election, '+Math.round(v*100)+'% to '+Math.round((1-v)*100)+'%.'};repNote(R,t,R.over.why,'bad');}else repNote(R,t,'Re-elected with '+Math.round(v*100)+'% of the vote.','good');}
 // when no one is at the screen, the cautious choice happens
 function repAuto(M,R){const k=R.pending.kind;if(k==='speaker')repSpeaker(M,R,0);else if(k==='committee')repCommittee(M,R,'housing');else if(k==='budget')repBudget(M,R,repAmendOptions(M,R).slice(0,2).map(o=>o.id),true);else if(k==='vote')repVote(M,R,(LEAD_POS[R.chamber][R.pending.id]||0)>0);else if(k==='scene')repSceneChoose(M,R,0);else R.pending=null;}
-function repReport(M,R){const n=R.loyal+R.rebel||1;const loy=R.loyal/n;const yrs=Math.round((M.t-R.t0)/12);
+function repReport(M,R){if(R.fac&&!R._raw&&typeof polRepReport==='function')return polRepReport(M,R);const n=R.loyal+R.rebel||1;const loy=R.loyal/n;const yrs=Math.round((M.t-R.t0)/12);
   const g=[{txt:'Your district approves of you',val:Math.round(R.approval*100)+'%',ok:R.approval>=0.55},{txt:'Still in office',val:R.over?'no':'yes',ok:!R.over},
     {txt:'Money brought home through the budget',val:fmtM(R.delivered),ok:R.delivered>=0.8},{txt:'Constituent cases solved',val:String(R.helped),ok:R.helped>=8},
     {txt:'Leadership trusts you',val:Math.round(R.trust*100)+'%',ok:R.trust>=0.55},{txt:'Votes with leadership',val:Math.round(loy*100)+'%',ok:true},

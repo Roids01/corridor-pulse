@@ -15,7 +15,7 @@ const FACTIONS=[
 const MARKET_TOOLS=['privatize','zbb','landsale','byright','parkmin','tif','bid','freeze'],LEFT_TOOLS=['social','clt','wage25','pb','freebus'];
 // what each faction is reacting to this month (each signal is roughly -1..1)
 function facSignals(M,H){const months=Math.max(6,M.t-H.t0),tot=DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend.fixed),u=H.effUsed||[],f=H.flags||{};
-  const levyG=Math.pow(H.rev.levy/H.rev0.levy,12/months)-1,q=k=>(H.q[k]-H.q0[k])/20,qa=DEPTS.reduce((s,d)=>s+q(d.k),0)/DEPTS.length;
+  const levyG=Math.pow((H.rev.levy-(H.ngCum||0))/H.rev0.levy,12/months)-1,q=k=>(H.q[k]-H.q0[k])/20,qa=DEPTS.reduce((s,d)=>s+q(d.k),0)/DEPTS.length;
   const e=H.evHist||[],ev=e.length>=13?(e[e.length-1]-e[e.length-13]):0,n=M.hh.filter(h=>h.zone===H.z).length,org=id=>{const o=(H.orgs||[]).find(x=>x.id===id);return o?(o.rel-0.5)*2:0;};
   const pr=(H.promises||[]).filter(p=>p.checked),prom=pr.length?(pr.filter(p=>p.kept).length*2-pr.length)/pr.length:0;
   return{levy:clampv((levyG-0.025)/0.02,-1,1.5),svc:clampv(qa,-1,1),sch:clampv(q('schools'),-1,1),saf:clampv(q('safety'),-1,1),res:clampv((H.reserves/tot-0.05)/0.05,-1,1),
@@ -32,10 +32,18 @@ const FAC_W={dem:{sch:0.25,svc:0.15,aff:0.15,union:0.15,appr:0.2,ev:-0.1,levy:-0
 function facInit(H){H.fac={};for(const F of FACTIONS)H.fac[F.k]={sup:F.k==='dem'?58:F.k==='ind'?52:F.k==='rep'?42:F.k==='lib'?38:F.k==='dsa'?46:50,rad:F.k==='lib'||F.k==='dsa'?15:5,low:0};H.pc=H.pc===undefined?45:H.pc;}
 function facMonth(M,H,t){if(!H.fac)facInit(H);const S=facSignals(M,H);
   for(const F of FACTIONS){const w=FAC_W[F.k],st=H.fac[F.k];let target=50;for(const k in w)target+=100*w[k]*(S[k]||0)*0.5;if(H.ideo===F.k)target+=6;
+    if(H.ideo===F.k)target+=facExpect(M,H);if(F.k==='biz'&&H.cls&&H.cls.shift>1.6&&(H.effUsed||[]).includes('wage25'))target-=10;
     target+=(st.bump||0);st.bump=(st.bump||0)*0.85;st.sup=clampv(st.sup+(clampv(target,0,100)-st.sup)*0.25,0,100);
     if(st.sup<30){st.low++;st.rad=clampv(st.rad+(30-st.sup)*0.15+(st.low>6?1:0),0,100);}else{st.low=0;if(st.sup>45)st.rad=clampv(st.rad-2,0,100);}}
   // political capital: earned by approval and council trust, spent on hard things
-  const trust=H.board&&H.board.length?H.board.reduce((s,b)=>s+b.trust,0)/H.board.length:0.5;H.pc=clampv((H.pc||0)+0.8+(H.approval-0.5)*6+(trust-0.5)*4,0,100);}
+  const trust=H.board&&H.board.length?H.board.reduce((s,b)=>s+b.trust,0)/H.board.length:0.5;H.pc=clampv((H.pc||0)+0.8+(H.approval-0.5)*6+(trust-0.5)*4,0,100);
+  // a base that feels abandoned: political capital drains, and its councillors drift away
+  const own=H.ideo&&H.fac[H.ideo];if(own&&own.sup<40){H.pc=clampv(H.pc-(40-own.sup)*0.15-(own.rad>=40?1.5:0),0,100);for(const b of H.board)if(b.fac===H.ideo||(H.ideo==='biz'&&b.fac==='biz'))b.trust=clampv(b.trust-(40-own.sup)*0.0008,0,1);}
+  // capital flight: a mobilized business community doesn't just complain
+  if(H.fac.biz.rad>=65&&hallRnd(H)<1/6&&M.t-(H.flightT||-99)>=6){const f=bigFirm(M,H);if(f){H.flightT=M.t;H.flight=(H.flight||0)+1;const ws=f.workers.slice(0,Math.ceil(f.workers.length*0.5));for(const h of ws)fire(M,h,'Laid off when '+firmLabel(f)+' moved out of Chelsea');H.rev.local-=S$(H,0.5);H.growthBonus=(H.growthBonus||0)-S$(H,0.4);paper(H,M.t,firmLabel(f)+' moves out of Chelsea','The Chamber points to taxes and mandates');hallNote(H,M.t,firmLabel(f)+' left the city, taking jobs and some local revenue with it.','bad');}}}
+// what your own faction expects of you: delivery on the platform, and the tools that signal it
+function facExpect(M,H){const pc=typeof platformCard==='function'?platformCard(M,H):null;const met=pc?pc.ok:0;const tools=(H.effUsed||[]).filter(x=>{const e=typeof IDEO_EFFS!=='undefined'&&IDEO_EFFS.find(y=>y.id===x);return e&&e.ideo&&e.ideo.includes(H.ideo);}).length;
+  const months=M.t-H.t0;return months<6?0:-20+4*met+3*Math.min(3,tools);}
 function facBump(H,k,d){if(H.fac&&H.fac[k])H.fac[k].bump=(H.fac[k].bump||0)+d;}
 function facStatus(st){return st.rad>=65?['mobilized','bad']:st.rad>=40?['organizing','warn']:st.sup>=60?['with you','good']:st.sup>=45?['watching','ok']:st.sup>=30?['unhappy','warn']:['angry','bad'];}
 // councillors carry a faction (Chelsea's council is nonpartisan on the ballot; these are the members' own leanings)
@@ -77,7 +85,7 @@ const FAC_SCENES=[
   {id:'fx-biz1',pri:1,era:'present',when:(M,H)=>!!H.fac&&H.fac.biz.rad>=40,who:()=>'The president of the Chamber of Commerce',txt:(M,H)=>{const f=bigFirm(M,H);return'“'+(f?firmLabel(f):'One of our biggest employers')+' is looking at a site in Revere. Commercial taxes, the wage floor, permit delays: they told me it adds up. If they go, so do '+(f?f.workers.length*4:'a hundred')+' jobs.”';},
     ch:[{l:'Offer a ten-year tax break to stay',n:'Jobs stay; Democratic socialists call it a giveaway',fx:(M,H)=>{fl(M,H,'fxbiz','tif');H.rev.local-=S$(H,0.3);facBump(H,'biz',12);H.fac.biz.rad=Math.max(0,H.fac.biz.rad-20);facBump(H,'dsa',-8);}},
       {l:'Lower the commercial tax shift a notch',n:'Homeowners pay a bit more',fx:(M,H)=>{fl(M,H,'fxbiz','shift');if(H.cls)H.cls.shift=Math.max(1,H.cls.shift-0.1);facBump(H,'biz',8);facBump(H,'rep',3);facBump(H,'dsa',-6);}},
-      {l:'Call the bluff',n:'Maybe they stay; maybe they don’t',fx:(M,H)=>{fl(M,H,'fxbiz','bluff');if(hallRnd(H)<0.5){const f=bigFirm(M,H);if(f){const ws=f.workers.slice(0,Math.ceil(f.workers.length*0.6));for(const h of ws)fire(M,h,'Laid off when '+firmLabel(f)+' moved to Revere');}paper(H,M.t,'Employer leaves Chelsea for Revere','Chamber blames taxes; City Hall blames the market');}else{facBump(H,'dsa',6);paper(H,M.t,'Employer stays put after all','The Chamber’s warning fades');}}}]},
+      {l:'Call the bluff',n:'Maybe they stay; maybe they don’t',fx:(M,H)=>{fl(M,H,'fxbiz','bluff');if(hallRnd(H)<0.5){const f=bigFirm(M,H);if(f){H.flight=(H.flight||0)+1;const ws=f.workers.slice(0,Math.ceil(f.workers.length*0.6));for(const h of ws)fire(M,h,'Laid off when '+firmLabel(f)+' moved to Revere');}paper(H,M.t,'Employer leaves Chelsea for Revere','Chamber blames taxes; City Hall blames the market');}else{facBump(H,'dsa',6);paper(H,M.t,'Employer stays put after all','The Chamber’s warning fades');}}}]},
   // the independents' verdict: competence
   {id:'fx-ind1',pri:1,era:'present',when:(M,H)=>!!H.fac&&H.fac.ind.sup<38&&M.t-H.t0>=10,who:()=>'The author of an invented good-government report card',txt:(M,H)=>'“We grade every city manager in the region on services, honesty with numbers and follow-through. You got a C-minus. Most voters here aren’t Democrats or Republicans. They just want things to work. What do you say to them?”',
     ch:[{l:'Publish an open budget and performance dashboard',n:'A small cost; independents notice',fx:(M,H)=>{fl(M,H,'fxind','open');grow(H,'admin',S$(H,0.1));facBump(H,'ind',10);}},
@@ -96,4 +104,22 @@ if(typeof STORY_ARCS!=='undefined')STORY_ARCS.present.push(['What your choices s
 function facElection(H,t){if(!H.fac)return[];const out=[];for(const F of FACTIONS){const st=H.fac[F.k];if(st.rad>=55||H.slate==='right'&&(F.k==='rep'||F.k==='lib')||H.slate==='left'&&F.k==='dsa')out.push(F.k);}H.slate=null;return out;}
 function facEpilogue(M,H){if(!H.fac)return[];const L=[],top=FACTIONS.slice().sort((a,b)=>H.fac[b.k].sup-H.fac[a.k].sup),rad=FACTIONS.filter(F=>H.fac[F.k].rad>=40);
   L.push('Your strongest support was among '+top[0].name+' ('+Math.round(H.fac[top[0].k].sup)+'); your weakest among '+top[top.length-1].name+' ('+Math.round(H.fac[top[top.length-1].k].sup)+').');if(rad.length)L.push(rad.map(F=>F.name).join(' and ')+' ended your term organizing against you.');return L;}
-if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{FACTIONS,facInit,facMonth,facSignals,facStatus,facVote,pcCost,FAC_SCENES,facEpilogue,PC_PER_VOTE});
+// ---- a win, on your own terms ----
+// keep your job; deliver your platform; keep your base; survive the weakness your philosophy is known for
+const IDEO_WEAK={
+  dem:['No structural deficit: reserves at least 5%',(M,H,tot)=>H.reserves>=0.05*tot],
+  rep:['Schools held: no worse than when you started',(M,H)=>H.q.schools>=H.q0.schools-2],
+  ind:['No faction mobilized against you',(M,H)=>FACTIONS.every(F=>H.fac[F.k].rad<65)],
+  lib:['The city still works: no service allowed to collapse (every department at 30 or better)',(M,H)=>DEPTS.every(d=>H.q[d.k]>=30)],
+  dsa:['The money held: reserves at least 3% and no major employer driven out',(M,H,tot)=>H.reserves>=0.03*tot&&!H.flight],
+  biz:['Residents not pushed out: under 2 in 100 evicted last year',(M,H)=>{const e=H.evHist||[];if(e.length<13)return true;const n=M.hh.filter(h=>h.zone===H.z).length;return e[e.length-1]-e[e.length-13]<Math.max(3,Math.round(n*0.02));}]};
+function ideoTermReport(M,H){const I=IDEOS[H.ideo];if(!I||!IDEO_WEAK[H.ideo])return null;const tot=DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend.fixed),own=H.fac[H.ideo],F=FACTIONS.find(f=>f.k===H.ideo);
+  const surv=[{sec:'Keep your job',txt:'The council still backs you',val:Math.round(H.conf*100)+'%',ok:H.conf>=0.5},{sec:'Keep your job',txt:'Approval of at least 35%: low enough and the council can’t defend you',val:Math.round(H.approval*100)+'%',ok:H.approval>=0.35}];
+  const plat=I.goals.map(([txt,f])=>({sec:'Your platform',txt,val:'',ok:!!f(M,H)}));
+  const base={sec:'Your base',txt:F.name+' still with you (support 50+, not organizing against you)',val:String(Math.round(own.sup)),ok:own.sup>=50&&own.rad<40};
+  const W=IDEO_WEAK[H.ideo],weak={sec:'Your weak spot',txt:W[0],val:'',ok:!!W[1](M,H,tot)};
+  const g=[...surv,...plat,base,weak],alive=surv.every(x=>x.ok),pm=plat.filter(x=>x.ok).length;
+  const stars=!alive?0:pm===plat.length&&base.ok&&weak.ok?3:pm>=plat.length-1&&base.ok?2:1;
+  const score=Math.round((g.filter(x=>x.ok).length*100+H.approval*150+H.conf*100+own.sup*2)*(H.diff==='hard'?1.5:H.diff==='normal'?1.2:1));
+  return{g,stars,ideo:true,style:typeof hallStyle==='function'?hallStyle(M,H):[],end:typeof ERA_END!=='undefined'?ERA_END[H.era||'present']:'',score,diff:H.diff,t:M.t,years:Math.round((M.t-H.t0)/12)};}
+if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{ideoTermReport,IDEO_WEAK,facExpect,FACTIONS,facInit,facMonth,facSignals,facStatus,facVote,pcCost,FAC_SCENES,facEpilogue,PC_PER_VOTE});
