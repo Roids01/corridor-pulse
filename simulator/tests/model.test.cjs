@@ -450,3 +450,21 @@ test("The finance director's plans all balance, and the Legislature's longer sto
   for (const id of ["sig1", "sig2", "sig3", "sig4", "sig5", "camp1-1", "lob1", "x-city"]) assert.ok(seen.includes(id), id);
   assert.ok(N.rep.sig && N.rep.sig.result, "the signature bill reaches an outcome");
 });
+
+test("Two philosophies: small government and democratic socialist paths have their own tools, story and platform", () => {
+  for (const ideo of ["small", "dsa"]) {
+    const M = S.newModel(Object.assign({ seed: 31 }, PLACES.corridor())), P = Object.assign({}, S.DEFAULTS);
+    for (let i = 0; i < 2; i++) S.step(M, P);
+    S.eraStart(M, M.zones.findIndex((z) => z.id === "chelsea"), "present", {});
+    const H = M.hall; H.ideo = ideo; H.pending = null;
+    const seen = [];
+    for (let i = 0; i < 40; i++) { S.step(M, P); const h = M.hall; if (!h || h.over) break; const k = h.pending && h.pending.kind;
+      if (k === "scene") { seen.push(h.pending.id); S.sceneChoose(M, h, 0); } else if (k === "event") S.eventChoose(M, h, 0);
+      else if (k === "budget") { const pl = S.hallPlans(M, h)[0]; const p = JSON.parse(JSON.stringify(pl.p)); p.eff = [...(p.eff || []), ...(ideo === "small" ? ["privatize"] : ["social"])]; S.hallSubmit(M, h, p, true); }
+      else if (k) h.pending = null; }
+    const pre = ideo === "small" ? "sg" : "ds";
+    assert.ok(seen.filter((x) => x.startsWith(pre)).length >= 3, ideo + " storyline plays");
+    assert.ok(!seen.some((x) => x.startsWith(ideo === "small" ? "ds" : "sg")), "the other path's scenes stay away");
+    assert.equal(S.platformCard(M, M.hall).g.length, 4);
+  }
+});

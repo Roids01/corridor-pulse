@@ -151,9 +151,10 @@ const EFFS=[
   {id:'taxtitle',name:'Collect back taxes on long-delinquent properties',note:'A one-time boost to reserves; a few owners lose property',once:1.2},
   {id:'fees',name:'Set permit and inspection fees at what they cost',note:'More revenue every year; builders and businesses grumble',local:0.6,org:['chamber',-0.08]},
   {id:'grants',name:'Hire a grants writer',note:'State and federal grants for things you already do',local:0.4,need:{admin:0.002}}];
-function effActive(H,p){const used=H.effUsed||[];return(p.eff||[]).map(id=>EFFS.find(e=>e.id===id)).filter(e=>e&&!used.includes(e.id));}
+function effActive(H,p){const used=H.effUsed||[];return(p.eff||[]).map(id=>EFFS.find(e=>e.id===id)).filter(e=>e&&!used.includes(e.id)&&(!e.ideo||e.ideo===H.ideo));}
+function effAvail(H){const used=H.effUsed||[];return EFFS.filter(e=>!used.includes(e.id)&&(!e.ideo||e.ideo===H.ideo));}
 function hallProject(M,H,p){const effs=effActive(H,p);const g=DEPTS.reduce((o,d)=>{let n=H.need[d.k]*(1+d.g);for(const e of effs)if(e.need&&e.need[d.k])n*=1+e.need[d.k];o[d.k]=n;return o;},{});let fixed=H.spend.fixed*(1+fixedG(H));for(const e of effs)if(e.fixed)fixed*=1+e.fixed;
-  const spend={};let tot=fixed;for(const d of DEPTS){spend[d.k]=H.spend[d.k]*(1+(p.d[d.k]||0)/100)+(p.deals||[]).filter(x=>x.k===d.k).reduce((s,x)=>s+x.amt,0);tot+=spend[d.k];}
+  const spend={};let tot=fixed;for(const d of DEPTS){spend[d.k]=H.spend[d.k]*(1+(p.d[d.k]||0)/100)+(p.deals||[]).filter(x=>x.k===d.k).reduce((s,x)=>s+x.amt,0)+effs.reduce((s,e)=>s+(e.add&&e.add[d.k]&&typeof S$==='function'?S$(H,e.add[d.k]):0),0);tot+=spend[d.k];}
   const grants=typeof grantCost==='function'?grantCost(H,p):0;tot+=grants+(H.carry||0);
   const levy=H.rev.levy*(1+p.levy/100),lim=hallLimitNext(H),over=Math.max(0,levy-lim);
   const aidG=H.aidG===undefined?(M.gov2?M.gov2.aidG:H.aidGuess===undefined?0.035:H.aidGuess):H.aidG;
@@ -206,7 +207,7 @@ function hallSubmit(M,H,p0,force){const p=JSON.parse(JSON.stringify(p0)),log=[];
     log.push(res.body+' vote: '+wh.yes+' to '+(wh.n-wh.yes)+(res.pass?' — passed as proposed.':' — not enough votes; the council cut it.'));
     if(!res.pass){amendBy(M,H,p,log,(pp)=>{const w2=hallWhip(M,H,pp);return w2.yes>w2.n/2;});amended=true;}
     for(const x of wh.members)x.b.trust=clampv(x.b.trust+(x.s>0?0.03:-0.04),0,1);}
-  pr=hallProject(M,H,p);for(const e of effActive(H,p)){(H.effUsed=H.effUsed||[]).push(e.id);if(e.org&&typeof fxOrg==='function')fxOrg(H,e.org[0],e.org[1]);if(e.cost)H.reserves=Math.max(0,H.reserves-S$(H,e.cost));if(e.once)H.reserves+=S$(H,e.once);log.push(e.name+'.');}
+  pr=hallProject(M,H,p);for(const e of effActive(H,p)){(H.effUsed=H.effUsed||[]).push(e.id);if(e.org&&typeof fxOrg==='function')fxOrg(H,e.org[0],e.org[1]);if(e.cost)H.reserves=Math.max(0,H.reserves-S$(H,e.cost));if(e.once)H.reserves+=S$(H,e.once);if(e.homes)H.builtAff+=Math.round(e.homes*(H.gscale||1));if(e.flag&&H.flags){H.flags[e.flag]=1;(H.ft=H.ft||{})[e.flag]=M.t;}log.push(e.name+'.');}
   H.adopted={p,pr,t:M.t};H.adoptedLast=H.adopted;H.gapLeft=Math.max(0,pr.gap);H.lastVote={log,amended,ballot,res,t:M.t};
   if(ballot&&ballot.pass){H.excl+=ballot.amt;}
   if(p.shift!==undefined&&H.cls){const old=H.cls.shift;H.cls.shift=clampv(p.shift,1,1.75);if(Math.abs(old-H.cls.shift)>0.01)log.push('Tax classification set: commercial property pays '+Math.round(H.cls.shift*100)+'% of its share.');}
@@ -229,11 +230,13 @@ function hallPlans(M,H){const base=()=>{const p=hallBase(H);p.eff=[];return p;},
   // 1: protect schools and safety; the rest gives
   {const p=base();const pr=balance(p,['admin','works','housing'],0.25);plans.push({id:'protect',name:'Protect schools and safety',p,why:'Streets, City Hall and housing programs take the cuts; a quarter of the reserves fills part of the gap.',...sum(p,pr)});}
   // 2: savings first
-  {const p=base();const avail=EFFS.filter(e=>!used.includes(e.id)&&!e.once).map(e=>({e,v:(e.fixed?-e.fixed*H.spend.fixed:0)+Object.entries(e.need||{}).reduce((s,[k,x])=>s-x*H.need[k],0)+(e.local?S$(H,e.local):0)})).sort((a,b)=>b.v-a.v).slice(0,2);
+  {const p=base();const avail=effAvail(H).filter(e=>!e.once&&!e.add&&!(e.fixed>0)).map(e=>({e,v:(e.fixed?-e.fixed*H.spend.fixed:0)+Object.entries(e.need||{}).reduce((s,[k,x])=>s-x*H.need[k],0)+(e.local?S$(H,e.local):0)})).sort((a,b)=>b.v-a.v).slice(0,2);
     p.eff=avail.map(x=>x.e.id);const pr=balance(p,['admin','works','housing','safety','schools'],0.35);plans.push({id:'savings',name:'Savings first',p,why:avail.length?'Switches on '+avail.map(x=>x.e.name.replace(/^./,c=>c.toLowerCase())).join(' and ')+'; reserves cover most of the rest.':'Every savings tool is used; reserves cover what they can.',...sum(p,pr)});}
   // 3: ask for more (an override), unless the state is watching or there is no limit
   if(!H.overseer&&!H.noLimit){const p=base();let pr=hallProject(M,H,p);if(pr.gap>0){p.levy=+(p.levy+pr.gap/H.rev.levy*100+0.05).toFixed(2);pr=hallProject(M,H,p);}const odds=pr.over>0.0005?hallBallot(M,H,pr,p):null;
     plans.push({id:'override',name:'Ask voters for more',p,why:pr.over>0.0005?'Holds every service and puts a '+fmtM(pr.over)+' override on the ballot. Today it would get about '+Math.round(odds*100)+'% yes'+(H.id==='chelsea'?'; Chelsea voters turned down the last one, in 1991':'')+'.':'No override needed this year.',...sum(p,pr)});}
+  if(H.ideo==='small'){const p=base();p.levy=0;const pr=balance(p,['admin','housing','works','safety','schools'],0);plans.unshift({id:'lean',name:'Lean and flat: no tax increase',p,why:'The levy stays where it is; every department but schools and safety trims first, and the reserves stay whole.',...sum(p,pr)});}
+  if(H.ideo==='dsa'){const p=base();p.d.housing+=6;p.eff=effAvail(H).filter(e=>e.id==='social'||e.id==='pb').map(e=>e.id).slice(0,2);if(H.cls)p.shift=1.75;const pr=balance(p,['admin','works'],0.35);plans.unshift({id:'invest',name:'Invest in housing, tax property to the limit',p,why:'Housing grows, social housing and participatory budgeting start, commercial property pays the most allowed, and reserves cover the rest.',...sum(p,pr)});}
   // 4: share the pain evenly, keep the reserves
   {const p=base();const pr=balance(p,['schools','safety','works','housing','admin'],0);plans.push({id:'even',name:'Everyone trims, keep the reserves',p,why:'Every department gives a little; the reserves stay whole for a bad year.',...sum(p,pr)});}
   return plans;}

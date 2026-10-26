@@ -1,0 +1,71 @@
+// ===== Your philosophy: govern today's Chelsea as a small-government conservative or a democratic socialist =====
+// Each path brings its own tools, allies, storyline and platform scorecard. Both are written to be played straight:
+// each gets real wins, real trade-offs and fair opponents. The groups and people are invented; the policies are real ones
+// Massachusetts cities have tried or debated.
+
+const IDEOS={
+  small:{name:'Small government',who:'a small-government conservative',blurb:'Lower taxes, a leaner City Hall, private contractors where they do the job cheaper, fewer rules on building. Proposition 2½ itself came from this tradition: a taxpayers’ campaign that voters passed in 1980.',
+    goals:[['Property tax levy lower, after inflation, than when you started',(M,H)=>H.rev.levy/H.rev0.levy<=M.cpi/H.cpi0],['City spending per resident down, after inflation',(M,H)=>{const tot=DEPTS.reduce((s,d)=>s+H.spend[d.k],0),t0=H.tot0||tot,n=M.hh.filter(h=>h.zone===H.z).length,n0=H.pop0||n;return(tot/n)/(t0/n0)<=M.cpi/H.cpi0;}],
+      ['Reserves of at least 10% of the budget',(M,H)=>{const tot=DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend.fixed);return H.reserves>=0.1*tot;}],['No override, ever',(M,H)=>!H.overridePassed]]},
+  dsa:{name:'Democratic socialist',who:'a democratic socialist',blurb:'Housing as a right, public options where the market fails, higher pay for the people who do the city’s work, and residents deciding how money is spent. In 2019 and 2021 Somerville voters elected several city councillors endorsed by the Democratic Socialists of America.',
+    goals:[['Homes made permanently affordable: at least 120',(M,H)=>H.builtAff>=Math.round(120*H.gscale)],['Families kept housed: under 1 in 100 evicted last year',(M,H)=>{const e=H.evHist||[];if(e.length<13)return false;const n=M.hh.filter(h=>h.zone===H.z).length;return e[e.length-1]-e[e.length-13]<Math.max(3,Math.round(n*0.01));}],
+      ['City workers and contractors paid at least $25 an hour',(M,H)=>!!(H.effUsed||[]).includes('wage25')],['Residents decide part of the budget (participatory budgeting)',(M,H)=>!!(H.effUsed||[]).includes('pb')]]}};
+// platform tools join the savings list for that path only
+const IDEO_EFFS=[
+  {id:'privatize',ideo:'small',name:'Contract out trash and recycling',note:'Cheaper per ton; the union fights it; service depends on the contractor',need:{works:-0.07},org:['unions',-0.3],flag:'privatized'},
+  {id:'zbb',ideo:'small',name:'Zero-based budgeting: every department justifies every dollar',note:'A hard year of reviews; real savings in City Hall',need:{admin:-0.06},flag:'zbb'},
+  {id:'landsale',ideo:'small',name:'Sell surplus city land to builders',note:'Cash for reserves and new taxpayers; the land is gone for good',once:2.5,flag:'landsale',org:['greenroots',-0.1]},
+  {id:'byright',ideo:'small',name:'Let builders build by right: cut permit reviews',note:'Faster homes and new growth; neighbors lose a say',local:0.3,flag:'byright',org:['devs',0.2]},
+  {id:'social',ideo:'dsa',name:'A municipal social-housing fund',note:'The city builds and owns mixed-income homes, with state housing credits; costs money every year',add:{housing:1.5},homes:30,flag:'social',org:['tnd',0.1]},
+  {id:'clt',ideo:'dsa',name:'Seed a community land trust',note:'Buys buildings and keeps them affordable forever; costs reserves now',cost:2,homes:40,flag:'clt',org:['colab',0.15]},
+  {id:'wage25',ideo:'dsa',name:'$25 an hour for city workers and contractors',note:'Unions celebrate; fixed costs rise',fixed:0.012,org:['unions',0.25],flag:'wage25'},
+  {id:'pb',ideo:'dsa',name:'Participatory budgeting: residents decide $1 million a year',note:'Neighborhood assemblies vote on projects; slower, more trusted',add:{works:0.6,housing:0.4},flag:'pb'},
+  {id:'freebus',ideo:'dsa',name:'Pay the MBTA to make the 111 fare-free',note:'Riders save $90 a month; the city pays every year',fixed:0.006,flag:'freebus'}];
+if(typeof EFFS!=='undefined')for(const e of IDEO_EFFS)EFFS.push(e);
+
+// the storyline for each path
+const IDEO_SCENES=[
+  // ---- small government ----
+  {id:'sg1',pri:1,era:'present',when:(M,H)=>H.ideo==='small'&&M.t-H.t0>=1,who:()=>'The chair of an invented local taxpayers’ association',txt:()=>'“We knocked doors for the councillors who hired you. People here pay some of the highest rents in the state and they’re told City Hall needs more. We want to see the levy go down, not up to the limit every year.”',
+    ch:[{l:'“This year the levy stays flat. Watch.”',n:'A promise your allies will hold you to',fx:(M,H)=>{fl(M,H,'sg','flat');promise(M,H,'flatLevy');}},
+      {l:'“Lower taxes come after a leaner City Hall, not before.”',n:'They’re patient, for now',fx:(M,H)=>{fl(M,H,'sg','lean');}}]},
+  {id:'sg2',pri:1,era:'present',when:(M,H)=>H.ideo==='small'&&(H.effUsed||[]).includes('privatize')&&since(M,H,'privatized')>=1,who:()=>'The president of the public works union local',txt:()=>'“Forty of our members drive those trucks. Some of them have done it twenty years. The contractor will hire some back at less pay, with no pension. You’re saving money on their backs.”',
+    ch:[{l:'Require the contractor to hire every driver who wants a job',n:'Fewer savings; the transition is humane',fx:(M,H)=>{fl(M,H,'sg2','rehire');H.need.works*=1.02;fxOrg(H,'unions',0.1);}},
+      {l:'“The contract is the contract.”',n:'Full savings; a rally outside City Hall',fx:(M,H)=>{fl(M,H,'sg2','firm');fxBuzz(H,-0.03);paper(H,M.t,'Trash drivers rally outside City Hall','The manager stands by the contract');}}]},
+  {id:'sg3',pri:1,era:'present',when:(M,H)=>H.ideo==='small'&&H.flags.privatized&&since(M,H,'privatized')>=8,who:H=>who(H,'rep'),txt:()=>'“After the last storm, the contractor skipped pickups on a dozen streets for a week. Readers sent photos. Is this what privatization looks like?”',
+    ch:[{l:'Fine the contractor under the contract',n:'Accountability; the contract works as written',fx:(M,H)=>{fl(M,H,'sg3','fine');H.rev.local+=S$(H,0.1);fxBuzz(H,0.02);}},
+      {l:'Bring trash back in-house',n:'The savings go; the drivers come back',fx:(M,H)=>{fl(M,H,'sg3','back');H.need.works/=0.93;fxOrg(H,'unions',0.2);}}]},
+  {id:'sg4',pri:1,era:'present',when:(M,H)=>H.ideo==='small'&&M.t-H.t0>=14,who:()=>'A councillor from the progressive bloc',txt:()=>'“The library is closed Saturdays now, and the summer jobs program is half the size. Those were the cheapest things in the budget and the ones kids used most. Is that small government, or just less of it for the people who need it?”',
+    ch:[{l:'Restore the library hours and summer jobs from the savings',n:'Costs a little; disarms the critique',fx:(M,H)=>{fl(M,H,'sg4','restore');grow(H,'housing',S$(H,0.3));fxBuzz(H,0.02);}},
+      {l:'“Families can choose what they value. The city can’t do everything.”',n:'Your base agrees; the bloc organizes',fx:(M,H)=>{fl(M,H,'sg4','hold');for(const b of H.board)if(b.fis<-0.2)b.trust=clampv(b.trust-0.05,0,1);}}]},
+  {id:'sg5',pri:1,era:'present',when:(M,H)=>H.ideo==='small'&&M.t-H.t0>=24&&!H.flags.sg5,who:H=>who(H,'fin'),txt:(M,H)=>{const tot=DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend.fixed),r=H.reserves/tot;return r>=0.08?'“Moody’s called. With reserves at '+Math.round(r*100)+'% and spending under control, they’re looking at an upgrade. Cheaper borrowing for years.”':'“The rating agencies asked why reserves are only '+Math.round(r*100)+'% when the budget is lean. Cutting taxes and reserves at once worries them.”';},
+    ch:[{l:'Use the savings to cut the tax rate',n:'Your base cheers',fx:(M,H)=>{fl(M,H,'sg5','cut');H.rev.levy*=0.99;fxBuzz(H,0.02);}},
+      {l:'Bank the savings',n:'The agencies like it',fx:(M,H)=>{fl(M,H,'sg5','bank');H.reserves+=S$(H,1);H.spend.fixed*=0.995;}}]},
+  // ---- democratic socialist ----
+  {id:'ds1',pri:1,era:'present',when:(M,H)=>H.ideo==='dsa'&&M.t-H.t0>=1,who:()=>'An organizer from an invented citywide tenants’ union',txt:()=>'“We have tenant associations in nine buildings now. People voted for a city that works for renters. Social housing, a land trust, rent stabilization if the State House ever lets us. Where do you start?”',
+    ch:[{l:'“Social housing. The city builds homes and keeps them.”',n:'Big, slow, expensive',fx:(M,H)=>{fl(M,H,'ds','social');promise(M,H,'socialHousing');}},
+      {l:'“A home-rule petition for rent stabilization, now.”',n:'Needs the Legislature; long odds',fx:(M,H)=>{fl(M,H,'ds','rent');hallAsk(M,H,'rentcap');}},
+      {l:'“Tenant organizing first: a right to counsel and code enforcement.”',n:'Faster, smaller',fx:(M,H)=>{fl(M,H,'ds','counsel');M.zones[H.z].evictHelp=Math.max(0.6,(M.zones[H.z].evictHelp||1)*0.85);fxRes(H,S$(H,0.4));}}]},
+  {id:'ds2',pri:1,era:'present',when:(M,H)=>H.ideo==='dsa'&&M.t-H.t0>=6,who:()=>'The president of the Chamber of Commerce',txt:()=>'“You want to shift more of the tax onto business, raise contractor wages and fund it all with our money. Some of my members are small restaurants on Broadway with four employees. Who do you think pays when they close?”',
+    ch:[{l:'Shift the tax to commercial property, but exempt the smallest businesses through a grant program',n:'A middle path; costs a little',fx:(M,H)=>{fl(M,H,'ds2','grant');if(H.cls)H.cls.shift=Math.min(1.75,H.cls.shift+0.15);fxRes(H,S$(H,0.2));fxOrg(H,'chamber',0.05);}},
+      {l:'“Big landlords and the fuel terminals can pay more. Your members aren’t the target.”',n:'The shift goes to 175%; business pushes back',fx:(M,H)=>{fl(M,H,'ds2','shift');if(H.cls)H.cls.shift=1.75;fxOrg(H,'chamber',-0.2);fxOrg(H,'port',-0.15);}}]},
+  {id:'ds3',pri:1,era:'present',when:(M,H)=>H.ideo==='dsa'&&(H.effUsed||[]).includes('pb')&&since(M,H,'pb')>=4,who:()=>'The facilitator of the first budget assembly',txt:()=>'“Four hundred people came to the assemblies, in English, Spanish and Arabic. The top three projects are close. You can fund one fully this year.”',
+    ch:[{l:'Lights and benches along the Chelsea Creek path',n:'Safer evenings by the water',fx:(M,H)=>{fl(M,H,'ds3','creek');H.env+=3;fxBuzz(H,0.03);}},
+      {l:'Bus shelters with heat lamps on Broadway',n:'Riders feel it every winter',fx:(M,H)=>{fl(M,H,'ds3','shelters');H.q.works+=2;fxBuzz(H,0.03);}},
+      {l:'Free English and citizenship classes at the library',n:'Hundreds of adults enroll',fx:(M,H)=>{fl(M,H,'ds3','classes');H.q.housing+=2;fxOrg(H,'colab',0.1);fxBuzz(H,0.03);}}]},
+  {id:'ds4',pri:1,era:'present',when:(M,H)=>H.ideo==='dsa'&&M.t-H.t0>=18,who:H=>who(H,'fin'),txt:(M,H)=>'“I support what we’re building. But fixed costs are '+fmtM(H.spend.fixed)+' and climbing, and the rating agencies have asked twice about the land trust and the wage floor. If we’re downgraded, every bond costs more.”',
+    ch:[{l:'Slow the next phase and rebuild reserves for a year',n:'The movement grumbles; the agencies calm down',fx:(M,H)=>{fl(M,H,'ds4','slow');H.reserves+=S$(H,1.2);fxBuzz(H,-0.01);}},
+      {l:'“A city that houses people is a better credit, not a worse one.”',n:'Full speed; a downgrade risk',fx:(M,H)=>{fl(M,H,'ds4','go');if(hallRnd(H)<0.4){H.spend.fixed*=1.01;paper(H,M.t,'Rating agency puts Chelsea on watch','Fixed costs and reserves cited');}}}]},
+  {id:'ds5',pri:1,era:'present',when:(M,H)=>H.ideo==='dsa'&&M.t-H.t0>=26&&!H.flags.ds5,who:()=>'The organizer from the tenants’ union',txt:(M,H)=>'“We need you at the State House hearing on rent stabilization. The real-estate lobby will fill the room. It probably won’t pass this session. Will you testify anyway?”',
+    ch:[{l:'Testify, and bring tenants with you',n:'A long fight, in public',fx:(M,H)=>{fl(M,H,'ds5','testify');fxOrg(H,'colab',0.1);fxBuzz(H,0.02);if(hallRnd(H)<0.15)hallNote(H,M.t,'The Legislature passed a local-option rent stabilization bill. Chelsea can now adopt it.','good');}},
+      {l:'Send written testimony and focus on what the city controls',n:'Quieter; your allies are disappointed',fx:(M,H)=>{fl(M,H,'ds5','written');fxOrg(H,'colab',-0.05);}}]}];
+if(typeof SCENES!=='undefined')for(const s of IDEO_SCENES)SCENES.push(s);
+if(typeof PROMISES!=='undefined'){PROMISES.flatLevy={txt:'the levy would stay flat',check:(M,H)=>H.rev.levy<=H.rev0.levy*1.01};PROMISES.socialHousing={txt:'the city would build social housing',check:(M,H)=>(H.effUsed||[]).includes('social')};}
+if(typeof STORY_ARCS!=='undefined'){STORY_ARCS.present.push(['Small government',[['sg1','The taxpayers'],['sg2','The drivers'],['sg3','The missed pickups'],['sg4','Library hours'],['sg5','The rating call']]],['Democratic socialist',[['ds1','Where to start'],['ds2','The Chamber'],['ds3','The first assembly'],['ds4','The rating warning'],['ds5','The hearing']]]);}
+
+function platformCard(M,H){const I=H.ideo&&IDEOS[H.ideo];if(!I)return null;const g=I.goals.map(([txt,f])=>({txt,ok:!!f(M,H)}));return{name:I.name,g,ok:g.filter(x=>x.ok).length};}
+function ideoEpilogue(M,H){const f=H.flags||{},u=H.effUsed||[],L=[];if(!H.ideo)return L;
+  if(H.ideo==='small'){if(u.includes('privatize'))L.push('Trash pickup went to a private contractor'+(f.sg3==='back'?', and came back in-house after a bad winter':f.sg2==='rehire'?', and every driver who wanted a job kept one':'')+'.');if(u.includes('landsale'))L.push('Surplus city land was sold to builders.');if(u.includes('zbb'))L.push('Every department justified every dollar, once.');if(f.sg5==='cut')L.push('You cut the tax rate.');if(f.sg4==='restore')L.push('You found the money to reopen the library on Saturdays.');}
+  if(H.ideo==='dsa'){if(u.includes('social'))L.push('The city started building homes it owns.');if(u.includes('clt'))L.push('A community land trust took its first buildings off the market.');if(u.includes('wage25'))L.push('City workers and contractors earned at least $25 an hour.');if(u.includes('pb'))L.push('Residents decided part of the budget'+(f.ds3==='classes'?', and chose English and citizenship classes':f.ds3==='shelters'?', and chose heated bus shelters':f.ds3==='creek'?', and lit the Chelsea Creek path':'')+'.');if(u.includes('freebus'))L.push('The 111 ran fare-free.');}
+  const p=platformCard(M,H);if(p)L.push('Your platform: '+p.ok+' of '+p.g.length+' delivered.');return L;}
+if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{IDEOS,IDEO_EFFS,IDEO_SCENES,platformCard,ideoEpilogue});
