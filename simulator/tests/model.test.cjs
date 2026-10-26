@@ -452,7 +452,7 @@ test("The finance director's plans all balance, and the Legislature's longer sto
 });
 
 test("Two philosophies: small government and democratic socialist paths have their own tools, story and platform", () => {
-  for (const ideo of ["small", "dsa"]) {
+  for (const ideo of ["lib", "dsa"]) {
     const M = S.newModel(Object.assign({ seed: 31 }, PLACES.corridor())), P = Object.assign({}, S.DEFAULTS);
     for (let i = 0; i < 2; i++) S.step(M, P);
     S.eraStart(M, M.zones.findIndex((z) => z.id === "chelsea"), "present", {});
@@ -460,11 +460,28 @@ test("Two philosophies: small government and democratic socialist paths have the
     const seen = [];
     for (let i = 0; i < 40; i++) { S.step(M, P); const h = M.hall; if (!h || h.over) break; const k = h.pending && h.pending.kind;
       if (k === "scene") { seen.push(h.pending.id); S.sceneChoose(M, h, 0); } else if (k === "event") S.eventChoose(M, h, 0);
-      else if (k === "budget") { const pl = S.hallPlans(M, h)[0]; const p = JSON.parse(JSON.stringify(pl.p)); p.eff = [...(p.eff || []), ...(ideo === "small" ? ["privatize"] : ["social"])]; S.hallSubmit(M, h, p, true); }
+      else if (k === "budget") { const pl = S.hallPlans(M, h)[0]; const p = JSON.parse(JSON.stringify(pl.p)); p.eff = [...(p.eff || []), ...(ideo === "lib" ? ["privatize"] : ["social"])]; S.hallSubmit(M, h, p, true); }
       else if (k) h.pending = null; }
-    const pre = ideo === "small" ? "sg" : "ds";
+    const pre = ideo === "lib" ? "sg" : "ds";
     assert.ok(seen.filter((x) => x.startsWith(pre)).length >= 3, ideo + " storyline plays");
-    assert.ok(!seen.some((x) => x.startsWith(ideo === "small" ? "ds" : "sg")), "the other path's scenes stay away");
+    assert.ok(!seen.some((x) => x.startsWith(ideo === "lib" ? "ds" : "sg")), "the other path's scenes stay away");
     assert.equal(S.platformCard(M, M.hall).g.length, 4);
   }
+});
+
+test("Factions react to choices, radicalize, and move council votes; political capital buys holdouts", () => {
+  const M = S.newModel(Object.assign({ seed: 41 }, PLACES.corridor())), P = Object.assign({}, S.DEFAULTS);
+  for (let i = 0; i < 2; i++) S.step(M, P);
+  S.eraStart(M, M.zones.findIndex((z) => z.id === "chelsea"), "present", {});
+  const H = M.hall; H.ideo = "lib"; H.pending = null; const seen = [];
+  for (let i = 0; i < 30; i++) { S.step(M, P); const h = M.hall; if (!h || h.over) break; const k = h.pending && h.pending.kind;
+    if (k === "scene") { seen.push(h.pending.id); S.sceneChoose(M, h, h.pending.id.startsWith("fx-") ? 1 : 0); } else if (k === "event") S.eventChoose(M, h, 0);
+    else if (k === "budget") { const p = S.hallBase(h); p.levy = 0; for (const d in p.d) p.d[d] -= 6; p.eff = ["privatize"]; S.hallSubmit(M, h, p, true); }
+    else if (k) h.pending = null; }
+  assert.equal(S.FACTIONS.length, 6);
+  assert.ok(H.fac && H.fac.dem.sup < H.fac.rep.sup, "deep cuts and flat taxes please Republicans more than Democrats");
+  assert.ok(seen.includes("fx-cut1"), "the cuts bring a crowd to City Hall");
+  assert.ok(H.board.every((b) => b.fac), "every councillor has a faction");
+  const p = S.hallBase(H); const w0 = S.hallWhip(M, H, p).yes; p.pcVotes = 2; const w1 = S.hallWhip(M, H, p).yes;
+  assert.ok(w1 >= Math.min(H.board.length, w0 + 1), "political capital wins holdouts");
 });

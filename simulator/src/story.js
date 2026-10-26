@@ -287,7 +287,7 @@ function paperMonth(M,H,t){if(!H.paper||H.paper.some(p=>p.t===t))return;const no
   if(head)paper(H,t,head,stat);else if((t-1)%3===0){const ren=H.rebuild&&H.rebuild.n>0?H.rebuild.n+' burned homes still to rebuild':'';paper(H,t,ren?'Rebuilding continues: '+ren:'At City Hall, a quiet month',stat);}}
 
 // ---- each month: scenes and the rebuilding ----
-function storyMonth(M,H,t){if(!H.flags)return;rebuildMonth(M,H);if(typeof chelseaMonth==='function')chelseaMonth(M,H,t);
+function storyMonth(M,H,t){if(!H.flags)return;rebuildMonth(M,H);if(typeof chelseaMonth==='function')chelseaMonth(M,H,t);if((!H.era||H.era==='present')&&typeof facMonth==='function'){if(!H.fac){facInit(H);facAssign(H);}facMonth(M,H,t);}
   if(!H.pending){const m=t-H.t0;const paced=t-(H.lastSceneT||-9)>=2;const ok=SCENES.filter(s=>!H.seen.includes(s.id)&&(!s.era||s.era===H.era)&&(s.at!==undefined?m>=s.at&&m<=s.at+6:paced&&!!(s.when&&s.when(M,H))));
     // the era's own scheduled scenes come first, then its follow-ups, then the scenes any era can have
     const sc=ok.filter(s=>s.at!==undefined).sort((a,b)=>a.at-b.at)[0]||ok.find(s=>s.pri)||ok.find(s=>s.era)||ok[0];
@@ -332,6 +332,7 @@ function hallEpilogue(M,H){const f=H.flags||{},L=[];
     if(f.w2==='plan')L.push('You set Chelsea on course for its first Proposition 2½ override vote since 1991.');}
   if((!H.era||H.era==='present')&&typeof chelseaEpilogue==='function')L.push(...chelseaEpilogue(M,H));
   if(typeof ideoEpilogue==='function')L.push(...ideoEpilogue(M,H));
+  if(typeof facEpilogue==='function')L.push(...facEpilogue(M,H));
   if(H.era==='1908'){if(f.code&&f.code.startsWith('brick'))L.push('The rebuilt city was brick'+(f.code==='brick-late'?', after a second fire forced the rule':'')+'.');else if(f.code)L.push('The rebuilt city was wood, as before.');if(f.winter==='barracks')L.push('No family spent the winter in a tent.');}
   if(H.era==='1973'){if(f.renew==='jobs')L.push('The burned blocks became a market and industrial district'+(f.renew2==='homes'?', with some city land kept for families':'')+'.');if(f.renew==='homes')L.push('The burned blocks were rebuilt as homes.');if(f.mains===1||f.mains===2||f.mains===3)L.push('New water mains went in under the old district.');}
   if(H.era==='1991'){if(f.annex==='open')L.push('For a season, Chelsea talked openly about becoming part of Boston.');if(f.r91c==='deal')L.push('Teachers came back in exchange for a pay freeze.');}

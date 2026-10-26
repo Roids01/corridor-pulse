@@ -89,6 +89,16 @@ Each era has its own organizations (no GreenRoots in 1908), its own laws (no Pro
 
 Real figures: Chelsea's FY2027 total ($272.4 million: $156.2 million schools, $116.1 million city, $4.5 million from reserves) is the City Manager's proposed budget (April 2026); the split between departments, the revenue mix and every other town's budget are modeled from size and income. Forms of government are from the Massachusetts Municipal Association's 2020–21 directory, so a few towns have changed since.
 
+## Parties, philosophies and factions (`src/ideology.js`, `src/factions.js`)
+
+As city manager in today's Chelsea you choose how to govern: as a pragmatist, a Democrat, a Republican, an independent, a Libertarian, a democratic socialist or a free-market capitalist. Each path brings its own budget tools, a storyline (teachers' contract and the progressive wing; the taxpayers' slate; good-government report cards; permit reform; tenant organizing) and a platform scorecard at the end of the term.
+
+Whatever you choose, six factions react to what you do: Democrats, Republicans, independents (unenrolled voters), Libertarians, democratic socialists and free-market business. Party shares come from Chelsea's voter registration (Massachusetts Secretary of State, October 2024); the organized left and business carry clout rather than votes. Each faction has **support** (0–100), which follows what it cares about (the levy, services, schools, safety, reserves, affordable homes, evictions, the commercial tax shift, unions, the Chamber, overrides, promises) and **radicalization**, which builds while support stays low. Councillors belong to factions, so faction mood moves votes. A radicalized faction acts: crowds outside City Hall, a taxpayers' slate, a tenants' sit-in, an employer threatening to leave, your own base turning on you. Slates make the next council election riskier for members who aren't on them.
+
+**Political capital** grows with approval and the council's trust. Controversial measures cost capital to adopt, and you can spend 8 capital a vote to bring budget holdouts along. The desk shows capital and each faction's mood; the Council tab has the full table.
+
+Reactive chains: a deep public-safety cut brings crowds, then an engine closed on overtime nights, then a council motion; an override or a shift fight can do the same on the other side. The epilogue reports where each faction ended up.
+
 ## Reports and challenges
 
 - **Printable report**: from any "What did it do?" report, a one-page summary with the numbers side by side, what changed, who gained and who lost (income left after housing and bills, for the lowest, middle and highest-income fifths, renters, homeowners, parents, retirees and nurses), places, industries and why. Print it or save it as a PDF.

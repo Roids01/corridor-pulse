@@ -151,8 +151,8 @@ const EFFS=[
   {id:'taxtitle',name:'Collect back taxes on long-delinquent properties',note:'A one-time boost to reserves; a few owners lose property',once:1.2},
   {id:'fees',name:'Set permit and inspection fees at what they cost',note:'More revenue every year; builders and businesses grumble',local:0.6,org:['chamber',-0.08]},
   {id:'grants',name:'Hire a grants writer',note:'State and federal grants for things you already do',local:0.4,need:{admin:0.002}}];
-function effActive(H,p){const used=H.effUsed||[];return(p.eff||[]).map(id=>EFFS.find(e=>e.id===id)).filter(e=>e&&!used.includes(e.id)&&(!e.ideo||e.ideo===H.ideo));}
-function effAvail(H){const used=H.effUsed||[];return EFFS.filter(e=>!used.includes(e.id)&&(!e.ideo||e.ideo===H.ideo));}
+function effActive(H,p){const used=H.effUsed||[];return(p.eff||[]).map(id=>EFFS.find(e=>e.id===id)).filter(e=>e&&!used.includes(e.id)&&(!e.ideo||[].concat(e.ideo).includes(H.ideo)));}
+function effAvail(H){const used=H.effUsed||[];return EFFS.filter(e=>!used.includes(e.id)&&(!e.ideo||[].concat(e.ideo).includes(H.ideo)));}
 function hallProject(M,H,p){const effs=effActive(H,p);const g=DEPTS.reduce((o,d)=>{let n=H.need[d.k]*(1+d.g);for(const e of effs)if(e.need&&e.need[d.k])n*=1+e.need[d.k];o[d.k]=n;return o;},{});let fixed=H.spend.fixed*(1+fixedG(H));for(const e of effs)if(e.fixed)fixed*=1+e.fixed;
   const spend={};let tot=fixed;for(const d of DEPTS){spend[d.k]=H.spend[d.k]*(1+(p.d[d.k]||0)/100)+(p.deals||[]).filter(x=>x.k===d.k).reduce((s,x)=>s+x.amt,0)+effs.reduce((s,e)=>s+(e.add&&e.add[d.k]&&typeof S$==='function'?S$(H,e.add[d.k]):0),0);tot+=spend[d.k];}
   const grants=typeof grantCost==='function'?grantCost(H,p):0;tot+=grants+(H.carry||0);
@@ -173,9 +173,13 @@ function memberScore(M,H,b,pr,p,ref){const hh=hallDistrict(M,H,b.i,b.seat),d=hal
   if(p.upzone&&!H.upzone)s+=0.06*(b.w.housing-b.w.tax);if(H.cls&&p.shift!==undefined){const d=p.shift-H.cls.shift;s+=d*(0.12*b.w.tax-(b.tie==='chamber'||b.tie==='port'||b.tie==='devs'?0.35:0.05));}if(p.resex&&H.opt&&!H.opt.resex)s+=0.05*(b.w.tax-b.w.housing*0.5);if(p.lanes&&!H.lanes)s+=0.04*(b.w.roads<1?1:-1);
   if(ref)s+=(b.fis||0)*0.06*((ref.levy-pr.levy)/H.rev.levy*100/2.5+(ref.tot-pr.tot)/ref.tot*100/2);// hawks reward restraint, spenders the opposite
   if(H.elecSoon&&b.mood<-0.02)s-=0.08;// worried about re-election, they bargain harder
+  if(typeof facVote==='function')s+=facVote(H,b);
   return s+(b.trust-0.5)*0.6+0.08;}// most councils pass most budgets
 function hallWhip(M,H,p){const pr=hallProject(M,H,p);if(H.F.board!=='council'&&H.F.leg!=='council')return{pr,yes:null,n:0,members:[]};
-  const ref=hallProject(M,H,hallAuto(M,H)),members=H.board.map(b=>({b,s:memberScore(M,H,b,pr,p,ref)}));return{pr,members,yes:members.filter(x=>x.s>-0.05).length,n:members.length};}
+  const ref=hallProject(M,H,hallAuto(M,H)),members=H.board.map(b=>({b,s:memberScore(M,H,b,pr,p,ref)}));
+  // political capital spent on holdouts wins over the ones closest to yes
+  if(p.pcVotes>0){members.filter(x=>x.s<=-0.05).sort((a,c)=>c.s-a.s).slice(0,p.pcVotes).forEach(x=>{x.s=0;x.won=true;});}
+  return{pr,members,yes:members.filter(x=>x.s>-0.05).length,n:members.length};}
 // town meeting: those who turn up skew older and toward homeowners
 function hallMeeting(M,H,pr,p){const hh=M.hh.filter(h=>h.zone===H.z);let w=0,yes=0;const ref=hallProject(M,H,hallAuto(M,H));
   for(const h of hh){const wt=(h.renter?0.6:1.8)*((h.age||40)>55?1.5:1);const a=moodParts(M,H,h,{q:ref.q,levy:ref.levy}),b=moodParts(M,H,h,{q:pr.q,levy:pr.levy});let s=lean(h)*0.3+0.08;for(const k of MOOD_K)s+=b[k]-a[k];w+=wt;if(s>0)yes+=wt;}
@@ -207,7 +211,8 @@ function hallSubmit(M,H,p0,force){const p=JSON.parse(JSON.stringify(p0)),log=[];
     log.push(res.body+' vote: '+wh.yes+' to '+(wh.n-wh.yes)+(res.pass?' — passed as proposed.':' — not enough votes; the council cut it.'));
     if(!res.pass){amendBy(M,H,p,log,(pp)=>{const w2=hallWhip(M,H,pp);return w2.yes>w2.n/2;});amended=true;}
     for(const x of wh.members)x.b.trust=clampv(x.b.trust+(x.s>0?0.03:-0.04),0,1);}
-  pr=hallProject(M,H,p);for(const e of effActive(H,p)){(H.effUsed=H.effUsed||[]).push(e.id);if(e.org&&typeof fxOrg==='function')fxOrg(H,e.org[0],e.org[1]);if(e.cost)H.reserves=Math.max(0,H.reserves-S$(H,e.cost));if(e.once)H.reserves+=S$(H,e.once);if(e.homes)H.builtAff+=Math.round(e.homes*(H.gscale||1));if(e.flag&&H.flags){H.flags[e.flag]=1;(H.ft=H.ft||{})[e.flag]=M.t;}log.push(e.name+'.');}
+  if(p.pcVotes>0){H.pc=Math.max(0,(H.pc||0)-p.pcVotes*(typeof PC_PER_VOTE!=='undefined'?PC_PER_VOTE:8));log.push('You spent political capital to win over '+p.pcVotes+' holdout'+(p.pcVotes>1?'s':'')+'.');}
+  pr=hallProject(M,H,p);for(const e of effActive(H,p)){(H.effUsed=H.effUsed||[]).push(e.id);if(typeof pcCost==='function')H.pc=Math.max(0,(H.pc||0)-pcCost(e));if(e.org&&typeof fxOrg==='function')fxOrg(H,e.org[0],e.org[1]);if(e.cost)H.reserves=Math.max(0,H.reserves-S$(H,e.cost));if(e.once)H.reserves+=S$(H,e.once);if(e.homes)H.builtAff+=Math.round(e.homes*(H.gscale||1));if(e.flag&&H.flags){H.flags[e.flag]=1;(H.ft=H.ft||{})[e.flag]=M.t;}log.push(e.name+'.');}
   H.adopted={p,pr,t:M.t};H.adoptedLast=H.adopted;H.gapLeft=Math.max(0,pr.gap);H.lastVote={log,amended,ballot,res,t:M.t};
   if(ballot&&ballot.pass){H.excl+=ballot.amt;}
   if(p.shift!==undefined&&H.cls){const old=H.cls.shift;H.cls.shift=clampv(p.shift,1,1.75);if(Math.abs(old-H.cls.shift)>0.01)log.push('Tax classification set: commercial property pays '+Math.round(H.cls.shift*100)+'% of its share.');}
@@ -235,8 +240,10 @@ function hallPlans(M,H){const base=()=>{const p=hallBase(H);p.eff=[];return p;},
   // 3: ask for more (an override), unless the state is watching or there is no limit
   if(!H.overseer&&!H.noLimit){const p=base();let pr=hallProject(M,H,p);if(pr.gap>0){p.levy=+(p.levy+pr.gap/H.rev.levy*100+0.05).toFixed(2);pr=hallProject(M,H,p);}const odds=pr.over>0.0005?hallBallot(M,H,pr,p):null;
     plans.push({id:'override',name:'Ask voters for more',p,why:pr.over>0.0005?'Holds every service and puts a '+fmtM(pr.over)+' override on the ballot. Today it would get about '+Math.round(odds*100)+'% yes'+(H.id==='chelsea'?'; Chelsea voters turned down the last one, in 1991':'')+'.':'No override needed this year.',...sum(p,pr)});}
-  if(H.ideo==='small'){const p=base();p.levy=0;const pr=balance(p,['admin','housing','works','safety','schools'],0);plans.unshift({id:'lean',name:'Lean and flat: no tax increase',p,why:'The levy stays where it is; every department but schools and safety trims first, and the reserves stay whole.',...sum(p,pr)});}
+  if(H.ideo==='rep'||H.ideo==='lib'){const p=base();p.levy=0;const pr=balance(p,['admin','housing','works','safety','schools'],0);plans.unshift({id:'lean',name:'Lean and flat: no tax increase',p,why:'The levy stays where it is; every department but schools and safety trims first, and the reserves stay whole.',...sum(p,pr)});}
   if(H.ideo==='dsa'){const p=base();p.d.housing+=6;p.eff=effAvail(H).filter(e=>e.id==='social'||e.id==='pb').map(e=>e.id).slice(0,2);if(H.cls)p.shift=1.75;const pr=balance(p,['admin','works'],0.35);plans.unshift({id:'invest',name:'Invest in housing, tax property to the limit',p,why:'Housing grows, social housing and participatory budgeting start, commercial property pays the most allowed, and reserves cover the rest.',...sum(p,pr)});}
+  if(H.ideo==='biz'){const p=base();p.eff=effAvail(H).filter(e=>e.id==='bid'||e.id==='parkmin').map(e=>e.id);p.upzone=true;if(H.cls)p.shift=Math.max(1,H.cls.shift-0.1);const pr=balance(p,['admin','housing','works'],0.3);plans.unshift({id:'grow',name:'Grow the tax base',p,why:'Rezone for growth, ease the commercial tax, a business district on Broadway; City Hall and housing trim to make room.',...sum(p,pr)});}
+  if(H.ideo==='dem'){const p=base();p.eff=effAvail(H).filter(e=>e.id==='housingtrust'||e.id==='gic').map(e=>e.id);const pr=balance(p,['admin','works'],0.3);plans.unshift({id:'core',name:'Protect the core, grow housing',p,why:'Schools and safety hold, the housing trust grows, the health plan switch saves money, and reserves bridge the rest.',...sum(p,pr)});}
   // 4: share the pain evenly, keep the reserves
   {const p=base();const pr=balance(p,['schools','safety','works','housing','admin'],0);plans.push({id:'even',name:'Everyone trims, keep the reserves',p,why:'Every department gives a little; the reserves stay whole for a bad year.',...sum(p,pr)});}
   return plans;}
@@ -318,8 +325,8 @@ function hallNewYear(M,H,t){H.year++;const a=H.adopted;
     else if(H.conf<0.45)hallNote(H,t,'Your annual review with the '+H.role.boss+' was rocky: confidence '+Math.round(H.conf*100)+'%. Another bad year could cost you the job.','warn');
     else hallNote(H,t,'The '+H.role.boss+' renewed your contract (confidence '+Math.round(H.conf*100)+'%).','good');}}
 function hallElection(M,H,t){if(H.era==='1908')return;// the Board of Control was appointed, not elected
-  const lost=[];
-  for(let i=0;i<H.board.length;i++){const b=H.board[i];const ally=b.tie&&H.orgs?(H.orgs.find(o=>o.id===b.tie)||{power:0}).power:0;const pLose=clampv(0.12-b.mood*0.8-0.05*ally,0.04,0.8);if(hallRnd(H)<pLose){const g=worst(M,H,b);H.board[i]=newMember(M,H,b.i,b.seat,g);H.board[i].newT=t;challengerTie(H,H.board[i],g);lost.push(b.name+' ('+b.seat+') lost to '+H.board[i].name+', who ran on '+H.board[i].focus+(H.board[i].bg?' ('+H.board[i].bg+')':''));}}
+  const lost=[],slates=typeof facElection==='function'?facElection(H,t):[];
+  for(let i=0;i<H.board.length;i++){const b=H.board[i];const ally=b.tie&&H.orgs?(H.orgs.find(o=>o.id===b.tie)||{power:0}).power:0;const pLose=clampv(0.12-b.mood*0.8-0.05*ally+(slates.length&&!slates.includes(b.fac)?0.08:0),0.04,0.8);if(hallRnd(H)<pLose){const g=worst(M,H,b);H.board[i]=newMember(M,H,b.i,b.seat,g);H.board[i].newT=t;H.board[i].fac=slates.length&&hallRnd(H)<0.6?slates[Math.floor(hallRnd(H)*slates.length)]:b.fac;challengerTie(H,H.board[i],g);lost.push(b.name+' ('+b.seat+') lost to '+H.board[i].name+', who ran on '+H.board[i].focus+(H.board[i].bg?' ('+H.board[i].bg+')':''));}}
   hallNote(H,t,'City election: '+(lost.length?lost.join('; ')+'.':'every councillor kept their seat.'),lost.length>2?'warn':'info');
   H.elections=(H.elections||0)+1;
   if(H.role.who==='mayor'&&!H.noMayorVote&&M.t-H.t0>=18&&(H.term===2||H.elections%2===0)){/* a new mayor isn't on the ballot in the first weeks */const c=H.rival;const str=c?0.5+0.3*c.str:0.4;const v=clampv(H.approval+0.08+(0.5-str)*0.3+(hallRnd(H)-0.5)*0.08,0,1);// incumbents start ahead
