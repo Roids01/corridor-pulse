@@ -1,7 +1,7 @@
 // ===== Guided tour =====
 const TOUR=[
- {sel:'#s-place',t:'Pick a place',x:'Start with a textbook economy, or real places: the United States, Boston, Chelsea, the Chelsea and Boston corridor, or all of Greater Boston. The places with maps start from census figures for every neighbourhood or town.'},
- {sel:'#mapcard',t:'The map',x:'Each dot is a household and each square a firm. Colour the map by unemployment, rent, commute, flood risk and more. Hover a place for its numbers; click it to follow it.',pre:()=>{if(!A.M.zones){place='gb';$('s-place').value='gb';reset();syncControls();}}},
+ {sel:'#s-place',t:'Pick a place',x:'Start with a textbook economy, or real places: the United States, Boston, Chelsea, the Chelsea and Boston corridor, or all of Greater Boston. The places with maps start from census figures for every neighborhood or town.'},
+ {sel:'#mapcard',t:'The map',x:'Each dot is a household and each square a firm. Color the map by unemployment, rent, commute, flood risk and more. Hover a place for its numbers; click it to follow it.',pre:()=>{if(!A.M.zones){place='gb';$('s-place').value='gb';reset();syncControls();}}},
  {sel:'#charts',t:'The economy at a glance',x:'Output, inflation, unemployment, interest rates, inequality and debt, month by month. Nobody programs the booms and recessions; they come out of millions of small decisions.'},
  {sel:'.shocks',t:'Throw a shock at it',x:'An energy crisis, a pandemic, a tech downturn, a travel slump. On the map pages you can also shut a subway line, call a commuter rail strike, or send a coastal storm.'},
  {sel:'#reportbar',t:'Ask what it did',x:'After a shock, the simulation quietly runs the same economy without it. Press “What did it do?” for a plain-English report on jobs, industries and places, and why.',pre:()=>{renderReportBar();$('reportbar').hidden=false;if(!ghost){$('rb-text').textContent='Try a shock, then come back here.';$('rb-go').disabled=true;}}},

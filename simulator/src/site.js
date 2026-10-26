@@ -7,7 +7,7 @@
   const tg=document.createElement('div');tg.className='maptoggles';
   tg.innerHTML='<label><input type="checkbox" id="t-streets" checked> Streets</label><label><input type="checkbox" id="t-mbta" checked> Live MBTA</label><span id="mbta-status"></span>';
   card.querySelector('.maphead').appendChild(tg);
-  const note=card.querySelector('.note');if(note)note.innerHTML='Drag and zoom the map. Hover a place for its numbers, or click it to follow it. Each dot is a household, standing for about <span class="dotscale">120</span> real ones. Coloured circles are MBTA trains and buses where they are right now.';
+  const note=card.querySelector('.note');if(note)note.innerHTML='Drag and zoom the map. Hover a place for its numbers, or click it to follow it. Each dot is a household, standing for about <span class="dotscale">120</span> real ones. Colored circles are MBTA trains and buses where they are right now.';
   let map=null,netShown=null;
   const BOUNDS={corridor:[[42.3026,-71.114],[42.4142,-70.986]],gb:[[41.6,-71.95],[42.85,-70.6]]};
   function fitNet(){const n=A.M.net||'corridor';netShown=n;map.fitBounds(BOUNDS[n]||BOUNDS.corridor,{padding:[6,6]});}

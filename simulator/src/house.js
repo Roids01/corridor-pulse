@@ -119,7 +119,7 @@ function repVote(M,R,yes){const id=R.pending.id,b=BILLS.find(x=>x.id===id),lp=LE
   R.trust=clampv(R.trust+(withLead?0.03:-0.08*Math.abs(lp)),0,1);if(withLead)R.loyal++;else R.rebel++;R.alignBuzz+=(withDist?0.03:-0.05)*Math.abs(dv-0.5)*4;
   const pass=lp>0;// roll calls on the floor pass when leadership wants them to
   R.votes.push({id,yes,lp,dv,t:M.t,pass});if(pass&&M.gov2&&!M.gov2.policy[id]&&id!=='taxcut'){M.gov2.policy[id]=true;b.fx(M,M.gov2,{});}
-  repNote(R,M.t,b.txt+': '+(pass?'passed':'failed')+' on the floor. You voted '+(yes?'yes':'no')+' — '+(withLead?'with':'against')+' leadership, '+(withDist?'with':'against')+' most of your district ('+Math.round(dv*100)+'% in favour).',withLead&&withDist?'good':'warn');
+  repNote(R,M.t,b.txt+': '+(pass?'passed':'failed')+' on the floor. You voted '+(yes?'yes':'no')+' — '+(withLead?'with':'against')+' leadership, '+(withDist?'with':'against')+' most of your district ('+Math.round(dv*100)+'% in favor).',withLead&&withDist?'good':'warn');
   rpaper(R,M.t,(pass?'Legislature passes ':'Legislature rejects ')+b.txt.split(':')[0].toLowerCase(),'The '+R.dist+' voted '+(yes?'yes':'no'));R.pending=null;}
 // your own bills: almost all die in committee
 function repFile(M,R,id){if(R.bills.some(b=>b.id===id&&b.status==='committee'))return;R.bills.push({id,status:'committee',t:M.t,due:M.t+6+Math.floor(rRnd(R)*8),cos:0});repNote(R,M.t,'You filed '+BILLS.find(b=>b.id===id).txt.toLowerCase()+'. It goes to committee.','info');}

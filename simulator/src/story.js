@@ -7,7 +7,7 @@ const ERAS=[
   {id:'present',head:'New manager inherits $272 million budget, $4.5 million gap',year:2026,mon:0,title:'Today: the $272 million budget',diff:'Normal',role:null,
     blurb:'January 2026. Fixed costs growing faster than the levy, 350 fewer students, grants ending in Washington, and a city that wants to grow without pushing anyone out. Four years to prove the numbers can work.',
     open:['January 2026. You are Chelsea’s new city manager, hired by an eleven-member council: eight district seats, three at-large. The budget is yours to write; the council can cut it but not add to it.',
-      'The proposed budget for next year is $272.4 million: $156.2 million for the schools, $116.1 million for everything else, and $4.5 million of reserves to make it balance. Health insurance is up a million dollars, charter tuition $2.6 million, the regional vocational school $1.8 million. Enrolment fell by nearly 350 students, so state school aid will barely move. Federal grants that pay for food aid, legal help and public health are ending one by one.',
+      'The proposed budget for next year is $272.4 million: $156.2 million for the schools, $116.1 million for everything else, and $4.5 million of reserves to make it balance. Health insurance is up a million dollars, charter tuition $2.6 million, the regional vocational school $1.8 million. Enrollment fell by nearly 350 students, so state school aid will barely move. Federal grants that pay for food aid, legal help and public health are ending one by one.',
       'Property taxes may grow 2.5% a year plus new growth, and nothing else; the levy is already at its limit. New buildings are the way out, and every one of them is a fight over displacement, parking and air quality.',
       'You won’t do it alone. GreenRoots, The Neighborhood Developers and La Colaborativa run much of what the city can’t: the food pantry, the affordable homes, the fight for cleaner air. Their staff and members sit on the council and in every hearing. Work with them and the city moves; work around them and it doesn’t.']},
   {id:'1908',head:'FIRE LEVELS HALF OF CHELSEA; 18,000 HOMELESS',year:1908,mon:3,title:'After the Great Fire',diff:'Hard',role:{who:'board',title:'chair of the Board of Control',boss:'the Governor and the voters'},orgs:'1908',
@@ -45,7 +45,7 @@ const ERA_ORGS={
     {id:'builders',name:'Builders and contractors',kind:'Business',role:'devs',what:'They want to rebuild fast and cheap, in wood if the city allows it.',cares:{upzone:2,tax:0.6},power:0.6},
     {id:'board',name:'The Board of Trade',kind:'Business',role:'biz',what:'Merchants and manufacturers: get the factories and Broadway open again; keep taxes down.',cares:{tax:1.5,roads:1},power:0.6},
     {id:'labor',name:'City workers and teachers',kind:'Union',role:'unions',what:'Police, firemen, teachers and laborers, many of them burned out too.',cares:{schools:1.2,safety:1.2},power:0.5}],
-  '1973':[{id:'relief',name:'Church and neighbourhood relief',kind:'Volunteers',role:'services',what:'Parishes and neighbourhood groups taking in families the fire left homeless.',cares:{housing:1.5,services:2},power:0.6,grant:true},
+  '1973':[{id:'relief',name:'Church and neighborhood relief',kind:'Volunteers',role:'services',what:'Parishes and neighborhood groups taking in families the fire left homeless.',cares:{housing:1.5,services:2},power:0.6,grant:true},
     {id:'tenants',name:'Tenant groups',kind:'Advocates',role:'housing',what:'They want the burned district rebuilt with homes working families can afford.',cares:{housing:2},power:0.5,grant:true},
     {id:'renewal',name:'Urban-renewal developers',kind:'Business',role:'devs',what:'Federal renewal money is on offer for whoever clears and rebuilds the district.',cares:{upzone:2,tax:0.6},power:0.6},
     {id:'port',name:'The rag shops and the waterfront',kind:'Business',role:'industry',what:'Junk dealers, rag shops and waterfront industry: hundreds of jobs, and the fire risk that came with them.',cares:{jobs:1.5,roads:1,tax:1},power:0.6},
@@ -63,19 +63,23 @@ function eventAllowed(H,id){const ok=EVENT_ERAS[id];return!ok||ok.includes(H.era
 
 // ---- people who come to your office ----
 const CAST={
-  present:{fin:'Rosa Méndez, the finance director',sup:'Dr. Alan Chu, the school superintendent',chief:'Chief Dana Kowalski of the fire department',rep:'Luis Ortega of The Chelsea Ledger'},
+  present:{fin:'Rosa Méndez, the finance director',sup:'Dr. Alan Chu, the school superintendent',chief:'Chief Dana Kowalski of the fire department',rep:'Luis Ortega of The Chelsea Ledger',plan:'Teresa Ng, the planning director',union:'Mike Brennan, president of the firefighters’ union',health:'Maria Santos, the public health director',srep:'Your state representative'},
   '2020':{fin:'Rosa Méndez, the finance director',sup:'Dr. Alan Chu, the school superintendent',chief:'Maria Santos, the public health director',rep:'Luis Ortega of The Chelsea Ledger'},
   '1995':{fin:'Frank DiNapoli, the finance director the receiver hired',sup:'the school superintendent',chief:'the fire chief',rep:'a reporter from The Chelsea Ledger'},
   '1991':{fin:'Frank DiNapoli, the city auditor',sup:'the school superintendent',chief:'the police chief',rep:'a reporter from The Chelsea Ledger'},
   '1973':{fin:'Joseph Sullivan, the city treasurer',sup:'the school superintendent',chief:'a deputy fire chief',rep:'a reporter from The Chelsea Ledger'},
   '1908':{fin:'Walter Kaplan, secretary to the Board',sup:'the superintendent of schools',chief:'the fire chief',rep:'a reporter from The Chelsea Gazette'}};
-function who(H,k){return(CAST[H.era]||CAST.present)[k];}
+function who(H,k){return(CAST[H.era]||CAST.present)[k]||CAST.present[k];}
+// story flags remember when they were set, so later scenes can follow from earlier choices
+function fl(M,H,k,v){H.flags[k]=v;(H.ft=H.ft||{})[k]=M.t;}
+function since(M,H,k){return H.ft&&H.ft[k]!==undefined?M.t-H.ft[k]:-1;}
+const grow=(H,k,amt)=>{H.spend[k]+=amt;H.need[k]+=amt;};
 // scenes: {id, at (months after start) or when(M,H), who, txt, ch:[{l,n,fx,flag}]}
 const SCENES=[
   // ---- everyone, any era ----
   {id:'welcome',at:0,who:H=>who(H,'fin'),txt:(M,H)=>'“Before the '+(H.era&&ERA_GOV[H.era]?ERA_GOV[H.era].board.replace(/^Board of Control$/,'Board'):'council')+' meets, you should know where we stand. Reserves are '+fmtM(H.reserves)+'. Fixed costs will rise about 6.5% next year; '+(H.noLimit?'we can raise the tax rate, but every increase costs us votes and businesses.':'the levy can rise 2.5%.')+' Every budget from here is about what we stop doing.”',
-    ch:[{l:'“Show me where the money goes. I want to find savings before I ask for more.”',n:'Your finance director trusts you more',fx:(M,H)=>{H.flags.thrifty=1;}},
-      {l:'“Then we make the case for more revenue. People will pay for services they can see.”',n:'Sets you up for an override fight',fx:(M,H)=>{H.flags.revenue=1;}}]},
+    ch:[{l:'“Show me where the money goes. I want to find savings before I ask for more.”',n:'Your finance director trusts you more',fx:(M,H)=>{fl(M,H,'thrifty',1);}},
+      {l:'“Then we make the case for more revenue. People will pay for services they can see.”',n:'Sets you up for an override fight',fx:(M,H)=>{fl(M,H,'revenue',1);}}]},
   {id:'reporter1',when:(M,H)=>H.lastVote&&M.t-H.lastVote.t<=1&&!H.flags.rep1,who:H=>who(H,'rep'),txt:(M,H)=>'“The budget passed '+(H.lastVote.amended?'after the council cut it':'as you sent it')+'. Residents want to know: will their taxes go up, and what are they getting for it?”',
     ch:[{l:'“Yes, a little. Here’s exactly what it pays for.”',n:'Honest; some readers grumble',fx:(M,H)=>{H.flags.rep1='candid';fxBuzz(H,0.02);}},
       {l:'“We held the line on taxes as much as the law and our costs allow.”',n:'Reassuring; if services slip, it will be remembered',fx:(M,H)=>{H.flags.rep1='spin';fxBuzz(H,0.03);}},
@@ -94,9 +98,68 @@ const SCENES=[
     ch:[{l:'“I’ll find you money mid-year from reserves.”',n:'Costs reserves; schools steady',fx:(M,H)=>{H.flags.sup=1;const a=S$(H,1.5);fxRes(H,a);H.spend.schools+=a;}},
       {l:'“Next year. I can’t this year.”',n:'Families notice',fx:(M,H)=>{H.flags.sup=1;fxBuzz(H,-0.03);}}]},
   {id:'orgVisit',when:(M,H)=>H.orgs&&H.orgs.some(o=>o.rel<0.25)&&!H.flags.orgV,who:(H)=>{const o=H.orgs.slice().sort((a,b)=>a.rel-b.rel)[0];return'An organizer from '+orgDef(H,o.id).name;},
-    txt:(M,H)=>{const o=H.orgs.slice().sort((a,b)=>a.rel-b.rel)[0];return'“We’ve been at every hearing. We asked for '+(o.ask||'a seat at the table').replace(/^./,c=>c.toLowerCase())+'. You haven’t answered. Our members vote, and they talk to their neighbours.”';},
+    txt:(M,H)=>{const o=H.orgs.slice().sort((a,b)=>a.rel-b.rel)[0];return'“We’ve been at every hearing. We asked for '+(o.ask||'a seat at the table').replace(/^./,c=>c.toLowerCase())+'. You haven’t answered. Our members vote, and they talk to their neighbors.”';},
     ch:[{l:'“Come to my office next week. Bring your numbers.”',n:'A real meeting mends things a little',fx:(M,H)=>{H.flags.orgV=1;const o=H.orgs.slice().sort((a,b)=>a.rel-b.rel)[0];fxOrg(H,o.id,0.12);}},
       {l:'“I hear you. The budget is the budget.”',n:'They’ll organize against you',fx:(M,H)=>{H.flags.orgV=1;const o=H.orgs.slice().sort((a,b)=>a.rel-b.rel)[0];fxOrg(H,o.id,-0.05);fxBuzz(H,-0.02);}}]},
+  // ---- today: four arcs that branch on what you choose ----
+  // the fire department (the FY2027 budget really takes staffing from 98 to 108, after 14 large fires in 2024 and the loss of Engine 4)
+  {id:'e1',era:'present',at:2,who:H=>who(H,'chief'),txt:()=>'“Fourteen large fires in 2024. With 98 firefighters I can’t staff every company on every shift, and Engine 4 sat empty more nights than it ran. The budget gets me to 108. I need to know those ten jobs are real, not just this year.”',
+    ch:[{l:'“They’re real. All ten go in the city budget.”',n:'Safety improves; fixed costs grow for good',fx:(M,H)=>{fl(M,H,'engine','full');grow(H,'safety',S$(H,1.2));H.q.safety+=6;fxOrg(H,'unions',0.15);}},
+      {l:'“Apply for a federal SAFER grant. It pays for three years.”',n:'Free now; in three years the city pays',fx:(M,H)=>{fl(M,H,'engine','safer');H.q.safety+=5;}},
+      {l:'“Five this year, five next year.”',n:'Half the cost now; half the coverage',fx:(M,H)=>{fl(M,H,'engine','half');grow(H,'safety',S$(H,0.6));H.q.safety+=2;}}]},
+  {id:'e2',era:'present',when:(M,H)=>H.flags.engine==='half'&&since(M,H,'engine')>=8,who:H=>who(H,'chief'),txt:()=>'“A three-decker fire off Broadway last night. Everyone got out. But the second engine came from Everett, eleven minutes after the first. Residents are asking why the city is hiring slower than it promised.”',
+    ch:[{l:'“Hire the other five now, from reserves.”',n:'Coverage now; reserves down',fx:(M,H)=>{fl(M,H,'engine','full');fxRes(H,S$(H,0.6));grow(H,'safety',S$(H,0.6));H.q.safety+=4;fxBuzz(H,0.02);}},
+      {l:'“We stick to the plan. Next July.”',n:'Defensible; not popular this week',fx:(M,H)=>{fl(M,H,'engine','half2');fxBuzz(H,-0.04);}}]},
+  {id:'e3',era:'present',when:(M,H)=>H.flags.engine==='full'&&since(M,H,'engine')>=12,who:H=>who(H,'union'),txt:()=>'“The new members are on the trucks. Now we want it in the contract: four on every engine, every shift. Without it, the next manager cuts us back to 98 the first bad year.”',
+    ch:[{l:'Agree to the minimum-staffing clause',n:'Locks the staffing in; the city can’t flex it later',fx:(M,H)=>{fl(M,H,'manning',1);H.spend.fixed+=S$(H,0.4);fxOrg(H,'unions',0.2);}},
+      {l:'“Staffing is management’s call. Not in the contract.”',n:'Flexibility kept; the union heads to arbitration',fx:(M,H)=>{fl(M,H,'manning',0);fxOrg(H,'unions',-0.2);H.later.push({t:M.t+8,id:'appeal'});}}]},
+  {id:'e4',era:'present',when:(M,H)=>H.flags.engine==='safer'&&since(M,H,'engine')>=30,who:H=>who(H,'fin'),txt:(M,H)=>'“The SAFER grant ends in June. From July, ten firefighters are ours to pay: '+fmtM(S$(H,1.2))+' a year, forever. This is the cliff we signed up for.”',
+    ch:[{l:'Keep them on the city budget',n:'Coverage stays; fixed costs jump',fx:(M,H)=>{fl(M,H,'cliffFire','keep');grow(H,'safety',S$(H,1.2));}},
+      {l:'Let retirements bring the number down',n:'Saves money slowly; the union fights it',fx:(M,H)=>{fl(M,H,'cliffFire','attrit');H.q.safety-=4;fxOrg(H,'unions',-0.25);}},
+      {l:'Apply for a second SAFER round',n:'Sometimes granted; often not',fx:(M,H)=>{const ok=hallRnd(H)<0.35;fl(M,H,'cliffFire',ok?'again':'denied');if(!ok){grow(H,'safety',S$(H,1.2));hallNote(H,M.t,'FEMA turned down the second SAFER application; the positions moved onto the city budget.','warn');}else hallNote(H,M.t,'FEMA awarded a second SAFER grant: three more years.','good');}}]},
+  // schools and enrollment (Chelsea really lost nearly 350 students in a year)
+  {id:'s1',era:'present',at:9,who:H=>who(H,'sup'),txt:()=>'“We lost nearly 350 students last year, and the state formula follows students. Two of our elementary schools are now at about two-thirds capacity. The school committee will take its cue from you.”',
+    ch:[{l:'“Merge the two schools next fall.”',n:'Saves money; two neighborhoods lose a school',fx:(M,H)=>{fl(M,H,'school','merge');H.need.schools*=0.975;H.spend.schools*=0.975;H.q.schools-=2;fxOrg(H,'unions',-0.1);}},
+      {l:'“Keep every school open. I’ll push the State House for help.”',n:'The gap stays; the lobbying starts',fx:(M,H)=>{fl(M,H,'school','lobby');}},
+      {l:'“A commission of parents and teachers decides by next year.”',n:'Slower; the decision will stick',fx:(M,H)=>{fl(M,H,'school','study');fxBuzz(H,0.01);}}]},
+  {id:'s2',era:'present',when:(M,H)=>H.flags.school==='merge'&&since(M,H,'school')>=3,who:()=>'A parent from the school slated to close',txt:()=>'“My son walks four blocks to school. Next year it’s a mile and a half, across Broadway, with two little ones. We weren’t asked. We were told.”',
+    ch:[{l:'“I’m sorry. The merger stands, and we’ll run a bus.”',n:'Savings stay; the bus costs a little',fx:(M,H)=>{fl(M,H,'school','merged');grow(H,'schools',S$(H,0.2));fxBuzz(H,-0.03);}},
+      {l:'“You’re right that you weren’t asked. We’ll pause it a year and ask.”',n:'Trust repaired; the savings vanish',fx:(M,H)=>{fl(M,H,'school','study');H.need.schools/=0.975;H.spend.schools/=0.975;fxBuzz(H,0.03);for(const b of H.board)b.trust=clampv(b.trust-0.02,0,1);}}]},
+  {id:'s3',era:'present',when:(M,H)=>H.flags.school==='lobby'&&since(M,H,'school')>=5&&(M.t-1)%12>=3&&(M.t-1)%12<=5,who:H=>who(H,'srep'),txt:()=>'“The House budget is on the floor. I can file an amendment for districts losing students, but leadership has its own list. If you stand next to the Speaker on the housing bill, I think our amendment ends up in the consolidated package. If not, I’ll still fight for it.”',
+    ch:[{l:'“I’ll stand with the Speaker.”',n:'Likely money; a favor owed at the State House',fx:(M,H)=>{fl(M,H,'school','deal');H.rev.aid+=S$(H,1.0);hallNote(H,M.t,'The House budget included enrollment-loss aid for districts like Chelsea.','good');}},
+      {l:'“Fight for it on the merits.”',n:'Maybe',fx:(M,H)=>{const ok=hallRnd(H)<0.4;fl(M,H,'school',ok?'won':'lost');if(ok){H.rev.aid+=S$(H,0.6);hallNote(H,M.t,'The amendment survived conference: a smaller sum for districts losing students.','good');}else hallNote(H,M.t,'The amendment died in the consolidated package.','warn');}}]},
+  {id:'s4',era:'present',when:(M,H)=>H.flags.school==='study'&&since(M,H,'school')>=10,who:H=>who(H,'sup'),txt:()=>'“The commission’s report is in. Merge the two schools in two years, into one new building, with the state’s School Building Authority paying most of the cost. Parents on the commission signed it.”',
+    ch:[{l:'Accept it and apply to the School Building Authority',n:'Debt for the city’s share; a new school in the end',fx:(M,H)=>{fl(M,H,'school','msba');H.spend.fixed+=S$(H,0.5);H.q.schools+=4;fxBuzz(H,0.03);}},
+      {l:'Shelve it for now',n:'No debt; the commission feels ignored',fx:(M,H)=>{fl(M,H,'school','shelved');fxBuzz(H,-0.03);}}]},
+  // federal money running out (pandemic-era money must be spent by the end of 2026)
+  {id:'f1',era:'present',at:5,who:H=>who(H,'fin'),txt:()=>'“The last of the federal pandemic money has to be spent by December. It pays for two public-health nurses, a rental-help caseworker and a food-card program. In January it’s gone, and the people using them won’t be.”',
+    ch:[{l:'Move the nurses and the caseworker into the city budget',n:'Services continue; the budget grows',fx:(M,H)=>{fl(M,H,'cliff','absorb');grow(H,'housing',S$(H,0.6));H.q.housing+=3;}},
+      {l:'Fund La Colaborativa and TND to carry the programs',n:'Cheaper; the nonprofits take on the work',fx:(M,H)=>{fl(M,H,'cliff','partner');fxRes(H,S$(H,0.5));fxOrg(H,'colab',0.15);fxOrg(H,'tnd',0.1);}},
+      {l:'Let them end. The city can’t replace Washington.',n:'No cost; people notice',fx:(M,H)=>{fl(M,H,'cliff','end');fxBuzz(H,-0.03);M.zones[H.z].evictHelp=Math.min(1.25,(M.zones[H.z].evictHelp||1)*1.1);}}]},
+  {id:'f2',era:'present',when:(M,H)=>H.flags.cliff==='partner'&&since(M,H,'cliff')>=8,who:()=>'A program director from La Colaborativa',txt:()=>'“We took on the rental-help cases. The calls doubled when the federal money ended everywhere at once. Either we hire two more caseworkers or we start a waiting list.”',
+    ch:[{l:'A second-year grant for two caseworkers',n:'No waiting list; reserves down',fx:(M,H)=>{fl(M,H,'cliff','partner2');fxRes(H,S$(H,0.3));fxOrg(H,'colab',0.15);M.zones[H.z].evictHelp=Math.max(0.6,(M.zones[H.z].evictHelp||1)*0.85);}},
+      {l:'Help them apply for the state’s RAFT money instead',n:'Free to the city; slower',fx:(M,H)=>{fl(M,H,'cliff','raft');fxOrg(H,'colab',0.03);}}]},
+  {id:'f3',era:'present',when:(M,H)=>H.flags.cliff==='end'&&since(M,H,'cliff')>=6,who:H=>who(H,'rep'),txt:()=>'“I talked to families who lost the food card in January. One mother told me she skips lunch so her kids don’t. What do you say to her?”',
+    ch:[{l:'“That I made a hard call, and I’d like to hear from her.”',n:'Honest; readers respect it',fx:(M,H)=>{fl(M,H,'cliffPress','own');fxBuzz(H,0.01);}},
+      {l:'“That Washington ended the money, not City Hall.”',n:'True; it sounds like a dodge',fx:(M,H)=>{fl(M,H,'cliffPress','blame');fxBuzz(H,-0.03);}}]},
+  // growth near the Silver Line
+  {id:'g1',era:'present',at:12,who:H=>who(H,'plan'),txt:()=>'“The land along the Silver Line could take a lot more homes than today’s zoning allows. New buildings are the only thing that raises the levy limit beyond 2.5%. But every rezoning here is a fight over rents next door, trucks and air.”',
+    ch:[{l:'Rezone with 20% affordable and a community-benefits process',n:'Slower, fewer homes; the groups at the table',fx:(M,H)=>{fl(M,H,'growth','cba');fxOrg(H,'tnd',0.15);fxOrg(H,'greenroots',0.1);fxOrg(H,'devs',-0.05);H.later.push({t:M.t+20,id:'units',n:260,aff:52});H.growthBonus=(H.growthBonus||0)+S$(H,0.9);}},
+      {l:'Rezone by right: builders who meet the rules can build',n:'Fast and more; a fight at every hearing',fx:(M,H)=>{fl(M,H,'growth','fast');fxOrg(H,'devs',0.25);fxOrg(H,'colab',-0.1);H.later.push({t:M.t+14,id:'units',n:400});H.growthBonus=(H.growthBonus||0)+S$(H,1.5);}},
+      {l:'Hold off for now',n:'No fight; no new growth',fx:(M,H)=>{fl(M,H,'growth','hold');fxOrg(H,'devs',-0.2);}}]},
+  {id:'g2',era:'present',when:(M,H)=>H.flags.growth==='cba'&&since(M,H,'growth')>=7,who:()=>'An organizer from GreenRoots',txt:()=>'“The first project wants a waiver to run its trucks down a residential street for two years of construction. The neighbors say no. You said the community would have a real say. This is the test.”',
+    ch:[{l:'No waiver: the trucks use the industrial route',n:'Construction slows; the promise holds',fx:(M,H)=>{fl(M,H,'growth','cba-kept');fxOrg(H,'greenroots',0.15);fxOrg(H,'devs',-0.1);H.env+=2;}},
+      {l:'A waiver with limited hours and air monitors',n:'A compromise both sides grumble about',fx:(M,H)=>{fl(M,H,'growth','cba-split');fxOrg(H,'greenroots',-0.05);fxOrg(H,'devs',0.05);}}]},
+  {id:'g3',era:'present',when:(M,H)=>H.flags.growth==='fast'&&since(M,H,'growth')>=9,who:()=>'A tenant from a building near the new construction',txt:()=>'“Our building sold last month. The new owner says rents go up 30% when our leases end. We’ve been here eleven years. Is this what the rezoning was for?”',
+    ch:[{l:'Put city money in so TND can buy the building',n:'Forty homes stay affordable; reserves down',fx:(M,H)=>{fl(M,H,'tenants','buy');fxRes(H,S$(H,1.5));H.builtAff+=40;fxOrg(H,'tnd',0.2);fxOrg(H,'colab',0.1);}},
+      {l:'File a home-rule petition giving tenants the first right to buy',n:'Needs the Legislature; it may never come',fx:(M,H)=>{fl(M,H,'tenants','topa');fxOrg(H,'colab',0.15);hallNote(H,M.t,'The council sent a tenant right-of-first-refusal petition to the State House. Similar bills have stalled there for years.','info');}},
+      {l:'“The market will add supply. Rents will settle.”',n:'Developers agree; tenants don’t',fx:(M,H)=>{fl(M,H,'tenants','market');fxOrg(H,'colab',-0.15);fxBuzz(H,-0.03);}}]},
+  {id:'g4',era:'present',when:(M,H)=>H.flags.growth==='hold'&&since(M,H,'growth')>=12,who:H=>who(H,'fin'),txt:(M,H)=>'“New growth added almost nothing to the levy limit this year. Fixed costs grew three times faster than the levy. Without buildings, the only other door is an override, and the last time Chelsea asked, in 1991, voters said no.”',
+    ch:[{l:'“Bring the rezoning back, with the groups at the table.”',n:'A second chance at growth',fx:(M,H)=>{fl(M,H,'growth','cba');fxOrg(H,'tnd',0.1);H.later.push({t:M.t+20,id:'units',n:220,aff:44});H.growthBonus=(H.growthBonus||0)+S$(H,0.7);}},
+      {l:'“Then we prepare an override, the first since 1991.”',n:'A campaign; voters decide',fx:(M,H)=>{fl(M,H,'revenue',2);fxBuzz(H,-0.01);}}]},
+  {id:'w2',era:'present',when:(M,H)=>H.flags.revenue&&M.t-H.t0>=16&&!H.flags.w2,who:H=>'Council President '+H.board[0].name,txt:()=>'“You’ve talked about revenue since your first week. Chelsea voters turned down the last Proposition 2½ override, in 1991. If you’re going to try again, the council needs a year to sell it, and a clear list of what it buys.”',
+    ch:[{l:'“Next spring. Schools and firefighters, nothing else.”',n:'Voters like a short list',fx:(M,H)=>{fl(M,H,'w2','plan');H.ovrBoost=0.06;}},
+      {l:'“Not yet. I want growth to carry us first.”',n:'The idea waits',fx:(M,H)=>{fl(M,H,'w2','wait');}}]},
   // ---- 1908 ----
   {id:'f08a',era:'1908',at:0,who:()=>'The Governor’s secretary',txt:()=>'“The Board of Control has every power the mayor and aldermen had, and the Legislature’s confidence. The insurance companies are already arguing about what they owe. What do you rebuild first?”',
     ch:[{l:'Homes first: tents now, houses by winter',n:'Families come back; the tax base waits',fx:(M,H)=>{H.flags.first='homes';rebuildPlan(M,H,10);fxOrg(H,'relief',0.15);}},
@@ -107,6 +170,15 @@ const SCENES=[
   {id:'f08c',era:'1908',at:30,who:()=>'A delegation of citizens',txt:(M,H)=>'“The Board has run this city for '+Math.round((M.t-H.t0)/12)+' years. We want our own government back. Will you support the referendum?”',
     ch:[{l:'“Yes. The city is ready.”',n:'Your record will decide it',fx:(M,H)=>{H.flags.ref='support';fxBuzz(H,0.05);}},
       {l:'“Not yet. The work isn’t finished.”',n:'They may vote anyway',fx:(M,H)=>{H.flags.ref='delay';fxBuzz(H,-0.06);}}]},
+  {id:'f08d',era:'1908',when:(M,H)=>H.flags.code==='wood'&&since(M,H,'code')>=14,who:H=>who(H,'chief'),txt:()=>'“A stove fire in one of the new wooden blocks on Second Street. It took four houses before we stopped it. The insurers are writing to say what they’ll charge to cover wood.”',
+    ch:[{l:'Require brick from now on',n:'Too late for some; right for the rest',fx:(M,H)=>{fl(M,H,'code','brick-late');fxRes(H,S$(H,1.5));H.q.safety+=4;fxOrg(H,'builders',-0.1);}},
+      {l:'Keep the rules; buy more hose and horses',n:'Cheaper; the insurers raise rates',fx:(M,H)=>{fl(M,H,'code','wood2');grow(H,'safety',S$(H,0.4));fxBuzz(H,-0.04);}}]},
+  {id:'f08e',era:'1908',when:(M,H)=>H.flags.code==='brick'&&since(M,H,'code')>=8,who:()=>'A delegation of builders',txt:()=>'“Brick costs twice what wood does, and families are still in tents and halls. Let us build wood outside the burned district, or help pay for the brick.”',
+    ch:[{l:'The city pays part of the difference',n:'Faster rebuilding; the treasury pays',fx:(M,H)=>{fl(M,H,'brick','subsidy');fxRes(H,S$(H,2));rebuildPlan(M,H,6);fxOrg(H,'builders',0.2);}},
+      {l:'Brick everywhere, no help',n:'Slower; the rule holds',fx:(M,H)=>{fl(M,H,'brick','firm');fxOrg(H,'builders',-0.1);fxOrg(H,'relief',-0.05);}}]},
+  {id:'f08f',era:'1908',when:(M,H)=>H.flags.first==='jobs'&&since(M,H,'first')>=6&&(M.t-1)%12>=9,who:()=>'The Chelsea Relief Committee',txt:()=>'“Winter is coming and three hundred families are still in tents on the Highlands. The factories are open; the homes are not.”',
+    ch:[{l:'Build temporary barracks before the snow',n:'Costly; no one freezes',fx:(M,H)=>{fl(M,H,'winter','barracks');fxRes(H,S$(H,1));fxOrg(H,'relief',0.2);fxBuzz(H,0.04);}},
+      {l:'Ask Boston and the churches to take them in',n:'Free; families scatter',fx:(M,H)=>{fl(M,H,'winter','scatter');fxBuzz(H,-0.05);fxOrg(H,'relief',-0.1);}}]},
   // ---- 1973 ----
   {id:'f73a',era:'1973',at:0,who:H=>who(H,'chief'),txt:()=>'“We lost 18 blocks. If the mains had held, we’d have lost two. Every company in the region came, and half of them couldn’t talk to each other: no common radio channel. It will happen again unless the city fixes the water and the radios.”',
     ch:[{l:'Bond for new water mains and a regional radio system',n:'Expensive now; safer for decades',fx:(M,H)=>{H.flags.mains=1;H.spend.fixed+=S$(H,1.2);H.q.safety+=8;}},
@@ -114,6 +186,12 @@ const SCENES=[
   {id:'f73b',era:'1973',at:3,who:()=>'A federal urban-renewal official',txt:()=>'“The disaster declaration means renewal money. You can clear the burned district for new industry and offices, or for housing. Not both: the plan has to pick.”',
     ch:[{l:'Industry and offices: bring the jobs back',n:'Jobs and tax base; fewer homes',fx:(M,H)=>{H.flags.renew='jobs';fxOrg(H,'renewal',0.2);fxOrg(H,'tenants',-0.15);H.rev.local+=S$(H,2.5);}},
       {l:'Homes: replace what the families lost',n:'Families stay; less revenue',fx:(M,H)=>{H.flags.renew='homes';fxOrg(H,'tenants',0.2);fxOrg(H,'renewal',-0.1);rebuildPlan(M,H,8);H.builtAff+=Math.round(300*H.gscale);}}]},
+  {id:'f73c',era:'1973',when:(M,H)=>H.flags.renew==='jobs'&&since(M,H,'renew')>=12,who:()=>'A tenant organizer',txt:()=>'“The renewal plan cleared our blocks for a produce market and warehouses. The families who lived there are in Revere and Everett now. Where do they come home to?”',
+    ch:[{l:'Set aside city land for family housing',n:'A few homes; tenants pleased',fx:(M,H)=>{fl(M,H,'renew2','homes');H.builtAff+=Math.round(80*H.gscale);fxOrg(H,'tenants',0.2);fxRes(H,S$(H,1));}},
+      {l:'“The jobs are how they come home.”',n:'The market district grows',fx:(M,H)=>{fl(M,H,'renew2','jobs');H.rev.local+=S$(H,0.6);fxOrg(H,'tenants',-0.15);}}]},
+  {id:'f73d',era:'1973',when:(M,H)=>H.flags.mains===0&&since(M,H,'mains')>=18,who:H=>who(H,'chief'),txt:()=>'“A warehouse fire in the market district last night. Pressure dropped on the old mains again; we held it to one building, barely. The state never paid for the pipes.”',
+    ch:[{l:'Bond for the water mains now',n:'Expensive; finally done',fx:(M,H)=>{fl(M,H,'mains',2);H.spend.fixed+=S$(H,1.2);H.q.safety+=6;}},
+      {l:'Go back to the State House',n:'Maybe this time',fx:(M,H)=>{const ok=hallRnd(H)<0.4;fl(M,H,'mains',ok?3:-1);if(ok){H.q.safety+=6;hallNote(H,M.t,'The Legislature funded new water mains for the burned district.','good');}else hallNote(H,M.t,'The State House said no again.','warn');}}]},
   // ---- 1991 / 1995 ----
   {id:'r91a',era:'1991',at:0,who:H=>who(H,'fin'),txt:()=>'“I’ve been through the books. There are bills nobody recorded and revenues nobody collected. Even if every department takes a 10% cut, we’re short. The state wants a plan by September.”',
     ch:[{l:'Lay off a quarter of city workers now',n:'Balances the books; services collapse',fx:(M,H)=>{for(const d of DEPTS){H.spend[d.k]*=0.85;}fxOrg(H,'unions',-0.4);H.flags.layoffs=1;}},
@@ -122,6 +200,15 @@ const SCENES=[
   {id:'c95a',era:'1995',at:0,who:H=>'Council President '+H.board[0].name,txt:()=>'“For four years nobody in this city had a vote that counted. The council wants to show people government works again. We’ll back you, but you have to give us something to show for it.”',
     ch:[{l:'“Fix the streets people drive every day. They’ll see it.”',n:'Streets improve; reserves wait',fx:(M,H)=>{H.q.works+=6;fxRes(H,S$(H,1));H.flags.show='streets';}},
       {l:'“Rebuild the reserves first. Boring, but it keeps the state away.”',n:'The council grumbles; the state notices',fx:(M,H)=>{H.reserves+=S$(H,2);for(const b of H.board)b.trust=clampv(b.trust-0.04,0,1);H.flags.show='reserves';}}]},
+  {id:'r91b',era:'1991',at:2,who:()=>'A state senator from a neighboring district',txt:()=>'“There’s talk on Beacon Hill of letting Boston annex Chelsea. Boston doesn’t want your debts, but some people here would trade the city’s name for Boston’s services. Where do you stand?”',
+    ch:[{l:'“Chelsea stays Chelsea.”',n:'Pride; the hole is still yours',fx:(M,H)=>{fl(M,H,'annex','no');fxBuzz(H,0.04);}},
+      {l:'“Everything is on the table.”',n:'Realistic; it frightens people',fx:(M,H)=>{fl(M,H,'annex','open');fxBuzz(H,-0.05);for(const b of H.board)b.trust=clampv(b.trust-0.04,0,1);}}]},
+  {id:'r91c',era:'1991',when:(M,H)=>H.flags.layoffs&&!H.flags.r91c&&M.t-H.t0>=3,who:()=>'The president of the teachers’ union',txt:()=>'“You laid off a quarter of the city. Class sizes are over thirty. We’ll take a pay freeze if you bring back the teachers. That’s the offer.”',
+    ch:[{l:'Take the deal',n:'Teachers back; raises frozen',fx:(M,H)=>{fl(M,H,'r91c','deal');H.q.schools+=4;fxOrg(H,'unions',0.2);}},
+      {l:'“There’s no money to bring anyone back.”',n:'Books balance; schools suffer',fx:(M,H)=>{fl(M,H,'r91c','no');H.q.schools-=3;fxOrg(H,'unions',-0.2);}}]},
+  {id:'c95b',era:'1995',when:(M,H)=>H.flags.show&&since(M,H,'show')>=12,who:H=>who(H,'fin'),txt:(M,H)=>H.flags.show==='streets'?'“The streets look better. The reserves don’t. The Division of Local Services wrote to ask about our plan for a rainy day.”':'“Reserves are up. Moody’s is looking at our rating again for the first time since receivership. But councillors say voters can’t see what changed.”',
+    ch:[{l:'Split next year: half to reserves, half to services',n:'The balanced answer',fx:(M,H)=>{fl(M,H,'show2','split');H.reserves+=S$(H,0.8);H.q.works+=2;}},
+      {l:'Stay the course',n:'Commit to what you chose',fx:(M,H)=>{fl(M,H,'show2','stay');if(H.flags.show==='reserves')H.reserves+=S$(H,1.2);else H.q.works+=3;}}]},
   // ---- 2020 ----
   {id:'p20a',era:'2020',at:1,who:H=>who(H,'chief'),txt:()=>'“People are sick in apartments with eight, ten people. They can’t isolate, and they can’t stop working. If we had hotel rooms for the sick, we could stop it spreading through whole buildings.”',
     ch:[{l:'Rent a hotel for isolation and pay for it now',n:'Costs reserves; the right thing, people will say',fx:(M,H)=>{fxRes(H,S$(H,1.2));fxBuzz(H,0.05);H.flags.hotel=1;}},
@@ -135,7 +222,13 @@ const SCENES=[
   {id:'p20d',era:'2020',at:15,who:H=>who(H,'fin'),txt:()=>'“The federal rescue money is here, plus $28.5 million more from the state, because the federal formula shortchanged us. It has to be committed in the next few years. Where does it go?”',
     ch:[{l:'Housing: rental relief and affordable homes',n:'TND and La Colaborativa pleased',fx:(M,H)=>{H.reserves+=S$(H,6);H.builtAff+=Math.round(120*H.gscale);fxOrg(H,'tnd',0.2);fxOrg(H,'colab',0.15);H.flags.arpa='housing';}},
       {l:'Small businesses and jobs',n:'Broadway pleased',fx:(M,H)=>{H.reserves+=S$(H,8);fxOrg(H,'chamber',0.25);H.flags.arpa='business';}},
-      {l:'Rebuild the reserves and the streets',n:'Prudent; few will notice',fx:(M,H)=>{H.reserves+=S$(H,14);H.q.works+=5;H.flags.arpa='reserves';}}]}];
+      {l:'Rebuild the reserves and the streets',n:'Prudent; few will notice',fx:(M,H)=>{H.reserves+=S$(H,14);H.q.works+=5;H.flags.arpa='reserves';}}]},
+  {id:'p20e',era:'2020',when:(M,H)=>H.flags.hotel===0&&M.t-H.t0>=3,who:H=>who(H,'chief'),txt:()=>'“Eleven cases in one three-decker on Chestnut Street, three families on three floors. The state’s isolation site is in another city, and nobody wants to go that far from their kids.”',
+    ch:[{l:'Rent the hotel now',n:'Late, but it helps',fx:(M,H)=>{H.flags.hotel=2;fxRes(H,S$(H,1.2));fxBuzz(H,0.02);}},
+      {l:'Send outreach workers with food and supplies',n:'Cheaper; spreads anyway',fx:(M,H)=>{H.flags.hotel=-1;fxRes(H,S$(H,0.3));fxOrg(H,'colab',0.05);}}]},
+  {id:'p20f',era:'2020',when:(M,H)=>H.flags.hotel===1&&M.t-H.t0>=6&&!H.flags.fema,who:H=>who(H,'fin'),txt:(M,H)=>'“FEMA says it will reimburse most of the isolation hotel, if our paperwork is perfect. It will take a year, and they audit everything.”',
+    ch:[{l:'Hire a grants manager to do it right',n:'Costs a salary; most of the money comes back',fx:(M,H)=>{H.flags.fema=1;H.later.push({t:M.t+12,id:'fema'});fxRes(H,S$(H,0.1));}},
+      {l:'Have the finance office squeeze it in',n:'Free; some claims will be denied',fx:(M,H)=>{H.flags.fema=2;H.reserves+=S$(H,0.5);}}]}];
 
 // at today's scale: a share of the city's homes burns; families relocate; jobs go with the shops; rebuilding takes months
 function cityFire(M,H,share,jobsShare){const z=M.zones[H.z];const occ=M.hh.filter(h=>h.zone===H.z);const lost=Math.round(z.units*share);z.units-=lost;H.burned=lost;H.rebuild={n:lost,m:24};
@@ -159,7 +252,7 @@ function eraStart(M,zi,eraId,opts){const E=ERAS.find(e=>e.id===eraId)||ERAS[0];l
   if(E.year<1980){H.noLimit=true;H.cls=null;}if(E.year<1993)H.nssFloor=0;if(H.opt){if(E.year<2009)H.opt.meals='na';if(E.year<2016)H.opt.cpa=E.year<2000?'na':false;}
   if(E.id==='1991')H.noMayorVote=true;// the receiver, not the voters, decided this mayor's fate
   H.yearOf=E.year;H.inbox=H.inbox.filter(n=>!/^(You took office|The City Manager proposed)/.test(n.txt));hallNote(H,M.t,'You took office as '+H.role.title+' of Chelsea, '+E.year+'. '+(H.role.boss==='voters'?'Voters decide whether you stay.':'Your job depends on '+H.role.boss+'.'),'good');
-  H.flags={};H.seen=[];H.paper=[];H.ev0=M.zones[zi].evicted||0;
+  H.flags={};H.seen=[];H.paper=[];H.ev0=M.zones[zi].evicted||0;H.added00=M.zones[zi].added||0;
   paper(H,M.t,E.head,E.title);
   H.pending={kind:'intro',t:M.t};return H;}
 
@@ -175,7 +268,9 @@ function paperMonth(M,H,t){if(!H.paper||H.paper.some(p=>p.t===t))return;const no
 
 // ---- each month: scenes and the rebuilding ----
 function storyMonth(M,H,t){if(!H.flags)return;rebuildMonth(M,H);
-  if(!H.pending){const m=t-H.t0;const sc=SCENES.find(s=>!H.seen.includes(s.id)&&(!s.era||s.era===H.era)&&(s.at!==undefined?m>=s.at&&m<=s.at+3:false)||(!H.seen.includes(s.id)&&(!s.era||s.era===H.era)&&s.when&&s.at===undefined&&s.when(M,H)));
+  if(!H.pending){const m=t-H.t0;const ok=SCENES.filter(s=>!H.seen.includes(s.id)&&(!s.era||s.era===H.era)&&(s.at!==undefined?m>=s.at&&m<=s.at+6:!!(s.when&&s.when(M,H))));
+    // the era's own scheduled scenes come first, then its follow-ups, then the scenes any era can have
+    const sc=ok.filter(s=>s.at!==undefined).sort((a,b)=>a.at-b.at)[0]||ok.find(s=>s.era)||ok[0];
     if(sc){H.pending={kind:'scene',id:sc.id,t};H.seen.push(sc.id);}}
   else if(H.pending.kind==='scene'&&t-H.pending.t>=1)sceneChoose(M,H,0);
   else if(H.pending.kind==='intro'&&t-H.pending.t>=1)H.pending=null;
@@ -183,7 +278,7 @@ function storyMonth(M,H,t){if(!H.flags)return;rebuildMonth(M,H);
   if(H.era==='1908'&&t-H.t0===44&&!H.over){const v=clampv(H.approval+(H.flags.ref==='support'?0.05:0)+(H.rebuilt?0.08:-0.08)+(hallRnd(H)-0.5)*0.06,0,1);
     H.flags.selfRule=v>=0.5;hallNote(H,t,v>=0.5?'Voters approved the return of self-government, '+Math.round(v*100)+'% to '+Math.round((1-v)*100)+'%. As in 1912, the Board of Control will hand the city back to an elected mayor.':'Voters rejected the new charter ('+Math.round(v*100)+'% yes). The Board of Control stays.',v>=0.5?'good':'bad');paper(H,t,v>=0.5?'Chelsea votes to govern itself again':'Voters keep the Board of Control','The referendum on a new charter');}
   paperMonth(M,H,t);}
-function sceneChoose(M,H,i){const P=H.pending;if(!P||P.kind!=='scene')return;const s=SCENES.find(x=>x.id===P.id),c=s&&s.ch[i];if(!c)return;c.fx(M,H);
+function sceneChoose(M,H,i){const P=H.pending;if(!P||P.kind!=='scene')return;const s=SCENES.find(x=>x.id===P.id),c=s&&s.ch[i];if(!c)return;const before=Object.assign({},H.flags);c.fx(M,H);H.ft=H.ft||{};for(const k in H.flags)if(before[k]!==H.flags[k])H.ft[k]=M.t;
   const w=typeof s.who==='function'?s.who(H,M):s.who;hallNote(H,M.t,hcapS(w)+': you said '+c.l.replace(/^“|”$/g,'').replace(/^./,x=>x.toLowerCase())+(c.l.endsWith('”')?'':'.'),'info');H.pending=null;H.style=H.style||{};}
 const hcapS=s=>s?s[0].toUpperCase()+s.slice(1):s;
 
@@ -195,12 +290,32 @@ function hallStyle(M,H){const L=H.log||[];const n=Math.max(1,L.length),avg=k=>L.
   if(levy<1.8&&spend<2.5)tags.push(['The fiscal hawk','You held taxes and spending down and accepted that services would slip.']);
   if(ovr)tags.push(['The one who asked','You went to the voters for more money'+(H.lastBallot&&H.lastBallot.pass?' and they said yes.':'.')]);
   if(up||H.builtAff>=80*H.gscale)tags.push(['The builder','You made room for homes: rezoning, the housing nonprofits, the waterfront.']);
-  if(grants>=1.5)tags.push(['The neighbourhoods’ ally','You funded the groups that work closest to families: food, rent help, trees.']);
+  if(grants>=1.5)tags.push(['The neighborhoods’ ally','You funded the groups that work closest to families: food, rent help, trees.']);
   if(deals>=3)tags.push(['The dealmaker','You bought votes with district projects, and kept '+(H.board.some(b=>(b.mem||[]).some(m=>m.kind==='grudge'))?'most':'all')+' of your promises.']);
   if(draw>0.5)tags.push(['The bridge-builder','You spent reserves to buy time, betting that better years would come.']);
   if(!tags.length)tags.push(['The pragmatist','No single theme: you took each budget as it came.']);
   return tags.slice(0,3);}
 function logBudget(H,p,pr,auto){H.log=H.log||[];H.log.push({levy:p.levy,spend:DEPTS.reduce((s,d)=>s+(p.d[d.k]||0),0)/DEPTS.length,grants:Object.values(p.grants||{}).reduce((s,v)=>s+v,0)/Math.max(1,Object.keys(p.grants||{}).length),deals:(p.deals||[]).length,override:pr.over>0.0005,draw:p.draw||0,upzone:!!p.upzone,auto:!!auto});}
+// your ending: what your choices added up to, told like the last page of a local history
+function hallEpilogue(M,H){const f=H.flags||{},L=[];
+  if(!H.era||H.era==='present'){
+    if(f.engine==='full'||f.engine==='half2'||f.cliffFire==='keep'||f.cliffFire==='again')L.push('The fire department reached 108'+(f.manning?' and wrote four-to-an-engine into its contract':'')+'; Engine 4 ran every night.');
+    else if(f.cliffFire==='attrit')L.push('When the federal grant ran out, the extra firefighters retired away one by one.');
+    if(f.school==='merged')L.push('Two elementary schools became one; the buses ran, and some families never forgave City Hall.');
+    else if(f.school==='msba')L.push('Parents on a commission chose to merge two schools into a new building the state helped pay for.');
+    else if(f.school==='deal'||f.school==='won')L.push('Every school stayed open, kept afloat by money won at the State House.');
+    else if(f.school==='lost'||f.school==='lobby'||f.school==='shelved')L.push('Every school stayed open, half-empty, while the gap grew.');
+    if(f.cliff==='absorb')L.push('The pandemic-era nurses and caseworker became city employees.');else if(f.cliff==='partner'||f.cliff==='partner2'||f.cliff==='raft')L.push('La Colaborativa and TND carried the programs Washington stopped paying for.');else if(f.cliff==='end')L.push('The food cards and rental help ended with the federal money.');
+    if(f.growth&&f.growth.startsWith('cba'))L.push('The Silver Line corridor was rezoned with the community at the table'+(f.growth==='cba-kept'?', and the trucks stayed off residential streets':'')+'.');
+    else if(f.growth==='fast')L.push('The Silver Line corridor was rezoned for speed; cranes went up'+(f.tenants==='buy'?', and TND bought one threatened building':f.tenants==='topa'?', and a tenant petition went to the State House':', and rents around them rose')+'.');
+    else if(f.growth==='hold')L.push('The city chose not to rezone, and the levy limit barely moved.');
+    if(f.w2==='plan')L.push('You set Chelsea on course for its first Proposition 2½ override vote since 1991.');}
+  if(H.era==='1908'){if(f.code&&f.code.startsWith('brick'))L.push('The rebuilt city was brick'+(f.code==='brick-late'?', after a second fire forced the rule':'')+'.');else if(f.code)L.push('The rebuilt city was wood, as before.');if(f.winter==='barracks')L.push('No family spent the winter in a tent.');}
+  if(H.era==='1973'){if(f.renew==='jobs')L.push('The burned blocks became a market and industrial district'+(f.renew2==='homes'?', with some city land kept for families':'')+'.');if(f.renew==='homes')L.push('The burned blocks were rebuilt as homes.');if(f.mains===1||f.mains===2||f.mains===3)L.push('New water mains went in under the old district.');}
+  if(H.era==='1991'){if(f.annex==='open')L.push('For a season, Chelsea talked openly about becoming part of Boston.');if(f.r91c==='deal')L.push('Teachers came back in exchange for a pay freeze.');}
+  if(H.era==='1995'){if(f.show==='streets')L.push('People could see the new manager in their streets'+(f.show2==='stay'?', and the reserves stayed thin':'')+'.');if(f.show==='reserves')L.push('The new government rebuilt its reserves before anything else'+(f.show2==='split'?', then began to spend on what people could see':'')+'.');}
+  if(H.era==='2020'){if(f.hotel===1||f.hotel===2)L.push('The isolation hotel opened'+(f.hotel===2?' after the outbreak on Chestnut Street':' in the first weeks')+'.');if(f.arpa)L.push('The rescue money went to '+(f.arpa==='housing'?'housing':f.arpa==='business'?'small businesses':'reserves and streets')+'.');}
+  return L;}
 // the real ending, to compare with yours
 const ERA_END={present:'',
   '1908':'In 1911 Chelsea voted for a new charter, and in January 1912 an elected mayor took office again. The city was rebuilt largely in brick.',

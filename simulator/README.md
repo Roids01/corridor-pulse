@@ -8,11 +8,11 @@ An agent-based economy that runs in the browser. Nothing about booms, recessions
 |---|---|---|---|
 | A simple economy | 1,000 | 50 | Textbook economy, no map |
 | United States, Boston, Chelsea | 1,000 | 50 | Real median income and industry mix |
-| Chelsea & Boston corridor | 2,000 | 100 | 13 neighbourhoods from Chelsea to Mission Hill, with every MBTA route through them from the MBTA's Fall 2026 schedule |
+| Chelsea & Boston corridor | 2,000 | 100 | 13 neighborhoods from Chelsea to Mission Hill, with every MBTA route through them from the MBTA's Fall 2026 schedule |
 | Greater Boston | 4,000 | 200 | Boston and the 177 MBTA Communities: every subway, commuter rail, bus and ferry route from the MBTA's Fall 2026 schedule, regional buses and roads |
 | Massachusetts | 6,000 | 300 | All 351 cities and towns: the MBTA network plus local buses and roads everywhere else, hospitals and colleges from Pittsfield to Nantucket |
 
-**Massachusetts** (`src/data/massachusetts.js`, built by `tools/ma_build.py`) adds the 174 towns beyond the MBTA Communities. Outside the MBTA area most commuters drive (about 90% statewide); towns without MBTA service are linked to their neighbours by roads and slower local buses (regional transit authorities aren't modelled route by route). The islands keep a few employers of their own and reach the mainland by ferry. Each household stands for about 450 real ones, so small hill towns hold only a handful and their numbers are noisy; the map blends them toward the state average. Statewide, skill differences between towns are damped (`SKILL_EXP_MA`) so poorer cities like Springfield aren't priced out of every job. On this map the transit network and crowding are refreshed every six months rather than every three, and the page rests between months so it keeps drawing.
+**Massachusetts** (`src/data/massachusetts.js`, built by `tools/ma_build.py`) adds the 174 towns beyond the MBTA Communities. Outside the MBTA area most commuters drive (about 90% statewide); towns without MBTA service are linked to their neighbors by roads and slower local buses (regional transit authorities aren't modeled route by route). The islands keep a few employers of their own and reach the mainland by ferry. Each household stands for about 450 real ones, so small hill towns hold only a handful and their numbers are noisy; the map blends them toward the state average. Statewide, skill differences between towns are damped (`SKILL_EXP_MA`) so poorer cities like Springfield aren't priced out of every job. On this map the transit network and crowding are refreshed every six months rather than every three, and the page rests between months so it keeps drawing.
 
 ## How a month works (`src/model.js`, `step`)
 
@@ -20,15 +20,15 @@ An agent-based economy that runs in the browser. Nothing about booms, recessions
 2. **Shocks and the central bank**. Industry shocks and transit outages count down; the central bank follows a Taylor rule.
 3. **Firms plan**. Each firm forecasts sales, hires or lays off, and sets wages (a Phillips curve) and prices (a markup over unit cost).
 4. **Jobs**. Some people quit; job seekers (not retirees) look at a few openings among the jobs they can reach within the commute limit (shorter with remote work) and take one that pays enough.
-5. **Families**. Working parents of children under five pay for childcare (Massachusetts centre prices, dearer where rents are high). When care would eat most of the pay, some cut back to part-time until the youngest starts school; with *Affordable childcare* no family pays more than 7% of income. Job seekers with small children only take jobs that cover the care.
+5. **Families**. Working parents of children under five pay for childcare (Massachusetts center prices, pricier where rents are high). When care would eat most of the pay, some cut back to part-time until the youngest starts school; with *Affordable childcare* no family pays more than 7% of income. Job seekers with small children only take jobs that cover the care.
 6. **Production and income**. Wages, dividends, deposit interest, unemployment benefits, Social Security (paid for by a payroll tax), basic income if any, taxes, transit fares.
-7. **Colleges and workspace** (`colleges`, `workspace`). Enrolment, dorms and off-campus students (who push up rents near campus); community college classes; office and lab space filling and emptying (remote work empties it), new towers and labs when it fills, conversions to homes.
-8. **Towns, schools, skills and climate** (`towns`, `climate`). Property tax under Proposition 2½ pays for schools and services; each town has a school index (0–100, modelled: it starts from town income and follows what the town can spend), families with children lean toward better schools when they move, and children who grow up with better schools start with more skills; schools, work and training change skills; rising seas and floods; the seawall.
+7. **Colleges and workspace** (`colleges`, `workspace`). Enrollment, dorms and off-campus students (who push up rents near campus); community college classes; office and lab space filling and emptying (remote work empties it), new towers and labs when it fills, conversions to homes.
+8. **Towns, schools, skills and climate** (`towns`, `climate`). Property tax under Proposition 2½ pays for schools and services; each town has a school index (0–100, modeled: it starts from town income and follows what the town can spend), families with children lean toward better schools when they move, and children who grow up with better schools start with more skills; schools, work and training change skills; rising seas and floods; the seawall.
 9. **Owning a home** (`owning`). Home prices follow rents and mortgage rates (a year's rent over a yield that rises with rates) and adjust over a year or two. Mortgages are 30-year fixed, so a rate rise hits new buyers, not people who already own. Renters with a small down payment buy when the payment fits 36% of income; older owners sell. Payments go to savers.
 10. **Housing** (`housing`). Each tenant pays the rent set when they moved in, raised each month (under *Cap rent increases*, by no more than inflation and at most 5% a year, except in new buildings; rents reset between tenants). Renters three months behind on rent can be evicted; *Eviction protections* add a lawyer and up to $7,000 of emergency rental help. Rent, rent burden, people priced out, people moving up, homebuilding where rents beat costs and zoning allows (more under the MBTA Communities law). Each project is a building with its own id and height (high-rises downtown and by the subway, low-rise in the suburbs), so the map can show a crane and a rising frame for a year, then the finished building.
 11. **Spending**. Visitors and flights through Logan peak in summer; fewer buildings start in the coldest months. Households buy from nine industries, older households more health care, now and then a big medical bill; some spending leaves the region as imports. The rest of the world buys exports, which pay for the imports. Government, towns, Medicare, training, construction and flood repairs buy too.
 12. **Firms' books, the bank and the government**. Credit, bankruptcies, new firms (in the industries where demand outruns supply), bank capital, government debt.
-13. **Statistics**. Output, inflation, unemployment (of the labour force), inequality, debt and jobs by industry.
+13. **Statistics**. Output, inflation, unemployment (of the labor force), inequality, debt and jobs by industry.
 
 Policies are a plain object (`DEFAULTS` in `model.js`); shocks are `applyShock(M, kind)`. Everything random draws from one seeded generator (`rnd`), so **the same seed and the same policy changes and shocks give exactly the same economy**. That is what makes shared codes, "What did it do?" and the tests work.
 
@@ -54,7 +54,7 @@ Be one of 160 representatives or 40 senators for a real district (`src/data/ma-d
 
 Govern Massachusetts, on the statewide map. Each January you file a budget (the FY2026 $60.9 billion is the starting point: MassHealth, Chapter 70 $7.362 billion, local aid, human services and shelter, transportation and the MBTA, higher education $1.64 billion, housing, public safety, pensions and debt, everything else; the real lines are marked, the rest is our split). Revenue follows the simulated economy: income tax with wages and employment, sales tax with prices, the Fair Share surtax ($2.4 billion), volatile corporate taxes, and federal Medicaid matching that rises and falls with MassHealth, against a consensus forecast that can miss by a percent or two. The House (132–25–1) and Senate (35–5) rewrite your lines toward what each chamber wants (the House: local aid, schools, no broad tax increase; the Senate: human services, housing, higher education), the conference committee draws on the rainy day fund ($8.165 billion, June 2025) and trims to balance, you veto, and the Legislature overrides what its leaders care about. Mid-year shortfalls bring 9C cuts (as in January 2024). Capital gains above the threshold feed the rainy day fund.
 
-What you fund reaches the economy: Chapter 70 and local aid change every town's services and schools (and a City Hall term's aid guess, if you're running a city at the same time); MBTA funding stretches or shortens waits on every line; MassHealth funding moves the uninsured rate, which drags on health; higher education moves college enrolment; housing and human services lower evictions. Your agenda is a set of real bills (housing production, local-option rent stabilization, fare-free buses, workforce training, childcare, nursing, an income-tax cut, congestion pricing, a resilience bond, right to counsel), each with a chance that depends on the leaders' trust, your approval and the chamber that cares. Events drawn from the record: the 2015 winter and the MBTA, the 2022 FTA safety directives, the 2023 shelter overflow (7,500 families, about $930 million a year), the 2024 Steward hospital bankruptcy, federal Medicaid cuts, a ballot question on the income tax (2000), the Cape Cod bridges, teacher strikes, a 62F surplus (2022). People come to the corner office: the Secretary of Administration and Finance, the Speaker, the Senate President, the MBTA's general manager, the Secretary of Health, Chelsea's city manager asking about gateway-city aid, a reporter. Every four years the voters decide; the review scores approval, re-election, reserves, jobs, the uninsured, crowding, rents and laws passed, and draws a portrait (the tax cutter, the transit governor, the saver). The leaders and officials are invented; the institutions and figures are real.
+What you fund reaches the economy: Chapter 70 and local aid change every town's services and schools (and a City Hall term's aid guess, if you're running a city at the same time); MBTA funding stretches or shortens waits on every line; MassHealth funding moves the uninsured rate, which drags on health; higher education moves college enrollment; housing and human services lower evictions. Your agenda is a set of real bills (housing production, local-option rent stabilization, fare-free buses, workforce training, childcare, nursing, an income-tax cut, congestion pricing, a resilience bond, right to counsel), each with a chance that depends on the leaders' trust, your approval and the chamber that cares. Events drawn from the record: the 2015 winter and the MBTA, the 2022 FTA safety directives, the 2023 shelter overflow (7,500 families, about $930 million a year), the 2024 Steward hospital bankruptcy, federal Medicaid cuts, a ballot question on the income tax (2000), the Cape Cod bridges, teacher strikes, a 62F surplus (2022). People come to the corner office: the Secretary of Administration and Finance, the Speaker, the Senate President, the MBTA's general manager, the Secretary of Health, Chelsea's city manager asking about gateway-city aid, a reporter. Every four years the voters decide; the review scores approval, re-election, reserves, jobs, the uninsured, crowding, rents and laws passed, and draws a portrait (the tax cutter, the transit governor, the saver). The leaders and officials are invented; the institutions and figures are real.
 
 **Stories** (`src/story.js`): Chelsea through its turning points, each in the job that existed then, played at today's scale (today's households, prices and budget; that year's crisis):
 
@@ -71,13 +71,13 @@ Each era has its own organizations (no GreenRoots in 1908), its own laws (no Pro
 
 **Civic life** (`src/civic.js`):
 
-- **Chelsea as a four-year term.** *Run Chelsea as city manager* builds the corridor with 2.5× the households (about 600 in Chelsea). Every few months something happens: a nor'easter, a police and fire arbitration award, a waterfront development, a fuel-storage permit on Chelsea Creek (the state decides; the city can only testify), Route 1 repairs that send traffic through town, a federal grant cut, a building sale, a heat wave, an employer threatening to leave, a charter-school assessment. Each has two or three choices with costs. After four years you get a term review (approval, council confidence, reserves, services, rents against neighbouring places, relations with community groups, affordable homes) and up to three stars.
+- **Chelsea as a four-year term.** *Run Chelsea as city manager* builds the corridor with 2.5× the households (about 600 in Chelsea). Every few months something happens: a nor'easter, a police and fire arbitration award, a waterfront development, a fuel-storage permit on Chelsea Creek (the state decides; the city can only testify), Route 1 repairs that send traffic through town, a federal grant cut, a building sale, a heat wave, an employer threatening to leave, a charter-school assessment. Each has two or three choices with costs. After four years you get a term review (approval, council confidence, reserves, services, rents against neighboring places, relations with community groups, affordable homes) and up to three stars.
 - **Organizations.** In Chelsea: GreenRoots, The Neighborhood Developers and La Colaborativa (real organizations, shown with their public missions; what they ask for and do in the game is invented), plus Broadway businesses, developers, waterfront industry and the city and school unions. Elsewhere, generic equivalents. Each wants something in the budget; meeting it builds goodwill. Grants to nonprofits do things: the housing nonprofit turns city money into affordable homes (about $4 of state tax credits per city dollar), rental help lowers evictions, climate grants plant trees and cut flood damage. Nonprofits can't endorse candidates, but councillors can come out of them: in Chelsea four of the eleven start with ties to the big three, and allies' members help them at election time.
 - **Councillors with memory.** Before the vote, councillors who would vote no name a price (sidewalks, a reading program, rental help in their district, or holding the levy to 2%). Agree, and they vote yes; next year they expect it again, and remember a broken promise for two years. The public hearing brings residents and groups to the microphone, and councillors weigh what came up more heavily in that vote.
 - **Difficulty and score.** Easy starts from today's reserves, Normal from half of them, and *Replay 1991* is Hard. The term review gives a score (goals met, approval, council confidence, reserves, affordable homes, minus oversight; harder modes multiply it) and a downloadable 1200×630 card and a text summary to share.
 - **The school committee and the state floor.** The elected school committee spends the schools line; the city can't set it below the state's required net school spending (Chelsea's FY2027 budget sits 5.6% above it; the floor rises about 2.5% a year). The committee chair speaks up when the schools are squeezed or helped.
 - **Tax classification and local options.** Cities may shift the levy onto commercial property, up to 175% of its share of value (Chelsea, like most cities, does); homeowners like a high shift, businesses and their councillors don't. Real local-option revenues: the 0.75% meals tax (a council vote), the Community Preservation Act surcharge (a ballot question; 1.5% with a partial state match, funding housing and open space; Chelsea adopted it in 2016), and the residential exemption (owner-occupants pay less, landlords more).
-- **The state budget cycle.** The governor's January budget pencils in an aid figure; you budget on it in April; the final state budget in July comes in a little higher or lower, and Chapter 70 follows enrolment, which follows the families in town.
+- **The state budget cycle.** The governor's January budget pencils in an aid figure; you budget on it in April; the final state budget in July comes in a little higher or lower, and Chapter 70 follows enrollment, which follows the families in town.
 - **The MBTA as an actor.** Service cuts and fare increases arrive as events the city can't veto: pay for extra service, lobby, fund fare relief, or live with slower buses for a year.
 - **Mayoral rivals.** In mayor cities a councillor announces a run a year before the election, on the city's worst grievance; the result turns on approval and the rival's strength.
 - **A guided first budget** (a short coach note the first time), and on phones the card is tabbed: Budget, Council, Groups, 311, Requests, About.
@@ -85,9 +85,9 @@ Each era has its own organizations (no GreenRoots in 1908), its own laws (no Pro
 - **Overrides, as they really go.** Statewide, 23 of 52 override questions passed in FY2025; 74 went to voters in FY2026, the most in decades. Towns that lose and come back within a year or two with a smaller ask usually win, so a second try gets a bonus; a repeat of the same ask within a year is punished. Most towns sit within half a percent of their levy limit (the median excess capacity is 0.4%), so this one starts there too.
 - **The pandemic.** When the economy's pandemic shock runs while you govern, the city faces spring 2020: in Chelsea, the highest infection rate in Massachusetts, food lines for blocks, the National Guard delivering boxes. Local public health is the city's; the money arrives from the state and Washington months later.
 - **Chelsea's history** is on the card, dated: incorporation (1739, city 1857), the 1908 fire (18,000 homeless, an appointed Board of Control until 1912), the Tobin Bridge (1950), the 1973 fire, receivership (1991), the charter (1995) and its city managers, the Silver Line (2018), 2020, the new station (2021).
-- **311 and road owners.** Complaints arrive every month: potholes, signals, bus shelters, flooded underpasses. Fix the city's; forward MassDOT's, DCR's and the MBTA's (the city can't touch them). Residents blame City Hall for anything open three months or more. The map's *Road owners* layer colours the roads between places by owner; click one to see whose it is.
+- **311 and road owners.** Complaints arrive every month: potholes, signals, bus shelters, flooded underpasses. Fix the city's; forward MassDOT's, DCR's and the MBTA's (the city can't touch them). Residents blame City Hall for anything open three months or more. The map's *Road owners* layer colors the roads between places by owner; click one to see whose it is.
 
-Real figures: Chelsea's FY2027 total ($272.4 million: $156.2 million schools, $116.1 million city, $4.5 million from reserves) is the City Manager's proposed budget (April 2026); the split between departments, the revenue mix and every other town's budget are modelled from size and income. Forms of government are from the Massachusetts Municipal Association's 2020–21 directory, so a few towns have changed since.
+Real figures: Chelsea's FY2027 total ($272.4 million: $156.2 million schools, $116.1 million city, $4.5 million from reserves) is the City Manager's proposed budget (April 2026); the split between departments, the revenue mix and every other town's budget are modeled from size and income. Forms of government are from the Massachusetts Municipal Association's 2020–21 directory, so a few towns have changed since.
 
 ## Reports and challenges
 
@@ -98,7 +98,7 @@ Real figures: Chelsea's FY2027 total ($272.4 million: $156.2 million schools, $1
 
 - **Walking to the line.** For each route and place, `4_routes.mjs` averages the walk from homes spread over the place to the route's nearest stop or station (capped at 12–15 minutes, beyond which people take a bus, bike or drive to the station). Boarding costs that walk plus half the wait at each end.
 - **Crowding.** Every three months the model routes each transit commuter, counts riders on each stretch of the subway, Silver Line, commuter rail and ferries, scales them up to real riders in the busiest hour, and compares that with what the line's scheduled trains carry (about 1,100 people per Red or Orange Line train, 650 Blue, 420 Green, 900 commuter rail, 85 per Silver Line bus). Above about 85% full, people wait for the next one, so waits grow. Buses are left out: at the scale of whole towns, the model's choice between parallel bus routes is too coarse to count.
-- **Roads.** Greater Boston has a road network between towns; the corridor has its main roads between neighbourhoods (the Tobin Bridge, the harbour tunnels, Storrow Drive, Mass Ave) plus time to find parking. Car owners drive when it's quicker. Congestion rises when more commuters drive than usual and when subway lines are down. A **congestion charge** ($12 a weekday into downtown, or into Boston in Greater Boston) counts as about 25 minutes to the drivers weighing it.
+- **Roads.** Greater Boston has a road network between towns; the corridor has its main roads between neighborhoods (the Tobin Bridge, the harbor tunnels, Storrow Drive, Mass Ave) plus time to find parking. Car owners drive when it's quicker. Congestion rises when more commuters drive than usual and when subway lines are down. A **congestion charge** ($12 a weekday into downtown, or into Boston in Greater Boston) counts as about 25 minutes to the drivers weighing it.
 
 ## Starting points and size
 
@@ -116,12 +116,12 @@ The page opens with a lobby: run Chelsea as city manager (or replay its turning 
 
 ## Reading the page
 
-- **City view** (`src/city.js`, the ▶ button above the map) plays a day in the life of the region, one day per month of the economy. Every working household (up to 2,600 figures) leaves home at its own time, walks to a stop, waits as long as the line's rush-hour frequency says, rides the lines the model's fastest route uses (changing where it changes), or drives along the road network, and comes home after its shift; hospitals, the airport and shops also run evening and overnight shifts, part-time parents come home early, remote workers stay home, and people out of work run errands at midday. Trains, buses and ferries run along their real paths as often as the schedule says, less at night; a shut line runs yellow shuttle buses. Night falls from about 7:30 pm. Riders walk to their line's real station or nearest stop, and wait longer where trains are too full to board; drivers slow down in rush-hour traffic; parents stop at childcare or school on the way (the region's education employers stand in for centres and schools; schools close in July and August). Click a figure to follow it: its route, what it's doing now, where it lives and works, and a button to follow the household's story.
-- **3D** (a map layer) draws buildings as boxes rising to their modelled heights: the office district, new towers, labs and homes, and the existing housing. At night in city view, homes light up where people are home and offices only where space is in use.
+- **City view** (`src/city.js`, the ▶ button above the map) plays a day in the life of the region, one day per month of the economy. Every working household (up to 2,600 figures) leaves home at its own time, walks to a stop, waits as long as the line's rush-hour frequency says, rides the lines the model's fastest route uses (changing where it changes), or drives along the road network, and comes home after its shift; hospitals, the airport and shops also run evening and overnight shifts, part-time parents come home early, remote workers stay home, and people out of work run errands at midday. Trains, buses and ferries run along their real paths as often as the schedule says, less at night; a shut line runs yellow shuttle buses. Night falls from about 7:30 pm. Riders walk to their line's real station or nearest stop, and wait longer where trains are too full to board; drivers slow down in rush-hour traffic; parents stop at childcare or school on the way (the region's education employers stand in for centers and schools; schools close in July and August). Click a figure to follow it: its route, what it's doing now, where it lives and works, and a button to follow the household's story.
+- **3D** (a map layer) draws buildings as boxes rising to their modeled heights: the office district, new towers, labs and homes, and the existing housing. At night in city view, homes light up where people are home and offices only where space is in use.
 
 - **Charts**: output, inflation, unemployment, interest rate, inequality, typical rent, home prices (with the mortgage rate and how many own), households (real-world equivalent) and government debt.
 - **Headline tiles** above the map: unemployment, inflation, rent, households, new homes and empty offices (real-world equivalents, scaled from the model's households).
-- **The map** (`src/map.js`): pick a measure from *Colour by*; turn households, firms, buildings, colleges, transit, moves and names on and off (remembered in the browser); ⤢ opens it full screen (Esc closes). Sizes use one blue scale; *Moving* and *Population change* use blue for growth and red for decline. The legend says what the colour means and shows only the symbols that are on, and beneath it the five highest and lowest places link to their details. The neighbourhood shading is drawn once per month into an off-screen layer, so the animation stays smooth with 4,000 households.
+- **The map** (`src/map.js`): pick a measure from *Color by*; turn households, firms, buildings, colleges, transit, moves and names on and off (remembered in the browser); ⤢ opens it full screen (Esc closes). Sizes use one blue scale; *Moving* and *Population change* use blue for growth and red for decline. The legend says what the color means and shows only the symbols that are on, and beneath it the five highest and lowest places link to their details. The neighborhood shading is drawn once per month into an off-screen layer, so the animation stays smooth with 4,000 households.
 - **Policy sections** fold away; on a phone the dashboard comes first and the policies below it.
 
 ## "What did it do?" (`src/report.js`)
@@ -137,7 +137,7 @@ simulator/
   src/
     page.html            markup and styles
     model.js             the economy
-    map.js               the map canvas (neighbourhood shading, dots, lines, zoom)
+    map.js               the map canvas (neighborhood shading, dots, lines, zoom)
     report.js            industries card and "What did it do?"
     family.js            follow one household
     share.js             scenario codes and links
@@ -147,13 +147,13 @@ simulator/
     site.js              Netlify only: Leaflet street map, live MBTA, Corridor Pulse data
     site.css             Netlify only styles
     data/
-      corridor.js        13 corridor neighbourhoods (BPDA, Census QuickFacts, Zumper)
+      corridor.js        13 corridor neighborhoods (BPDA, Census QuickFacts, Zumper)
       corridor-geo.js    their boundaries (Code for Germany's Click That 'Hood; ZCTA 02150)
       greater-boston.js  178 towns, boundaries, network, rail lines (generated by tools/)
       routes.js          every MBTA route that runs in the weekday rush, from the MBTA's GTFS schedule: shape, wait, hops (tools/4_routes.mjs)
       live-snapshot.js   today's numbers for "Start from today's numbers" (tools/snapshot.mjs)
       history.js         2019–2024 real data and events
-      colleges.js        49 universities, colleges and community colleges (approximate enrolment); where labs cluster
+      colleges.js        49 universities, colleges and community colleges (approximate enrollment); where labs cluster
   tests/                 node --test: stability, people, determinism, saves, shocks, history
   tools/                 Python scripts that regenerate data/greater-boston.js
 ```
@@ -176,19 +176,19 @@ Commit the rebuilt `index.html`; Netlify publishes the folder as it is.
 |---|---|---|
 | Corridor incomes, households, renters | BPDA *Boston in Context: Neighborhoods* (2017–2021 ACS); Census QuickFacts (Chelsea) | |
 | Corridor starting rents | Zumper via Boston.com (winter 2020); Chelsea: Census median gross rent | |
-| Corridor industry mix | Chelsea: 2017 ES-202; Boston neighbourhoods: estimates | |
+| Corridor industry mix | Chelsea: 2017 ES-202; Boston neighborhoods: estimates | |
 | MBTA Communities list, boundaries, stations, rail lines | MassGIS, via [xixierin/mbta-typologies](https://github.com/xixierin/mbta-typologies) | |
 | Routes, stops, schedules, shapes | MBTA GTFS, Fall 2026 (version D, October 21, 2026) | weekday morning rush |
 | Town population, renter share, rent burden, home values, zoning compliance | Census ACS 5-year and the state, via [reframe-biker/mahousing](https://github.com/reframe-biker/mahousing) | |
 | Town median income and households | 2023 ACS, from Wikipedia's table | about 65 towns whose rows looked wrong are estimated from home values |
 | Jobs by town and industry | 2017 ES-202, via [MAPC DataCommon](https://github.com/MAPC/datacommon) | maritime, airport and tourism shares are estimates |
-| Colleges and enrolment | the institutions' public figures | approximate |
+| Colleges and enrollment | the institutions' public figures | approximate |
 | Flood exposure | rough estimates from Climate Ready Boston and state flood maps | illustrative, not official |
 | Ages | roughly Massachusetts householder ages | the same mix everywhere |
-| Car ownership in the corridor | approximate ACS neighbourhood figures | |
+| Car ownership in the corridor | approximate ACS neighborhood figures | |
 | Childcare prices | Playground's 2026 Massachusetts survey (state averages by age) | scaled by local rents |
 | Today's numbers | Mass. EOLWD and BLS (unemployment, Boston prices and rents), Federal Reserve, 30-year mortgage average | snapshot dated in the file |
-| Schools | modelled from town income and spending | not test scores |
+| Schools | modeled from town income and spending | not test scores |
 | Evictions | calibrated to roughly 1–2% of renters a year | |
 | Unemployment 2019–2024 | BLS LAUS, Boston-Cambridge-Newton, via FRED | |
 | Prices 2019–2024 | BLS CPI-U, Boston-Cambridge-Newton (CUUSA103SA0), via FRED | |
@@ -201,7 +201,7 @@ Commit the rebuilt `index.html`; Netlify publishes the folder as it is.
 | Statewide cherry sheets FY2010–FY2027 | DLS cherry sheet receipts by year (`MA_CS`: total, Chapter 70, UGGA, charter reimbursement) | the governor's briefing on how aid has grown |
 | Statewide cherry sheets FY2027 | DLS Final Municipal and Regional School Cherry Sheet estimates (July 2026): Chapter 70 $6.70B to municipalities and $0.96B to regionals, UGGA $1.363B, charter reimbursement $188M, MBTA assessments $203M | used in the governor's budget |
 
-Starting rents outside the corridor, car ownership and travel times are modelled, not measured.
+Starting rents outside the corridor, car ownership and travel times are modeled, not measured.
 
 ### Regenerating Greater Boston data
 
@@ -214,7 +214,7 @@ python3 3_emit.py       # writes ../src/data/greater-boston.js
 node 4_routes.mjs       # writes ../src/data/routes.js from the MBTA schedule in input/gtfs
 ```
 
-**Transit** comes from the MBTA's own GTFS schedule (`fetch_inputs.sh` downloads it; the built page uses the Fall 2026 feed, version D). For a weekday, `4_routes.mjs` takes every subway, commuter rail, bus and ferry route that runs between 7 and 9 in the morning; for each pattern that runs then (branches, expresses and short trips included) it follows one mid-rush trip stop by stop, noting which town or neighbourhood each stop is in and the scheduled minutes between them. The wait to board is half the rush-hour headway, capped at 15 minutes (people time their trips to infrequent service). Routes that don't run in the rush (the CapeFLYER, event trains, seasonal boats) are left out. In Greater Boston, neighbouring towns that no MBTA bus links are joined by slower regional buses and rides.
+**Transit** comes from the MBTA's own GTFS schedule (`fetch_inputs.sh` downloads it; the built page uses the Fall 2026 feed, version D). For a weekday, `4_routes.mjs` takes every subway, commuter rail, bus and ferry route that runs between 7 and 9 in the morning; for each pattern that runs then (branches, expresses and short trips included) it follows one mid-rush trip stop by stop, noting which town or neighborhood each stop is in and the scheduled minutes between them. The wait to board is half the rush-hour headway, capped at 15 minutes (people time their trips to infrequent service). Routes that don't run in the rush (the CapeFLYER, event trains, seasonal boats) are left out. In Greater Boston, neighboring towns that no MBTA bus links are joined by slower regional buses and rides.
 
 `wiki_income.csv` is the income table as copied; edits there flow through to the towns.
 
@@ -222,7 +222,7 @@ node 4_routes.mjs       # writes ../src/data/routes.js from the MBTA schedule in
 
 ```sh
 cd simulator/tools
-python3 ma_build.py     # all 351 towns: boundaries, incomes, households, jobs, neighbours, roads -> ../src/data/massachusetts.js
+python3 ma_build.py     # all 351 towns: boundaries, incomes, households, jobs, neighbors, roads -> ../src/data/massachusetts.js
 python3 ma_gov.py       # forms of government (input/ma_forms_mma_2020.csv) -> ../src/data/ma-gov.js
 node 4_routes.mjs       # also writes the statewide (ma) hops and walking times
 ```

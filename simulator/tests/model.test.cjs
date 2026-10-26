@@ -370,3 +370,22 @@ test("The State House: a representative for a real district, leadership, amendme
   assert.ok(helped > 5 && M.rep.cases.length > 0);
   assert.ok(M.rep.report || M.rep.over, "the term ends in a review or an election");
 });
+
+test("Branching stories: today's choices lead to their own follow-ups and an epilogue", () => {
+  const M = S.newModel(Object.assign({ seed: 6 }, PLACES.corridor())), P = Object.assign({}, S.DEFAULTS);
+  for (let i = 0; i < 2; i++) S.step(M, P);
+  S.eraStart(M, M.zones.findIndex((z) => z.id === "chelsea"), "present", {});
+  const seen = [];
+  for (let i = 0; i < 40; i++) {
+    S.step(M, P); const h = M.hall; if (!h || h.over) break; const k = h.pending && h.pending.kind;
+    if (k === "intro") h.pending = null;
+    else if (k === "scene") { seen.push(h.pending.id); S.sceneChoose(M, h, 1); }
+    else if (k === "event") S.eventChoose(M, h, 0);
+    else if (k === "budget") S.hallSubmit(M, h, S.hallAuto(M, h), true);
+    else if (k === "term") break;
+  }
+  assert.ok(seen.includes("e1") && seen.includes("e4"), "the SAFER grant comes back as a cliff three years later");
+  assert.ok(seen.includes("s3") && !seen.includes("s2"), "lobbying for schools leads to the State House, not the closing fight");
+  assert.ok(!seen.includes("g4") || M.hall.flags.growth, "growth branch recorded");
+  assert.ok(S.hallEpilogue(M, M.hall).length >= 2, "an epilogue built from the choices");
+});

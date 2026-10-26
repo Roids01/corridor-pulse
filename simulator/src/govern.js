@@ -3,7 +3,7 @@
 // write a budget each spring that must balance under Proposition 2½, and get it through the council, select board or town meeting.
 // Households in the town feel the results (taxes, schools, streets, rents) and vote; councillors answer to their districts.
 // Much of what residents want belongs to someone else: the state's roads, the MBTA's buses, the Legislature's laws. Those you can only ask for.
-// The rules and real figures come from data/ma-gov.js (forms of government) and the notes below; everything else is modelled.
+// The rules and real figures come from data/ma-gov.js (forms of government) and the notes below; everything else is modeled.
 
 const DEPTS=[
   {k:'schools',name:'Schools',g:0.040,note:'teachers, special education, buses; the state sets a floor (net school spending)'},
@@ -27,14 +27,14 @@ const HALL_REAL={chelsea:{fy:'FY2027 proposed',total:272.378,schools:156.248,cit
   revLines:[['Cherry sheet (state aid)',146.597,144.865],['Taxes',104.591,100.855],['Miscellaneous',4.650,4.650],['Free cash',4.495,1.711],['Charges for services',3.828,3.828],['Fines',3.250,3.250],['Interfund transfers',2.559,2.559],['Licenses & permits',1.733,1.733],['Federal Medicaid',0.675,0.675]],
   notes:['The City Manager proposed a $272.4 million FY2027 budget: $156.2 million for the schools (up 3.55%) and $116.1 million for the city (up 4.80%, the smallest increase since FY22; 0.92% without the non-negotiables).',
     'Fixed costs drove most of the city’s increase: health insurance (+$1.05 million, against +$25,000 in FY22), charter school tuition (+$2.6 million) and the regional vocational school ($3.2 million, from $1.4 million in FY24, including $1.57 million of debt on the new Northeast Metro Tech in Wakefield).',
-    'The city drew $4.5 million of free cash to close the school gap; DESE says Chelsea spends 5.6% above its required net school spending, and enrolment fell by nearly 350 students in a year.',
+    'The city drew $4.5 million of free cash to close the school gap; DESE says Chelsea spends 5.6% above its required net school spending, and enrollment fell by nearly 350 students in a year.',
     'The fire department grows from 98 to 108 firefighters, the biggest public-safety investment since receivership, after 14 large fires in 2024 and the loss of Engine 4.',
     'The levy sits $30,000 under its Proposition 2½ limit (0.03% excess capacity); at 1.36% of assessed value it is far below the 2.5% ceiling, so new growth, not an override, is the way out.',
     'Under Chelsea’s charter the City Council can cut the manager’s budget but cannot add to it without the manager’s approval, must act within 45 days, and gets a five-year projection with every budget.']}};
 // who owns what: named roads and assets where we are sure; elsewhere the rule of thumb
 const OWNERS={
   chelsea:[['MassDOT','Route 1 and the Tobin Bridge'],['DCR','Route 16, the Revere Beach Parkway'],['MBTA','the Silver Line (SL3), the Newburyport/Rockport commuter rail, and the buses'],['City of Chelsea','Broadway, Everett Avenue and the other local streets, sidewalks, signals and parking']],
-  boston:[['MassDOT','I-93, the Mass Pike (I-90) and the harbour tunnels'],['DCR','Storrow Drive, Morrissey Boulevard and the Jamaicaway'],['Massport','Logan Airport and the port'],['MBTA','the subway, buses, commuter rail and ferries'],['City of Boston','its local streets, sidewalks, signals, bike lanes and parking']],
+  boston:[['MassDOT','I-93, the Mass Pike (I-90) and the harbor tunnels'],['DCR','Storrow Drive, Morrissey Boulevard and the Jamaicaway'],['Massport','Logan Airport and the port'],['MBTA','the subway, buses, commuter rail and ferries'],['City of Boston','its local streets, sidewalks, signals, bike lanes and parking']],
   cambridge:[['DCR','Memorial Drive and the Fresh Pond Parkway'],['MBTA','the Red and Green Lines and the buses'],['City of Cambridge','its local streets, sidewalks, signals, bike lanes and parking']]};
 const OWN_WHO={MassDOT:'the state highway department',DCR:'the state parks department, which runs the old parkways',MBTA:'the state transit authority, run by the governor’s appointees',Massport:'an independent state authority'};
 const FIRST=['Maria','José','Ana','Luis','Rosa','Kevin','Linda','Ahmed','Fatima','Tom','Grace','Daniel','Carmen','Mike','Joanne','Samuel','Nadia','Peter','Yolanda','Chris','Leticia','Brian','Hector','Diane','Omar','Patricia','Victor','Ellen','Ricardo','Sharon'];
@@ -165,7 +165,7 @@ function hallMeeting(M,H,pr,p){const hh=M.hh.filter(h=>h.zone===H.z);let w=0,yes
   for(const h of hh){const wt=(h.renter?0.6:1.8)*((h.age||40)>55?1.5:1);const a=moodParts(M,H,h,{q:ref.q,levy:ref.levy}),b=moodParts(M,H,h,{q:pr.q,levy:pr.levy});let s=lean(h)*0.3+0.08;for(const k of MOOD_K)s+=b[k]-a[k];w+=wt;if(s>0)yes+=wt;}
   return w?yes/w:0.5;}
 function hallBallot(M,H,pr,p){const hh=M.hh.filter(h=>h.zone===H.z);let w=0,yes=0;const p0=JSON.parse(JSON.stringify(p));p0.levy=(pr.lim/H.rev.levy-1)*100;cutToFit(M,H,p0,null);const ref=hallProject(M,H,p0);
-  const VH=H.votesHist,hist=VH&&VH.n>=3?(VH.yes/VH.n-0.6)*0.15:0;
+  const VH=H.votesHist,hist=(VH&&VH.n>=3?(VH.yes/VH.n-0.6)*0.15:0)+(H.ovrBoost||0);
   for(const h of hh){const wt=(h.renter?0.7:1.4)*((h.age||40)>55?1.4:1);const a=moodParts(M,H,h,{q:ref.q,levy:ref.levy}),b=moodParts(M,H,h,{q:pr.q,levy:pr.levy});let s=lean(h)*0.5-0.05+hist;for(const k of MOOD_K)s+=b[k]-a[k];w+=wt;if(s>0)yes+=wt;}
   return w?yes/w:0.5;}
 
@@ -185,7 +185,7 @@ function hallSubmit(M,H,p0,force){const p=JSON.parse(JSON.stringify(p0)),log=[];
     log.push('Proposition 2½ override for '+fmtM(pr.over)+' a year: '+Math.round(yes*100)+'% yes — '+(ballot.pass?'it passed.':'it failed.'));
     if(!ballot.pass){p.levy=(pr.lim/H.rev.levy-1)*100;amended=true;pr=hallProject(M,H,p);cutToFit(M,H,p,log);pr=hallProject(M,H,p);}}
   let res;if(town){const share=hallMeeting(M,H,pr,p);res={body:H.F.leg==='otm'?'Town meeting':'Representative town meeting',yes:share,pass:share>=0.5};
-    log.push(res.body+' voted '+Math.round(share*100)+'% in favour'+(res.pass?'.':'; it amended the budget.'));
+    log.push(res.body+' voted '+Math.round(share*100)+'% in favor'+(res.pass?'.':'; it amended the budget.'));
     if(!res.pass){amendBy(M,H,p,log,(pp)=>hallMeeting(M,H,hallProject(M,H,pp),pp)>=0.5);amended=true;}}
   else{const wh=hallWhip(M,H,p);res={body:H.F.board==='council'?(H.F.city?'City council':'Town council'):'Select board',yes:wh.yes,n:wh.n,pass:wh.yes>wh.n/2};
     log.push(res.body+' vote: '+wh.yes+' to '+(wh.n-wh.yes)+(res.pass?' — passed as proposed.':' — not enough votes; the council cut it.'));
@@ -214,7 +214,7 @@ const ASKS=[
   {id:'busfreq',owner:'MBTA',txt:'More frequent buses through town',wait:9,p:0.3,why:'Bus schedules and drivers are the MBTA’s. Cities can lobby, pay for extra service, or build bus lanes on their own streets.'},
   {id:'statelane',owner:'MassDOT',txt:'A bus-only lane on the state highway through town',wait:12,p:0.35,why:'Numbered routes and highways belong to MassDOT. The city can’t repaint them.'},
   {id:'ch90',owner:'MassDOT',txt:'Extra Chapter 90 money for local streets',wait:6,p:0.5,why:'The state shares Chapter 90 road money with every town by a formula of road miles, population and jobs, a few hundred million dollars a year statewide; extra comes only when the Legislature adds it.'},
-  {id:'ch70',owner:'Legislature',txt:'More Chapter 70 school aid',wait:6,p:0.4,why:'School aid is set in the state budget each July by a formula the Legislature controls. FY2026: $7.36 billion statewide, up 6.7%, with at least $150 more per student for every district; aid follows enrolment and local wealth.'},
+  {id:'ch70',owner:'Legislature',txt:'More Chapter 70 school aid',wait:6,p:0.4,why:'School aid is set in the state budget each July by a formula the Legislature controls. FY2026: $7.36 billion statewide, up 6.7%, with at least $150 more per student for every district; aid follows enrollment and local wealth.'},
   {id:'loan',owner:'Legislature',txt:'A state fiscal-stability loan, with oversight',wait:4,p:0.55,why:'What Lawrence got in 2010: borrowing authority to close its deficit, in return for a state-appointed fiscal overseer who must approve its budgets. Only worth asking when the books won’t balance.'},
   {id:'rentcap',owner:'Legislature',txt:'A home-rule petition for rent stabilization',wait:12,p:0.12,why:'Rent control has been banned statewide since a 1994 ballot question; a city can only ask the Legislature to let it act.'}];
 function hallAsk(M,H,id){const a=ASKS.find(x=>x.id===id);if(!a||H.req.some(r=>r.id===id&&r.status==='waiting'))return;if(id==='rentcap'&&H.rentcap)return;
@@ -263,10 +263,10 @@ function hallNewYear(M,H,t){H.year++;const a=H.adopted;
   if(a&&a.pr){const pr=a.pr;for(const d of DEPTS){H.spend[d.k]=pr.spend[d.k];H.need[d.k]=pr.need[d.k];}H.spend.fixed=pr.fixed;H.rev.levy=pr.levy;H.rev.aid=pr.aid;H.rev.local=pr.local;H.reserves-=pr.draw;
     H.limit=Math.max(pr.lim,pr.levy);}// an override that passed raises the limit for good
   else{for(const d of DEPTS){H.need[d.k]*=1+d.g;}H.spend.fixed*=1+FIXED_G;H.limit=hallLimitNext(H);H.rev.levy=Math.min(H.rev.levy*1.025,H.limit);H.rev.aid*=1.03;H.rev.local*=1.025;}
-  // the final state budget (July): aid comes in near the January guess, sometimes better or worse, and Chapter 70 follows enrolment
+  // the final state budget (July): aid comes in near the January guess, sometimes better or worse, and Chapter 70 follows enrollment
   {const en=M.hh.filter(h=>h.zone===H.z&&h.kids&&h.kids.length).length;const dEn=H.enrol?(en-H.enrol)/H.enrol:0;H.enrol=en;
-    const guess=H.aidGuess===undefined?0.035:H.aidGuess,actual=clampv(guess+(hallRnd(H)-0.5)*0.01+0.3*clampv(dEn,-0.03,0.03),-0.02,0.1);// a simulated town has few families, so enrolment swings are damped
-    if(a&&a.pr){const diff=H.rev.aid/(1+a.pr.aidG)*(1+actual)-H.rev.aid;H.rev.aid+=diff;H.reserves+=diff;if(Math.abs(diff)>0.0005)hallNote(H,t,'The final state budget set aid '+(diff>0?'higher':'lower')+' than the spring estimate: '+fmtM(Math.abs(diff))+(diff>0?' more.':' less, taken from reserves.')+(Math.abs(dEn)>0.02?' School enrolment '+(dEn>0?'rose':'fell')+' '+Math.round(Math.abs(dEn)*100)+'%, and Chapter 70 follows students.':''),diff>0?'good':'warn');}
+    const guess=H.aidGuess===undefined?0.035:H.aidGuess,actual=clampv(guess+(hallRnd(H)-0.5)*0.01+0.3*clampv(dEn,-0.03,0.03),-0.02,0.1);// a simulated town has few families, so enrollment swings are damped
+    if(a&&a.pr){const diff=H.rev.aid/(1+a.pr.aidG)*(1+actual)-H.rev.aid;H.rev.aid+=diff;H.reserves+=diff;if(Math.abs(diff)>0.0005)hallNote(H,t,'The final state budget set aid '+(diff>0?'higher':'lower')+' than the spring estimate: '+fmtM(Math.abs(diff))+(diff>0?' more.':' less, taken from reserves.')+(Math.abs(dEn)>0.02?' School enrollment '+(dEn>0?'rose':'fell')+' '+Math.round(Math.abs(dEn)*100)+'%, and Chapter 70 follows students.':''),diff>0?'good':'warn');}
     H.aidGuess=clampv(0.035+(hallRnd(H)-0.5)*0.03,0.01,0.06);}
   if(H.opt&&H.opt.cpa){const f=0.015*H.rev.levy*1.25;H.cpaFund=(H.cpaFund||0)+f;const homes=Math.round(f*0.6*1e6/350000*4);H.builtAff+=homes;H.env+=1.5;if(homes)hallNote(H,t,'Community Preservation funds: '+fmtM(f)+' (with the state match), about '+homes+' affordable homes and new open space.','good');}
   H.carry=H.carryNext||0;H.carryNext=0;H.aidG=undefined;H.adopted=null;H.grant=0;

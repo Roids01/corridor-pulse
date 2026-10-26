@@ -10,7 +10,7 @@ function chalStats(M){const H=M.hist,last=(k,n)=>{const a=(H[k]||[]).slice(-n);r
   return{com:nw?com/nw:0,rn:M.nursesWorking||0,sev,u:last('unemp',3),u12:last('unemp',12),infl:last('infl',3),debt:last('debt',3),rent:last('rent',3)*M.money,evict:renters?ev/renters*1000:0,ngap:last('ngap',12),drive:(M.driveShare||0)*100,zu,cpi:M.cpi,wage:last('wage',3)};}
 const CHALLENGES=[
  {id:'evict',level:'Medium',place:'corridor',months:60,title:'Keep families housed',
-  brief:'Evictions in Chelsea and Boston’s neighbourhoods are running well above what a lawyer and a little help could prevent. Cut them by three quarters within five years, without rents running away or the state’s debt piling up.',
+  brief:'Evictions in Chelsea and Boston’s neighborhoods are running well above what a lawyer and a little help could prevent. Cut them by three quarters within five years, without rents running away or the state’s debt piling up.',
   hint:'Eviction protections help directly. A rent cap lowers rents for tenants who stay but can push up rents for newcomers; more homes ease the pressure.',
   goals:[{txt:s0=>'Evictions at most '+(s0.evict*0.25).toFixed(1)+' a year per 1,000 renting households (a quarter of today’s '+s0.evict.toFixed(1)+')',val:s=>s.evict.toFixed(1),ok:(s,s0)=>s.evict<=s0.evict*0.25},
          {txt:s0=>'Typical rent no more than 18% higher than '+withScale(()=>fmt$(s0.rent/A.M.money)),val:s=>withScale(()=>fmt$(s.rent/A.M.money)),ok:(s,s0)=>s.rent<=s0.rent*1.18}],

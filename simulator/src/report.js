@@ -5,9 +5,9 @@ let ghost=null,report=null;const GHOSTMAX=36;
 function groups(M){const real=h=>(h.inc||0)/M.cpi,hh=M.hh,by=hh.slice().sort((a,b)=>(a.gross||0)-(b.gross||0)),q=Math.floor(by.length/5),G={};
   const put=(k,list)=>{let s=0,b=0;for(const h of list){s+=real(h);if(h.broke)b++;}G[k]={inc:list.length?s/list.length:0,broke:list.length?b/list.length*100:0,n:list.length};};
   put('low',by.slice(0,q));put('mid',by.slice(2*q,3*q));put('top',by.slice(by.length-q));
-  if(M.zones){put('renters',hh.filter(h=>h.renter&&!h.sub));put('subsidised',hh.filter(h=>h.sub));put('owners',hh.filter(h=>!h.renter));}
+  if(M.zones){put('renters',hh.filter(h=>h.renter&&!h.sub));put('subsidized',hh.filter(h=>h.sub));put('owners',hh.filter(h=>!h.renter));}
   put('parents',hh.filter(h=>h.kids&&h.kids.some(a=>a<5)));put('retired',hh.filter(h=>h.ret));put('nurses',hh.filter(h=>h.rn));return G;}
-const GROUP_NAMES={low:'Lowest-income fifth',mid:'Middle-income fifth',top:'Highest-income fifth',renters:'Renters (market rent)',subsidised:'Renters in subsidised housing',owners:'Homeowners',parents:'Parents of children under five',retired:'Retirees',nurses:'Registered nurses'};
+const GROUP_NAMES={low:'Lowest-income fifth',mid:'Middle-income fifth',top:'Highest-income fifth',renters:'Renters (market rent)',subsidized:'Renters in subsidized housing',owners:'Homeowners',parents:'Parents of children under five',retired:'Retirees',nurses:'Registered nurses'};
 function rsum(M,t0){const H=M.hist,av=(a,k)=>{const s=(a||[]).slice(-k);return s.length?s.reduce((x,y)=>x+y,0)/s.length:0;};
   const win=t0!=null?Math.max(6,Math.min(36,M.t-t0)):6;const sec=SECTORS.map(s=>av(H['s_'+s.id],win));
   let zone=null,com=0,emp=0,rent=0;if(M.zones){zone=M.zones.map(z=>({n:z.lE||z.nE||0,un:z.uE||0,com:0,emp:0}));for(const h of M.hh){const z=zone[h.zone];if(!z)continue;if(h.emp!==null){const c=Math.min(150,commute(M,h));z.emp++;z.com+=c;com+=c;emp++;}}
@@ -35,7 +35,7 @@ const WHY={
  travel:'Logan, hotels and the businesses that serve visitors depend on people flying in. With two thirds of them gone for a year, those jobs went first.',
  tourboom:'Half again as many visitors filled hotels, restaurants and Logan for eight months, money that comes from outside the region.',
  covid:'COVID-19 shut offices, restaurants and travel. Many people could not work, and spending on anything in person collapsed for months.',
- cliff:'With fewer 18-year-olds, colleges enrol fewer students and lose tuition, so they cut staff, and apartments near campus open up.',
+ cliff:'With fewer 18-year-olds, colleges enroll fewer students and lose tuition, so they cut staff, and apartments near campus open up.',
  labboom:'Drug and research companies sell mostly outside the region. When they expand, they hire, fill lab space and set off a round of lab construction.',
  rail:'With no commuter rail, people in rail towns without a car had no good way to reach jobs in Boston.'};
 const SHOCK_SECTORS={cliff:['edu'],labboom:['prof','health'],travel:['air'],tourboom:['air','retail'],flood:['sea','retail'],techbust:['prof'],research:['health','edu'],fish:['sea'],wind:['sea','build'],storm:['sea','retail']};
@@ -63,7 +63,7 @@ function buildReport(P,ctx){const M=A.M,[X,Y]=P[0],months=X.t-ctx.t0,items=[],wh
   if(M.zones){add('rents',(x,y)=>(x.rent/Math.max(1e-9,y.rent)-1)*100,0.5,v=>'Rents '+sgn(v)+'%');
     add('evictions',(x,y)=>x.ev-y.ev,Math.max(2,M.nh*0.001),v=>Math.abs(Math.round(v))+(v>0?' more':' fewer')+' evictions');add('home prices',(x,y)=>(x.hp/Math.max(1e-9,y.hp)-1)*100,1,v=>'Home prices '+sgn(v)+'%');add('home ownership',(x,y)=>x.own-y.own,0.5,v=>'Home ownership '+sgn(v)+' points');
     add('driving',(x,y)=>x.drive-y.drive,1,v=>'Share of commuters driving '+sgn(v,0)+' points');add('commutes',(x,y)=>x.com-y.com,0.5,v=>'Average commute '+sgn(v)+' minutes');
-    add('moves',(x,y)=>x.disp-y.disp,Math.max(2,M.nh*0.002),v=>Math.abs(Math.round(v))+(v>0?' more':' fewer')+' households priced out of their neighbourhood');
+    add('moves',(x,y)=>x.disp-y.disp,Math.max(2,M.nh*0.002),v=>Math.abs(Math.round(v))+(v>0?' more':' fewer')+' households priced out of their neighborhood');
     const bl=eff((x,y)=>(x.builtAll||0)-(y.builtAll||0),1);if(bl.ok){const r=realN(bl.v);items.push(Math.abs(Math.round(bl.v))+(bl.v>0?' more':' fewer')+' new homes built'+(r?' (each stands for about '+Math.round(PLACES[place].realHH/M.nh)+' real homes)':''));}
     if(X.svc!==null&&Y.svc!==null)add('town services',(x,y)=>(x.svc-y.svc)*100,2,v=>'Town schools and services '+sgn(v,0)+'% of their starting level');}
   add('part-time parents',(x,y)=>x.pt-y.pt,Math.max(2,M.nh*0.001),v=>Math.abs(Math.round(v))+(v>0?' more':' fewer')+' parents working part-time to look after small children');
@@ -114,7 +114,7 @@ function policyWhy(d){if(/more nurses trained/.test(d))return'More nursing place
   if(/more dorms/.test(d))return'More dorms take students out of the rental market near campus, which eases rents for families in places like Fenway, Mission Hill and Allston.';
   if(/office-to-home/.test(d))return'Turning empty offices into apartments adds homes downtown and shrinks the glut of empty workspace, though it trims the commercial tax base a little.';
   if(/newcomers/.test(d))return'Newcomers fill jobs that would otherwise go unfilled and spend their pay locally, but they also need homes, which pushes rents up where housing is short.';
-  if(/remote and hybrid/.test(d))return'With fewer days in the office, commutes shrink, people can take jobs farther from home, and lunch-hour spending moves from downtown to the neighbourhoods where people live.';
+  if(/remote and hybrid/.test(d))return'With fewer days in the office, commutes shrink, people can take jobs farther from home, and lunch-hour spending moves from downtown to the neighborhoods where people live.';
   if(/job training/.test(d))return'Job training takes people who have been out of work for three months and raises their skills over six months, so they can get better-paid jobs and firms can produce more.';
   if(/Proposition 2/.test(d))return'Proposition 2½ limits property tax growth to 2.5% a year plus new homes. When costs rise faster, towns without overrides cut schools and services; with overrides they keep them whole, and property taxes rise.';
   if(/rising seas/.test(d))return'Rising seas make coastal floods more frequent and deeper, so waterfront homes flood, renters move and repairs pull money into construction.';

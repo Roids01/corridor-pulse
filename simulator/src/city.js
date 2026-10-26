@@ -59,7 +59,7 @@ const rushRoad=m=>{const a=(m-8*60)/55,b=(m-17.2*60)/60;return 1+0.35*Math.max(M
 function buildAgents(){const M=A.M;if(!M.zones||!M.transit)return;if(!MAPM.dots||MAPM.dotsFor!==M)placeDots();
   const workers=M.hh.filter(h=>h.emp!==null&&h.firm&&h.firm.zone>=0&&h.zone>=0),step=Math.max(1,Math.ceil(workers.length/MAX_AGENTS)),out=[],day=CITY.day;
   const mon=(M.t-1)%12,schoolOn=mon!==6&&mon!==7;
-  // childcare centres and schools: the region's education employers, by place
+  // childcare centers and schools: the region's education employers, by place
   const eduBy={};for(const f of M.firms){if(f.zone<0||SECTORS[f.sec||0].id!=='edu')continue;let g=MAPM.firmPts[f.id];if(!g)g=MAPM.firmPts[f.id]=randomIn(f.zone,f.id*2654435761+3);(eduBy[f.zone]=eduBy[f.zone]||[]).push(g);}
   for(const h of workers){if(h.uid%step)continue;const f=h.firm;
     const remote=M.remoteOn&&hash(h.uid,day*7+1)<(REMOTE[f.sec||0]||0)*0.6;
@@ -141,7 +141,7 @@ function followCard(M){const a=CITY.agents&&CITY.agents.find(x=>x.h.uid===CITY.s
   const now=agentNow(a,m),seg=now&&segAt(now.trip,now.t);
   const doing=a.remote?'Working from home today':!now?(m>=a.dep&&m<a.ret?'At work':'At home'):seg.kind==='ride'?'On the '+(ROUTE_BY[seg.line]?ROUTE_BY[seg.line].name:seg.line)+(seg.to?' to '+seg.to:''):seg.kind==='wait'?'Waiting for the '+(ROUTE_BY[seg.line]?ROUTE_BY[seg.line].name:seg.line)+(seg.at?' at '+seg.at:'')+((M.loads&&M.loads[seg.line]||0)>0.95?' (trains are full)':''):seg.kind==='car'?'Driving'+(rushRoad(m)>1.2?' in rush-hour traffic':''):seg.kind==='drop'?'Dropping the children at '+(seg.what||'school'):seg.kind==='pickup'?'Picking up the children':'Walking';
   const lines=[...new Set((a.trip?a.trip.segs:[]).filter(s=>s.kind==='ride').map(s=>ROUTE_BY[s.line]?ROUTE_BY[s.line].name:s.line))];
-  const rent=h.renter?(h.sub?'subsidised rent':withScale(()=>fmt$(h.rentL*h.size))+' rent'):h.mbal>0?withScale(()=>fmt$(h.mpay))+' mortgage':'owns outright';
+  const rent=h.renter?(h.sub?'subsidized rent':withScale(()=>fmt$(h.rentL*h.size))+' rent'):h.mbal>0?withScale(()=>fmt$(h.mpay))+' mortgage':'owns outright';
   return'<div class="ch-follow"><b>'+esc(doing)+'</b><br>Lives in '+esc(Z[h.zone].name)+' ('+rent+'); works'+(h.rn?' as a nurse':'')+' at '+firmLabel(f)+' ('+esc(SECTORS[f.sec||0].name.split(',')[0].toLowerCase())+') in '+esc(Z[f.zone].name)+'.'+
     (a.remote?'':'<br>Leaves at '+timeLabel(a.dep)+(a.sh?' ('+(a.sh==='eve'?'evening':'night')+' shift)':'')+(a.kidCare?', via '+a.kidCare:'')+'; '+Math.round(a.trip.T)+' min '+(lines.length?'by '+esc(lines.join(', then ')):a.mode==='car'?'by car':'on foot')+'.')+
 '</div>';}
