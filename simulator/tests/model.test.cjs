@@ -260,7 +260,7 @@ test("City Hall civic life: organizations, ties, events, 311, deals and a term r
   }
   assert.ok(events >= 3 && budgets >= 3, events + " events, " + budgets + " budgets");
   assert.ok(M.hall.pending && M.hall.pending.kind === "term", "the term ends after four years");
-  assert.equal(M.hall.report.g.length, 7);
+  assert.equal(M.hall.report.g.length, 10, "seven standing goals plus three for the present day");
 });
 
 test("City Hall: Chelsea 1991 replay, fiscal distress and state oversight", () => {

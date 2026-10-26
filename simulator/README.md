@@ -108,6 +108,10 @@ Real figures: Chelsea's FY2027 total ($272.4 million: $156.2 million schools, $1
 
 ## Picking a role
 
+The three offices read as paper on a desk: a folder tab names the office, decisions arrive as memos, and the invented local paper runs the headlines. On a phone the page is one column with the office on top and a tab bar at the bottom; the economy's own cards sit behind a "Show the economy underneath" button. The Explore mode keeps the ledger-style dashboard.
+
+### Picking a role
+
 The page opens with a lobby: run Chelsea as city manager (or replay its turning points), govern Massachusetts, serve in the Legislature for a real district, or explore the economy with no role. While a role is active an office bar stays at the top with the date, your standing, what's waiting for you (it pulses when a decision is due), play and pause, and a way back to the lobby. Each office has a briefing built from the state's own figures: how much of a town's required school spending Chapter 70 covers against the median town, aid per student, and its record on Proposition 2½ ballot questions.
 
 ## Reading the page

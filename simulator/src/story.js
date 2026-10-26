@@ -4,11 +4,12 @@
 // and so is everything they say. Real organizations appear only with their public missions.
 
 const ERAS=[
-  {id:'present',head:'A new manager, a $272 million budget, and a $4.5 million gap',year:2026,mon:0,title:'The $272 million budget',diff:'Normal',role:null,
-    blurb:'Today. The real FY2027 budget, fixed costs rising faster than Proposition 2½ allows, and three big nonprofits with friends on the council.',
-    open:['January 2026. You are Chelsea’s new city manager, hired by an eleven-member council: eight district seats, three at-large.',
-      'The city’s proposed budget for next year is $272.4 million: $156.2 million for the schools, $116.1 million for everything else. To balance it, the city is drawing $4.5 million from reserves. Health insurance is up a million dollars; charter school tuition is up $2.6 million; school enrolment fell by nearly 350 students.',
-      'Route 1 and the Tobin Bridge belong to the state. The buses belong to the MBTA. Rent control is banned statewide. What’s yours is the budget, the city’s own streets, zoning, and whatever you can talk the council into.']},
+  {id:'present',head:'New manager inherits $272 million budget, $4.5 million gap',year:2026,mon:0,title:'Today: the $272 million budget',diff:'Normal',role:null,
+    blurb:'January 2026. Fixed costs growing faster than the levy, 350 fewer students, grants ending in Washington, and a city that wants to grow without pushing anyone out. Four years to prove the numbers can work.',
+    open:['January 2026. You are Chelsea’s new city manager, hired by an eleven-member council: eight district seats, three at-large. The budget is yours to write; the council can cut it but not add to it.',
+      'The proposed budget for next year is $272.4 million: $156.2 million for the schools, $116.1 million for everything else, and $4.5 million of reserves to make it balance. Health insurance is up a million dollars, charter tuition $2.6 million, the regional vocational school $1.8 million. Enrolment fell by nearly 350 students, so state school aid will barely move. Federal grants that pay for food aid, legal help and public health are ending one by one.',
+      'Property taxes may grow 2.5% a year plus new growth, and nothing else; the levy is already at its limit. New buildings are the way out, and every one of them is a fight over displacement, parking and air quality.',
+      'You won’t do it alone. GreenRoots, The Neighborhood Developers and La Colaborativa run much of what the city can’t: the food pantry, the affordable homes, the fight for cleaner air. Their staff and members sit on the council and in every hearing. Work with them and the city moves; work around them and it doesn’t.']},
   {id:'1908',head:'FIRE LEVELS HALF OF CHELSEA; 18,000 HOMELESS',year:1908,mon:3,title:'After the Great Fire',diff:'Hard',role:{who:'board',title:'chair of the Board of Control',boss:'the Governor and the voters'},orgs:'1908',
     blurb:'April 12, 1908. A fire destroys nearly half the city and leaves 18,000 people homeless. The state suspends the mayor and puts you in charge. Rebuild, and win back self-government.',
     open:['Sunday, April 12, 1908. A fire that started at a rag shop near the Everett line has burned for a day. Nearly half of Chelsea is gone: some 18,000 people, 56% of the city, have no home.',
@@ -56,7 +57,7 @@ const ERA_ORGS={
     {id:'unions',name:'City and school unions',kind:'Union',role:'unions',what:'Facing layoffs of a quarter of the workforce.',cares:{schools:1.2,safety:1.2},power:0.8}]};
 // events that couldn't happen in an era
 const EVENT_ERAS={lanes:['present','2020'],mbtacut:['present','2020','1991','1995','1973'],fare:['present','2020','1991','1995','1973'],charter:['present','2020','1995'],
-  fedcut:['present','2020','1991','1995'],bridge:['present','2020','1991','1995','1973'],fuel:['present','2020','1991','1995','1973'],pandemic:['2020'],contract:['present','2020','1991','1995','1973'],
+  fedcut:['present','2020','1991','1995'],statecut:['present','2020','1995'],growth:['present','2020'],insurance:['present','2020','1995'],bridge:['present','2020','1991','1995','1973'],fuel:['present','2020','1991','1995','1973'],pandemic:['2020'],contract:['present','2020','1991','1995','1973'],
   waterfront:['present','2020','1991','1995','1973'],closing:['present','2020','1991','1995','1973','1908'],sale:['present','2020','1991','1995','1973']};
 function eventAllowed(H,id){const ok=EVENT_ERAS[id];return!ok||ok.includes(H.era||'present');}
 
@@ -214,6 +215,8 @@ function eraGoals(M,H){const tot=DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend.fixe
   if(H.era==='1973')return[{txt:'The burned district rebuilt',val:H.rebuilt?'by '+hallDate(H,H.rebuilt):(H.rebuild?H.rebuild.n+' homes still missing':'—'),ok:!!H.rebuilt},{txt:'Still mayor',val:H.over?'no':'yes',ok:!H.over}];
   if(H.era==='1991')return[{txt:'No receiver, no control board',val:H.over?'taken over':'self-governing',ok:!H.over}];
   if(H.era==='1995')return[{txt:'The state never came back',val:H.overseer||H.over?'it did':'it didn’t',ok:!H.overseer&&!H.over}];
+  if(!H.era||H.era==='present'){const built=(M.zones[H.z].added||0)-(H.added00===undefined?(H.added00=M.zones[H.z].added||0):H.added00);
+    return[{txt:'Reserves rebuilt to 8% of the budget',val:Math.round(H.reserves/tot*100)+'%',ok:H.reserves>=0.08*tot},{txt:'New growth: buildings added while you served',val:built+' in the simulation',ok:built>=3},{txt:'Never under state oversight',val:H.overseer||H.over?'you were':'never',ok:!H.overseer&&!H.over}];}
   if(H.era==='2020'){const ev=(M.zones[H.z].evicted||0)-(H.ev0||0);return[{txt:'Families kept housed',val:ev+' simulated evictions',ok:ev<=Math.max(2,Math.round(0.01*M.hh.filter(h=>h.zone===H.z).length))}];}
   return[];}
 if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{eraGoals});
