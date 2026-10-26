@@ -389,3 +389,15 @@ test("Branching stories: today's choices lead to their own follow-ups and an epi
   assert.ok(!seen.includes("g4") || M.hall.flags.growth, "growth branch recorded");
   assert.ok(S.hallEpilogue(M, M.hall).length >= 2, "an epilogue built from the choices");
 });
+
+test("Governor and legislator choices branch and end in an epilogue", () => {
+  const M = S.newModel(Object.assign({ seed: 4 }, PLACES.ma())), P = Object.assign({}, S.DEFAULTS);
+  for (let i = 0; i < 2; i++) S.step(M, P); while ((M.t - 1) % 12 !== 0) S.step(M, P);
+  S.repStart(M, { chamber: "House", district: "11th Suffolk" }); const seen = [];
+  for (let i = 0; i < 26; i++) { S.step(M, P); const r = M.rep; if (!r || r.over) break; const k = r.pending && r.pending.kind;
+    if (k === "intro") r.pending = null; else if (k === "scene") { seen.push(r.pending.id); S.repSceneChoose(M, r, 1); }
+    else if (k === "speaker") S.repSpeaker(M, r, 0); else if (k === "committee") S.repCommittee(M, r, "wm"); else if (k === "budget") S.repBudget(M, r, [], true); else if (k === "vote") S.repVote(M, r, true); else if (k === "term") break; }
+  assert.ok(seen.includes("rules") && seen.includes("rules3") && !seen.includes("rules2"), "voting for reform leads to the ballot campaign, not office hours");
+  assert.ok(S.repEpilogue(M, M.rep).length >= 2);
+  assert.ok(S.GSCENES.some((s) => s.id === "g-aid-broken") && typeof S.govEpilogue === "function");
+});

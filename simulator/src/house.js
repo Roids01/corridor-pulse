@@ -75,7 +75,8 @@ function repMonth(M,P,t){const R=M.rep;if(!R||R.over)return;const mo=(t-1)%12,yr
     else if(!R.flags['cmte'+yr]&&mo>=0&&mo<=2&&R.flags['spk'+yr]&&yr%2===0){R.flags['cmte'+yr]=1;R.pending={kind:'committee',t};}
     else if(!R.flags['bud'+yr]&&mo===(R.chamber==='House'?3:4)){R.flags['bud'+yr]=1;R.pending={kind:'budget',t};}
     else if(!R.flags['veto'+yr]&&mo===7&&R.amend.some(a=>a.yr===yr&&a.in)){R.flags['veto'+yr]=1;repVetoes(M,R,t);}
-    else if(mo>=4&&mo<=10&&!(mo===6&&yr%2===1)&&t-(R.lastVote||R.t0)>=4&&rRnd(R)<0.5){const v=repPickVote(M,R);if(v){R.pending={kind:'vote',id:v,t};R.lastVote=t;}}}
+    else if(mo>=4&&mo<=10&&!(mo===6&&yr%2===1)&&t-(R.lastVote||R.t0)>=4&&rRnd(R)<0.5){const v=repPickVote(M,R);if(v){R.pending={kind:'vote',id:v,t};R.lastVote=t;}}
+    if(!R.pending){R.seen=R.seen||[];const m=t-R.t0;const ok=RSCENES.filter(sc=>!R.seen.includes(sc.id)&&((sc.at!==undefined&&m>=sc.at&&m<=sc.at+6)||(sc.when&&sc.at===undefined&&sc.when(M,R))));const sc=ok.filter(x=>x.at!==undefined).sort((a,b)=>a.at-b.at)[0]||ok[0];if(sc){R.pending={kind:'scene',id:sc.id,t};R.seen.push(sc.id);}}}
   else if(t-R.pending.t>=2&&R.pending.kind!=='term')repAuto(M,R);
   if(mo===6&&yr%2===1){const dead=R.bills.filter(b=>b.status==='committee');for(const b of dead){b.status='died';b.due=t;}if(dead.length)repNote(R,t,'Formal sessions ended July 31. '+dead.length+' of your bills died in committee, like most of the thousands filed each session.','warn');}
   // elections: primary in September, general in November, every even year
@@ -84,6 +85,39 @@ function repMonth(M,P,t){const R=M.rep;if(!R||R.over)return;const mo=(t-1)%12,yr
   if(t-R.t0>=R.term&&!R.over&&!R.pending&&!R.reported){R.report=repReport(M,R);R.reported=true;R.pending={kind:'term',t};}
   if(!R.paper.some(p=>p.t===t)&&(t-1)%3===0)rpaper(R,t,'In the '+R.dist+': '+Math.round(R.approval*100)+'% approve of their '+(R.chamber==='House'?'representative':'senator'),R.helped+' constituent cases solved · '+fmtM(R.delivered)+' brought home');}
 
+// ---- people who come to your office: choices that come back later ----
+const rSince=(M,R,k)=>R.ft&&R.ft[k]!==undefined?M.t-R.ft[k]:-1;
+const rTown=(M,R)=>{const p=R.parts.slice().sort((a,b)=>b.share*M.zones[b.zi].n0-a.share*M.zones[a.zi].n0)[0];return M.zones[p.zi];};
+const RSCENES=[
+  {id:'rules',at:2,who:()=>'An aide to the leadership',txt:(M,R)=>'“The rules package comes up Thursday. It keeps committee votes private and lets bills sit until the end of session. Leadership is counting. Members who vote yes tend to find their amendments in the bundle.”',
+    ch:[{l:'Vote for the rules',n:'Leadership notices; reformers notice too',fx:(M,R)=>{R.flags.rules='yes';R.trust=clampv(R.trust+0.06,0,1);R.loyal++;}},
+      {l:'Vote for a reform amendment to make committee votes public',n:'It fails; leadership notices that too',fx:(M,R)=>{R.flags.rules='reform';R.trust=clampv(R.trust-0.08,0,1);R.rebel++;R.alignBuzz+=0.03;}}]},
+  {id:'rules2',when:(M,R)=>R.flags.rules==='yes'&&rSince(M,R,'rules')>=9,who:()=>'A constituent at your office hours',txt:()=>'“I read that you voted to keep committee votes secret. I’ve voted for you twice. Why would you do that?”',
+    ch:[{l:'“It’s how things get done in that building. I deliver for this district.”',n:'Candid; not everyone likes the answer',fx:(M,R)=>{R.flags.rules2='defend';R.approval=clampv(R.approval-0.01,0,1);}},
+      {l:'“You’re right. I’ll co-sponsor the transparency bill.”',n:'The district approves; leadership doesn’t',fx:(M,R)=>{R.flags.rules2='flip';R.approval=clampv(R.approval+0.03,0,1);R.trust=clampv(R.trust-0.05,0,1);}}]},
+  {id:'rules3',when:(M,R)=>R.flags.rules==='reform'&&rSince(M,R,'rules')>=8,who:()=>'An organizer from a good-government coalition',txt:()=>'“You were one of the few who voted to open committee votes. We’re putting it on the ballot instead. Will you be the face of the campaign?”',
+    ch:[{l:'“Yes.”',n:'Popular at home; leadership is done with you',fx:(M,R)=>{R.flags.rules3='face';R.approval=clampv(R.approval+0.05,0,1);R.trust=clampv(R.trust-0.1,0,1);}},
+      {l:'“I’ll vote for it. I won’t lead it.”',n:'A middle path',fx:(M,R)=>{R.flags.rules3='quiet';R.approval=clampv(R.approval+0.01,0,1);}}]},
+  {id:'homerule',at:6,who:(M,R)=>'The '+(rTown(M,R).id==='chelsea'?'city manager of Chelsea':'leader of '+rTown(M,R).name),txt:(M,R)=>'“The '+(rTown(M,R).id==='chelsea'?'council':'town')+' voted a home-rule petition: tenants get the first right to buy when their building is sold. It needs a bill at the State House, and you’re our member. Bills like it have stalled for years.”',
+    ch:[{l:'File it and push for a hearing',n:'The district sees you fight; leadership sighs',fx:(M,R)=>{R.flags.home='push';R.trust=clampv(R.trust-0.03,0,1);R.approval=clampv(R.approval+0.02,0,1);}},
+      {l:'File it and let it sit',n:'Quiet; someone may notice',fx:(M,R)=>{R.flags.home='sit';}},
+      {l:'“It won’t pass. I won’t pretend.”',n:'Honest; the council is angry',fx:(M,R)=>{R.flags.home='no';R.approval=clampv(R.approval-0.03,0,1);}}]},
+  {id:'homerule2',when:(M,R)=>R.flags.home==='sit'&&rSince(M,R,'home')>=10,who:()=>'A reporter from the local paper',txt:()=>'“The tenants’ petition you filed never got a hearing. Housing Committee staff say nobody asked for one. Did you?”',
+    ch:[{l:'“No. I should have. I’ll ask now.”',n:'Owning it',fx:(M,R)=>{R.flags.home='push';R.approval=clampv(R.approval-0.01,0,1);}},
+      {l:'“The committee sets its own calendar.”',n:'True; it reads as a dodge',fx:(M,R)=>{R.flags.home='dodge';R.approval=clampv(R.approval-0.04,0,1);}}]},
+  {id:'homerule3',when:(M,R)=>R.flags.home==='push'&&rSince(M,R,'home')>=12,who:()=>'The House chair of the Housing Committee',txt:()=>'“I’ll give your tenants’ petition a hearing. I won’t report it out unless leadership wants it. If you want it to move, help us on the zoning bill first.”',
+    ch:[{l:'Trade: your vote on zoning for a favorable report',n:'It might pass; you owe one',fx:(M,R)=>{R.flags.home=rRnd(R)<0.45?'law':'reported';R.trust=clampv(R.trust+0.04,0,1);repNote(R,M.t,R.flags.home==='law'?'The tenants’ home-rule petition passed and was signed. It’s a rare one.':'The petition was reported favorably, then died at the end of session.',R.flags.home==='law'?'good':'warn');}},
+      {l:'“It should stand on its merits.”',n:'It probably dies',fx:(M,R)=>{R.flags.home='merits';}}]},
+  {id:'challenger',when:(M,R)=>M.t-R.t0>=13&&M.t-R.t0<=18,who:()=>'A community organizer from your district',txt:()=>'“People are asking me to run against you in the primary. I don’t want to. I want you to fight for the things we care about: rents, the bus, the schools. Convince me I don’t need to.”',
+    ch:[{l:'“Help me write my next bill. You’ll have a seat at the table.”',n:'She stays out; you owe her',fx:(M,R)=>{R.flags.chal='ally';R.primaryAdj=-0.15;}},
+      {l:'“Run if you want. I’ll run on my record.”',n:'A real primary',fx:(M,R)=>{R.flags.chal='run';R.primaryAdj=0.2;}}]}];
+function repSceneChoose(M,R,i){const P=R.pending;if(!P||P.kind!=='scene')return;const sc=RSCENES.find(x=>x.id===P.id),c=sc&&sc.ch[i];if(!c)return;const before=Object.assign({},R.flags);c.fx(M,R);R.ft=R.ft||{};for(const k in R.flags)if(before[k]!==R.flags[k])R.ft[k]=M.t;
+  const w=typeof sc.who==='function'?sc.who(M,R):sc.who;repNote(R,M.t,w+': you chose to '+c.l.replace(/^“|”$/g,'').replace(/^./,x=>x.toLowerCase()),'info');R.pending=null;}
+function repEpilogue(M,R){const f=R.flags||{},L=[];
+  if(f.rules==='yes')L.push('You voted for leadership’s rules'+(f.rules2==='flip'?', then came around to opening committee votes':'')+'.');if(f.rules==='reform')L.push('You voted to open committee votes'+(f.rules3==='face'?' and became the face of the ballot campaign':'')+'.');
+  if(f.home==='law')L.push('Your district’s tenant petition became law, a rare thing on Beacon Hill.');else if(f.home==='reported'||f.home==='merits'||f.home==='push')L.push('You pushed your district’s tenant petition; it died with the session, like most.');else if(f.home==='dodge'||f.home==='sit')L.push('Your district’s tenant petition sat in committee without a hearing.');else if(f.home==='no')L.push('You told your district its tenant petition wouldn’t pass, and didn’t file it.');
+  if(f.chal==='ally')L.push('The organizer who might have challenged you helped write your bills instead.');if(f.chal==='run')L.push('You faced a real primary.');
+  return L;}
 // the vote for leader: everyone votes for the leader; the few who don't are remembered
 function repSpeaker(M,R,choice){const lead=R.chamber==='House'?CHAMBERS.house.leader:CHAMBERS.senate.leader;
   if(choice===0){R.trust=clampv(R.trust+0.05,0,1);R.loyal++;repNote(R,M.t,'You voted for '+lead+', with nearly everyone else.','info');}
@@ -128,7 +162,7 @@ function repBillFate(M,R,b){const lp=LEAD_POS[R.chamber][b.id]||0;const p=clampv
   const yes=rRnd(R)<p;b.status=yes?'law':'died';b.due=M.t;if(yes&&M.gov2&&!M.gov2.policy[b.id]){M.gov2.policy[b.id]=true;BILLS.find(x=>x.id===b.id).fx(M,M.gov2,{});R.alignBuzz+=0.06;}
   repNote(R,M.t,(yes?'Your bill became law: ':'Your bill died in committee: ')+BILLS.find(x=>x.id===b.id).txt.toLowerCase()+(yes?'. A rare thing for a rank-and-file member.':'.'),yes?'good':'info');if(yes)rpaper(R,M.t,'A backbencher’s bill becomes law',BILLS.find(x=>x.id===b.id).txt);}
 // elections
-function repPrimary(M,R,t){const lp=R.lean,progGap=R.votes.filter(v=>!v.skipped&&v.dv>0.6&&!v.yes).length;const threat=clampv(0.55-R.approval+progGap*0.05+(R.rebel>3?-0.05:0),0,1);
+function repPrimary(M,R,t){const lp=R.lean,progGap=R.votes.filter(v=>!v.skipped&&v.dv>0.6&&!v.yes).length;const threat=clampv(0.55-R.approval+progGap*0.05+(R.rebel>3?-0.05:0)+(R.primaryAdj||0),0,1);
   if(rRnd(R)>threat*1.6){repNote(R,t,'No one ran against you in the primary, as for most incumbents on Beacon Hill.','good');return;}
   const rival=PRIMARY_NAMES[Math.floor(rRnd(R)*PRIMARY_NAMES.length)];const v=clampv(R.approval+0.08+(rRnd(R)-0.5)*0.1,0,1);
   if(v<0.5){R.over={t,why:'You lost the primary to '+rival+', '+Math.round((1-v)*100)+'% to '+Math.round(v*100)+'%.'};repNote(R,t,R.over.why,'bad');rpaper(R,t,'Incumbent ousted in the '+R.dist,rival+' wins the primary');}
@@ -136,7 +170,7 @@ function repPrimary(M,R,t){const lp=R.lean,progGap=R.votes.filter(v=>!v.skipped&
 function repGeneral(M,R,t){if(R.lean>0.7){repNote(R,t,'You won the general election without a major-party opponent.','good');return;}const v=clampv(R.lean*0.7+R.approval*0.35+(rRnd(R)-0.5)*0.06,0,1);
   if(v<0.5){R.over={t,why:'You lost the general election, '+Math.round(v*100)+'% to '+Math.round((1-v)*100)+'%.'};repNote(R,t,R.over.why,'bad');}else repNote(R,t,'Re-elected with '+Math.round(v*100)+'% of the vote.','good');}
 // when no one is at the screen, the cautious choice happens
-function repAuto(M,R){const k=R.pending.kind;if(k==='speaker')repSpeaker(M,R,0);else if(k==='committee')repCommittee(M,R,'housing');else if(k==='budget')repBudget(M,R,repAmendOptions(M,R).slice(0,2).map(o=>o.id),true);else if(k==='vote')repVote(M,R,(LEAD_POS[R.chamber][R.pending.id]||0)>0);else R.pending=null;}
+function repAuto(M,R){const k=R.pending.kind;if(k==='speaker')repSpeaker(M,R,0);else if(k==='committee')repCommittee(M,R,'housing');else if(k==='budget')repBudget(M,R,repAmendOptions(M,R).slice(0,2).map(o=>o.id),true);else if(k==='vote')repVote(M,R,(LEAD_POS[R.chamber][R.pending.id]||0)>0);else if(k==='scene')repSceneChoose(M,R,0);else R.pending=null;}
 function repReport(M,R){const n=R.loyal+R.rebel||1;const loy=R.loyal/n;const yrs=Math.round((M.t-R.t0)/12);
   const g=[{txt:'Your district approves of you',val:Math.round(R.approval*100)+'%',ok:R.approval>=0.55},{txt:'Still in office',val:R.over?'no':'yes',ok:!R.over},
     {txt:'Money brought home through the budget',val:fmtM(R.delivered),ok:R.delivered>=0.8},{txt:'Constituent cases solved',val:String(R.helped),ok:R.helped>=8},
@@ -148,4 +182,4 @@ function repReport(M,R){const n=R.loyal+R.rebel||1;const loy=R.loyal/n;const yrs
   if(R.delivered>=1)tags.push(['The provider','You brought money home to your towns.']);
   if(!tags.length)tags.push(['The backbencher','You kept your head down. Most of the 200 members of the Legislature do.']);
   const ok=g.filter(x=>x.ok).length;return{g,stars:ok>=7?3:ok>=5?2:ok>=3?1:0,style:tags.slice(0,3),years:yrs,score:Math.round(ok*100+R.approval*200+R.trust*100)};}
-if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{repStart,repMonth,repSpeaker,repCommittee,repBudget,repAmendOptions,repVote,repFile,repHelp,repReport,districtView,COMMITTEES});
+if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{repEpilogue,RSCENES,repSceneChoose,repStart,repMonth,repSpeaker,repCommittee,repBudget,repAmendOptions,repVote,repFile,repHelp,repReport,districtView,COMMITTEES});

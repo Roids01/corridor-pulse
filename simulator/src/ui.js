@@ -232,6 +232,33 @@ const Store={mode:'pending',db:null,uid:null,
     return unpackBody(localStorage.getItem('ath-sc-'+id));},
   async remove(id){if(this.mode==='db'){const s=await this.item(id).get();const n=s.exists?(s.data().parts||0):0;for(let k=0;k<n;k++)await this.part(id,k).delete();await this.item(id).delete();const l=(await this.list()).filter(m=>m.id!==id);await this.idx().set({list:l});return;}
     localStorage.removeItem('ath-sc-'+id);const l=(await this.list()).filter(m=>m.id!==id);localStorage.setItem('ath-index',JSON.stringify(l));}};
+// ---------- the running term: saved automatically, so a closed tab doesn't end it ----------
+// one autosave slot per viewer: in their claude.ai storage when available, otherwise this browser
+const AUTO_ID='auto-term';
+Object.assign(Store,{
+  async saveAuto(meta,body){const packed=await packBody(body);
+    if(this.mode==='db'){const n=Math.ceil(packed.length/PART);for(let k=0;k<n;k++)await this.part(AUTO_ID,k).set({d:packed.slice(k*PART,(k+1)*PART)});await this.item(AUTO_ID).set({parts:n,meta});return true;}
+    if(this.mode==='local'){try{localStorage.setItem('ath-auto',packed);localStorage.setItem('ath-auto-meta',JSON.stringify(meta));return true;}catch(e){return false;}}return false;},
+  async autoMeta(){try{if(this.mode==='db'){const s=await this.item(AUTO_ID).get();return s.exists?(s.data()||{}).meta||null:null;}if(this.mode==='local')return JSON.parse(localStorage.getItem('ath-auto-meta')||'null');}catch(e){}return null;},
+  async loadAuto(){if(this.mode==='db')return this.load(AUTO_ID);try{return unpackBody(localStorage.getItem('ath-auto'));}catch(e){return null;}},
+  async clearAuto(){try{if(this.mode==='db'){const s=await this.item(AUTO_ID).get();if(s.exists)await this.item(AUTO_ID).set({parts:0,meta:null});return;}if(this.mode==='local'){localStorage.removeItem('ath-auto');localStorage.removeItem('ath-auto-meta');}}catch(e){}}});
+var AUTO={meta:null,last:0,busy:false,t:-1};
+function officeRole(M){return M.hall?'city':M.gov2&&!M.gov2.ai?'gov':M.rep?'rep':null;}
+async function autoSave(force){const M=A&&A.M;if(!M||AUTO.busy||Store.mode==='none'||Store.mode==='pending'||B)return;const role=officeRole(M);if(!role)return;
+  const now=Date.now();if(!force&&(now-AUTO.last<60000||M.t===AUTO.t))return;AUTO.busy=true;AUTO.last=now;AUTO.t=M.t;
+  const s=typeof officeState==='function'?officeState():null;
+  const meta={role,label:s?s.role:role,date:s?s.date:whenLong(M.t),place,t:M.t,at:now};
+  try{const body=JSON.stringify({place,P:A.P,data:serialize(M,true)});if(await Store.saveAuto(meta,body))AUTO.meta=meta;}catch(e){}AUTO.busy=false;}
+async function autoClear(){AUTO.meta=null;AUTO.t=-1;await Store.clearAuto();if(typeof renderLobby==='function')renderLobby();}
+async function autoResume(){say('Opening your saved term…');try{const body=await Store.loadAuto();if(!body){say('That saved term couldn’t be found.');await autoClear();return;}
+    const o=JSON.parse(body);place=o.place in PLACES?o.place:'simple';$('s-place').value=place;ghost=null;report=null;$('report').hidden=true;const M=deserialize(o.data);M.dead=[];
+    A={M,P:Object.assign({},DEFAULTS,o.P),seed0:null,log:null,lastP:JSON.stringify(Object.assign({},DEFAULTS,o.P))};B=null;fam=null;editing='A';checkpoints=[];checkpoint();followHH=null;followFirm=null;
+    MODE=officeRole(M)||'explore';LOBBY=false;if(playing)$('b-play').click();
+    updateCompareUI();syncControls();renderRewind();dirty=true;renderAll();say('Welcome back. Your term picks up where you left it; press Play when you’re ready.');}
+  catch(err){say('Couldn’t open the saved term just now.');}}
+// save at every decision, every minute or so while playing, and when the page is hidden
+setInterval(()=>{if(A&&officeRole(A.M))autoSave(false);},20000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')autoSave(true);});
 let savedList=[],confirmDel=null,busySave=false;
 async function refreshSaved(){try{savedList=await Store.list();}catch(e){savedList=[];}renderSaved();}
 function renderSaved(){const b=$('saved-body');if(Store.mode==='pending'){b.innerHTML='<p class="note">Loading…</p>';return;}
@@ -261,7 +288,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-load
   if(t.dataset.delNo){confirmDel=null;renderSaved();return;}
   if(t.dataset.delYes){const id=t.dataset.delYes;confirmDel=null;try{await Store.remove(id);say('Deleted.');}catch(err){say('Couldn’t delete that just now.');}await refreshSaved();}});
 // ---------- loop ----------
-function advance(){if(replaying)return;logBranch(A);logBranch(B);step(A.M,A.P);if(B)step(B.M,B.P);famRecord();stepShadow();chalTick();hallTick();govTick();repTick();if(ghost||B)renderReportBar();if(A.M.t%12===0)checkpoint();dirty=true;}
+function advance(){if(replaying)return;logBranch(A);logBranch(B);step(A.M,A.P);if(B)step(B.M,B.P);famRecord();stepShadow();chalTick();hallTick();govTick();repTick();{const M=A.M,pd=(M.hall&&M.hall.pending)||(M.gov2&&!M.gov2.ai&&M.gov2.pending)||(M.rep&&M.rep.pending);if(pd)autoSave(true);}if(ghost||B)renderReportBar();if(A.M.t%12===0)checkpoint();dirty=true;}
 let last=performance.now(),uiAcc=0,slow=0,restUntil=0;
 function frame(now){const dt=Math.min(0.25,(now-last)/1000);last=now;
   if(CITY.on&&A.M.zones)cityTick(dt,playing);
@@ -298,5 +325,5 @@ document.addEventListener('click',e=>{const g=e.target.closest('[data-goto]');if
 window.addEventListener('resize',()=>{MAPM.viewKey=null;});
 setupZoom();readTok();buildCharts();reset();syncControls();renderSaved();requestAnimationFrame(frame);
 if(/^#s=/.test(location.hash||''))openCode(location.hash);
-Store.init().then(refreshSaved);
+Store.init().then(async()=>{refreshSaved();AUTO.meta=await Store.autoMeta();if(typeof renderLobby==='function')renderLobby();});
 window.__eco={get A(){return A;},sel:id=>{MAPM.sel=A.M.zones.findIndex(z=>z.id===id);renderZoneCard();renderHall();},get B(){return B;},step:()=>advance(),Store,get checkpoints(){return checkpoints;}};

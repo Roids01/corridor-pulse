@@ -230,6 +230,18 @@ const SCENES=[
     ch:[{l:'Hire a grants manager to do it right',n:'Costs a salary; most of the money comes back',fx:(M,H)=>{H.flags.fema=1;H.later.push({t:M.t+12,id:'fema'});fxRes(H,S$(H,0.1));}},
       {l:'Have the finance office squeeze it in',n:'Free; some claims will be denied',fx:(M,H)=>{H.flags.fema=2;H.reserves+=S$(H,0.5);}}]}];
 
+// the story map: each era's threads, and what each scene is called
+const STORY_ARCS={
+  present:[['The fire department',[['e1','108 firefighters'],['e2','The three-decker fire'],['e3','Four on every engine'],['e4','The grant runs out']]],
+    ['Schools and enrollment',[['s1','350 fewer students'],['s2','The parents’ hearing'],['s3','A deal at the State House'],['s4','The commission’s report']]],
+    ['When Washington’s money ends',[['f1','The last federal dollars'],['f2','The caseload doubles'],['f3','The food card']]],
+    ['Growth near the Silver Line',[['g1','Rezoning'],['g2','The truck route'],['g3','A building sold'],['g4','A levy that can’t keep up'],['w2','An override?']]]],
+  '1908':[['Rebuilding',[['f08a','Homes or factories'],['f08b','Wood or brick'],['f08d','A second fire'],['f08e','The cost of brick'],['f08f','Winter in tents']]],['Self-government',[['f08c','The referendum']]]],
+  '1973':[['After the fire',[['f73a','Water and radios'],['f73b','Renewal money'],['f73c','Where families come home'],['f73d','The mains fail again']]]],
+  '1991':[['The hole',[['r91a','$9.5 million short'],['r91b','Annexation talk'],['r91c','The teachers’ offer']]]],
+  '1995':[['The new charter',[['c95a','Something to show'],['c95b','A year later']]]],
+  '2020':[['The pandemic',[['p20a','An isolation hotel'],['p20e','Eleven cases in one house'],['p20b','The food line'],['p20c','When the moratorium ends'],['p20f','FEMA paperwork'],['p20d','The rescue money']]]]};
+const STORY_COMMON=[['welcome','The briefing'],['reporter1','The first interview'],['reporter2','The line you held'],['grudge','A broken promise'],['reserves','Nearly out of reserves'],['schools','The school cuts'],['orgVisit','An organizer at the door']];
 // at today's scale: a share of the city's homes burns; families relocate; jobs go with the shops; rebuilding takes months
 function cityFire(M,H,share,jobsShare){const z=M.zones[H.z];const occ=M.hh.filter(h=>h.zone===H.z);const lost=Math.round(z.units*share);z.units-=lost;H.burned=lost;H.rebuild={n:lost,m:24};
   let out=0;for(const h of occ){if(((h.uid*2654435761)>>>0)%1000<share*1000){h.flooded=true;out++;if(h.owner)h.savings-=2*(z.rentU||0.3)*h.size;}}

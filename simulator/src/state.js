@@ -192,12 +192,50 @@ const GSCENES=[
   {id:'gm',when:(M,G)=>M.crowd&&Math.max(...Object.values(M.crowd).concat([1]))>1.6&&!G.flags.gmVisit,who:()=>GCAST.gm,txt:()=>'“Trains are leaving people on platforms every morning. I can run more service if I have the operators and the money for them. Or I can cut and watch ridership fall. Your call, Governor; it’s your board.”',
     ch:[{l:'“Fund the service. Find the operators.”',n:'Transport line rises; riders feel it in a year',fx:(M,G)=>{G.flags.gmVisit=1;G.spend.transport+=0.2;G.fund=Math.max(G.fund,1.08);M.transit.fund=G.fund;M.transit.forceTT=true;}},{l:'“Raise fares to cover it.”',n:'Riders pay; the Senate objects',fx:(M,G)=>{G.flags.gmVisit=1;G.leg.senate.trust-=0.03;G.buzz-=0.03;G.fund=Math.max(G.fund,1.04);M.transit.fund=G.fund;M.transit.forceTT=true;}},{l:'“Make do.”',n:'Crowding continues',fx:(M,G)=>{G.flags.gmVisit=1;G.buzz-=0.02;}}]},
   {id:'rep',when:(M,G)=>G.lastBudget&&M.t-G.lastBudget.t<=1&&!G.flags.rep1,who:()=>GCAST.rep,txt:(M,G)=>'“The budget is signed. The Legislature rewrote '+(G.lastBudget.log.filter(l=>/rewrote/.test(l)).length)+' of your priorities and overrode '+(G.lastBudget.log.filter(l=>/overridden/.test(l)).length)+' vetoes. Is this your budget or theirs?”',
-    ch:[{l:'“It’s the Commonwealth’s. That’s how it should work.”',n:'Gracious',fx:(M,G)=>{G.flags.rep1=1;G.buzz+=0.01;}},{l:'“They spent money we don’t have. Watch what happens in January.”',n:'A fight the House will remember',fx:(M,G)=>{G.flags.rep1=1;G.leg.house.trust-=0.05;G.buzz+=0.01;}}]},
+    ch:[{l:'“It’s the Commonwealth’s. That’s how it should work.”',n:'Gracious',fx:(M,G)=>{G.flags.rep1=1;G.buzz+=0.01;}},{l:'“They spent money we don’t have. Watch what happens in January.”',n:'A fight the House will remember',fx:(M,G)=>{G.flags.rep1=2;G.leg.house.trust-=0.05;G.buzz+=0.01;}}]},
   {id:'doctor',when:(M,G)=>G.uninsured>0.05&&!G.flags.docVisit,who:()=>GCAST.doctor,txt:(M,G)=>'“We were the first state to get nearly everyone covered, in 2006. The uninsured rate is now '+(G.uninsured*100).toFixed(1)+'%. Emergency rooms are filling with people who stopped getting care. This is a choice, Governor.”',
     ch:[{l:'“Restore MassHealth to full funding next budget.”',n:'Costly; the hospitals exhale',fx:(M,G)=>{G.flags.docVisit=1;G.flags.restoreHealth=1;}},{l:'“We can’t afford it this year.”',n:'The rate stays high',fx:(M,G)=>{G.flags.docVisit=1;G.buzz-=0.03;}}]},
   {id:'rival',when:(M,G)=>M.t-G.t0>=30&&!G.flags.rival,who:()=>GCAST.rep,txt:(M,G)=>'“'+(G.approval<0.45?'The Senate President’s allies are polling a run against you.':'A former state treasurer is polling a run against you.')+' Their line is '+(G.tax.income>5?'“the tax hike governor.”':G.fund<1?'“the governor who let the T rot.”':'“four years of drift.”')+' Comment?”',
     ch:[{l:'“Bring it on. Here’s my record.”',n:'Confident',fx:(M,G)=>{G.flags.rival=1;G.rival={str:clampv(0.5-G.approval+0.35,0.1,0.9)};}},{l:'“I’m focused on governing.”',n:'Safe',fx:(M,G)=>{G.flags.rival=1;G.rival={str:clampv(0.5-G.approval+0.3,0.1,0.9)};}}]}];
-function govSceneChoose(M,G,i){const P=G.pending;if(!P||P.kind!=='scene')return;const s=GSCENES.find(x=>x.id===P.id),c=s&&s.ch[i];if(!c)return;c.fx(M,G);govNote(G,M.t,s.who()+': you said '+c.l.replace(/^“|”$/g,'').replace(/^./,x=>x.toLowerCase()),'info');G.pending=null;}
+// ---- follow-ups: what you said in January comes back ----
+const gSince=(M,G,k)=>G.ft&&G.ft[k]!==undefined?M.t-G.ft[k]:-1;
+GSCENES.push(
+  {id:'g-health',when:(M,G)=>G.flags.plan==='health'&&gSince(M,G,'plan')>=4,who:()=>GCAST.doctor,txt:()=>'“You asked me to hold MassHealth to the forecast. Here is what that means: dental coverage for adults ends, or we check everyone’s eligibility every year and drop people who miss the paperwork. Those are the two big levers. Pick one.”',
+    ch:[{l:'End adult dental coverage',n:'Saves money; dentists and advocates furious',fx:(M,G)=>{G.flags.healthCut='dental';G.spend.masshealth-=0.25;G.buzz-=0.03;G.leg.senate.trust-=0.03;}},
+      {l:'Annual redeterminations',n:'Saves more; tens of thousands lose coverage over paperwork',fx:(M,G)=>{G.flags.healthCut='redet';G.spend.masshealth-=0.4;G.uninsured+=0.012;G.buzz-=0.02;}},
+      {l:'“Neither. Find it somewhere else.”',n:'The forecast slips',fx:(M,G)=>{G.flags.healthCut='none';}}]},
+  {id:'g-protect',when:(M,G)=>G.flags.plan==='protect'&&gSince(M,G,'plan')>=6,who:()=>GCAST.dcf,txt:()=>'“Health and schools are protected. My agency isn’t. Caseworkers carry 20 families each; the standard is 15. When a child is hurt, the first question will be why we didn’t have enough workers.”',
+    ch:[{l:'Exempt child welfare from the squeeze',n:'A little more spending; the right call',fx:(M,G)=>{G.flags.protect2='dcf';G.spend.humansvc+=0.08;}},
+      {l:'“Everyone outside health and schools shares the pain.”',n:'Consistent; a risk',fx:(M,G)=>{G.flags.protect2='hold';G.buzz-=0.01;}}]},
+  {id:'g-revenue',when:(M,G)=>G.flags.plan==='revenue'&&gSince(M,G,'plan')>=3,who:()=>CHAMBERS.house.leader,txt:()=>'“I hear you’re drafting a revenue bill. Voters just passed the millionaires’ surtax in 2022. My members won’t take another tax vote before an election unless it pays for something they can see.”',
+    ch:[{l:'Tie it to the MBTA: a payroll tax on big employers for transit',n:'Business opposes; riders see trains',fx:(M,G)=>{G.flags.rev2='transit';G.leg.house.trust-=0.04;const ok=stRnd(G)<0.35;if(ok){G.spend.transport+=0.3;G.fund=Math.max(G.fund,1.1);M.transit.fund=G.fund;M.transit.forceTT=true;govNote(G,M.t,'The Legislature passed a transit payroll tax.','good');}else govNote(G,M.t,'The transit tax died in Ways and Means.','warn');}},
+      {l:'Close corporate tax loopholes instead',n:'Less money; an easier vote',fx:(M,G)=>{G.flags.rev2='corp';G.rainy+=0.15;G.leg.house.trust+=0.02;}},
+      {l:'Drop it',n:'The Speaker relaxes',fx:(M,G)=>{G.flags.rev2='dropped';G.leg.house.trust+=0.04;}}]},
+  {id:'g-aid-kept',when:(M,G)=>G.flags.aidPromise&&G.yr>=1&&G.aidG>=0.03&&!G.flags.aidCheck,who:()=>GCAST.mayor,txt:()=>'“The mayors met this morning. You said local aid would grow with revenue, and it did. I don’t say this often to a governor: thank you. Ask us for something.”',
+    ch:[{l:'“Back my housing bill when it comes up.”',n:'The mayors lobby for you',fx:(M,G)=>{G.flags.aidCheck='kept';G.flags.mayors=1;G.buzz+=0.02;}},
+      {l:'“Just keep the trains running on your end.”',n:'Goodwill banked',fx:(M,G)=>{G.flags.aidCheck='kept';G.buzz+=0.02;}}]},
+  {id:'g-aid-broken',when:(M,G)=>G.flags.aidPromise&&G.yr>=1&&G.aidG<0.025&&!G.flags.aidCheck,who:()=>CHAMBERS.house.leader,txt:(M,G)=>'“You gave me your word that local aid would grow with revenue. It’s growing '+(G.aidG*100).toFixed(1)+'%. My members are getting calls from every select board in their districts.”',
+    ch:[{l:'“You’re right. I’ll file a supplemental for local aid.”',n:'Costs money; repairs the promise',fx:(M,G)=>{G.flags.aidCheck='repaired';G.aidG+=0.015;G.rainy-=0.2;G.leg.house.trust+=0.03;}},
+      {l:'“Revenue isn’t what we forecast. The promise assumed it would be.”',n:'True; the House remembers',fx:(M,G)=>{G.flags.aidCheck='broken';G.leg.house.trust-=0.08;}}]},
+  {id:'g-housing',when:(M,G)=>G.flags.housingPromise&&gSince(M,G,'housingPromise')>=8&&!G.bills.some(b=>b.id==='housing'),who:()=>CHAMBERS.senate.leader,txt:()=>'“You promised the Senate a housing production bill this spring. It’s fall. Where is it?”',
+    ch:[{l:'“It’s coming. I’m filing it this month.”',n:'Files the bill now',fx:(M,G)=>{G.flags.housing2='filed';govFile(M,G,'housing');G.leg.senate.trust+=0.02;}},
+      {l:'“The votes aren’t there in the House yet.”',n:'Honest; the Senate cools',fx:(M,G)=>{G.flags.housing2='waited';G.leg.senate.trust-=0.06;}}]},
+  {id:'g-gateway',when:(M,G)=>G.flags.gateway&&gSince(M,G,'gateway')>=10,who:()=>GCAST.chelsea,txt:()=>'“The gateway-city money helped; we kept every teacher. But it was a one-time line. Will it be in next year’s budget, or do we start over?”',
+    ch:[{l:'Make it part of the Chapter 70 formula',n:'Permanent; the suburbs ask what they get',fx:(M,G)=>{G.flags.gateway='formula';G.spend.ch70+=0.08;G.need.ch70*=1.01;}},
+      {l:'One more year, then we’ll see',n:'Cities plan year to year',fx:(M,G)=>{G.flags.gateway='yearly';G.spend.ch70+=0.05;}}]},
+  {id:'g-rep2',when:(M,G)=>G.flags.rep1===2&&gSince(M,G,'rep1')>=6,who:()=>CHAMBERS.house.leader,txt:()=>'“You told the press we spent money you don’t have. My members read it. Your next three bills will get a very careful look in committee.”',
+    ch:[{l:'“I went too far. Let’s start over.”',n:'Some trust back',fx:(M,G)=>{G.flags.rep1=3;G.leg.house.trust+=0.05;G.buzz-=0.01;}},
+      {l:'“I meant it.”',n:'Your bills slow down',fx:(M,G)=>{G.flags.rep1=4;G.leg.house.trust-=0.04;}}]});
+// the governor's ending, built from the choices
+function govEpilogue(M,G){const f=G.flags||{},L=[];
+  if(f.healthCut==='dental')L.push('Adult dental coverage ended to hold MassHealth to the forecast.');if(f.healthCut==='redet')L.push('Annual eligibility checks cut MassHealth’s rolls, and some people with them.');
+  if(f.rev2==='transit')L.push('You asked the Legislature for a transit payroll tax.');if(f.rev2==='corp')L.push('You closed corporate loopholes instead of raising rates.');
+  if(f.aidCheck==='kept')L.push('Local aid grew with revenue, as you promised the Speaker.');if(f.aidCheck==='broken')L.push('Local aid fell short of your promise, and the House remembered.');if(f.aidCheck==='repaired')L.push('You broke your local-aid promise and then repaired it.');
+  if(f.housing2==='filed'||(G.bills||[]).some(b=>b.id==='housing'))L.push('You filed the housing production bill'+((G.bills||[]).some(b=>b.id==='housing'&&b.status==='law')?', and it became law.':'.'));else if(f.housingPromise)L.push('The housing bill you promised the Senate never came.');
+  if(f.gateway==='formula')L.push('Gateway-city aid became part of the Chapter 70 formula.');
+  if(f.rep1===4)L.push('Your feud with the Speaker slowed everything you filed.');
+  return L;}
+function govSceneChoose(M,G,i){const P=G.pending;if(!P||P.kind!=='scene')return;const s=GSCENES.find(x=>x.id===P.id),c=s&&s.ch[i];if(!c)return;const before=Object.assign({},G.flags);c.fx(M,G);G.ft=G.ft||{};for(const k in G.flags)if(before[k]!==G.flags[k])G.ft[k]=M.t;govNote(G,M.t,s.who()+': you said '+c.l.replace(/^“|”$/g,'').replace(/^./,x=>x.toLowerCase()),'info');G.pending=null;}
 
 // ---- every month ----
 function govMonth(M,P,t){const G=M.gov2;if(!G||G.over)return;const mo=(t-1)%12;if(G.honey>0)G.honey--;G.buzz*=0.93;G.W=hallWage(M);
@@ -216,7 +254,7 @@ function govMonth(M,P,t){const G=M.gov2;if(!G||G.over)return;const mo=(t-1)%12;i
   if(G.flags.shortfall&&G.flags.shortfall<-0.4&&!G.pending&&mo>=7)G.pending={kind:'ninec',t,amt:-G.flags.shortfall};
   if(!G.pending&&!(mo===0||mo===1)&&t-G.lastEvent>=4&&stRnd(G)<0.4){const e=govEventPick(M,G,t);if(e){G.pending={kind:'event',id:e.id,t};G.lastEvent=t;G.events.push(e.id);}}
   else if(G.pending&&G.pending.kind==='event'&&t-G.pending.t>=1)govEventChoose(M,G,0);
-  if(!G.pending){const m=t-G.t0;const sc=GSCENES.find(s=>!G.seen.includes(s.id)&&((s.at!==undefined&&m>=s.at&&m<=s.at+3)||(s.when&&s.at===undefined&&s.when(M,G))));if(sc){G.pending={kind:'scene',id:sc.id,t};G.seen.push(sc.id);}}
+  if(!G.pending){const m=t-G.t0;const ok=GSCENES.filter(s=>!G.seen.includes(s.id)&&((s.at!==undefined&&m>=s.at&&m<=s.at+6)||(s.when&&s.at===undefined&&s.when(M,G))));const sc=ok.filter(s=>s.at!==undefined).sort((a,b)=>a.at-b.at)[0]||ok[0];if(sc){G.pending={kind:'scene',id:sc.id,t};G.seen.push(sc.id);}}
   else if(G.pending.kind==='scene'&&t-G.pending.t>=1)govSceneChoose(M,G,0);
   else if(G.pending.kind==='intro'&&t-G.pending.t>=1)G.pending=null;
   else if(G.pending.kind==='ninec'&&t-G.pending.t>=1){G.pending=null;G.flags.shortfall=0;}
@@ -253,4 +291,4 @@ function govStyle(M,G){const L=G.log,n=Math.max(1,L.length),avg=k=>L.reduce((s,x
   if(avg('vetoes')>=2)tags.push(['The vetoer','You fought the Legislature line by line and lost most of them, as every governor does.']);
   if(G.rainy>ST_REAL.rainy*1.2)tags.push(['The saver','You left the rainy day fund fuller than you found it.']);
   if(!tags.length)tags.push(['The manager','No single theme: you kept the trains running and the books balanced, mostly.']);return tags.slice(0,3);}
-if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{govStart,govMonth,govBase,govProject,legislate,govSign,govFile,gov9C,govEventChoose,govSceneChoose,govReport,BILLS,GEVENTS,ST_SPEND,ST_REV,ST_REAL});
+if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{govEpilogue,GSCENES,govStart,govMonth,govBase,govProject,legislate,govSign,govFile,gov9C,govEventChoose,govSceneChoose,govReport,BILLS,GEVENTS,ST_SPEND,ST_REV,ST_REAL});

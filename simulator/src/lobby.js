@@ -6,7 +6,9 @@ const ROLES=[
   {k:'rep',title:'Serve in the Legislature',who:'Representative or senator',txt:'One of 160 or 40, for a real district. Leadership decides your committee and your bills’ fate; your district decides whether you keep the seat. Bring money home, help constituents, choose when to buck the Speaker.',time:'About 15 minutes a term'},
   {k:'explore',title:'Explore the economy',who:'Economist',txt:'No role: run the simulation, pull the policy levers, break things with shocks, compare two economies, and read the reports. The classic dashboard.',time:'As long as you like'}];
 function renderLobby(){const el=$('lobby');if(!el)return;el.hidden=!LOBBY;if(!LOBBY)return;
-  const html='<div class="lobby-head"><h2>Who do you want to be?</h2><p class="note">Three offices and one laboratory, all on the same simulated Massachusetts: thousands of households working, renting, commuting and voting under real budgets and real laws. Nothing here is a forecast; everything is a way to see who decides what.</p></div><div class="lobby-grid">'+
+  const am=typeof AUTO!=='undefined'&&AUTO.meta&&!(A&&A.M&&officeRole(A.M))?AUTO.meta:null;
+  const resume=am?'<div class="lobby-resume"><div><span class="lt-who">Your term in progress</span><b>'+esc(am.label)+'</b><span class="note">'+esc(am.date)+' · saved '+agoText(am.at)+'</span></div><div class="row"><button class="primary" data-auto-resume>Resume</button><button data-auto-discard>Start over</button></div></div>':'';
+  const html=resume+'<div class="lobby-head"><h2>Who do you want to be?</h2><p class="note">Three offices and one laboratory, all on the same simulated Massachusetts: thousands of households working, renting, commuting and voting under real budgets and real laws. Nothing here is a forecast; everything is a way to see who decides what.</p></div><div class="lobby-grid">'+
     ROLES.map(r=>'<button class="lobby-tile'+(MODE===r.k?' on':'')+'" data-mode="'+r.k+'"><span class="lt-who">'+esc(r.who)+'</span><b>'+esc(r.title)+'</b><span class="lt-txt">'+esc(r.txt)+'</span><span class="lt-time">'+esc(r.time)+'</span></button>').join('')+'</div>';
   if(el.dataset.h!==html){el.dataset.h=html;el.innerHTML=html;}}
 function setMode(k){MODE=k;LOBBY=false;const M=A.M;
@@ -36,6 +38,8 @@ function officeState(){const M=A.M;const H=M.hall,G=M.gov2&&!M.gov2.ai?M.gov2:nu
 function renderOfficeBar(){const el=$('officebar');if(!el)return;const s=officeState();if(!s){el.hidden=true;document.body.classList.remove('has-office');return;}el.hidden=false;document.body.classList.add('has-office');
   const html='<div class="ob-role"><b>'+esc(s.role)+'</b><span>'+esc(s.date)+' · '+esc(s.stat)+'</span></div><button class="ob-cta'+(s.hot?' hot':'')+'" data-ob-go="'+s.card+'">'+esc(s.cta)+'</button><div class="ob-run"><button class="ob-play" data-ob-play>'+(playing?'Pause':'Play')+'</button><button data-ob-change>Change role</button></div>';
   if(el.dataset.h!==html){el.dataset.h=html;el.innerHTML=html;}}
+function agoText(at){const m=Math.round((Date.now()-at)/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago';}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-auto-resume],[data-auto-discard]');if(!t)return;if(t.dataset.autoResume!==undefined)autoResume();else autoClear();});
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-mode],[data-ob-go],[data-ob-play],[data-ob-change]');if(!t)return;
   if(t.dataset.mode)return setMode(t.dataset.mode);
   if(t.dataset.obGo){const el=$(t.dataset.obGo);if(el){el.classList.remove('folded');el.scrollIntoView({behavior:'smooth',block:'start'});}return;}
