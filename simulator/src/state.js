@@ -98,7 +98,7 @@ function legislate(M,G,p){const pr=govProject(M,G,p);const out=JSON.parse(JSON.s
 // the governor signs, with line-item vetoes; the Legislature overrides what its leaders care about (two-thirds is easy with 132 of 160)
 function govSign(M,G,bill,vetoes){const p=JSON.parse(JSON.stringify(bill.p));const log=[];let saved=0;
   for(const k of vetoes||[]){const s=ST_SPEND.find(x=>x.k===k);if(!s||s.fixed)continue;const cut=Math.max(0,(p.d[k]||0)-s.g*100);if(cut<=0)continue;
-    const cares=(CHAMBERS.house.likes[k]||0)+(CHAMBERS.senate.likes[k]||0);const pOver=clampv(0.35+cares*0.3-(G.approval-0.5)*0.6,0.1,0.95);
+    const cares=(CHAMBERS.house.likes[k]||0)+(CHAMBERS.senate.likes[k]||0);const pOver=clampv(0.35+cares*0.3-(G.approval-0.5)*0.6+(typeof polGovOver==='function'?polGovOver(G):0),0.1,0.95);
     if(stRnd(G)<pOver){log.push('Veto of '+s.name.toLowerCase()+' overridden, '+Math.round(108+stRnd(G)*30)+' to '+Math.round(20+stRnd(G)*20)+' in the House.');G.leg.house.trust-=0.03;}
     else{p.d[k]=s.g*100;saved+=G.spend[k]*cut/100;log.push('Veto of '+s.name.toLowerCase()+' sustained: '+fmtB(G.spend[k]*cut/100)+' saved.');}}
   const pr=govProject(M,G,p);G.adopted={p,pr,t:M.t};G.pending=null;G.lastBudget={log:bill.log.concat(log),t:M.t,pr};
@@ -136,8 +136,8 @@ const BILLS=[
   {id:'counsel',txt:'Right to counsel in eviction cases, and rental relief',why:'Pilots in Boston cut evictions sharply; statewide it costs tens of millions.',p:0.55,fx:(M,G,P)=>{P.counsel=true;G.spend.housing+=0.05;},who:{house:0,senate:0.3}}];
 function govFile(M,G,id){const b=BILLS.find(x=>x.id===id);if(!b||G.bills.some(x=>x.id===id&&x.status==='pending'))return;G.bills.push({id,status:'pending',due:M.t+4+Math.floor(stRnd(G)*5),t:M.t});
   govNote(G,M.t,'You filed: '+b.txt+'. The committees will take months.','info');}
-function govBillVote(M,G,bl,P){const b=BILLS.find(x=>x.id===bl.id);let p=b.p+(G.approval-0.5)*0.5;for(const ch of ['house','senate'])p+=(G.leg[ch].trust-0.5)*0.4+(b.who[ch]||0)*0.3;
-  const yes=stRnd(G)<clampv(p,0.03,0.97);bl.status=yes?'passed':'failed';if(yes){b.fx(M,G,P);G.policy[b.id]=true;}
+function govBillVote(M,G,bl,P){const b=BILLS.find(x=>x.id===bl.id);let p=b.p+(G.approval-0.5)*0.5+(typeof polGovBill==='function'?polGovBill(G,bl.id):0)+(G.flags&&G.flags.push?0.05:0);for(const ch of ['house','senate'])p+=(G.leg[ch].trust-0.5)*0.4+(b.who[ch]||0)*0.3;
+  const yes=stRnd(G)<clampv(p,0.03,0.97);bl.status=yes?'passed':'failed';if(yes){b.fx(M,G,P);G.policy[b.id]=true;if(typeof polGovBillDone==='function')polGovBillDone(M,G,b.id);}
   govNote(G,M.t,(yes?'Passed and signed: ':'Died in committee: ')+b.txt+(yes?'':'. The '+(b.who.house<b.who.senate?'House':'Senate')+' leadership never brought it to a vote.'),yes?'good':'warn');gpaper(G,M.t,(yes?'Legislature passes ':'Legislature shelves ')+b.txt.split(':')[0].toLowerCase(),'');}
 
 // ---- 9C: mid-year cuts when revenue falls short (the governor's unilateral power) ----
@@ -234,6 +234,7 @@ function govEpilogue(M,G){const f=G.flags||{},L=[];
   if(f.housing2==='filed'||(G.bills||[]).some(b=>b.id==='housing'))L.push('You filed the housing production bill'+((G.bills||[]).some(b=>b.id==='housing'&&b.status==='law')?', and it became law.':'.'));else if(f.housingPromise)L.push('The housing bill you promised the Senate never came.');
   if(f.gateway==='formula')L.push('Gateway-city aid became part of the Chapter 70 formula.');
   if(f.rep1===4)L.push('Your feud with the Speaker slowed everything you filed.');
+  if(typeof polGovEpilogue==='function')L.push(...polGovEpilogue(M,G));
   return L;}
 function govSceneChoose(M,G,i){const P=G.pending;if(!P||P.kind!=='scene')return;const s=GSCENES.find(x=>x.id===P.id),c=s&&s.ch[i];if(!c)return;const before=Object.assign({},G.flags);c.fx(M,G);G.ft=G.ft||{};for(const k in G.flags)if(before[k]!==G.flags[k])G.ft[k]=M.t;govNote(G,M.t,s.who()+': you said '+c.l.replace(/^“|”$/g,'').replace(/^./,x=>x.toLowerCase()),'info');G.pending=null;}
 
@@ -246,7 +247,7 @@ function govMonth(M,P,t){const G=M.gov2;if(!G||G.over)return;const mo=(t-1)%12;i
   if(G.uninsured>0.04)M.healthCap=Math.min(M.healthCap||1,1-(G.uninsured-0.03)*0.5);
   if(G.later)for(const L of G.later){if(L.done||t<L.t)continue;L.done=true;if(L.id==='tfixed'){for(const l of ['Red','Orange','Blue'])if(M.transit.status[l]>1){M.transit.status[l]=1;delete M.transit.out[l];}M.transit.forceTT=true;govNote(G,t,'The MBTA lifted the last slow zones: the subway runs at full speed for the first time in years.','good');}}
   for(const bl of G.bills)if(bl.status==='pending'&&t>=bl.due)govBillVote(M,G,bl,P);
-  govMood(M,G);
+  govMood(M,G);if(typeof polGovMonth==='function')polGovMonth(M,G,t);
   // calendar
   if(mo===0&&!G.pending){G.pending={kind:'budget',t};}
   if(mo===3&&G.pending&&G.pending.kind==='budget'){const base=govBase(G);const bill=legislate(M,G,base);govSign(M,G,bill,[]);govNote(G,t,'You never filed a budget, so the Legislature wrote its own and you signed it.','warn');}
@@ -259,7 +260,7 @@ function govMonth(M,P,t){const G=M.gov2;if(!G||G.over)return;const mo=(t-1)%12;i
   else if(G.pending.kind==='intro'&&t-G.pending.t>=1)G.pending=null;
   else if(G.pending.kind==='ninec'&&t-G.pending.t>=1){G.pending=null;G.flags.shortfall=0;}
   // the election
-  if(t-G.t0===G.term-2&&!G.over){const str=G.rival?G.rival.str:0.4;const v=clampv(G.approval+0.03+(0.5-str)*0.2+(stRnd(G)-0.5)*0.06,0,1);G.vote=v;
+  if(t-G.t0===G.term-2&&!G.over){const str=G.rival?G.rival.str:0.4;const v=clampv(G.approval+0.03+(0.5-str)*0.2+(stRnd(G)-0.5)*0.06+(typeof polGovElect==='function'?polGovElect(G):0),0,1);G.vote=v;
     if(v<0.5){G.over={t,why:'You lost the election with '+Math.round(v*100)+'% of the vote.'};govNote(G,t,G.over.why,'bad');gpaper(G,t,'Governor defeated','');}else{govNote(G,t,'Re-elected with '+Math.round(v*100)+'% of the vote.','good');gpaper(G,t,'Governor re-elected with '+Math.round(v*100)+'%','');G.term+=48;}}
   if(t-G.t0===G.term-1&&!G.pending&&!G.over&&!G.reported){G.report=govReport(M,G);G.reported=true;G.pending={kind:'term',t};}
   govPaperMonth(M,G,t);if(mo===0||mo===6)G.hist.push({t,ap:G.approval,rainy:G.rainy,unin:G.uninsured});

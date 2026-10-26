@@ -485,3 +485,28 @@ test("Factions react to choices, radicalize, and move council votes; political c
   const p = S.hallBase(H); const w0 = S.hallWhip(M, H, p).yes; p.pcVotes = 2; const w1 = S.hallWhip(M, H, p).yes;
   assert.ok(w1 >= Math.min(H.board.length, w0 + 1), "political capital wins holdouts");
 });
+
+test("Parties on Beacon Hill: a Republican legislator and a Libertarian governor face their own politics", () => {
+  const M = S.newModel(Object.assign({ seed: 4 }, PLACES.ma())), P = Object.assign({}, S.DEFAULTS);
+  for (let i = 0; i < 2; i++) S.step(M, P); while ((M.t - 1) % 12 !== 0) S.step(M, P);
+  const R = S.repStart(M, { chamber: "House", district: "11th Suffolk" });
+  S.polPickRep(M, R, "rep"); R.pending = null;
+  assert.equal(R.party, "rep"); assert.ok(R.trust < 0.4 && R.fac && R.fac.rep.sup > R.fac.dsa.sup, "a minority member starts with low trust and a base");
+  const seen = [];
+  for (let i = 0; i < 26; i++) { S.step(M, P); const r = M.rep; if (!r || r.over) break; const k = r.pending && r.pending.kind;
+    if (k === "scene") { seen.push(r.pending.id); S.repSceneChoose(M, r, 0); }
+    else if (k === "speaker") S.repSpeaker(M, r, 1); else if (k === "committee") S.repCommittee(M, r, "wm"); else if (k === "budget") S.repBudget(M, r, [], true); else if (k === "vote") S.repVote(M, r, false); else if (k === "term") break; }
+  assert.ok(seen.includes("lp-rep1"), "the minority leader explains how it works");
+  assert.ok(M.rep.fac.rep.sup >= 40, "voting with the base keeps it");
+  assert.ok(S.repEpilogue(M, M.rep).some((l) => /Republican/.test(l)), "the epilogue names the party");
+  // the governor
+  const N = S.newModel(Object.assign({ seed: 5 }, PLACES.ma())), Q = Object.assign({}, S.DEFAULTS);
+  for (let i = 0; i < 2; i++) S.step(N, Q);
+  const G = S.govStart(N, {}); S.polPickGov(N, G, "lib"); G.pending = null;
+  assert.ok(G.leg.house.trust < 0.3 && G.fac, "a Libertarian governor starts with a cold Legislature");
+  const gs = [];
+  for (let i = 0; i < 30; i++) { S.step(N, Q); const g = N.gov2; if (!g || g.over) break; const k = g.pending && g.pending.kind;
+    if (k === "scene") { gs.push(g.pending.id); S.govSceneChoose(N, g, 0); } else if (k === "event") S.govEventChoose(N, g, 0); else if (k === "budget") { const bill = S.legislate(N, g, S.govBase(g)); S.govSign(N, g, bill, []); } else if (k === "term") break; else g.pending = null; }
+  assert.ok(gs.some((id) => /^g[pf]-/.test(id)), "party or faction scenes reach the governor: " + gs.join(","));
+  assert.ok(N.gov2.pc >= 0 && N.gov2.pc <= 100);
+});

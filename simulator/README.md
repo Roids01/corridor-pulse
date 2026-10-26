@@ -99,6 +99,13 @@ Whatever you choose, six factions react to what you do: Democrats, Republicans, 
 
 Reactive chains: a deep public-safety cut brings crowds, then an engine closed on overtime nights, then a council motion; an override or a shift fight can do the same on the other side. The epilogue reports where each faction ended up.
 
+### On Beacon Hill (`src/politics.js`)
+
+The State House and the governor's office use the same six factions and political capital, with statewide registration (26% Democratic, 8% Republican, 64% unenrolled, October 2024).
+
+- **Legislator.** You choose your label when sworn in: Democrat, Republican, unenrolled, Libertarian, a democratic socialist or a pro-business moderate (both in the Democratic caucus). The Democratic label is the easy road: leadership's trust, real committee seats, better odds for your bills, and a general election you often win unopposed; your threat is the September primary. Republicans start with little trust and face a Democrat in November; unenrolled and Libertarian members sit with neither caucus, skip the primary and face both parties. Every roll call moves the factions. Party storylines: the minority leader's advice (give your idea to a Democrat, or take it to the ballot), the whip's offer to enroll as a Democrat, the socialists' budget pledge, the Chamber's rent-bill fight, carrying leadership's energy bill, the audit of the Legislature, and what radicalized factions do (a sit-in at your office, a taxpayers' scorecard, business money for your opponent).
+- **Governor.** Democrat, conservative Republican, moderate business-minded Republican (the Weld and Baker tradition), unenrolled, Libertarian or democratic socialist. Party sets the Legislature's starting trust, your bill odds, how often vetoes are overridden, the November baseline and who challenges you in a primary. Storylines: your own party's leaders sitting on your bill, overridden vetoes and a ballot question, the state committee endorsing your opponent, governing with no party, abolishing boards, mobilizing a movement; and the factions' answers (a teachers' rally, a sales-tax ballot question, a rent stabilization question, a biotech threatening to move).
+
 ## Reports and challenges
 
 - **Printable report**: from any "What did it do?" report, a one-page summary with the numbers side by side, what changed, who gained and who lost (income left after housing and bills, for the lowest, middle and highest-income fifths, renters, homeowners, parents, retirees and nurses), places, industries and why. Print it or save it as a PDF.
