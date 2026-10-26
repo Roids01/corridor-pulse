@@ -236,7 +236,7 @@ const STORY_ARCS={
     ['Schools and enrollment',[['s1','350 fewer students'],['s2','The parents’ hearing'],['s3','A deal at the State House'],['s4','The commission’s report']]],
     ['When Washington’s money ends',[['f1','The last federal dollars'],['f2','The caseload doubles'],['f3','The food card']]],
     ['Growth near the Silver Line',[['g1','Rezoning'],['g2','The truck route'],['g3','A building sold'],['g4','A levy that can’t keep up'],['w2','An override?']]],
-    ['Parking, buses and traffic',[['i-park','No parking'],['i-park2','The caregiver’s tickets'],['i-park3','A building pulled'],['i-lanes','Red bus lanes'],['i-lanes2','Keep the lanes?'],['i-traffic','The traffic petition'],['i-sl3','Full buses'],['i-crowd','The basement fire']]],
+    ['Parking, buses and traffic',[['i-park','No parking'],['i-park2','The caregiver’s tickets'],['i-park3','A building pulled'],['i-lanes','More bus lanes?'],['i-lanes2','Keep the new lanes?'],['i-traffic','The traffic petition'],['i-sl3','Full buses'],['i-crowd','The basement fire']]],
     ['What the numbers set off',[['n-jobs','Unemployment rising'],['n-evict','The eviction docket'],['n-rent','Rents climbing']]],
     ['The neighbors you follow',[['res1','A neighbor in trouble'],['res2','Another neighbor'],['res3','A third neighbor']]],
     ['Chelsea’s other neighbors',[['i-route1','The highway'],['i-market','The market trucks'],['i-logan','The flight path'],['i-311','Who waits longest']]],
@@ -266,6 +266,8 @@ function eraStart(M,zi,eraId,opts){const E=ERAS.find(e=>e.id===eraId)||ERAS[0];l
   if(E.id==='1973'){cityFire(M,H,0.09,0.25);}
   if(E.id==='1995'){H.reserves=S$(H,3);H.distress=0;for(const b of H.board)b.trust=0.5;}
   if(E.id==='2020'){H.reserves=Math.max(H.reserves,S$(H,18));}
+  // Broadway’s bus and bike lane (Fay Square to Third Street) was made permanent by the Traffic and Parking Commission in February 2023
+  if(E.id==='present'){H.lanes=true;H.lanesOn=true;M.zones[zi].lanes=true;if(M.transit)M.transit.forceTT=true;}
   // what didn't exist yet: Proposition 2½ (1980), tax classification (1980), the school-spending floor (1993), the local meals tax (2009), the CPA (2000; Chelsea 2016)
   if(E.year<1980){H.noLimit=true;H.cls=null;}if(E.year<1993)H.nssFloor=0;if(H.opt){if(E.year<2009)H.opt.meals='na';if(E.year<2016)H.opt.cpa=E.year<2000?'na':false;}
   if(E.id==='1991')H.noMayorVote=true;// the receiver, not the voters, decided this mayor's fate

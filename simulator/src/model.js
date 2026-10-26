@@ -42,7 +42,12 @@ const PT_SHARE=0.5;
 // statewide, part of the income gap between places is lower local wages and prices (western Massachusetts), not skill: places' skill gaps are damped
 let SKILL_EXP_MA=0.6;
 // a firm's name: hospitals carry their real names; other employers are numbered
-const firmLabel=f=>f&&f.name?f.name:'Firm '+(f?f.id:'?');
+// invented business names, steady for each firm (real hospitals keep their real names)
+const FIRM_PRE=['Harborview','Northgate','Seaview','Elm Street','Bellwether','Granite','Old Ferry','Copper Kettle','Bay State','Pine Hill','Union Square','Riverbend','Lantern','Keystone','Summit','Front Street','Two Bridges','Tidewater','Blue Door','Crescent','Ironside','Maple Row','Hilltop','Marina','Clearwater','Red Brick','Fairmount','Wharf Street','Saltbox','Oak & Anchor'];
+const FIRM_NOUN={health:['Home Care','Family Clinic','Rehab','Dental','Pharmacy','Health Partners'],edu:['Learning Center','Academy','Tutoring','Early Learning','Language School'],prof:['Consulting','Analytics','Software','Accounting','Design Studio','Partners'],
+  retail:['Market','Café','Bakery','Grill','Hardware','Variety','Taquería','Pizza'],build:['Builders','Construction','Roofing','Electric','Plumbing'],make:['Fabrication','Manufacturing','Foods','Printing','Metalworks'],
+  sea:['Seafood','Fish Co.','Marine','Shipping','Docks'],other:['Logistics','Freight','Cleaning','Security','Services','Laundry'],air:['Hotel','Inn','Airport Parking','Catering','Travel']};
+const firmLabel=f=>{if(!f)return'a local employer';if(f.name)return f.name;const sec=SECTORS[f.sec]?SECTORS[f.sec].id:'other',nn=FIRM_NOUN[sec]||FIRM_NOUN.other,i=(f.id*2654435761)>>>0;return FIRM_PRE[i%FIRM_PRE.length]+' '+nn[(i>>>8)%nn.length];};
 // ---- nurses: about 30% of hospital and clinic staff are registered nurses (more under safe-staffing ratios) ----
 const RN_SHARE=0.30,RN_RATIOS=1.15,NCLEX_PASS=0.9,NURSE_YEARS=2;
 const isHealth=f=>!!f&&SECTORS[f.sec||0].id==='health';

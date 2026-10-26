@@ -418,3 +418,16 @@ test("Chelsea told by the simulation: residents, pressures, promises, elections 
   assert.ok((H.promises || []).some((p) => p.checked), "the reporter checks your promises");
   assert.ok(S.onlineFeed(M, H).length >= 1 && S.hallEpilogue(M, H).length >= 5);
 });
+
+test("City Hall is winnable with real tools: savings switches, free cash, and named businesses", () => {
+  assert.ok(S.EFFS.length >= 6 && S.EFFS.some((e) => e.id === "gic"));
+  assert.ok(!/^Firm \d+$/.test(S.firmLabel({ id: 56, sec: 3 })), "businesses get names, not numbers");
+  const M = S.newModel(Object.assign({ seed: 5 }, PLACES.corridor())), P = Object.assign({}, S.DEFAULTS);
+  for (let i = 0; i < 2; i++) S.step(M, P);
+  S.eraStart(M, M.zones.findIndex((z) => z.id === "chelsea"), "present", {});
+  assert.ok(M.hall.lanes, "Broadway's bus lane is already there in 2026");
+  while (!(M.hall.pending && M.hall.pending.kind === "budget")) { S.step(M, P); const h = M.hall; if (h.pending && h.pending.kind !== "budget") h.pending = null; }
+  const H = M.hall, p = S.hallBase(H), a = S.hallProject(M, H, p); p.eff = ["gic", "shared"]; const b = S.hallProject(M, H, p);
+  assert.ok(b.fixed < a.fixed && b.need.admin < a.need.admin, "savings lower costs in the projection");
+  S.hallSubmit(M, H, p, true); assert.equal(JSON.stringify(H.effUsed), JSON.stringify(["gic", "shared"]), "each tool works once");
+});

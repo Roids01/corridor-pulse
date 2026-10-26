@@ -257,13 +257,16 @@ function fiscalCheck(M,H,t){const tot=DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend
   if(H.distress===1&&!H.overseer)hallNote(H,t,'The Division of Local Services flagged '+H.name+' for fiscal distress: no reserves and a budget balanced by cuts. Another year like this and the state steps in.','warn');
   if(H.distress>=2&&!H.overseer){H.overseer=true;H.overseerT=t;hallNote(H,t,'The state appointed a fiscal overseer'+((H.yearOf||2026)>=2010?', as it did in Lawrence in 2010':'')+'. Your budgets now need the overseer’s approval: no reserve draws, and the levy stays within the limit.','bad');}
   if(H.distress>=3){H.over={t,why:'The Legislature placed '+H.name+' under a state control board '+((H.yearOf||2026)>=2004?'(as Springfield in 2004)':'')+' with power over the budget, contracts and hiring. In Chelsea in 1991 this was a receiver with near-total control. Your job ended with it.'};hallNote(H,t,H.over.why,'bad');}}
+// families kept in their homes: evictions in your last year, against your first
+function evGoal(M,H){const e=H.evHist||[];if(e.length<13)return{txt:'Families kept in their homes',val:'too early to tell',ok:true};const last=e[e.length-1]-e[e.length-13],n=M.hh.filter(h=>h.zone===H.z).length,cap=Math.max(4,Math.round(n*0.02));
+  return{txt:'Families kept in their homes: under 2 in 100 evicted last year',val:last+' of '+n+' simulated households',ok:last<cap};}
 function termReport(M,H){const z=M.zones[H.z],tot=DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend.fixed),qAvg=DEPTS.reduce((s,d)=>s+H.q[d.k],0)/DEPTS.length,q0=DEPTS.reduce((s,d)=>s+H.q0[d.k],0)/DEPTS.length;
   const rentG=(z.rentU/H.rent0)/(restRent(M,H)/H.rentRest0)-1,orgAvg=H.orgs.reduce((s,o)=>s+o.rel,0)/H.orgs.length;
   const g=[{txt:'Residents approve of the job you’re doing',val:Math.round(H.approval*100)+'%',ok:H.approval>=0.5},
     {txt:H.role.boss==='voters'?'The council still backs you':(/^the /i.test(H.role.boss)?hcapS(H.role.boss):'The '+H.role.boss)+' still back'+(/ and /.test(H.role.boss)?'':'s')+' you',val:Math.round(H.conf*100)+'%',ok:H.conf>=0.5},
     {txt:'Reserves at least 5% of the budget',val:Math.round(H.reserves/tot*100)+'%',ok:H.reserves>=0.05*tot},
-    {txt:'City services as good as when you started',val:Math.round(qAvg)+' vs '+Math.round(q0),ok:qAvg>=q0-1},
-    {txt:'Rents rose no faster than in neighboring places',val:(rentG>=0?'+':'')+Math.round(rentG*100)+'% compared with them',ok:rentG<=0.01},
+    {txt:'City services about as good as when you started',val:Math.round(qAvg)+' vs '+Math.round(q0),ok:qAvg>=q0-4},
+    evGoal(M,H),
     {txt:'Community groups and businesses on speaking terms',val:Math.round(orgAvg*100)+'%',ok:orgAvg>=0.5},
     {txt:'Affordable homes built or saved',val:String(H.builtAff),ok:H.builtAff>=Math.round(60*H.gscale)}];
   if(typeof eraGoals==='function')g.push(...eraGoals(M,H));

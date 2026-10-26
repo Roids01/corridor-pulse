@@ -6,13 +6,17 @@
 // The rules and real figures come from data/ma-gov.js (forms of government) and the notes below; everything else is modeled.
 
 const DEPTS=[
-  {k:'schools',name:'Schools',g:0.040,note:'teachers, special education, buses; the state sets a floor (net school spending)'},
-  {k:'safety',name:'Police and fire',g:0.045,note:'mostly union contracts and overtime'},
+  {k:'schools',name:'Schools',g:0.036,note:'teachers, special education, buses; the state sets a floor (net school spending)'},
+  {k:'safety',name:'Police and fire',g:0.040,note:'mostly union contracts and overtime'},
   {k:'works',name:'Streets and public works',g:0.035,note:'local streets, sidewalks, signals, snow, trash; state highways are MassDOT’s'},
   {k:'housing',name:'Housing and human services',g:0.030,note:'affordable-housing funds, rental help, libraries, elders, youth'},
   {k:'admin',name:'City hall and services',g:0.035,note:'permits, inspections, assessing, IT, 311'}];
 // fixed costs no budget can skip: health insurance, pensions, debt, and assessments (charter tuition, the regional vocational school)
 const FIXED_G=0.065;
+// on Easy, fixed costs grow like Chelsea’s non-negotiables did in FY2027 (about 5%); on Normal and Hard, at the long-run 6.5%
+function fixedG(H){return H&&H.diff==='easy'?0.05:FIXED_G;}
+// free cash certified each year, as a share of revenue: real cities budget conservatively and end most years with some left over
+function freeCashRate(H){return H&&H.diff==='easy'?0.016:H&&H.diff==='normal'?0.011:0.006;}
 // real figures for Chelsea: the City Manager's proposed FY2027 budget (April 28, 2026) as published on the city's OpenGov site:
 // $272,378,292 in all; by function: education $159,438,491 (the school department $156,248,491 plus the Northeast Metro regional
 // vocational school), public safety $35,177,296, public works $10,722,689, health & human services $3,722,384, general government
@@ -134,16 +138,26 @@ function hallMood(M,H){const zi=H.z;let w=0,yes=0;const hh=M.hh.filter(h=>h.zone
 // ---- the budget ----
 function hallBase(H){// a starting proposal: keep every department where it is, raise the levy as far as the limit allows
   const lim=hallLimitNext(H),d={};for(const x of DEPTS)d[x.k]=+(x.g*100).toFixed(1);// each department keeps up with its costs
-  return{levy:+clampv((lim/H.rev.levy-1)*100,0,2.5).toFixed(2),d,draw:0,upzone:!!H.upzone,lanes:!!H.lanes,grants:Object.assign({},H.grants||{}),deals:[],shift:H.cls?H.cls.shift:undefined,resex:H.opt?!!H.opt.resex:undefined};}
+  return{levy:+clampv((lim/H.rev.levy-1)*100,0,10).toFixed(2),d,draw:0,upzone:!!H.upzone,lanes:!!H.lanes,grants:Object.assign({},H.grants||{}),deals:[],shift:H.cls?H.cls.shift:undefined,resex:H.opt?!!H.opt.resex:undefined};}
 // level services if the money is there; otherwise reserves, then equal cuts: what happens when no one decides
 function hallAuto(M,H){const p=hallBase(H);let pr=hallProject(M,H,p);if(pr.gap>0&&!H.overseer)p.draw=+Math.min(pr.gap+0.001,H.reserves*0.5).toFixed(3);cutToFit(M,H,p,null);return p;}
 function hallLimitNext(H){return H.noLimit?Infinity:Math.min(H.limit*1.025+(H.newGrowth||0),H.ceiling||Infinity);}
-function hallProject(M,H,p){const g=DEPTS.reduce((o,d)=>(o[d.k]=H.need[d.k]*(1+d.g),o),{});const fixed=H.spend.fixed*(1+FIXED_G);
+// savings and new revenue: real tools Massachusetts cities use, each once; they lower what it costs to hold services, or add money
+const EFFS=[
+  {id:'gic',name:'Move city workers to the state health plan (GIC)',note:'Premiums fall; the unions must agree, and they won’t like it',fixed:-0.03,org:['unions',-0.2]},
+  {id:'dispatch',name:'Regional 911 dispatch with neighboring cities',note:'Same response, fewer dispatchers',need:{safety:-0.02},org:['unions',-0.08]},
+  {id:'energy',name:'LED streetlights and energy upgrades',note:'Costs reserves up front; lower bills for good',need:{works:-0.03,admin:-0.01},cost:0.6},
+  {id:'shared',name:'Share IT, payroll and buildings staff with the schools',note:'One back office instead of two',need:{admin:-0.04,schools:-0.004}},
+  {id:'taxtitle',name:'Collect back taxes on long-delinquent properties',note:'A one-time boost to reserves; a few owners lose property',once:1.2},
+  {id:'fees',name:'Set permit and inspection fees at what they cost',note:'More revenue every year; builders and businesses grumble',local:0.6,org:['chamber',-0.08]},
+  {id:'grants',name:'Hire a grants writer',note:'State and federal grants for things you already do',local:0.4,need:{admin:0.002}}];
+function effActive(H,p){const used=H.effUsed||[];return(p.eff||[]).map(id=>EFFS.find(e=>e.id===id)).filter(e=>e&&!used.includes(e.id));}
+function hallProject(M,H,p){const effs=effActive(H,p);const g=DEPTS.reduce((o,d)=>{let n=H.need[d.k]*(1+d.g);for(const e of effs)if(e.need&&e.need[d.k])n*=1+e.need[d.k];o[d.k]=n;return o;},{});let fixed=H.spend.fixed*(1+fixedG(H));for(const e of effs)if(e.fixed)fixed*=1+e.fixed;
   const spend={};let tot=fixed;for(const d of DEPTS){spend[d.k]=H.spend[d.k]*(1+(p.d[d.k]||0)/100)+(p.deals||[]).filter(x=>x.k===d.k).reduce((s,x)=>s+x.amt,0);tot+=spend[d.k];}
   const grants=typeof grantCost==='function'?grantCost(H,p):0;tot+=grants+(H.carry||0);
   const levy=H.rev.levy*(1+p.levy/100),lim=hallLimitNext(H),over=Math.max(0,levy-lim);
   const aidG=H.aidG===undefined?(M.gov2?M.gov2.aidG:H.aidGuess===undefined?0.035:H.aidGuess):H.aidG;
-  const aid=H.rev.aid*(1+aidG),local=H.rev.local*1.025+(p.meals&&H.opt.meals===false?0.003*H.rev.levy*10:0);const rev=levy+aid+local+(H.grant||0);
+  const aid=H.rev.aid*(1+aidG),local=H.rev.local*1.025+(p.meals&&H.opt.meals===false?0.003*H.rev.levy*10:0)+effs.reduce((s,e)=>s+(e.local?S$(H,e.local):0),0);const rev=levy+aid+local+(H.grant||0);
   const floor=(H.nssFloor||0)*(1+0.025),belowFloor=floor>0&&spend.schools<floor-0.0005;
   const draw=Math.min(p.draw||0,H.reserves);const gap=tot-rev-draw;
   const q={};for(const d of DEPTS){const ratio=spend[d.k]/g[d.k];q[d.k]=clampv(H.q[d.k]+0.5*(qTarget(H,d.k,ratio)-H.q[d.k]),2,99);}
@@ -192,7 +206,8 @@ function hallSubmit(M,H,p0,force){const p=JSON.parse(JSON.stringify(p0)),log=[];
     log.push(res.body+' vote: '+wh.yes+' to '+(wh.n-wh.yes)+(res.pass?' — passed as proposed.':' — not enough votes; the council cut it.'));
     if(!res.pass){amendBy(M,H,p,log,(pp)=>{const w2=hallWhip(M,H,pp);return w2.yes>w2.n/2;});amended=true;}
     for(const x of wh.members)x.b.trust=clampv(x.b.trust+(x.s>0?0.03:-0.04),0,1);}
-  pr=hallProject(M,H,p);H.adopted={p,pr,t:M.t};H.adoptedLast=H.adopted;H.gapLeft=Math.max(0,pr.gap);H.lastVote={log,amended,ballot,res,t:M.t};
+  pr=hallProject(M,H,p);for(const e of effActive(H,p)){(H.effUsed=H.effUsed||[]).push(e.id);if(e.org&&typeof fxOrg==='function')fxOrg(H,e.org[0],e.org[1]);if(e.cost)H.reserves=Math.max(0,H.reserves-S$(H,e.cost));if(e.once)H.reserves+=S$(H,e.once);log.push(e.name+'.');}
+  H.adopted={p,pr,t:M.t};H.adoptedLast=H.adopted;H.gapLeft=Math.max(0,pr.gap);H.lastVote={log,amended,ballot,res,t:M.t};
   if(ballot&&ballot.pass){H.excl+=ballot.amt;}
   if(p.shift!==undefined&&H.cls){const old=H.cls.shift;H.cls.shift=clampv(p.shift,1,1.75);if(Math.abs(old-H.cls.shift)>0.01)log.push('Tax classification set: commercial property pays '+Math.round(H.cls.shift*100)+'% of its share.');}
   if(p.meals&&H.opt.meals===false){H.opt.meals=true;H.rev.local+=0.003*H.rev.levy*10;log.push('The local meals tax (0.75%) was adopted.');}
@@ -230,7 +245,7 @@ function hallAnswer(M,H,r){const a=ASKS.find(x=>x.id===r.id),z=M.zones[H.z];let 
   const own=typeof ownerName==='function'?ownerName(H,a.owner):a.owner;hallNote(H,M.t,own[0].toUpperCase()+own.slice(1)+' '+(yes?'said yes':'said no')+': '+a.txt.toLowerCase()+'.'+(yes?(r.id==='loan'?' Reserves are refilled; the loan is repaid over ten years; the overseer now approves your budgets.':''):' You can ask again.'),yes?'good':'warn');}
 
 // ---- each month: departments drift toward what they're funded for; the town's numbers feed the economy; the calendar of votes ----
-function hallMonth(M,P,t){const H=M.hall;if(!H||H.over)return;const z=M.zones[H.z],mo=(t-1)%12;
+function hallMonth(M,P,t){const H=M.hall;if(!H||H.over)return;const z=M.zones[H.z],mo=(t-1)%12;(H.evHist=H.evHist||[]).push(z.evicted||0);if(H.evHist.length>120)H.evHist.shift();
   if(H.honey>0)H.honey--;
   const ratio=k=>H.spend[k]/H.need[k];for(const d of DEPTS){const tg=qTarget(H,d.k,ratio(d.k));H.q[d.k]+=(tg-H.q[d.k])*0.06;}
   // the economy feels it: property tax on households, schools, services, and slow local streets
@@ -258,12 +273,12 @@ function hallMonth(M,P,t){const H=M.hall;if(!H||H.over)return;const z=M.zones[H.
   if(mo===0||mo===6)H.hist.push({t,ap:H.approval,conf:H.conf,res:H.reserves,levy:H.rev.levy,q:Object.assign({},H.q)});}
 function hallNewYear(M,H,t){H.year++;const a=H.adopted;
   // what was built last year adds to the levy limit ("new growth"), as in the real formula
-  const z=M.zones[H.z],built=(z.added||0)-(H.added0===undefined?(H.added0=z.added||0):H.added0);H.added0=z.added||0;H.newGrowth=Math.max(0,built)*H.rev.levy/Math.max(1,z.n0)*0.8+(H.growthBonus||0);H.growthBonus=0;
+  const z=M.zones[H.z],built=(z.added||0)-(H.added0===undefined?(H.added0=z.added||0):H.added0);H.added0=z.added||0;H.newGrowth=Math.max(0,built)*H.rev.levy/Math.max(1,z.n0)*0.8+(H.growthBonus||0)+(H.upzone&&typeof S$==='function'?S$(H,0.8):0);H.growthBonus=0;// rezoning brings permits, renovations and new value onto the rolls
   if(H.ceiling<Infinity){const g=1.03+Math.max(0,built)/Math.max(1,z.n0)*0.8;H.ceiling*=g;H.value*=g;}
   H.nssFloor*=1.025;if(a&&a.pr&&H.sc){H.sc.mood=clampv((a.pr.spend.schools/a.pr.need.schools-1)*10,-1,1);}
   if(a&&a.pr){const pr=a.pr;for(const d of DEPTS){H.spend[d.k]=pr.spend[d.k];H.need[d.k]=pr.need[d.k];}H.spend.fixed=pr.fixed;H.rev.levy=pr.levy;H.rev.aid=pr.aid;H.rev.local=pr.local;H.reserves-=pr.draw;
     H.limit=Math.max(pr.lim,pr.levy);}// an override that passed raises the limit for good
-  else{for(const d of DEPTS){H.need[d.k]*=1+d.g;}H.spend.fixed*=1+FIXED_G;H.limit=hallLimitNext(H);H.rev.levy=Math.min(H.rev.levy*1.025,H.limit);H.rev.aid*=1.03;H.rev.local*=1.025;}
+  else{for(const d of DEPTS){H.need[d.k]*=1+d.g;}H.spend.fixed*=1+fixedG(H);H.limit=hallLimitNext(H);H.rev.levy=Math.min(H.rev.levy*1.025,H.limit);H.rev.aid*=1.03;H.rev.local*=1.025;}
   // the final state budget (July): aid comes in near the January guess, sometimes better or worse, and Chapter 70 follows enrollment
   {const en=M.hh.filter(h=>h.zone===H.z&&h.kids&&h.kids.length).length;const dEn=H.enrol?(en-H.enrol)/H.enrol:0;H.enrol=en;
     const guess=H.aidGuess===undefined?0.035:H.aidGuess,actual=clampv(guess+(hallRnd(H)-0.5)*0.01+0.3*clampv(dEn,-0.03,0.03),-0.02,0.1);// a simulated town has few families, so enrollment swings are damped
@@ -272,7 +287,7 @@ function hallNewYear(M,H,t){H.year++;const a=H.adopted;
   if(H.opt&&H.opt.cpa){const f=0.015*H.rev.levy*1.25;H.cpaFund=(H.cpaFund||0)+f;const homes=Math.round(f*0.6*1e6/350000*4);H.builtAff+=homes;H.env+=1.5;if(homes)hallNote(H,t,'Community Preservation funds: '+fmtM(f)+' (with the state match), about '+homes+' affordable homes and new open space.','good');}
   H.carry=H.carryNext||0;H.carryNext=0;H.aidG=undefined;H.adopted=null;H.grant=0;
   // free cash: money left over at the end of the year goes back into reserves
-  const leftover=Math.max(0,H.rev.levy+H.rev.aid+H.rev.local-DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend.fixed)-(typeof grantCost==='function'?grantCost(H,{grants:H.grants}):0)-(H.carry||0));H.reserves+=leftover*0.5+0.004*(H.rev.levy+H.rev.aid);
+  const leftover=Math.max(0,H.rev.levy+H.rev.aid+H.rev.local-DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend.fixed)-(typeof grantCost==='function'?grantCost(H,{grants:H.grants}):0)-(H.carry||0));H.reserves+=leftover*0.5+freeCashRate(H)*(H.rev.levy+H.rev.aid+H.rev.local);// free cash: revenue above estimates and money departments didn’t spend
   // affordable homes from the housing budget above its baseline
   const extra=Math.max(0,H.spend.housing-H.need.housing);const homes=Math.round(extra*1e6/350000);if(homes>0){H.builtAff+=homes;const u=Math.round(homes/H.scale*1)||0;if(u>0){z.units+=u;}hallNote(H,t,'Your housing fund helped build or preserve '+homes+' income-restricted homes this year.','good');}
   // the boss's verdict

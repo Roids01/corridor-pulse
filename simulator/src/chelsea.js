@@ -9,7 +9,7 @@ function cityPulse(M,H){const z=M.zones[H.z],hh=M.hh.filter(h=>h.zone===H.z),lf=
   return{t:M.t,u,rent:z.rentU,ev:z.evR||0,evTot:z.evicted||0,cars,n:hh.length,added,crowd,perUnit:hh.length/Math.max(1,z.units)};}
 // how residents feel about parking and traffic: both rise with cars and new buildings, and fall with what the city does about them
 function pressures(M,H){const P=H.pulse,P0=H.pulse0;if(!P||!P0)return;const f=H.flags||{};
-  let park=(P.cars/Math.max(1,P0.cars)-1)*1.2+P.added/Math.max(1,M.zones[H.z].n0)*1.5;if(f.park==='permits')park*=0.55;if(f.park==='minimums')park*=0.8;if(f.park==='meters')park*=0.85;if(H.lanes&&f.lanes!=='rush')park+=0.02;
+  let park=(P.cars/Math.max(1,P0.cars)-1)*1.2+P.added/Math.max(1,M.zones[H.z].n0)*1.5;if(f.park==='permits')park*=0.55;if(f.park==='minimums')park*=0.8;if(f.park==='meters')park*=0.85;if(f.lanes==='full'&&f.lanes2!=='removed')park+=0.02;
   let traf=P.added/Math.max(1,M.zones[H.z].n0)*2+(H.detour?0.04:0)+(f.growth==='fast'?0.02:0);if(f.traffic==='study')traf*=0.75;if(f.traffic==='fees')traf*=0.85;if(f.traffic==='pause')traf*=0.7;
   H.parkP=clampv(park*0.6,0,0.07);H.trafP=clampv(traf*0.5,0,0.05);}
 
@@ -36,7 +36,7 @@ function residentMonth(M,H,t){if(!H.res)return;const idx=new Map();for(const h o
       if(kind==='evicted'||kind==='jobless')(H.resQ=H.resQ||[]).push({uid:r.uid,kind,t});
       if((kind==='hired'||kind==='evicted')&&t-(r.paperT||-99)>=12){r.paperT=t;paper(H,t,kind==='hired'?r.name.split(' ')[0]+' of '+r.nb+' is back at work':'An eviction in '+r.nb,txt);}}}}
 // life-story lines read better without the model's firm numbers
-function resTxt(txt){return String(txt).replace(/^Hired by Firm \d+ at/,'Found a job at').replace(/\s+(by|at|from) Firm \d+(’s|'s)?/g,'').replace(/Firm \d+(’s|'s)?\s*/g,'a local employer’s ');}
+function resTxt(txt){return String(txt);}
 function nextResCase(M,H){const q=(H.resQ||[]).filter(x=>!x.done&&M.t-x.t<=4);return q[0]||null;}
 function resCaseScene(slot){return{id:'res'+slot,era:'present',when:(M,H)=>!!nextResCase(M,H)&&M.t-(H.lastRes||-99)>=5,
   who:(H,M)=>{const c=nextResCase(M,H)||H.curRes,r=c&&resById(H,c.uid);return r?resLabel(r)+', '+r.desc:'A resident';},
@@ -94,13 +94,13 @@ const CHELSEA_SCENES=[
     ch:[{l:'Waive the rule near the Silver Line',n:'The building comes back; neighbors object',fx:(M,H)=>{fl(M,H,'park3','waive');H.later.push({t:M.t+18,id:'units',n:90,aff:9});H.growthBonus=(H.growthBonus||0)+S$(H,0.3);}},
       {l:'Keep the rule',n:'Parking protected; growth slower',fx:(M,H)=>{fl(M,H,'park3','keep');}}]},
   // bus lanes: faster buses, fewer parking spaces
-  {id:'i-lanes',era:'present',when:(M,H)=>M.t-H.t0>=10&&!H.lanes,who:()=>'A planner from the MBTA’s bus priority team',txt:()=>'“We can paint red bus lanes on Broadway and Washington Avenue this spring. On streets like these, lanes like this have cut bus trips by a quarter or more. Many Chelsea households don’t own a car. The catch is about sixty parking spaces.”',
-    ch:[{l:'Lanes all day, every day',n:'Buses much faster; the parking fight gets louder',fx:(M,H)=>{fl(M,H,'lanes','full');H.lanes=true;M.zones[H.z].lanes=true;if(M.transit)M.transit.forceTT=true;fxOrg(H,'greenroots',0.1);fxOrg(H,'chamber',-0.15);}},
-      {l:'Rush hours only; parking the rest of the day',n:'A compromise',fx:(M,H)=>{fl(M,H,'lanes','rush');H.lanes=true;M.zones[H.z].lanes=true;if(M.transit)M.transit.forceTT=true;fxOrg(H,'chamber',-0.05);}},
-      {l:'No lanes',n:'Parking stays; buses stay slow',fx:(M,H)=>{fl(M,H,'lanes','no');fxOrg(H,'greenroots',-0.1);}}]},
-  {id:'i-lanes2',era:'present',when:(M,H)=>(H.flags.lanes==='full'||H.flags.lanes==='rush')&&since(M,H,'lanes')>=8,who:H=>who(H,'rep'),txt:(M,H)=>'“The MBTA says the 111 and the SL3 are faster through Chelsea since the lanes went in. The shop owners on Broadway say their sales are down and they blame the lanes. The comments section is a war zone. Do you keep them?”',
+  {id:'i-lanes',era:'present',when:(M,H)=>M.t-H.t0>=10&&!H.flags.lanes,who:()=>'A planner from the MBTA’s bus priority team',txt:()=>'“The Broadway bus lane has been permanent since 2023, and the 111 and 112 move faster through downtown because of it. We’d like to extend bus priority up Washington Avenue and along Everett Avenue. That means losing about sixty parking spaces.”',
+    ch:[{l:'Extend the lanes, all day',n:'Buses faster across the city; the parking fight gets louder',fx:(M,H)=>{fl(M,H,'lanes','full');const z=M.zones[H.z];z.busBoost=0.9;if(M.transit)M.transit.forceTT=true;fxOrg(H,'greenroots',0.1);fxOrg(H,'chamber',-0.15);}},
+      {l:'Rush hours only, like the Everett Avenue morning lane',n:'A compromise: parking returns after 10 a.m.',fx:(M,H)=>{fl(M,H,'lanes','rush');const z=M.zones[H.z];z.busBoost=0.95;if(M.transit)M.transit.forceTT=true;fxOrg(H,'chamber',-0.05);}},
+      {l:'Keep what we have on Broadway',n:'Parking stays; no new lanes',fx:(M,H)=>{fl(M,H,'lanes','no');fxOrg(H,'greenroots',-0.05);}}]},
+  {id:'i-lanes2',era:'present',when:(M,H)=>(H.flags.lanes==='full'||H.flags.lanes==='rush')&&since(M,H,'lanes')>=8,who:H=>who(H,'rep'),txt:(M,H)=>'“The MBTA says buses are faster on Washington Avenue since the new lanes went in. Shop owners there say sales are down and blame the lost parking. The comments section is a war zone. Do you keep them?”',
     ch:[{l:'Keep them, and add loading zones for the shops',n:'Riders keep their gains; merchants calm a little',fx:(M,H)=>{fl(M,H,'lanes2','keep');fxOrg(H,'chamber',0.05);}},
-      {l:'Take them out',n:'Parking back; buses slow again',fx:(M,H)=>{fl(M,H,'lanes2','removed');H.lanes=false;M.zones[H.z].lanes=false;if(M.transit)M.transit.forceTT=true;fxOrg(H,'chamber',0.1);fxOrg(H,'greenroots',-0.15);fxBuzz(H,-0.01);}}]},
+      {l:'Take out the new lanes; keep Broadway’s',n:'Parking back on Washington Avenue; buses slower there',fx:(M,H)=>{fl(M,H,'lanes2','removed');const z=M.zones[H.z];z.busBoost=1;if(M.transit)M.transit.forceTT=true;fxOrg(H,'chamber',0.1);fxOrg(H,'greenroots',-0.1);fxBuzz(H,-0.01);}}]},
   // traffic and the new buildings
   {id:'i-traffic',era:'present',when:(M,H)=>M.t-H.t0>=12&&(H.trafP>0.01||H.flags.growth==='fast'||H.flags.growth==='cba')&&!H.flags.traffic,who:()=>'The organizer of a neighborhood petition',txt:()=>'“Twelve hundred signatures. Every new building means more cars on streets that were already jammed, and the buses are packed. We want a pause on new development until there’s a real traffic plan.”',
     ch:[{l:'A traffic study and new signals on Everett Avenue',n:'Costs a little; shows you listened',fx:(M,H)=>{fl(M,H,'traffic','study');grow(H,'works',S$(H,0.3));promise(M,H,'traffic');}},
@@ -172,20 +172,20 @@ function chelseaMonth(M,H,t){if(H.id!=='chelsea'||!H.flags)return;
 function onlineFeed(M,H){if(H.id!=='chelsea'||!H.pulse)return[];const out=[],P=H.pulse,P0=H.pulse0||P,f=H.flags||{};
   if(H.parkP>0.015)out.push(['parking',f.park==='permits'?'Got a permit ticket in front of my own mother’s house. Visitors can’t park anywhere.':'Circled for 25 minutes on Shurtleff tonight. Every new building, more cars, same streets.']);
   if(H.trafP>0.01)out.push(['traffic','Everett Ave at 5pm is a parking lot. Who approved all these buildings without a traffic plan?']);
-  if(f.lanes==='full'||f.lanes==='rush')out.push(['bus lanes',hallRnd(H)<0.5?'The 111 actually moves now. Ten minutes faster to Haymarket.':'Red paint everywhere and nowhere to park on Broadway. The shops are going to close.']);
+  if(f.lanes||M.t%3===0)out.push(['bus lanes',f.lanes==='full'||f.lanes==='rush'?(M.t%2===0?'The 111 actually moves on Washington Ave now.':'Lost the parking in front of my shop on Washington Ave for a bus lane. Thanks, City Hall.'):(M.t%2===0?'The Broadway bus lane is the only part of my commute that moves.':'Why do buses get a whole lane on Broadway when I can’t find a single space?')]);
   if(P.rent/P0.rent>1.05)out.push(['rent','Our landlord just raised us $250. Where are families supposed to go?']);
   if(P.crowd>1.2)out.push(['the bus','Third full SL3 this morning. I can see the bus, I just can’t get on it.']);
   if(H.backlog>=3)out.push(['311','Reported this pothole in March. It’s October.']);
   if((H.rev.levy/H.rev0.levy-1)>0.05)out.push(['taxes','Property tax bill up again. On a fixed income this is getting impossible.']);
   if(P.u-P0.u>0.02)out.push(['jobs','Anyone know who’s hiring? Lost my warehouse job last month.']);
-  if(f.lanes2==='removed')out.push(['bus lanes','They took out the bus lanes. Back to 40 minutes to get downtown.']);
+  if(f.lanes2==='removed')out.push(['bus lanes','They pulled the Washington Ave bus lane. Back to crawling.']);
   if(!out.length)out.push(['general','Honestly the city seems to be doing okay lately. Streets got plowed fast at least.']);
   return out.slice(0,3);}
 
 // ---- your Chelsea, the rest of the epilogue ----
 function chelseaEpilogue(M,H){const f=H.flags||{},L=[];if(H.id!=='chelsea')return L;
   if(f.park==='permits')L.push('Resident permit parking spread across the city'+(f.park2==='passes'?', with passes for caregivers':'')+'.');if(f.park==='minimums')L.push('New buildings had to come with more parking'+(f.park3==='keep'?', and some were never built':'')+'.');if(f.park==='meters')L.push('Broadway got parking meters, and the neighborhoods got the money.');
-  if(f.lanes==='full'||f.lanes==='rush')L.push(f.lanes2==='removed'?'Red bus lanes came to Broadway and went away again.':'Red bus lanes came to Broadway and Washington Avenue, and stayed.');
+  if(f.lanes==='full'||f.lanes==='rush')L.push(f.lanes2==='removed'?'Bus lanes spread from Broadway to Washington Avenue, then were pulled back.':'Bus lanes spread from Broadway to Washington Avenue and Everett Avenue'+(f.lanes==='rush'?', at rush hours':'')+'.');else if(f.lanes==='no')L.push('The bus lanes stayed on Broadway only.');
   if(f.traffic==='pause')L.push('You paused new development for a year after the traffic petition.');else if(f.traffic==='fees'||f.traffic==='study')L.push('You answered the traffic petition with '+(f.traffic==='fees'?'fees on new projects':'a study and new signals')+'.');
   if(f.crowd==='legalize')L.push('Basement and backyard apartments became legal, and safer.');if(f.crowd==='close')L.push('Illegal basement units were closed, and some families had nowhere to go.');
   const helped=(H.res||[]).filter(r=>r.helped).length,gone=(H.res||[]).filter(r=>!r.here).length;if(H.res&&H.res.length)L.push('Of the five neighbors the story followed, '+(gone?gone+' left Chelsea':'none left Chelsea')+(helped?' and '+helped+' got help from City Hall when they needed it':'')+'.');
