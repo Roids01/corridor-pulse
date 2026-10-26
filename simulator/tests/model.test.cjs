@@ -401,3 +401,20 @@ test("Governor and legislator choices branch and end in an epilogue", () => {
   assert.ok(S.repEpilogue(M, M.rep).length >= 2);
   assert.ok(S.GSCENES.some((s) => s.id === "g-aid-broken") && typeof S.govEpilogue === "function");
 });
+
+test("Chelsea told by the simulation: residents, pressures, promises, elections and a second term", () => {
+  const M = S.newModel(Object.assign({ seed: 12 }, PLACES.corridor())), P = Object.assign({}, S.DEFAULTS);
+  for (let i = 0; i < 2; i++) S.step(M, P);
+  S.eraStart(M, M.zones.findIndex((z) => z.id === "chelsea"), "present", {});
+  const seen = []; let terms = 0;
+  for (let i = 0; i < 100; i++) { S.step(M, P); const h = M.hall; if (!h || h.over) break; const k = h.pending && h.pending.kind;
+    if (k === "intro") h.pending = null; else if (k === "scene") { seen.push(h.pending.id); S.sceneChoose(M, h, 0); }
+    else if (k === "event") S.eventChoose(M, h, 0); else if (k === "budget") S.hallSubmit(M, h, S.hallAuto(M, h), true);
+    else if (k === "term") { terms++; if (terms >= 2) break; S.termContinue(h); } }
+  const H = M.hall;
+  assert.equal(H.res.length, 5, "five simulated neighbors followed by name");
+  assert.ok(H.res.some((r) => r.met), "some of them speak at hearings");
+  for (const id of ["i-park", "i-lanes", "i-traffic", "c-rosa", "t2-open", "el-pre"]) assert.ok(seen.includes(id), id);
+  assert.ok((H.promises || []).some((p) => p.checked), "the reporter checks your promises");
+  assert.ok(S.onlineFeed(M, H).length >= 1 && S.hallEpilogue(M, H).length >= 5);
+});

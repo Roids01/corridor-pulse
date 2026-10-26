@@ -120,7 +120,7 @@ function moodParts(M,H,h,sc){const z=M.zones[H.z],q=sc&&sc.q||H.q,lev=sc&&sc.lev
   const cls=H.cls||{shift:1,res0:0.8},resShare=resShareOf(cls),resEx=H.opt&&H.opt.resex?(h.owner?0.85:1.1):1,cpa=H.opt&&H.opt.cpa&&h.owner?1.015:1;
   const levyReal=lev/W/(sc?1.03:1)/R.levy*(resShare/(R.res||resShare))*resEx*cpa,rentReal=z.rentU/W/R.rent;
   const kids=h.kids&&h.kids.length>0,renter=!!h.renter;
-  return{tax:-(levyReal-1)*(renter?1:5),schools:(q.schools-Q0.schools)/30*(kids?1.5:0.6),safety:(q.safety-Q0.safety)/40,roads:(q.works-Q0.works)/45*(h.car?1:0.5)-Math.min(0.15,(H.backlog||0)*0.012),
+  return{tax:-(levyReal-1)*(renter?1:5),schools:(q.schools-Q0.schools)/30*(kids?1.5:0.6),safety:(q.safety-Q0.safety)/40,roads:(q.works-Q0.works)/45*(h.car?1:0.5)-Math.min(0.15,(H.backlog||0)*0.012)-(H.parkP||0)*(h.car?1:0.3)-(H.trafP||0)*(h.car?1:0.4)+(H.lanes&&!h.car?0.04:0)-(H.lanes&&h.car?0.015:0),
     housing:renter?-clampv(rentReal-1,-0.3,0.5)*0.8+(q.housing-Q0.housing)/40:(q.housing-Q0.housing)/90,jobs:h.emp===null&&!h.ret?-0.3:0,env:((H.env||50)-(R.env||50))/40*(kids?1.2:0.7)};}
 const approve=m=>1/(1+Math.exp(-m*3.5));// how likely a household is to approve, given how it feels
 const squash=v=>0.8*Math.tanh(v/0.8);// grievances pile up, but with diminishing effect: even a disastrous year leaves some supporters// how likely a household is to approve, given how it feels
@@ -157,6 +157,7 @@ function memberScore(M,H,b,pr,p,ref){const hh=hallDistrict(M,H,b.i,b.seat),d=hal
   s-=b.w.tax*0.15*(p.draw||0)/Math.max(1,H.reserves);// fiscal caution: draining reserves
   if(p.upzone&&!H.upzone)s+=0.06*(b.w.housing-b.w.tax);if(H.cls&&p.shift!==undefined){const d=p.shift-H.cls.shift;s+=d*(0.12*b.w.tax-(b.tie==='chamber'||b.tie==='port'||b.tie==='devs'?0.35:0.05));}if(p.resex&&H.opt&&!H.opt.resex)s+=0.05*(b.w.tax-b.w.housing*0.5);if(p.lanes&&!H.lanes)s+=0.04*(b.w.roads<1?1:-1);
   if(ref)s+=(b.fis||0)*0.06*((ref.levy-pr.levy)/H.rev.levy*100/2.5+(ref.tot-pr.tot)/ref.tot*100/2);// hawks reward restraint, spenders the opposite
+  if(H.elecSoon&&b.mood<-0.02)s-=0.08;// worried about re-election, they bargain harder
   return s+(b.trust-0.5)*0.6+0.08;}// most councils pass most budgets
 function hallWhip(M,H,p){const pr=hallProject(M,H,p);if(H.F.board!=='council'&&H.F.leg!=='council')return{pr,yes:null,n:0,members:[]};
   const ref=hallProject(M,H,hallAuto(M,H)),members=H.board.map(b=>({b,s:memberScore(M,H,b,pr,p,ref)}));return{pr,members,yes:members.filter(x=>x.s>-0.05).length,n:members.length};}
@@ -280,7 +281,7 @@ function hallNewYear(M,H,t){H.year++;const a=H.adopted;
     else hallNote(H,t,'The '+H.role.boss+' renewed your contract (confidence '+Math.round(H.conf*100)+'%).','good');}}
 function hallElection(M,H,t){if(H.era==='1908')return;// the Board of Control was appointed, not elected
   const lost=[];
-  for(let i=0;i<H.board.length;i++){const b=H.board[i];const ally=b.tie&&H.orgs?(H.orgs.find(o=>o.id===b.tie)||{power:0}).power:0;const pLose=clampv(0.12-b.mood*0.8-0.05*ally,0.04,0.8);if(hallRnd(H)<pLose){const g=worst(M,H,b);H.board[i]=newMember(M,H,b.i,b.seat,g);challengerTie(H,H.board[i],g);lost.push(b.name+' ('+b.seat+') lost to '+H.board[i].name+', who ran on '+H.board[i].focus+(H.board[i].bg?' ('+H.board[i].bg+')':''));}}
+  for(let i=0;i<H.board.length;i++){const b=H.board[i];const ally=b.tie&&H.orgs?(H.orgs.find(o=>o.id===b.tie)||{power:0}).power:0;const pLose=clampv(0.12-b.mood*0.8-0.05*ally,0.04,0.8);if(hallRnd(H)<pLose){const g=worst(M,H,b);H.board[i]=newMember(M,H,b.i,b.seat,g);H.board[i].newT=t;challengerTie(H,H.board[i],g);lost.push(b.name+' ('+b.seat+') lost to '+H.board[i].name+', who ran on '+H.board[i].focus+(H.board[i].bg?' ('+H.board[i].bg+')':''));}}
   hallNote(H,t,'City election: '+(lost.length?lost.join('; ')+'.':'every councillor kept their seat.'),lost.length>2?'warn':'info');
   H.elections=(H.elections||0)+1;
   if(H.role.who==='mayor'&&!H.noMayorVote&&M.t-H.t0>=18&&(H.term===2||H.elections%2===0)){/* a new mayor isn't on the ballot in the first weeks */const c=H.rival;const str=c?0.5+0.3*c.str:0.4;const v=clampv(H.approval+0.08+(0.5-str)*0.3+(hallRnd(H)-0.5)*0.08,0,1);// incumbents start ahead

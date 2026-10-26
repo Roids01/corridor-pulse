@@ -18,7 +18,7 @@ function orgsFor(z){if(z.id==='chelsea')return ORGS_CHELSEA;const n=z.name;
     {id:'chamber',name:n+' businesses',kind:'Business',role:'biz',what:'Downtown shops and the chamber of commerce.',cares:{tax:1.5,roads:1},power:0.5},
     {id:'devs',name:'Developers',kind:'Business',role:'devs',what:'Builders who want room to build.',cares:{upzone:2,tax:0.5},power:0.4},
     {id:'unions',name:'Town and school unions',kind:'Union',role:'unions',what:'Teachers, police, firefighters and town workers.',cares:{schools:1.2,safety:1.2},power:0.6}];}
-const ORG_TIE={greenroots:'environmental-justice organizer; came up through GreenRoots’ campaigns',tnd:'worked in affordable housing at The Neighborhood Developers',colab:'community organizer; came up through La Colaborativa’s programs',chamber:'small-business owner',devs:'real-estate agent',port:'works on the waterfront',unions:'union member (city or schools)',
+const ORG_TIE={greenroots:'cares most about air quality and green space',tnd:'cares most about affordable housing',colab:'cares most about tenants and immigrant families',chamber:'small-business owner',devs:'real-estate agent',port:'works on the waterfront',unions:'union member (city or schools)',
   envgroup:'land-trust volunteer',housingnp:'housing-nonprofit board member',services:'food-pantry volunteer'};
 const GRANT_LV=[0,0.25,0.75];// $ millions a year for Chelsea's size; other towns scale by budget
 const NEIGH_CHELSEA=['Bellingham Square','Chelsea Square','Prattville','Admiral’s Hill','Mill Hill','Cottage Hill','the Box District','Shurtleff Street','Broadway','Washington Avenue'];
@@ -95,7 +95,8 @@ function hallHearing(M,H){const z=M.zones[H.z],hh=M.hh.filter(h=>h.zone===H.z);c
     jobs:[['a worker','“I’ve been out of work since the warehouse closed.”'],['a worker','“I do two part-time jobs and still can’t make the rent.”']],
     env:[['a parent','“My son’s asthma is worse every summer, with the trucks and the heat.”'],['a resident','“The trucks start at five in the morning. We can’t open the windows.”']]};
   const scored=hh.map(h=>{const p=moodParts(M,H,h);const k=MOOD_K.slice().sort((a,b)=>p[a]-p[b])[0];return{h,k,v:p[k]};}).filter(x=>x.v<-0.03).sort((a,b)=>a.v-b.v);
-  const seen={};for(const x of scored){if((seen[x.k]=(seen[x.k]||0)+1)>2)continue;const s=say[x.k][seen[x.k]-1];const where=nb?' from '+nb[(x.h.uid*7)%nb.length]:'';sp.push({who:FIRST[(x.h.uid*13)%FIRST.length]+', '+s[0]+where,txt:s[1],k:x.k});if(sp.length>=4)break;}
+  if(H.res){const ru=new Set(H.res.filter(r=>r.here).map(r=>r.uid));scored.sort((a,b)=>(ru.has(b.h.uid)?1:0)-(ru.has(a.h.uid)?1:0)||a.v-b.v);}
+  const seen={};for(const x of scored){if((seen[x.k]=(seen[x.k]||0)+1)>2)continue;const s=say[x.k][seen[x.k]-1];const where=nb?' from '+nb[(x.h.uid*7)%nb.length]:'';const R=H.res&&H.res.find(r=>r.uid===x.h.uid);if(R)R.met=true;sp.push({who:(R?R.name:FIRST[(x.h.uid*13)%FIRST.length])+', '+s[0]+where,txt:s[1],k:x.k,res:!!R});if(sp.length>=4)break;}
   for(const o of H.orgs)if(o.ask&&hallRnd(H)<o.power*0.8){const d=orgDef(H,o.id);sp.push({who:'A speaker for '+d.name,txt:'“'+o.ask+'.”',k:d.role==='env'?'env':d.role==='biz'||d.role==='industry'?'tax':d.role==='unions'?'schools':'housing',org:o.id});}
   H.hearing={t:M.t,sp};H.sal={};for(const s of sp)H.sal[s.k]=(H.sal[s.k]||0)+0.25;}
 
@@ -269,5 +270,5 @@ function termReport(M,H){const z=M.zones[H.z],tot=DEPTS.reduce((s,d)=>s+H.spend[
   const n=g.filter(x=>x.ok).length;const score=Math.round(n*100+H.approval*150+H.conf*100+clampv(H.reserves/tot,0,0.1)*500+Math.min(60,H.builtAff/Math.max(1,H.gscale)/2)-(H.overseer?100:0))*(H.diff==='hard'?1.5:H.diff==='normal'?1.2:1);
   const need=g.length;return{g,stars:n>=need?3:n>=need-2?2:n>=need-4?1:0,style:typeof hallStyle==='function'?hallStyle(M,H):[],end:typeof ERA_END!=='undefined'?ERA_END[H.era||'present']:'',score:Math.round(score),diff:H.diff,t:M.t,years:Math.round((M.t-H.t0)/12)};}
 function restRent(M,H){let s=0,n=0;M.zones.forEach((z,i)=>{if(i!==H.z){s+=z.rentU;n++;}});return n?s/n:1;}
-function termContinue(H){H.termEnd+=48;H.pending=null;H.report=null;}
+function termContinue(H){H.termEnd+=48;H.pending=null;H.report=null;H.terms=(H.terms||1)+1;}
 if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{CHELSEA_HISTORY,scenario1991,fiscalCheck,civicStart,civicMonth,hallDeals,acceptDeal,c311Act,eventChoose,termReport,EVENTS,ORGS_CHELSEA});
