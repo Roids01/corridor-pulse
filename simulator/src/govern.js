@@ -67,9 +67,12 @@ function hallStart(M,zi,opts){opts=opts||{};const z=M.zones[zi],F=typeof MA_GOV!
   else{B0=src.hh*13000*(0.85+0.15*f)/1e6;sp={schools:0.52*B0,fixed:0.17*B0,safety:0.13*B0,works:0.06*B0,housing:0.03*B0,admin:0.09*B0};
     const aid=clampv(0.32-0.3*Math.log(f),0.06,0.6);rv={aid:aid*B0,local:0.1*B0,levy:(0.9-aid)*B0};H.reserves=0.07*B0;}
   if(opts.diff==='normal')H.reserves*=0.5;H.diff=opts.scenario==='1991'?'hard':opts.diff||'easy';
+  const FIN=typeof MA_FIN!=='undefined'?MA_FIN[z.id]:null;H.fin=FIN||null;
+  if(FIN&&!real){// DESE's figures replace the estimate: schools spend a bit above the state's floor; Chapter 70 is most of state aid
+    sp.schools=Math.max(sp.schools,FIN.nss*1.12);rv.aid=FIN.ch70+0.06*B0;rv.local=0.1*B0;const tot=sp.schools+sp.fixed+sp.safety+sp.works+sp.housing+sp.admin;rv.levy=Math.max(0.25*tot,tot-rv.aid-rv.local);H.realSchools=true;}
   H.spend=sp;H.need=Object.assign({},sp);H.rev=rv;H.rev0=Object.assign({},rv);H.limit=rv.levy*(real?1.001:1.004);H.excl=0;
   // the state's floor on school spending (net school spending): Chelsea's FY2027 budget sits 5.6% above it
-  H.nssFloor=sp.schools/(real?1.056:1.03);H.sc={name:FIRST[Math.floor(hallRnd(H)*FIRST.length)]+' '+LAST[Math.floor(hallRnd(H)*LAST.length)],mood:0};H.enrol0=H.enrol=M.hh.filter(h=>h.zone===zi&&h.kids&&h.kids.length).length;
+  H.nssFloor=real?sp.schools/1.056:FIN?FIN.nss:sp.schools/1.03;H.votesHist=typeof MA_VOTES!=='undefined'?MA_VOTES[z.id]||null:null;H.sc={name:FIRST[Math.floor(hallRnd(H)*FIRST.length)]+' '+LAST[Math.floor(hallRnd(H)*LAST.length)],mood:0};H.enrol0=H.enrol=M.hh.filter(h=>h.zone===zi&&h.kids&&h.kids.length).length;
   // tax classification: cities may shift the levy onto commercial property, up to 175% of its share (Chelsea, like most cities, uses the shift)
   H.cls={shift:F.city?1.5:1,res0:F.city?0.6:0.85};H.opt={meals:F.city,cpa:z.id==='chelsea',resex:false};
   // the council or select board: districts and at-large seats; their concerns come from the households they represent
@@ -148,7 +151,8 @@ function hallMeeting(M,H,pr,p){const hh=M.hh.filter(h=>h.zone===H.z);let w=0,yes
   for(const h of hh){const wt=(h.renter?0.6:1.8)*((h.age||40)>55?1.5:1);const a=moodParts(M,H,h,{q:ref.q,levy:ref.levy}),b=moodParts(M,H,h,{q:pr.q,levy:pr.levy});let s=lean(h)*0.3+0.08;for(const k of MOOD_K)s+=b[k]-a[k];w+=wt;if(s>0)yes+=wt;}
   return w?yes/w:0.5;}
 function hallBallot(M,H,pr,p){const hh=M.hh.filter(h=>h.zone===H.z);let w=0,yes=0;const p0=JSON.parse(JSON.stringify(p));p0.levy=(pr.lim/H.rev.levy-1)*100;cutToFit(M,H,p0,null);const ref=hallProject(M,H,p0);
-  for(const h of hh){const wt=(h.renter?0.7:1.4)*((h.age||40)>55?1.4:1);const a=moodParts(M,H,h,{q:ref.q,levy:ref.levy}),b=moodParts(M,H,h,{q:pr.q,levy:pr.levy});let s=lean(h)*0.5-0.05;for(const k of MOOD_K)s+=b[k]-a[k];w+=wt;if(s>0)yes+=wt;}
+  const VH=H.votesHist,hist=VH&&VH.n>=3?(VH.yes/VH.n-0.6)*0.15:0;
+  for(const h of hh){const wt=(h.renter?0.7:1.4)*((h.age||40)>55?1.4:1);const a=moodParts(M,H,h,{q:ref.q,levy:ref.levy}),b=moodParts(M,H,h,{q:pr.q,levy:pr.levy});let s=lean(h)*0.5-0.05+hist;for(const k of MOOD_K)s+=b[k]-a[k];w+=wt;if(s>0)yes+=wt;}
   return w?yes/w:0.5;}
 
 // submit: the vote, any cuts, an override ballot if the levy goes past the limit; returns what happened

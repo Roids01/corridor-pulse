@@ -19,7 +19,7 @@ const LEAD_POS={House:{housing:-0.3,rentcap:-0.9,freebus:-0.2,training:0.8,child
 const PRIMARY_NAMES=['Jordan Alves','Priya Raman','Mike DeLuca','Sofia Carvalho','Kevin Tran','Aisha Bello','Tom Gallagher','Rosa Delgado','Dan Whitcomb','Mei Lin'];
 
 function repStart(M,opts){opts=opts||{};if(!M.zones||M.net!=='ma'||typeof MA_DISTRICTS==='undefined')return null;
-  const d=MA_DISTRICTS.find(x=>x.n===opts.district&&x.c===(opts.chamber||'House'))||MA_DISTRICTS.find(x=>x.n==='2nd Suffolk');
+  const d=MA_DISTRICTS.find(x=>x.n===opts.district&&x.c===(opts.chamber||'House'))||MA_DISTRICTS.find(x=>x.n==='11th Suffolk');
   const idx={};M.zones.forEach((z,i)=>idx[z.id]=i);
   // a town split among districts: normalize its shares within the chamber, then pick a stable slice of its households
   const tot={};for(const x of MA_DISTRICTS)if(x.c===d.c)for(const[t,s]of x.t)tot[t]=(tot[t]||0)+s;

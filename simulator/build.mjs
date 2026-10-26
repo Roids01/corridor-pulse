@@ -24,6 +24,7 @@ export const CORE = [
   "story.js",               // eras of Chelsea history, people in your office, the paper
   "state.js",               // the Corner Office: govern Massachusetts
   "data/ma-districts.js",   // State House and Senate districts as shares of towns
+  "data/ma-finance.js",     // DESE school finance and DLS debt-exclusion votes by town
   "house.js",               // the State House: one of 160 representatives or 40 senators
   "data/corridor.js",       // the 13 Chelsea and Boston neighbourhoods
   "data/corridor-geo.js",   // their boundaries

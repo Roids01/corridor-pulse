@@ -9,14 +9,14 @@
 const ST_SPEND=[
   {k:'masshealth',name:'MassHealth',v:22.0,g:0.045,real:false,note:'health coverage for about one in three residents; Washington reimburses roughly half (est.)',floor:0.97},
   {k:'ch70',name:'Chapter 70 school aid',v:7.362,g:0.03,real:true,note:'aid to every school district by formula; $150 per student minimum (real)',floor:0.995},
-  {k:'localaid',name:'Local aid to cities and towns',v:1.4,g:0.02,real:false,note:'unrestricted general government aid and smaller programs (est.)'},
+  {k:'localaid',name:'Local aid to cities and towns',v:1.363,g:0.02,real:true,note:'unrestricted general government aid, $1.363 billion on the FY2027 cherry sheets (real); cities and towns also pay $203 million back in MBTA assessments'},
   {k:'humansvc',name:'Human services and shelter',v:9.0,g:0.03,real:false,note:'children and families, disability, mental health, elders, emergency shelter ($276 million, real)'},
   {k:'transport',name:'Transportation and the MBTA',v:2.5,g:0.025,real:false,note:'MassDOT, Chapter 90, regional transit, and $470 million of surtax money for the MBTA (real)'},
   {k:'highered',name:'Higher education',v:1.64,g:0.02,real:true,note:'UMass, state universities, community colleges; free community college $120 million (real)'},
   {k:'housing',name:'Housing',v:1.0,g:0.025,real:false,note:'rental vouchers ($253 million, real), housing authorities, homelessness prevention'},
   {k:'safety',name:'Public safety and courts',v:3.3,g:0.02,real:false,note:'state police, corrections, the trial court, district attorneys (est.)'},
   {k:'pensions',name:'Pensions and debt service',v:7.9,g:0.035,real:false,fixed:true,note:'the pension schedule (up $432 million this year, real) and debt payments: not negotiable'},
-  {k:'other',name:'Everything else',v:4.8,g:0.015,real:false,note:'environment, labor, economic development, administration, the Legislature itself (est.)'}];
+  {k:'other',name:'Everything else',v:4.837,g:0.015,real:false,note:'environment, labor, economic development, administration, the Legislature itself (est.)'}];
 const ST_REV=[
   {k:'income',name:'Income tax',v:21.6,real:false,note:'5% on most income (est. share of the $41.2 billion baseline)'},
   {k:'surtax',name:'Fair Share surtax',v:2.4,real:true,note:'4% on income over about $1 million, for education and transportation (real)'},

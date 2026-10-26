@@ -345,8 +345,10 @@ test("The State House: a representative for a real district, leadership, amendme
   assert.equal(S.MA_DISTRICTS.filter((d) => d.c === "Senate").length, 40);
   const M = S.newModel(Object.assign({ seed: 4 }, PLACES.ma())), P = Object.assign({}, S.DEFAULTS);
   for (let i = 0; i < 2; i++) S.step(M, P); while ((M.t - 1) % 12 !== 0) S.step(M, P);
-  const R = S.repStart(M, { chamber: "House", district: "2nd Suffolk" });
-  assert.ok(R.parts.some((p) => p.id === "chelsea"), "Chelsea is in the 2nd Suffolk");
+  const R = S.repStart(M, { chamber: "House", district: "11th Suffolk" });
+  assert.ok(R.parts.some((p) => p.id === "chelsea"), "Chelsea is the 11th Suffolk under the 2021 map");
+  assert.ok(S.MA_FIN.chelsea && S.MA_FIN.chelsea.enr === 7029 && S.MA_FIN.chelsea.ch70 > 130, "DESE figures for Chelsea");
+  assert.ok(Object.keys(S.MA_VOTES).length > 300, "debt-exclusion history for most towns");
   assert.ok(M.gov2 && M.gov2.ai, "a computer-run governor files the budgets");
   const kinds = new Set(); let helped = 0;
   for (let i = 0; i < 26; i++) {
