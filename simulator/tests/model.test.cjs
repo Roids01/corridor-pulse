@@ -361,7 +361,7 @@ test("The State House: a representative for a real district, leadership, amendme
     S.step(M, P); const r = M.rep;
     for (const c of r.cases.filter((c) => !c.done).slice(0, 2)) { S.repHelp(M, r, c.id); helped++; }
     if (r.pending) { const k = r.pending.kind; kinds.add(k);
-      if (k === "intro") r.pending = null; else if (k === "speaker") S.repSpeaker(M, r, 1); else if (k === "committee") S.repCommittee(M, r, "wm");
+      if (k === "intro") r.pending = null; else if (k === "scene") S.repSceneChoose(M, r, 0); else if (k === "speaker") S.repSpeaker(M, r, 1); else if (k === "committee") S.repCommittee(M, r, "wm");
       else if (k === "budget") S.repBudget(M, r, S.repAmendOptions(M, r).slice(0, 3).map((o) => o.id), true); else if (k === "vote") S.repVote(M, r, true); else if (k === "term") break; }
     if (r.over) break;
   }
@@ -430,4 +430,23 @@ test("City Hall is winnable with real tools: savings switches, free cash, and na
   const H = M.hall, p = S.hallBase(H), a = S.hallProject(M, H, p); p.eff = ["gic", "shared"]; const b = S.hallProject(M, H, p);
   assert.ok(b.fixed < a.fixed && b.need.admin < a.need.admin, "savings lower costs in the projection");
   S.hallSubmit(M, H, p, true); assert.equal(JSON.stringify(H.effUsed), JSON.stringify(["gic", "shared"]), "each tool works once");
+});
+
+test("The finance director's plans all balance, and the Legislature's longer storylines play out", () => {
+  const M = S.newModel(Object.assign({ seed: 5 }, PLACES.corridor())), P = Object.assign({}, S.DEFAULTS);
+  for (let i = 0; i < 2; i++) S.step(M, P);
+  S.eraStart(M, M.zones.findIndex((z) => z.id === "chelsea"), "present", {});
+  while (!(M.hall.pending && M.hall.pending.kind === "budget")) { S.step(M, P); const h = M.hall; if (h.pending && h.pending.kind !== "budget") h.pending = null; }
+  const plans = S.hallPlans(M, M.hall);
+  assert.ok(plans.length >= 3);
+  for (const pl of plans) assert.ok(S.hallProject(M, M.hall, pl.p).gap <= 0.001, pl.name + " balances");
+  assert.match(S.hallGapStory(M, M.hall).txt, /fixed costs/);
+  const N = S.newModel(Object.assign({ seed: 7 }, PLACES.ma()));
+  for (let i = 0; i < 2; i++) S.step(N, P); while ((N.t - 1) % 12 !== 0) S.step(N, P);
+  S.repStart(N, { chamber: "House", district: "11th Suffolk" }); const seen = [];
+  for (let i = 0; i < 26; i++) { S.step(N, P); const r = N.rep; if (!r || r.over) break; const k = r.pending && r.pending.kind;
+    if (k === "intro") r.pending = null; else if (k === "scene") { seen.push(r.pending.id); S.repSceneChoose(N, r, 0); }
+    else if (k === "speaker") S.repSpeaker(N, r, 0); else if (k === "committee") S.repCommittee(N, r, "housing"); else if (k === "budget") S.repBudget(N, r, [], true); else if (k === "vote") S.repVote(N, r, true); else if (k === "term") break; }
+  for (const id of ["sig1", "sig2", "sig3", "sig4", "sig5", "camp1-1", "lob1", "x-city"]) assert.ok(seen.includes(id), id);
+  assert.ok(N.rep.sig && N.rep.sig.result, "the signature bill reaches an outcome");
 });

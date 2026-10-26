@@ -14,9 +14,9 @@ const DEPTS=[
 // fixed costs no budget can skip: health insurance, pensions, debt, and assessments (charter tuition, the regional vocational school)
 const FIXED_G=0.065;
 // on Easy, fixed costs grow like Chelsea’s non-negotiables did in FY2027 (about 5%); on Normal and Hard, at the long-run 6.5%
-function fixedG(H){return H&&H.diff==='easy'?0.05:FIXED_G;}
+function fixedG(H){return H&&H.diff==='story'?0.04:H&&H.diff==='easy'?0.05:FIXED_G;}
 // free cash certified each year, as a share of revenue: real cities budget conservatively and end most years with some left over
-function freeCashRate(H){return H&&H.diff==='easy'?0.016:H&&H.diff==='normal'?0.011:0.006;}
+function freeCashRate(H){return H&&H.diff==='story'?0.024:H&&H.diff==='easy'?0.016:H&&H.diff==='normal'?0.011:0.006;}
 // real figures for Chelsea: the City Manager's proposed FY2027 budget (April 28, 2026) as published on the city's OpenGov site:
 // $272,378,292 in all; by function: education $159,438,491 (the school department $156,248,491 plus the Northeast Metro regional
 // vocational school), public safety $35,177,296, public works $10,722,689, health & human services $3,722,384, general government
@@ -196,7 +196,7 @@ function hallSubmit(M,H,p0,force){const p=JSON.parse(JSON.stringify(p0)),log=[];
   let ballot=null;if(pr.over>0.0005){let yes=hallBallot(M,H,pr,p);const LB=H.lastBallot;
     // a second try often passes: towns that lose an override and come back within a year or two with a smaller ask usually win (Georgetown 2024–25, Melrose 2024–25)
     if(LB&&!LB.pass&&M.t-LB.t<=24&&pr.over<=LB.amt*1.05)yes+=0.08;else if(LB&&!LB.pass&&M.t-LB.t<=12)yes-=0.05;
-    ballot={yes,pass:yes>=0.5,amt:pr.over};H.lastBallot={t:M.t,amt:pr.over,pass:ballot.pass};
+    ballot={yes,pass:yes>=0.5,amt:pr.over};if(ballot.pass)H.overridePassed=(H.overridePassed||0)+1;H.lastBallot={t:M.t,amt:pr.over,pass:ballot.pass};
     log.push('Proposition 2½ override for '+fmtM(pr.over)+' a year: '+Math.round(yes*100)+'% yes — '+(ballot.pass?'it passed.':'it failed.'));
     if(!ballot.pass){p.levy=(pr.lim/H.rev.levy-1)*100;amended=true;pr=hallProject(M,H,p);cutToFit(M,H,p,log);pr=hallProject(M,H,p);}}
   let res;if(town){const share=hallMeeting(M,H,pr,p);res={body:H.F.leg==='otm'?'Town meeting':'Representative town meeting',yes:share,pass:share>=0.5};
@@ -221,6 +221,26 @@ function amendBy(M,H,p,log,passes){const cuts=[];for(let i=0;i<12&&!passes(p);i+
   else{const care=k=>H.board.reduce((a,b)=>a+(b.w[k==='works'?'roads':k==='admin'?'jobs':k]||0.5),0);const k=DEPTS.map(d=>d.k).filter(k=>(p.d[k]||0)>-10).sort((a,b)=>care(a)-care(b))[0];if(!k)break;p.d[k]=(p.d[k]||0)-2;cuts.push(DEPTS.find(d=>d.k===k).name.toLowerCase());}
     cutToFit(M,H,p,null);}
   if(cuts.length)log.push('Cuts made: '+[...new Set(cuts)].join(', ')+'.');}
+// the finance director's plans: balanced budgets with different politics, built from this year's numbers
+function hallPlans(M,H){const base=()=>{const p=hallBase(H);p.eff=[];return p;},used=H.effUsed||[],plans=[];
+  const balance=(p,order,maxDraw)=>{let pr=hallProject(M,H,p);if(pr.gap>0&&maxDraw>0&&!H.overseer){p.draw=+Math.min(pr.gap+0.001,H.reserves*maxDraw).toFixed(3);pr=hallProject(M,H,p);}
+    let n=0;while(pr.gap>0.0005&&n<120){for(const k of order)p.d[k]=+(p.d[k]-0.25).toFixed(2);pr=hallProject(M,H,p);n++;}return pr;};
+  const sum=(p,pr)=>{const slip=DEPTS.filter(d=>pr.spend[d.k]/pr.need[d.k]<0.985).map(d=>d.name.toLowerCase());const w=H.F.board==='council'?hallWhip(M,H,p):null;return{slip,yes:w?w.yes:null,n:w?w.n:null,resLeft:H.reserves-(p.draw||0),over:pr.over>0.0005};};
+  // 1: protect schools and safety; the rest gives
+  {const p=base();const pr=balance(p,['admin','works','housing'],0.25);plans.push({id:'protect',name:'Protect schools and safety',p,why:'Streets, City Hall and housing programs take the cuts; a quarter of the reserves fills part of the gap.',...sum(p,pr)});}
+  // 2: savings first
+  {const p=base();const avail=EFFS.filter(e=>!used.includes(e.id)&&!e.once).map(e=>({e,v:(e.fixed?-e.fixed*H.spend.fixed:0)+Object.entries(e.need||{}).reduce((s,[k,x])=>s-x*H.need[k],0)+(e.local?S$(H,e.local):0)})).sort((a,b)=>b.v-a.v).slice(0,2);
+    p.eff=avail.map(x=>x.e.id);const pr=balance(p,['admin','works','housing','safety','schools'],0.35);plans.push({id:'savings',name:'Savings first',p,why:avail.length?'Switches on '+avail.map(x=>x.e.name.replace(/^./,c=>c.toLowerCase())).join(' and ')+'; reserves cover most of the rest.':'Every savings tool is used; reserves cover what they can.',...sum(p,pr)});}
+  // 3: ask for more (an override), unless the state is watching or there is no limit
+  if(!H.overseer&&!H.noLimit){const p=base();let pr=hallProject(M,H,p);if(pr.gap>0){p.levy=+(p.levy+pr.gap/H.rev.levy*100+0.05).toFixed(2);pr=hallProject(M,H,p);}const odds=pr.over>0.0005?hallBallot(M,H,pr,p):null;
+    plans.push({id:'override',name:'Ask voters for more',p,why:pr.over>0.0005?'Holds every service and puts a '+fmtM(pr.over)+' override on the ballot. Today it would get about '+Math.round(odds*100)+'% yes'+(H.id==='chelsea'?'; Chelsea voters turned down the last one, in 1991':'')+'.':'No override needed this year.',...sum(p,pr)});}
+  // 4: share the pain evenly, keep the reserves
+  {const p=base();const pr=balance(p,['schools','safety','works','housing','admin'],0);plans.push({id:'even',name:'Everyone trims, keep the reserves',p,why:'Every department gives a little; the reserves stay whole for a bad year.',...sum(p,pr)});}
+  return plans;}
+// why level services don't balance, in one sentence
+function hallGapStory(M,H){const p=hallBase(H);p.draw=0;p.eff=[];const pr=hallProject(M,H,p);const cur=DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend.fixed),rev0=H.rev.levy+H.rev.aid+H.rev.local;
+  const dFixed=pr.fixed-H.spend.fixed,dSch=pr.spend.schools-H.spend.schools,dRest=pr.tot-cur-dFixed-dSch,dLevy=pr.levy-H.rev.levy,dAid=pr.aid-H.rev.aid,dLoc=pr.local-H.rev.local;
+  return{gap:pr.gap,txt:'To hold every service next year, spending rises '+fmtM(pr.tot-cur)+': fixed costs '+fmtM(dFixed)+', schools '+fmtM(dSch)+', everything else '+fmtM(dRest)+'. Revenue rises '+fmtM(pr.rev-rev0)+': property tax '+fmtM(dLevy)+', state aid '+fmtM(dAid)+', local fees '+fmtM(dLoc)+'. '+(pr.gap>0.0005?'That leaves a gap of '+fmtM(pr.gap)+'.':'That balances, with '+fmtM(-pr.gap)+' to spare.')};}
 function cutToFit(M,H,p,log){let pr=hallProject(M,H,p);let n=0;while(pr.gap>0.0005&&n<40){for(const d of DEPTS)p.d[d.k]=(p.d[d.k]||0)-0.5;pr=hallProject(M,H,p);n++;}
   if(n&&log)log.push('Every department was cut '+(n*0.5).toFixed(1)+'% to fit the limit.');}
 const fmtM=v=>Math.abs(v)<0.0005?'$0':Math.abs(v)>=1000?'$'+(v/1000).toFixed(2)+' billion':Math.abs(v)>=1?'$'+v.toFixed(1)+' million':'$'+Math.round(v*1000).toLocaleString('en-US')+',000';

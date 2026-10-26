@@ -8,8 +8,9 @@ const ROLES=[
 function renderLobby(){const el=$('lobby');if(!el)return;el.hidden=!LOBBY;if(!LOBBY)return;
   const am=typeof AUTO!=='undefined'&&AUTO.meta&&!(A&&A.M&&officeRole(A.M))?AUTO.meta:null;
   const resume=am?'<div class="lobby-resume"><div><span class="lt-who">Your term in progress</span><b>'+esc(am.label)+'</b><span class="note">'+esc(am.date)+' · saved '+agoText(am.at)+'</span></div><div class="row"><button class="primary" data-auto-resume>Resume</button><button data-auto-discard>Start over</button></div></div>':'';
+  const shelf=typeof awardsShelf==='function'?awardsShelf():'';
   const html=resume+'<div class="lobby-head"><h2>Who do you want to be?</h2><p class="note">Three offices and one laboratory, all on the same simulated Massachusetts: thousands of households working, renting, commuting and voting under real budgets and real laws. Nothing here is a forecast; everything is a way to see who decides what.</p></div><div class="lobby-grid">'+
-    ROLES.map(r=>'<button class="lobby-tile'+(MODE===r.k?' on':'')+'" data-mode="'+r.k+'"><span class="lt-who">'+esc(r.who)+'</span><b>'+esc(r.title)+'</b><span class="lt-txt">'+esc(r.txt)+'</span><span class="lt-time">'+esc(r.time)+'</span></button>').join('')+'</div>';
+    ROLES.map(r=>'<button class="lobby-tile'+(MODE===r.k?' on':'')+'" data-mode="'+r.k+'"><span class="lt-who">'+esc(r.who)+'</span><b>'+esc(r.title)+'</b><span class="lt-txt">'+esc(r.txt)+'</span><span class="lt-time">'+esc(r.time)+'</span></button>').join('')+'</div>'+shelf;
   if(el.dataset.h!==html){el.dataset.h=html;el.innerHTML=html;}}
 function setMode(k){MODE=k;LOBBY=false;const M=A.M;
   if(k!=='explore'){if(M.hall&&k!=='city')hallLeave();if(M.gov2&&!M.gov2.ai&&k!=='gov')govLeave();if(M.rep&&k!=='rep')repLeave();}
