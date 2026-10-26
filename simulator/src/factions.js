@@ -47,7 +47,14 @@ function facExpect(M,H){const pc=typeof platformCard==='function'?platformCard(M
 function facBump(H,k,d){if(H.fac&&H.fac[k])H.fac[k].bump=(H.fac[k].bump||0)+d;}
 function facStatus(st){return st.rad>=65?['mobilized','bad']:st.rad>=40?['organizing','warn']:st.sup>=60?['with you','good']:st.sup>=45?['watching','ok']:st.sup>=30?['unhappy','warn']:['angry','bad'];}
 // councillors carry a faction (Chelsea's council is nonpartisan on the ballot; these are the members' own leanings)
-function facAssign(H){const order=['dem','dem','ind','dem','ind','dsa','dem','biz','ind','rep','dem'];H.board.forEach((b,i)=>{if(!b.fac)b.fac=order[i%order.length];});}
+// a councillor's leaning follows the district: homeowner blocks lean fiscally conservative, rental blocks lean left
+function facAssign(H,M){const ds=H.board.filter(b=>/^District/.test(b.seat)),own=M&&typeof distOwners==='function'?ds.map(b=>[b,distOwners(M,H,b.i)]).sort((a,b)=>b[1]-a[1]):ds.map((b,i)=>[b,1-i/ds.length]);
+  const byRank=['rep','ind','biz','dem','dem','dem','dem','dsa'];own.forEach(([b,s],r)=>{b.owners=s;if(!b.fac)b.fac=r===own.length-1?'dsa':byRank[Math.min(r,byRank.length-2)];});
+  const at=['ind','dem','dem'];let k=0;for(const b of H.board)if(!b.fac)b.fac=at[k++%at.length];}
+// who wins an open seat: the district's mix of owners and renters, and how each faction feels about City Hall right now
+function facWinner(M,H,b,slates){const o=b.owners!==undefined?b.owners:0.25;const base={dem:0.45*(1-o)+0.2,dsa:0.3*(1-o)*(1-o),ind:0.35,rep:0.05+o*o*1.2,biz:0.06+o*0.25,lib:0.01+o*0.04};
+  const w=FACTIONS.map(F=>{let x=base[F.k]*Math.pow(H.fac[F.k].sup/50,2)*(1+H.fac[F.k].rad/100);if(slates&&slates.includes(F.k))x*=2;return[F.k,x];});
+  let tot=w.reduce((s,[,x])=>s+x,0),r=hallRnd(H)*tot;for(const[k,x]of w){r-=x;if(r<=0)return k;}return w[0][0];}
 // a councillor's vote moves with their faction's mood
 function facVote(H,b){if(!H.fac||!b.fac||!H.fac[b.fac])return 0;const st=H.fac[b.fac];return(st.sup-50)/250-(st.rad>=65?0.08:0);}
 // tools that cost political capital to adopt

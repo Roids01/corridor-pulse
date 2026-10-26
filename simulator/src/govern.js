@@ -108,7 +108,12 @@ function newMember(M,H,i,seat,grievance){const r=()=>hallRnd(H);const name=FIRST
   const w={tax:0.5+1.5*own,schools:0.5+2*kids,safety:0.8,roads:0.3+0.8*car,housing:0.4+1.4*(1-own),jobs:0.6,env:0.4+0.6*kids};
   for(const k of MOOD_K)w[k]*=0.6+r();if(grievance)w[grievance]*=1.8;
   const top=MOOD_K.slice().sort((a,b)=>w[b]-w[a])[0];return{name,seat,w,mem:[],tie:null,fis:+(r()*2-1).toFixed(2),focus:(FOCUS.find(x=>x[0]===top)||FOCUS[0])[1],trust:0.55+0.15*r(),since:M.t,mood:0,i};}// fis: -1 spend more, +1 fiscal hawk
-function hallDistrict(M,H,i,seat){const zi=H.z;const hh=M.hh.filter(h=>h.zone===zi);if(!/^District/.test(seat)||hh.length>=H.nd*25)return /^District/.test(seat)?hh.filter(h=>h.uid%H.nd===i):hh;
+// neighborhoods differ: some districts are blocks of owner-occupied homes, others mostly rentals (citywide shares stay as they are)
+const DIST_TILT=[0.5,0.38,0.3,0.24,0.18,0.14,0.11,0.08,0.2];
+function distOf(H,h){const nd=H.nd;if(!nd)return 0;const w=[];let tot=0;for(let i=0;i<nd;i++){const t=DIST_TILT[i%DIST_TILT.length];const x=h.renter?(1-t):t*2.2;w.push(x);tot+=x;}
+  let r=(((h.uid*2654435761)>>>0)%10000)/10000*tot;for(let i=0;i<nd;i++){r-=w[i];if(r<=0)return i;}return nd-1;}
+function distOwners(M,H,i){const hh=M.hh.filter(h=>h.zone===H.z&&distOf(H,h)===i);return hh.length?hh.filter(h=>!h.renter).length/hh.length:0;}
+function hallDistrict(M,H,i,seat){const zi=H.z;const hh=M.hh.filter(h=>h.zone===zi);if(!/^District/.test(seat)||hh.length>=H.nd*25)return /^District/.test(seat)?hh.filter(h=>distOf(H,h)===i):hh;
   // a small simulated town: each district is everyone, weighted toward a stable slice, so a handful of households can't swing a seat
   return hh.filter(h=>((h.uid*2654435761+i*40503)>>>0)%1000<650);}
 // what share of the levy homes pay: commercial property can be made to pay up to 175% of its share of value, and homes pay the rest
@@ -333,7 +338,7 @@ function hallNewYear(M,H,t){H.year++;const a=H.adopted;
     else hallNote(H,t,'The '+H.role.boss+' renewed your contract (confidence '+Math.round(H.conf*100)+'%).','good');}}
 function hallElection(M,H,t){if(H.era==='1908')return;// the Board of Control was appointed, not elected
   const lost=[],slates=typeof facElection==='function'?facElection(H,t):[];
-  for(let i=0;i<H.board.length;i++){const b=H.board[i];const ally=b.tie&&H.orgs?(H.orgs.find(o=>o.id===b.tie)||{power:0}).power:0;const pLose=clampv(0.12-b.mood*0.8-0.05*ally+(slates.length&&!slates.includes(b.fac)?0.08:0),0.04,0.8);if(hallRnd(H)<pLose){const g=worst(M,H,b);H.board[i]=newMember(M,H,b.i,b.seat,g);H.board[i].newT=t;H.board[i].fac=slates.length&&hallRnd(H)<0.6?slates[Math.floor(hallRnd(H)*slates.length)]:b.fac;challengerTie(H,H.board[i],g);lost.push(b.name+' ('+b.seat+') lost to '+H.board[i].name+', who ran on '+H.board[i].focus+(H.board[i].bg?' ('+H.board[i].bg+')':''));}}
+  for(let i=0;i<H.board.length;i++){const b=H.board[i];const ally=b.tie&&H.orgs?(H.orgs.find(o=>o.id===b.tie)||{power:0}).power:0;const pLose=clampv(0.12-b.mood*0.8-0.05*ally+(slates.length&&!slates.includes(b.fac)?0.08:0),0.04,0.8);if(hallRnd(H)<pLose){const g=worst(M,H,b);H.board[i]=newMember(M,H,b.i,b.seat,g);H.board[i].newT=t;H.board[i].owners=b.owners;H.board[i].fac=typeof facWinner==='function'&&H.fac?facWinner(M,H,H.board[i],slates):b.fac;challengerTie(H,H.board[i],g);lost.push(b.name+' ('+b.seat+') lost to '+H.board[i].name+', who ran on '+H.board[i].focus+(H.board[i].bg?' ('+H.board[i].bg+')':''));}}
   hallNote(H,t,'City election: '+(lost.length?lost.join('; ')+'.':'every councillor kept their seat.'),lost.length>2?'warn':'info');
   H.elections=(H.elections||0)+1;
   if(H.role.who==='mayor'&&!H.noMayorVote&&M.t-H.t0>=18&&(H.term===2||H.elections%2===0)){/* a new mayor isn't on the ballot in the first weeks */const c=H.rival;const str=c?0.5+0.3*c.str:0.4;const v=clampv(H.approval+0.08+(0.5-str)*0.3+(hallRnd(H)-0.5)*0.08,0,1);// incumbents start ahead
