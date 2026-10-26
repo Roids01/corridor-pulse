@@ -237,6 +237,7 @@ function govEpilogue(M,G){const f=G.flags||{},L=[];
   if(f.gateway==='formula')L.push('Gateway-city aid became part of the Chapter 70 formula.');
   if(f.rep1===4)L.push('Your feud with the Speaker slowed everything you filed.');
   if(typeof polGovEpilogue==='function')L.push(...polGovEpilogue(M,G));
+  if(typeof stories2Epilogue==='function')L.push(...stories2Epilogue('gov',G));
   return L;}
 function govSceneChoose(M,G,i){const P=G.pending;if(!P||P.kind!=='scene')return;const s=GSCENES.find(x=>x.id===P.id),c=s&&s.ch[i];if(!c)return;const before=Object.assign({},G.flags);c.fx(M,G);G.ft=G.ft||{};for(const k in G.flags)if(before[k]!==G.flags[k])G.ft[k]=M.t;govNote(G,M.t,s.who()+': you said '+c.l.replace(/^“|”$/g,'').replace(/^./,x=>x.toLowerCase()),'info');G.pending=null;}
 
@@ -258,7 +259,7 @@ function govMonth(M,P,t){const G=M.gov2;if(!G||G.over)return;const mo=(t-1)%12;i
   if(G.flags.shortfall&&G.flags.shortfall<-0.4&&!G.pending&&mo>=7)G.pending={kind:'ninec',t,amt:-G.flags.shortfall};
   if(!G.pending&&!(mo===0||mo===1)&&t-G.lastEvent>=4&&stRnd(G)<0.4){const e=govEventPick(M,G,t);if(e){G.pending={kind:'event',id:e.id,t};G.lastEvent=t;G.events.push(e.id);}}
   else if(G.pending&&G.pending.kind==='event'&&t-G.pending.t>=1)govEventChoose(M,G,0);
-  if(!G.pending){const m=t-G.t0;const ok=GSCENES.filter(s=>!G.seen.includes(s.id)&&((s.at!==undefined&&m>=s.at&&m<=s.at+6)||(s.when&&s.at===undefined&&s.when(M,G))));const sc=ok.filter(s=>s.at!==undefined).sort((a,b)=>a.at-b.at)[0]||ok[0];if(sc){G.pending={kind:'scene',id:sc.id,t};G.seen.push(sc.id);}}
+  if(!G.pending){const m=t-G.t0;const ok=GSCENES.filter(s=>!G.seen.includes(s.id)&&((s.at!==undefined&&m>=s.at&&m<=s.at+6)||(s.when&&s.at===undefined&&s.when(M,G))));const alt=ok.filter(s=>s.alt);const sc=ok.filter(s=>s.at!==undefined).sort((a,b)=>a.at-b.at)[0]||(alt.length&&!G.lastAlt?alt[0]:null)||ok.find(s=>!s.alt)||ok[0];if(sc){G.pending={kind:'scene',id:sc.id,t};G.seen.push(sc.id);G.lastAlt=!!sc.alt;}}
   else if(G.pending.kind==='scene'&&t-G.pending.t>=1)govSceneChoose(M,G,0);
   else if(G.pending.kind==='intro'&&t-G.pending.t>=1)G.pending=null;
   else if(G.pending.kind==='ninec'&&t-G.pending.t>=1){G.pending=null;G.flags.shortfall=0;}

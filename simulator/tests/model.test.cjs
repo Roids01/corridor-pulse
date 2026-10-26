@@ -519,3 +519,21 @@ test("Wins on your own terms: party-line goals can't be met by skipping the vote
   R.votes.push({ id: "rentcap", yes: true }); assert.equal(line(R), false, "one vote against the base breaks it");
   for (const k of ["dem", "rep", "ind", "lib", "dsa", "biz"]) assert.equal(S.polGovGoals({}, Object.assign({ party: k, tax: {}, log: [], policy: {}, fac: { dem: {}, rep: {} } }, {})).length, 4, k);
 });
+
+test("More storylines: city, State House and governor chains branch, and only the road you took follows up", () => {
+  const ids = (list) => list.map((s) => s.id);
+  assert.ok(ids(S.S2_CITY).includes("pm1") && ids(S.S2_REP).includes("sh1") && ids(S.S2_GOV).includes("gs1"));
+  for (const s of [...S.S2_CITY, ...S.S2_REP, ...S.S2_GOV]) { assert.ok(s.ch.length >= 2, s.id); for (const c of s.ch) assert.ok(typeof c.l === "string" && typeof c.fx === "function", s.id); }
+  // a city term in today's Chelsea reaches the new chains, and a denied permit leads to the lot sale, never the truck complaints
+  const M = S.newModel(Object.assign({ seed: 31 }, PLACES.corridor())), P = Object.assign({}, S.DEFAULTS);
+  for (let i = 0; i < 2; i++) S.step(M, P);
+  S.eraStart(M, M.zones.findIndex((z) => z.id === "chelsea"), "present", {}); const seen = [];
+  for (let i = 0; i < 50; i++) { S.step(M, P); const h = M.hall; if (!h || h.over) break; const k = h.pending && h.pending.kind;
+    if (k === "intro") h.pending = null;
+    else if (k === "scene") { const id = h.pending.id; seen.push(id); S.sceneChoose(M, h, id === "pm1" ? 2 : 0); }
+    else if (k === "event") S.eventChoose(M, h, 0); else if (k === "budget") S.hallSubmit(M, h, S.hallAuto(M, h), true); else if (k === "term") break; }
+  const mine = seen.filter((id) => ids(S.S2_CITY).includes(id));
+  assert.ok(mine.length >= 3, "several new city scenes: " + mine.join(","));
+  if (seen.includes("pm1")) assert.ok(!seen.includes("pm2"), "denying the docks never brings the truck complaints");
+  assert.ok(S.stories2Epilogue("city", M.hall).length >= 1 || mine.length > 0);
+});

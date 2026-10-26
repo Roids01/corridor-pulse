@@ -80,8 +80,8 @@ function repMonth(M,P,t){const R=M.rep;if(!R||R.over)return;const mo=(t-1)%12,yr
     else if(!R.flags['bud'+yr]&&mo===(R.chamber==='House'?3:4)){R.flags['bud'+yr]=1;R.pending={kind:'budget',t};}
     else if(!R.flags['veto'+yr]&&mo===7&&R.amend.some(a=>a.yr===yr&&a.in)){R.flags['veto'+yr]=1;repVetoes(M,R,t);}
     else if(mo>=3&&mo<=10&&!(mo===6&&yr%2===1)&&t-(R.lastVote||R.t0)>=3&&(!repDueScene(M,R,t)||t-(R.lastVote||R.t0)>=5)&&rRnd(R)<0.6){const v=repPickVote(M,R);if(v){R.pending={kind:'vote',id:v,t};R.lastVote=t;}}
-    if(!R.pending&&t-R.t0<R.term){R.seen=R.seen||[];const m=t-R.t0;const paced=t-(R.lastSceneT||-9)>=2;const ok=RSCENES.filter(sc=>!R.seen.includes(sc.id)&&((sc.at!==undefined&&m>=sc.at&&m<=sc.at+9)||((paced||sc.pri)&&sc.when&&sc.at===undefined&&sc.when(M,R))));const np=ok.filter(x=>!x.pri),regular=np.filter(x=>x.at!==undefined).sort((a,b)=>a.at-b.at)[0]||np[0];// priority scenes and the session's own storylines take turns
-      const top=ok.filter(x=>x.pri).sort((a,b)=>(b.pri||0)-(a.pri||0))[0];const sc=top&&top.pri>=2?top:(R.lastPri&&regular)?regular:top||regular;if(sc){R.pending={kind:'scene',id:sc.id,t};R.seen.push(sc.id);R.lastSceneT=t;R.lastPri=!!sc.pri;}}}
+    if(!R.pending&&t-R.t0<R.term){R.seen=R.seen||[];const m=t-R.t0;const paced=t-(R.lastSceneT||-9)>=2;const ok=RSCENES.filter(sc=>!R.seen.includes(sc.id)&&((sc.at!==undefined&&m>=sc.at&&m<=sc.at+9)||((paced||sc.pri)&&sc.when&&sc.at===undefined&&sc.when(M,R))));const np=ok.filter(x=>!x.pri),na=np.filter(x=>x.alt),regular=np.filter(x=>x.at!==undefined).sort((a,b)=>a.at-b.at)[0]||(na.length&&!R.lastAlt?na[0]:null)||np.find(x=>!x.alt)||np[0];// priority scenes and the session's own storylines take turns
+      const top=ok.filter(x=>x.pri).sort((a,b)=>(b.pri||0)-(a.pri||0))[0];const sc=top&&top.pri>=2?top:(R.lastPri&&regular)?regular:top||regular;if(sc){R.pending={kind:'scene',id:sc.id,t};R.seen.push(sc.id);R.lastSceneT=t;R.lastPri=!!sc.pri;if(!sc.pri)R.lastAlt=!!sc.alt;}}}
   else if(t-R.pending.t>=2&&R.pending.kind!=='term')repAuto(M,R);
   if(mo===6&&yr%2===1){const dead=R.bills.filter(b=>b.status==='committee');for(const b of dead){b.status='died';b.due=t;}if(dead.length)repNote(R,t,'Formal sessions ended July 31. '+dead.length+' of your bills died in committee, like most of the thousands filed each session.','warn');}
   // elections: primary in September, general in November, every even year
@@ -123,6 +123,7 @@ function repEpilogue(M,R){const f=R.flags||{},L=[];
   if(f.home==='law')L.push('Your district’s tenant petition became law, a rare thing on Beacon Hill.');else if(f.home==='reported'||f.home==='merits'||f.home==='push')L.push('You pushed your district’s tenant petition; it died with the session, like most.');else if(f.home==='dodge'||f.home==='sit')L.push('Your district’s tenant petition sat in committee without a hearing.');else if(f.home==='no')L.push('You told your district its tenant petition wouldn’t pass, and didn’t file it.');
   if(typeof legisEpilogue==='function')L.push(...legisEpilogue(M,R));
   if(typeof polRepEpilogue==='function')L.push(...polRepEpilogue(M,R));
+  if(typeof stories2Epilogue==='function')L.push(...stories2Epilogue('rep',R));
   if(f.chal==='ally')L.push('The organizer who might have challenged you helped write your bills instead.');if(f.chal==='run')L.push('You faced a real primary.');
   return L;}
 // the vote for leader: everyone votes for the leader; the few who don't are remembered
