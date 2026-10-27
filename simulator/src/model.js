@@ -581,6 +581,9 @@ function step(M,P){CUR=M;
   if(M.zones){const un=M.zones.map(()=>0),nn=M.zones.map(()=>0);const lfz=M.zones.map(()=>0);for(const h of M.hh){nn[h.zone]++;if(!h.ret){lfz[h.zone]++;if(h.emp===null)un[h.zone]++;}}M.zones.forEach((z,i)=>{z.lE=z.lE===undefined?lfz[i]:0.8*z.lE+0.2*lfz[i];z.uE=z.uE===undefined?un[i]:0.8*z.uE+0.2*un[i];z.nE=z.nE===undefined?nn[i]:0.8*z.nE+0.2*nn[i];});}
   if(M.zones){let r=0,hp=0,w=0;for(const z of M.zones){const n=z.n0||1;r+=z.rentU*n;hp+=(z.hp||0)*n;w+=n;}(H.rent=H.rent||[]).push(r/w);(H.hprice=H.hprice||[]).push(hp/w);(H.own=H.own||[]).push(M.hh.filter(h=>!h.renter).length/M.hh.length*100);(H.mort=H.mort||[]).push(mortRate(M)*100);}
   (H.pop=H.pop||[]).push(M.hh.length);(H.ngap=H.ngap||[]).push((M.nurseGap||0)*100);if(M.zones)(H.evict=H.evict||[]).push(M.evictedNow||0);
+  // the chronicle notes turns in the job market and the year's rents, not just the central bank
+  if(H.unemp.length>4&&M.t-(M.lwT||-99)>=6){const du=H.unemp.at(-1)-H.unemp.at(-4);if(du>=1.5){M.lwT=M.t;logEv(M,'Layoffs spread: unemployment up '+du.toFixed(1)+' points in three months, to '+H.unemp.at(-1).toFixed(1)+'%','bad');}else if(du<=-1.5){M.lwT=M.t;logEv(M,'Hiring picks up: unemployment down '+(-du).toFixed(1)+' points in three months, to '+H.unemp.at(-1).toFixed(1)+'%','good');}}
+  if(H.rent&&H.rent.length>13&&M.t%12===0){const g=(H.rent.at(-1)/H.rent.at(-13)-1)*100;logEv(M,'Rents '+(g>=0?'rose ':'fell ')+Math.abs(g).toFixed(1)+'% this year across the region',g>6?'bad':'');}
   H.debt.push(M.gov.debt/ng12*100);H.bankr.push(bankruptNow.length);H.wage.push(avgMonthlyWage(M)/M.cpi);H.credit.push(capRatio*100);
   // recession detection: 3-month real output vs 6 months earlier
   if(H.gdp.length>9){const a=H.gdp.slice(-3).reduce((x,y)=>x+y,0),b=H.gdp.slice(-9,-6).reduce((x,y)=>x+y,0);
@@ -712,7 +715,7 @@ function housing(M,P,t){regionMonth(M);if(M.zones)for(const z of M.zones)z.awayN
     // rents follow incomes, which grow with productivity as well as prices (recently about 1 point a year faster than inflation: Boston-area rents rose roughly 1.5–2.5% a year in 2025–26), plus local pressure
     // a whole neighboring city is a market far bigger than the slice simulated here: its rents follow the region more than its own few dozen moves
     const loc=z.town?0.4:1,anc=z.town?0.03:0.025;
-    let g=piR+0.0006+loc*wt*(0.0025*((z.v0||0.06)-v)/0.06+0.1*press)+anc*((z.rel||1)*avgR/z.rentU-1);z.rentU*=1+clampv(g,-0.01,0.012);z.occ=occ[i];z.vacancy=v;}
+    let g=piR+0.0006+loc*wt*(0.0015*((z.v0||0.06)-v)/0.06+0.08*press)+anc*((z.rel||1)*avgR/z.rentU-1);z.rentU*=1+clampv(g,-0.01,0.012);z.occ=occ[i];z.vacancy=v;}
   if(t%12===0){const top=Z.slice().sort((a,b)=>b.yrDisplaced-a.yrDisplaced)[0];const tot=Z.reduce((a,z)=>a+z.yrDisplaced,0);
     if(tot>0)logEv(M,tot+' households were priced out of their neighborhood this year'+(top.yrDisplaced?', most from '+top.name:''),tot>=10*M.nh/NH?'bad':'');
     for(const z of Z)z.yrDisplaced=0;}}

@@ -66,8 +66,8 @@ function chalFinish(){const c=CHAL;c.done=true;c.result=chalEval();if(playing)$(
   c.policy=Object.entries(A.P).filter(([k,v])=>DEFAULTS[k]!==v&&typeof v!=='object').map(([k,v])=>N[k]?(v?N[k]:'no '+N[k]):k==='auto'?(v?'automatic interest rate':'interest rate set by hand'):k==='arrivals'?'newcomers from abroad: '+['few','typical','many'][v]:L[k]?L[k]+' '+v+'%':k).join(', ');}
 const stars=n=>'★'.repeat(n)+'☆'.repeat(3-n);
 function renderChal(){const el=$('chal-card');if(!el)return;const c=CHAL;
-  if(!c){const html='<div class="rhead"><h2>Challenges</h2></div><p class="note">Reach a goal with the policy levers before time runs out. Each starts the same economy every time, so you can try different strategies and compare.</p><div class="chal-list">'+
-      CHALLENGES.map(d=>'<div class="chal-item"><div><b>'+esc(d.title)+'</b> <span class="chal-meta">'+esc(d.level)+' · '+esc(PLACES[d.place].name)+' · '+(d.months/12)+' year'+(d.months===12?'':'s')+'</span><br><span class="note">'+esc(d.brief)+'</span></div><button data-chal="'+d.id+'">Start</button></div>').join('')+'</div>';
+  if(!c){const html='<div class="rhead"><h2>Start with a challenge</h2></div><p class="note">Reach a goal with the policy levers before time runs out. Each starts the same economy every time, so you can try different strategies and compare.</p><div class="chal-list">'+
+      CHALLENGES.map(d=>'<div class="chal-item"><div><b>'+esc(d.title)+'</b> <span class="chal-meta">'+esc(d.level)+' · '+esc(PLACES[d.place].name)+' · '+(d.months/12)+' year'+(d.months===12?'':'s')+'</span><br><span class="note">'+esc(d.brief)+'</span></div><button data-chal="'+d.id+'">Start</button></div>').join('')+'</div><div class="chal-free"><b>Or just play.</b> <span class="note">Run Chelsea and its neighbors, pull the policy levers, and see what happens.</span><button class="primary" data-free-play>Run the economy</button></div>';
     if(el.dataset.h!==html){el.dataset.h=html;el.innerHTML=html;}return;}
   const m=A.M.t-c.t0,left=Math.max(0,c.d.months-m),r=c.done?c.result:chalEval();
   const row=x=>'<li class="'+(x.ok?'ok':'no')+'"><span>'+(x.ok?'✓':'✗')+'</span> '+esc(x.txt)+' <b>'+esc(x.val)+'</b></li>';
@@ -82,3 +82,5 @@ function chalPrint(){const c=CHAL;if(!c||!c.result)return;const r=c.result;let e
     '<footer><p>Same starting economy every time (seed '+CH_SEED+'), so results can be compared between strategies. A model for building intuition, not a forecast.</p></footer></article>';el.hidden=false;document.body.classList.add('printing');}
 document.addEventListener('click',e=>{const t=e.target;if(!t.closest)return;const s=t.closest('[data-chal]');if(s){chalStart(s.dataset.chal);return;}
   if(t.closest('[data-chal-quit]')){CHAL=null;renderChal();return;}if(t.closest('[data-chal-print]'))chalPrint();});
+
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-free-play]');if(!t)return;if(!playing)$('b-play').click();const k=$('kpis');if(k)k.scrollIntoView({behavior:'smooth',block:'start'});});

@@ -57,7 +57,7 @@ const CH=[
 ];
 const chartEls=[];
 function buildCharts(){const box=$('charts');box.innerHTML='';
-  CH.forEach(c=>{const d=document.createElement('div');d.className='chart';d.id='ch-'+c.k;d.innerHTML='<div class="hd"><span class="t">'+c.t+'</span><span class="v" id="v-'+c.k+'"></span></div><div class="s" id="s-'+c.k+'"></div><canvas id="cv-'+c.k+'" aria-label="'+c.t+' over time"></canvas>';box.appendChild(d);
+  CH.forEach(c=>{const d=document.createElement('div');d.className='chart';d.id='ch-'+c.k;d.innerHTML='<div class="hd"><span class="t">'+c.t+' <button type="button" class="why-b" data-ewhy="'+c.k+'" aria-label="Why did '+c.t.toLowerCase()+' move?">Why?</button></span><span class="v" id="v-'+c.k+'"></span></div><div class="s" id="s-'+c.k+'"></div><canvas id="cv-'+c.k+'" aria-label="'+c.t+' over time"></canvas>';box.appendChild(d);
     const cv=d.querySelector('canvas');chartEls.push({c,cv});
     const move=e=>{const r=cv.getBoundingClientRect();const v=view();const idx=Math.round((e.clientX-r.left-v.pad)/(r.width-v.pad-14)*(v.n-1));hoverT=Math.max(v.start,Math.min(v.start+v.n-1,v.start+idx));showTip(e,c);drawCharts();};
     cv.addEventListener('pointermove',move);cv.addEventListener('pointerdown',move);
@@ -306,7 +306,7 @@ window.addEventListener('resize',()=>{dirty=true;});
 (()=>{let shut={};try{shut=JSON.parse(localStorage.getItem('ath-folds')||'{}');}catch(e){}
   document.querySelectorAll('aside .ctl>.lbl:first-child').forEach(l=>{const c=l.parentElement,name=l.textContent.trim();if(c.children.length<2)return;
     const b=document.createElement('button');b.type='button';b.className='fold';b.textContent=name;l.replaceWith(b);
-    const set=on=>{c.classList.toggle('folded',on);b.setAttribute('aria-expanded',String(!on));};set(!!shut[name]);
+    const set=on=>{c.classList.toggle('folded',on);b.setAttribute('aria-expanded',String(!on));};set(shut[name]!==undefined?!!shut[name]:name!=='Central bank');
     b.onclick=()=>{const on=!c.classList.contains('folded');set(on);shut[name]=on;try{localStorage.setItem('ath-folds',JSON.stringify(shut));}catch(e){}};});})();
 $('s-place').addEventListener('change',()=>{if(CHAL&&!CHAL.done){CHAL=null;renderChal();}});
 $('s-size').addEventListener('change',e=>{sizeMult=+e.target.value;if(sizeMult>1)say('Building a larger economy: this takes a few seconds…');setTimeout(reset,40);});
@@ -327,3 +327,49 @@ setupZoom();readTok();buildCharts();reset();syncControls();renderSaved();request
 if(/^#s=/.test(location.hash||''))openCode(location.hash);
 Store.init().then(async()=>{refreshSaved();AUTO.meta=await Store.autoMeta();if(typeof renderLobby==='function')renderLobby();});
 window.__eco={get A(){return A;},sel:id=>{MAPM.sel=A.M.zones.findIndex(z=>z.id===id);renderZoneCard();renderHall();},get B(){return B;},step:()=>advance(),Store,get checkpoints(){return checkpoints;}};
+
+// ---- why did it move: the economist's charts explain themselves from the last twelve months ----
+function econWhy(k){const M=A.M,H=M.hist,P=A.P,n=H.gdp.length;if(n<13)return['Give it a year: there isn’t enough history yet to explain a change.'];
+  const ago=(a,m)=>a[Math.max(0,a.length-1-m)],d12=a=>a.at(-1)-ago(a,12),pts=v=>(v>=0?'up ':'down ')+Math.abs(v).toFixed(1)+' points';
+  const L=[],why=[];const du=d12(H.unemp),di=d12(H.infl),dr=d12(H.rate),g=(H.gdp.at(-1)/ago(H.gdp,12)-1)*100;
+  const bk=H.bankr.slice(-12).reduce((a,b)=>a+b,0),wg=(H.wage.at(-1)/ago(H.wage,12)-1)*100;
+  const shocks=[];if(M.shock){if(M.shock.energy>0)shocks.push('an energy price shock');if(M.shock.pandemic>0)shocks.push('the pandemic');if(M.shock.boom>0)shocks.push('a technology boom');}
+  for(const x of (M.sshock||[]))if(x.what)shocks.push(x.what.replace(/^./,c=>c.toLowerCase()));
+  const sec=SECTORS.map((s,i)=>{const h=H['s_'+s.id]||[];const now=h.at(-1)||0,then=ago(h,12)||0;return{n:s.name,d:now-then,p:then?(now/then-1)*100:0};}).filter(x=>Math.abs(x.p)>=5).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).slice(0,2);
+  const pol=[];for(const[key,lab,u]of [['incomeTax','income tax','%'],['gov','government spending','% of output'],['benefit','the unemployment benefit','% of wages'],['minWage','the minimum wage','% of the average wage'],['ubi','a basic income','% of the average wage']])if((P[key]||0)!==(DEFAULTS[key]||0))pol.push(lab+' at '+P[key]+u+' (default '+DEFAULTS[key]+')');
+  const rateTxt=P.auto?'The central bank '+(dr>0.25?'raised rates '+dr.toFixed(2)+' points':dr<-0.25?'cut rates '+(-dr).toFixed(2)+' points':'held rates about steady')+' this year':'You held the rate at '+(+P.rate).toFixed(2)+'%';
+  if(k==='unemp'){L.push('Unemployment is '+pts(du)+' over the past year, at '+H.unemp.at(-1).toFixed(1)+'%.');
+    if(sec.length)why.push('Jobs moved most in '+sec.map(x=>x.n.toLowerCase()+' ('+(x.p>0?'+':'')+x.p.toFixed(0)+'%)').join(' and ')+'.');
+    if(bk)why.push(bk+' firm'+(bk>1?'s':'')+' went bankrupt this year, and their workers had to look elsewhere.');
+    why.push(rateTxt+(dr>0.25?'; dearer credit slows hiring.':dr<-0.25?'; cheaper credit helps firms hire.':'.'));}
+  else if(k==='infl'){L.push('Inflation is '+H.infl.at(-1).toFixed(1)+'%, '+pts(di)+' from a year ago.');
+    why.push('Wages after inflation are '+(wg>=0?'up ':'down ')+Math.abs(wg).toFixed(1)+'%. '+(H.unemp.at(-1)<4?'With few people out of work, firms bid up pay and pass it on in prices.':H.unemp.at(-1)>7?'With many people out of work, pay and prices rise slowly.':'The job market is neither tight nor slack.'));
+    why.push(rateTxt+(dr>0.25?', which cools spending with a lag of several months.':'.'));}
+  else if(k==='gdp'){L.push('Output is '+(g>=0?'up ':'down ')+Math.abs(g).toFixed(1)+'% over the past year.');
+    if(sec.length)why.push('The biggest moves were in '+sec.map(x=>x.n.toLowerCase()+' ('+(x.p>0?'+':'')+x.p.toFixed(0)+'% jobs)').join(' and ')+'.');
+    why.push(rateTxt+'.');}
+  else if(k==='rate'){L.push(P.auto?'The central bank follows a rule: it raises rates when inflation runs above 2% and cuts them when unemployment rises.':'You set the rate yourself; it won’t react to anything.');
+    if(P.auto)why.push('Right now inflation is '+H.infl.at(-1).toFixed(1)+'% (target 2%) and unemployment '+H.unemp.at(-1).toFixed(1)+'%, so the rule '+(dr>0.25?'has been raising':dr<-0.25?'has been cutting':'is holding')+' rates.');}
+  else if(k==='gini'){L.push('Inequality of savings is '+(d12(H.gini)>=0?'up':'down')+' '+Math.abs(d12(H.gini)).toFixed(2)+' over the year.');
+    why.push(H.rate.at(-1)>4?'High interest rates pay savers more, and the biggest savers gain most.':'Low interest rates pay savers little.');
+    why.push(du>0.5?'People who lost jobs spent their savings down.':du<-0.5?'People who found work started saving again.':'The job market changed little.');}
+  else if(k==='debt'){L.push('Government debt is '+H.debt.at(-1).toFixed(0)+'% of a year’s output, '+pts(d12(H.debt))+'.');
+    why.push(g<0?'Output fell, so tax revenue fell while benefits rose.':'Revenue grows with output; spending follows your settings.');}
+  else if(k==='rent'){const r=(H.rent.at(-1)/ago(H.rent,12)-1)*100;L.push('Rents are '+(r>=0?'up ':'down ')+Math.abs(r).toFixed(1)+'% over the year.');why.push('Rents follow incomes and prices, plus pressure where homes are full. Where new buildings open, they ease.');}
+  else if(k==='hprice'){why.push('Home prices move with rents and with mortgage rates: '+H.mort.at(-1).toFixed(1)+'% now.');}
+  else if(k==='pop'){why.push('Households arrive for jobs and empty homes, form when young people move out, and leave when they’re priced out or move on.');}
+  if(shocks.length)why.push('Still working through the economy: '+shocks.slice(0,3).join(', ')+'.');
+  if(pol.length)why.push('Your policy differs from the default: '+pol.slice(0,3).join('; ')+'.');
+  const ev=(M.events||[]).filter(e=>M.t-e.t<12&&!/^Policy: /.test(e.txt)).slice(0,3).map(e=>e.txt.replace(/\.$/,''));
+  if(ev.length)why.push('Also this year: '+ev.join('; ')+'.');
+  return L.concat(why);}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ewhy]');if(!b)return;const k=b.dataset.ewhy,c=CH.find(x=>x.k===k);let el=$('econ-why');
+  if(!el){el=document.createElement('section');el.id='econ-why';el.className='card econ-why';el.setAttribute('aria-live','polite');$('charts').insertAdjacentElement('beforebegin',el);}
+  if(el.dataset.k===k&&!el.hidden){el.hidden=true;return;}el.dataset.k=k;el.hidden=false;
+  el.innerHTML='<div class="rhead"><h2>Why '+esc(c.t.toLowerCase())+' moved</h2><button type="button" class="linkish" data-ewhy-close>Close</button></div>'+econWhy(k).map((x,i)=>'<p'+(i===0?' class="ew-lead"':'')+'>'+esc(x)+'</p>').join('')+'<p class="note">As of '+esc(whenLong(A.M.t))+'. The explanation looks at the past twelve months.</p>';
+  el.scrollIntoView({behavior:'smooth',block:'nearest'});});
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-ewhy-close]')){const el=$('econ-why');if(el)el.hidden=true;}});
+// your own policy changes go in the chronicle too
+(function(){const ap=document.querySelector('aside.panel');if(!ap)return;ap.addEventListener('change',e=>{const el=e.target,M=cur().M;if(!M||!M.events)return;
+  if(el.type==='range'){const lab=(document.querySelector('label[for="'+el.id+'"]')||{}).textContent||'A lever';const o=$('o-'+el.id.replace(/^c-/,''));logEv(M,'Policy: '+lab.trim()+' set to '+(o?o.textContent:el.value),'');}
+  else if(el.type==='checkbox'){const lab=(el.closest('label')||{}).textContent||'';if(lab)logEv(M,'Policy: '+lab.trim()+(el.checked?', on':', off'),'');}});})();

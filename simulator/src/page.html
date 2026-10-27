@@ -385,6 +385,24 @@ body.mode-lobby .layout{grid-template-columns:minmax(0,1fr)}body.mode-lobby main
   .hall-sec[data-tab="now"]:has(>.hall-story,>.hall-event) .pol-f{grid-template-columns:repeat(3,minmax(0,1fr))}
   .hall-story p,.hall-event p{max-width:68ch}}
 .hall-paper::after{content:'An invented paper. Its stories come from what happens in the game.';display:block;margin-top:8px;font-size:11.5px;font-style:italic;color:var(--pmut,var(--muted))}
+.ctl .sub{margin-top:10px}
+.chal-free{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--rule,var(--line))}.chal-free .note{flex:1 1 220px;margin:0}
+/* ---- the economist's screens in the same newsprint as the offices ---- */
+body:is(.mode-explore,.show-econ) :is(main .card:not(.hall):not(.lobby),.section .card,.chart,.kpis>.kpi,aside.panel,.scenbar,.mapcard,.explain,.reportbar,.compare){--surface:var(--paper);--ink:var(--pink);--muted:var(--pmut);--line:var(--rule);--accent-soft:var(--paper2);--grid:var(--rule);background:var(--paper);color:var(--pink);border-color:var(--rule);border-radius:4px;box-shadow:0 1px 0 var(--rule),0 10px 24px -18px rgba(0,0,0,.45)}
+body:is(.mode-explore,.show-econ) :is(main .card:not(.hall):not(.lobby),.section .card,aside.panel,.mapcard) :is(h2){font-family:var(--f-display);font-weight:400;font-size:26px;letter-spacing:-.01em}
+body:is(.mode-explore,.show-econ) :is(.section .card,main .card:not(.hall):not(.lobby)) h3{font-family:var(--f-display);font-weight:400}
+body:is(.mode-explore,.show-econ) .kpis>.kpi{background:transparent;box-shadow:none;border:0;border-top:2px solid var(--pink);border-radius:0}
+body:is(.mode-explore,.show-econ) .kpis>.kpi .kv,body:is(.mode-explore,.show-econ) .chart .hd .v{font-family:var(--f-display);color:var(--pink)}
+body:is(.mode-explore,.show-econ) :is(.kpis>.kpi .kt,.chart .hd .t,aside.panel .lbl,aside.panel .fold){font-family:var(--f-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--pmut)}
+body:is(.mode-explore,.show-econ) :is(main .card:not(.hall):not(.lobby),.section .card,aside.panel,.scenbar,.mapcard,.compare,.reportbar) button:not(.why-b):not(.fold){background:transparent;border:1px solid var(--pink);color:var(--pink);border-radius:3px}
+body:is(.mode-explore,.show-econ) aside.panel button.fold{background:transparent;border:0;border-bottom:1px solid var(--rule);border-radius:0;color:var(--pmut);width:100%;text-align:left;padding:8px 0}
+body:is(.mode-explore,.show-econ) aside.panel .seg button[aria-pressed="true"]:not(.fold){background:var(--pink);color:var(--paper)}
+body:is(.mode-explore,.show-econ) :is(main .card:not(.hall):not(.lobby),.section .card,aside.panel,.scenbar,.reportbar) button.primary{background:var(--pink);color:var(--paper)}
+body:is(.mode-explore,.show-econ) aside.panel input[type=range]{accent-color:var(--pink)}
+body:is(.mode-explore,.show-econ) aside.panel .seg button[aria-pressed="true"]{background:var(--pink);color:var(--paper)}
+body:is(.mode-explore,.show-econ) .note{color:var(--pmut)}
+.why-b{font:inherit;font-family:var(--f-body);font-size:11px;letter-spacing:0;text-transform:none;margin-left:6px;padding:1px 7px;border:1px solid var(--rule,var(--line));border-radius:999px;background:transparent;color:var(--pmut,var(--muted));cursor:pointer;vertical-align:1px}.why-b:hover{color:var(--pink,var(--ink));border-color:var(--pink,var(--ink))}
+.econ-why{border-left:4px solid var(--stamp,var(--accent))!important}.econ-why p{margin:6px 0;max-width:72ch}.econ-why .ew-lead{font-family:var(--f-display);font-size:20px;line-height:1.3;margin:6px 0}.econ-why .rhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.econ-why .linkish{border:0!important;background:none!important;text-decoration:underline;color:var(--pmut)!important}
 .coach-pts{margin:6px 0 8px;padding-left:20px}.coach-pts li{margin:3px 0}
 .gbar{border:1px solid var(--rule);border-left:4px solid var(--cA);background:var(--paper2);border-radius:2px;padding:10px 12px;margin:10px 0;scroll-margin-top:90px}.gbar b{font-family:var(--f-display);font-weight:400;font-size:21px}.gbar p{margin:4px 0 8px;font-size:14px}
 .gbar-k{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--cA)}
@@ -437,12 +455,11 @@ body.mode-lobby .layout{grid-template-columns:minmax(0,1fr)}body.mode-lobby main
         <input type="range" id="c-rate" min="0" max="15" step="0.25">
         <small id="cb-note">Automatic follows a Taylor rule: it raises rates when inflation runs above 2% and cuts them when unemployment rises.</small></div>
       <div class="ctl"><div class="top"><label for="c-incomeTax">Income tax</label><output id="o-incomeTax"></output></div><input type="range" id="c-incomeTax" min="0" max="60" step="1"></div>
-      <div class="ctl"><div class="top"><label for="c-corpTax">Corporate tax</label><output id="o-corpTax"></output></div><input type="range" id="c-corpTax" min="0" max="50" step="1"></div>
       <div class="ctl"><div class="top"><label for="c-gov">Government spending</label><output id="o-gov"></output></div><input type="range" id="c-gov" min="0" max="40" step="1"><small>Share of the economy’s full-employment output the government buys.</small></div>
       <div class="ctl"><div class="top"><label for="c-benefit">Unemployment benefit</label><output id="o-benefit"></output></div><input type="range" id="c-benefit" min="0" max="90" step="5"><small>Share of the average wage, paid for up to a year.</small></div>
-      <div class="ctl"><div class="top"><label for="c-ubi">Universal basic income</label><output id="o-ubi"></output></div><input type="range" id="c-ubi" min="0" max="50" step="5"><small>Paid monthly to every household, as a share of the average wage.</small></div>
       <div class="ctl"><div class="top"><label for="c-minWage">Minimum wage</label><output id="o-minWage"></output></div><input type="range" id="c-minWage" min="0" max="100" step="5"><small>As a share of the average wage. Firms won’t hire anyone who earns them less than this.</small></div>
-      <div class="ctl"><span class="lbl">Shocks</span>
+      <div class="ctl"><span class="lbl">What if…</span>
+        <small>Hit the economy with a shock and watch it adjust.</small>
         <div class="shocks">
           <button data-shock="energy">Energy crisis<span>Energy costs triple for a year</span></button>
           <button data-shock="pandemic">Pandemic<span>Spending and work fall for 8 months</span></button>
@@ -459,6 +476,9 @@ body.mode-lobby .layout{grid-template-columns:minmax(0,1fr)}body.mode-lobby main
         </div>
         <div class="shocks" id="transit-shocks" hidden style="margin-top:6px">
         </div></div>
+      <div class="ctl"><span class="lbl">More taxes and transfers</span>
+      <div class="sub"><div class="top"><label for="c-corpTax">Corporate tax</label><output id="o-corpTax"></output></div><input type="range" id="c-corpTax" min="0" max="50" step="1"></div>
+      <div class="sub"><div class="top"><label for="c-ubi">Universal basic income</label><output id="o-ubi"></output></div><input type="range" id="c-ubi" min="0" max="50" step="5"><small>Paid monthly to every household, as a share of the average wage.</small></div></div>
       <div class="ctl"><span class="lbl">People and work</span>
         <div class="top"><label for="c-arrivals">Newcomers from abroad</label><output id="o-arrivals"></output></div>
         <div class="seg" role="group" aria-label="Newcomers from abroad"><button data-arr="0" aria-pressed="false">Few</button><button data-arr="1" aria-pressed="true">Typical</button><button data-arr="2" aria-pressed="false">Many</button></div>
@@ -493,8 +513,8 @@ body.mode-lobby .layout{grid-template-columns:minmax(0,1fr)}body.mode-lobby main
     <main style="min-width:0;display:flex;flex-direction:column;gap:12px">
       <div class="scenbar"><button id="b-save">Save this economy</button><button id="b-compare">Compare a policy</button><select id="s-rewind" aria-label="Go back to an earlier year"><option value="">Go back to…</option></select><span class="msg" id="scen-msg" role="status"></span></div>
       <section class="card lobby" id="lobby"></section>
-      <div class="kpis" id="kpis" aria-live="off" aria-label="The economy at a glance"></div>
       <section class="card chal" id="chal-card" aria-live="polite"></section>
+      <div class="kpis" id="kpis" aria-live="off" aria-label="The economy at a glance"></div>
       <section class="card hall" id="hall-card" hidden></section>
       <section class="card hall" id="gov-card" hidden></section>
       <section class="card hall" id="rep-card" hidden></section>

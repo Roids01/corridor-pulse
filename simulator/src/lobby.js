@@ -21,7 +21,8 @@ function setMode(k){MODE=k;LOBBY=false;const M=A.M;
   if(k==='city'){if(!M.hall){$('hall-card').hidden=false;$('hall-card').scrollIntoView({behavior:'smooth',block:'start'});}}
   if(k==='gov'&&!M.gov2)govRun();
   if(k==='rep'&&!M.rep){$('rep-card').hidden=false;$('rep-card').scrollIntoView({behavior:'smooth',block:'start'});}
-  if(k==='explore'){if(!playing)$('b-play').click();$('kpis').scrollIntoView({behavior:'smooth',block:'start'});}
+  if(k==='explore'){if(place==='simple'&&typeof reset==='function'){place='corridor';$('s-place').value='corridor';reset();syncControls();}
+    $('chal-card').scrollIntoView({behavior:'smooth',block:'start'});}
   applyMode();}
 // which cards show: the active role first; the others fold away until you change role
 function applyMode(){const M=A.M;const role=M.hall?'city':M.gov2&&!M.gov2.ai?'gov':M.rep?'rep':null;if(role&&!MODE){MODE=role;LOBBY=false;}
@@ -31,7 +32,7 @@ function applyMode(){const M=A.M;const role=M.hall?'city':M.gov2&&!M.gov2.ai?'go
   const chal=$('chal-card');if(chal)chal.classList.toggle('folded',!!(MODE&&MODE!=='explore'));
   // the office comes first on the page; the economy's own cards follow it
   const main=document.querySelector('main');if(main){const first=MODE==='gov'?'gov-card':MODE==='rep'?'rep-card':MODE==='city'?'hall-card':null;if(first){const el=$(first),anchor=$('kpis');if(el&&anchor&&el.nextElementSibling!==anchor)anchor.insertAdjacentElement('beforebegin',el);}}
-  const office=MODE&&MODE!=='explore';document.body.classList.toggle('mode-lobby',!MODE);document.body.classList.toggle('mode-office',!!office);for(const k of ['city','gov','rep'])document.body.classList.toggle('mode-'+k,MODE===k);
+  const office=MODE&&MODE!=='explore';document.body.classList.toggle('mode-lobby',!MODE);document.body.classList.toggle('mode-office',!!office);for(const k of ['city','gov','rep','explore'])document.body.classList.toggle('mode-'+k,MODE===k);
   let tg=$('econ-toggle');if(!tg){tg=document.createElement('button');tg.id='econ-toggle';tg.textContent='Show the economy underneath';const sec=$('kpis');if(sec)sec.insertAdjacentElement('beforebegin',tg);tg.addEventListener('click',()=>{const on=document.body.classList.toggle('show-econ');tg.textContent=on?'Hide the economy underneath':'Show the economy underneath';});}
   tg.hidden=!office;
   renderLobby();renderOfficeBar();}

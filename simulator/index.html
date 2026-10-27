@@ -410,6 +410,24 @@ body.mode-lobby .layout{grid-template-columns:minmax(0,1fr)}body.mode-lobby main
   .hall-sec[data-tab="now"]:has(>.hall-story,>.hall-event) .pol-f{grid-template-columns:repeat(3,minmax(0,1fr))}
   .hall-story p,.hall-event p{max-width:68ch}}
 .hall-paper::after{content:'An invented paper. Its stories come from what happens in the game.';display:block;margin-top:8px;font-size:11.5px;font-style:italic;color:var(--pmut,var(--muted))}
+.ctl .sub{margin-top:10px}
+.chal-free{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--rule,var(--line))}.chal-free .note{flex:1 1 220px;margin:0}
+/* ---- the economist's screens in the same newsprint as the offices ---- */
+body:is(.mode-explore,.show-econ) :is(main .card:not(.hall):not(.lobby),.section .card,.chart,.kpis>.kpi,aside.panel,.scenbar,.mapcard,.explain,.reportbar,.compare){--surface:var(--paper);--ink:var(--pink);--muted:var(--pmut);--line:var(--rule);--accent-soft:var(--paper2);--grid:var(--rule);background:var(--paper);color:var(--pink);border-color:var(--rule);border-radius:4px;box-shadow:0 1px 0 var(--rule),0 10px 24px -18px rgba(0,0,0,.45)}
+body:is(.mode-explore,.show-econ) :is(main .card:not(.hall):not(.lobby),.section .card,aside.panel,.mapcard) :is(h2){font-family:var(--f-display);font-weight:400;font-size:26px;letter-spacing:-.01em}
+body:is(.mode-explore,.show-econ) :is(.section .card,main .card:not(.hall):not(.lobby)) h3{font-family:var(--f-display);font-weight:400}
+body:is(.mode-explore,.show-econ) .kpis>.kpi{background:transparent;box-shadow:none;border:0;border-top:2px solid var(--pink);border-radius:0}
+body:is(.mode-explore,.show-econ) .kpis>.kpi .kv,body:is(.mode-explore,.show-econ) .chart .hd .v{font-family:var(--f-display);color:var(--pink)}
+body:is(.mode-explore,.show-econ) :is(.kpis>.kpi .kt,.chart .hd .t,aside.panel .lbl,aside.panel .fold){font-family:var(--f-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--pmut)}
+body:is(.mode-explore,.show-econ) :is(main .card:not(.hall):not(.lobby),.section .card,aside.panel,.scenbar,.mapcard,.compare,.reportbar) button:not(.why-b):not(.fold){background:transparent;border:1px solid var(--pink);color:var(--pink);border-radius:3px}
+body:is(.mode-explore,.show-econ) aside.panel button.fold{background:transparent;border:0;border-bottom:1px solid var(--rule);border-radius:0;color:var(--pmut);width:100%;text-align:left;padding:8px 0}
+body:is(.mode-explore,.show-econ) aside.panel .seg button[aria-pressed="true"]:not(.fold){background:var(--pink);color:var(--paper)}
+body:is(.mode-explore,.show-econ) :is(main .card:not(.hall):not(.lobby),.section .card,aside.panel,.scenbar,.reportbar) button.primary{background:var(--pink);color:var(--paper)}
+body:is(.mode-explore,.show-econ) aside.panel input[type=range]{accent-color:var(--pink)}
+body:is(.mode-explore,.show-econ) aside.panel .seg button[aria-pressed="true"]{background:var(--pink);color:var(--paper)}
+body:is(.mode-explore,.show-econ) .note{color:var(--pmut)}
+.why-b{font:inherit;font-family:var(--f-body);font-size:11px;letter-spacing:0;text-transform:none;margin-left:6px;padding:1px 7px;border:1px solid var(--rule,var(--line));border-radius:999px;background:transparent;color:var(--pmut,var(--muted));cursor:pointer;vertical-align:1px}.why-b:hover{color:var(--pink,var(--ink));border-color:var(--pink,var(--ink))}
+.econ-why{border-left:4px solid var(--stamp,var(--accent))!important}.econ-why p{margin:6px 0;max-width:72ch}.econ-why .ew-lead{font-family:var(--f-display);font-size:20px;line-height:1.3;margin:6px 0}.econ-why .rhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.econ-why .linkish{border:0!important;background:none!important;text-decoration:underline;color:var(--pmut)!important}
 .coach-pts{margin:6px 0 8px;padding-left:20px}.coach-pts li{margin:3px 0}
 .gbar{border:1px solid var(--rule);border-left:4px solid var(--cA);background:var(--paper2);border-radius:2px;padding:10px 12px;margin:10px 0;scroll-margin-top:90px}.gbar b{font-family:var(--f-display);font-weight:400;font-size:21px}.gbar p{margin:4px 0 8px;font-size:14px}
 .gbar-k{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--cA)}
@@ -463,12 +481,11 @@ body.mode-lobby .layout{grid-template-columns:minmax(0,1fr)}body.mode-lobby main
         <input type="range" id="c-rate" min="0" max="15" step="0.25">
         <small id="cb-note">Automatic follows a Taylor rule: it raises rates when inflation runs above 2% and cuts them when unemployment rises.</small></div>
       <div class="ctl"><div class="top"><label for="c-incomeTax">Income tax</label><output id="o-incomeTax"></output></div><input type="range" id="c-incomeTax" min="0" max="60" step="1"></div>
-      <div class="ctl"><div class="top"><label for="c-corpTax">Corporate tax</label><output id="o-corpTax"></output></div><input type="range" id="c-corpTax" min="0" max="50" step="1"></div>
       <div class="ctl"><div class="top"><label for="c-gov">Government spending</label><output id="o-gov"></output></div><input type="range" id="c-gov" min="0" max="40" step="1"><small>Share of the economy’s full-employment output the government buys.</small></div>
       <div class="ctl"><div class="top"><label for="c-benefit">Unemployment benefit</label><output id="o-benefit"></output></div><input type="range" id="c-benefit" min="0" max="90" step="5"><small>Share of the average wage, paid for up to a year.</small></div>
-      <div class="ctl"><div class="top"><label for="c-ubi">Universal basic income</label><output id="o-ubi"></output></div><input type="range" id="c-ubi" min="0" max="50" step="5"><small>Paid monthly to every household, as a share of the average wage.</small></div>
       <div class="ctl"><div class="top"><label for="c-minWage">Minimum wage</label><output id="o-minWage"></output></div><input type="range" id="c-minWage" min="0" max="100" step="5"><small>As a share of the average wage. Firms won’t hire anyone who earns them less than this.</small></div>
-      <div class="ctl"><span class="lbl">Shocks</span>
+      <div class="ctl"><span class="lbl">What if…</span>
+        <small>Hit the economy with a shock and watch it adjust.</small>
         <div class="shocks">
           <button data-shock="energy">Energy crisis<span>Energy costs triple for a year</span></button>
           <button data-shock="pandemic">Pandemic<span>Spending and work fall for 8 months</span></button>
@@ -485,6 +502,9 @@ body.mode-lobby .layout{grid-template-columns:minmax(0,1fr)}body.mode-lobby main
         </div>
         <div class="shocks" id="transit-shocks" hidden style="margin-top:6px">
         </div></div>
+      <div class="ctl"><span class="lbl">More taxes and transfers</span>
+      <div class="sub"><div class="top"><label for="c-corpTax">Corporate tax</label><output id="o-corpTax"></output></div><input type="range" id="c-corpTax" min="0" max="50" step="1"></div>
+      <div class="sub"><div class="top"><label for="c-ubi">Universal basic income</label><output id="o-ubi"></output></div><input type="range" id="c-ubi" min="0" max="50" step="5"><small>Paid monthly to every household, as a share of the average wage.</small></div></div>
       <div class="ctl"><span class="lbl">People and work</span>
         <div class="top"><label for="c-arrivals">Newcomers from abroad</label><output id="o-arrivals"></output></div>
         <div class="seg" role="group" aria-label="Newcomers from abroad"><button data-arr="0" aria-pressed="false">Few</button><button data-arr="1" aria-pressed="true">Typical</button><button data-arr="2" aria-pressed="false">Many</button></div>
@@ -519,8 +539,8 @@ body.mode-lobby .layout{grid-template-columns:minmax(0,1fr)}body.mode-lobby main
     <main style="min-width:0;display:flex;flex-direction:column;gap:12px">
       <div class="scenbar"><button id="b-save">Save this economy</button><button id="b-compare">Compare a policy</button><select id="s-rewind" aria-label="Go back to an earlier year"><option value="">Go back to…</option></select><span class="msg" id="scen-msg" role="status"></span></div>
       <section class="card lobby" id="lobby"></section>
-      <div class="kpis" id="kpis" aria-live="off" aria-label="The economy at a glance"></div>
       <section class="card chal" id="chal-card" aria-live="polite"></section>
+      <div class="kpis" id="kpis" aria-live="off" aria-label="The economy at a glance"></div>
       <section class="card hall" id="hall-card" hidden></section>
       <section class="card hall" id="gov-card" hidden></section>
       <section class="card hall" id="rep-card" hidden></section>
@@ -1526,6 +1546,9 @@ function step(M,P){CUR=M;
   if(M.zones){const un=M.zones.map(()=>0),nn=M.zones.map(()=>0);const lfz=M.zones.map(()=>0);for(const h of M.hh){nn[h.zone]++;if(!h.ret){lfz[h.zone]++;if(h.emp===null)un[h.zone]++;}}M.zones.forEach((z,i)=>{z.lE=z.lE===undefined?lfz[i]:0.8*z.lE+0.2*lfz[i];z.uE=z.uE===undefined?un[i]:0.8*z.uE+0.2*un[i];z.nE=z.nE===undefined?nn[i]:0.8*z.nE+0.2*nn[i];});}
   if(M.zones){let r=0,hp=0,w=0;for(const z of M.zones){const n=z.n0||1;r+=z.rentU*n;hp+=(z.hp||0)*n;w+=n;}(H.rent=H.rent||[]).push(r/w);(H.hprice=H.hprice||[]).push(hp/w);(H.own=H.own||[]).push(M.hh.filter(h=>!h.renter).length/M.hh.length*100);(H.mort=H.mort||[]).push(mortRate(M)*100);}
   (H.pop=H.pop||[]).push(M.hh.length);(H.ngap=H.ngap||[]).push((M.nurseGap||0)*100);if(M.zones)(H.evict=H.evict||[]).push(M.evictedNow||0);
+  // the chronicle notes turns in the job market and the year's rents, not just the central bank
+  if(H.unemp.length>4&&M.t-(M.lwT||-99)>=6){const du=H.unemp.at(-1)-H.unemp.at(-4);if(du>=1.5){M.lwT=M.t;logEv(M,'Layoffs spread: unemployment up '+du.toFixed(1)+' points in three months, to '+H.unemp.at(-1).toFixed(1)+'%','bad');}else if(du<=-1.5){M.lwT=M.t;logEv(M,'Hiring picks up: unemployment down '+(-du).toFixed(1)+' points in three months, to '+H.unemp.at(-1).toFixed(1)+'%','good');}}
+  if(H.rent&&H.rent.length>13&&M.t%12===0){const g=(H.rent.at(-1)/H.rent.at(-13)-1)*100;logEv(M,'Rents '+(g>=0?'rose ':'fell ')+Math.abs(g).toFixed(1)+'% this year across the region',g>6?'bad':'');}
   H.debt.push(M.gov.debt/ng12*100);H.bankr.push(bankruptNow.length);H.wage.push(avgMonthlyWage(M)/M.cpi);H.credit.push(capRatio*100);
   // recession detection: 3-month real output vs 6 months earlier
   if(H.gdp.length>9){const a=H.gdp.slice(-3).reduce((x,y)=>x+y,0),b=H.gdp.slice(-9,-6).reduce((x,y)=>x+y,0);
@@ -1657,7 +1680,7 @@ function housing(M,P,t){regionMonth(M);if(M.zones)for(const z of M.zones)z.awayN
     // rents follow incomes, which grow with productivity as well as prices (recently about 1 point a year faster than inflation: Boston-area rents rose roughly 1.5–2.5% a year in 2025–26), plus local pressure
     // a whole neighboring city is a market far bigger than the slice simulated here: its rents follow the region more than its own few dozen moves
     const loc=z.town?0.4:1,anc=z.town?0.03:0.025;
-    let g=piR+0.0006+loc*wt*(0.0025*((z.v0||0.06)-v)/0.06+0.1*press)+anc*((z.rel||1)*avgR/z.rentU-1);z.rentU*=1+clampv(g,-0.01,0.012);z.occ=occ[i];z.vacancy=v;}
+    let g=piR+0.0006+loc*wt*(0.0015*((z.v0||0.06)-v)/0.06+0.08*press)+anc*((z.rel||1)*avgR/z.rentU-1);z.rentU*=1+clampv(g,-0.01,0.012);z.occ=occ[i];z.vacancy=v;}
   if(t%12===0){const top=Z.slice().sort((a,b)=>b.yrDisplaced-a.yrDisplaced)[0];const tot=Z.reduce((a,z)=>a+z.yrDisplaced,0);
     if(tot>0)logEv(M,tot+' households were priced out of their neighborhood this year'+(top.yrDisplaced?', most from '+top.name:''),tot>=10*M.nh/NH?'bad':'');
     for(const z of Z)z.yrDisplaced=0;}}
@@ -5837,8 +5860,8 @@ function chalFinish(){const c=CHAL;c.done=true;c.result=chalEval();if(playing)$(
   c.policy=Object.entries(A.P).filter(([k,v])=>DEFAULTS[k]!==v&&typeof v!=='object').map(([k,v])=>N[k]?(v?N[k]:'no '+N[k]):k==='auto'?(v?'automatic interest rate':'interest rate set by hand'):k==='arrivals'?'newcomers from abroad: '+['few','typical','many'][v]:L[k]?L[k]+' '+v+'%':k).join(', ');}
 const stars=n=>'★'.repeat(n)+'☆'.repeat(3-n);
 function renderChal(){const el=$('chal-card');if(!el)return;const c=CHAL;
-  if(!c){const html='<div class="rhead"><h2>Challenges</h2></div><p class="note">Reach a goal with the policy levers before time runs out. Each starts the same economy every time, so you can try different strategies and compare.</p><div class="chal-list">'+
-      CHALLENGES.map(d=>'<div class="chal-item"><div><b>'+esc(d.title)+'</b> <span class="chal-meta">'+esc(d.level)+' · '+esc(PLACES[d.place].name)+' · '+(d.months/12)+' year'+(d.months===12?'':'s')+'</span><br><span class="note">'+esc(d.brief)+'</span></div><button data-chal="'+d.id+'">Start</button></div>').join('')+'</div>';
+  if(!c){const html='<div class="rhead"><h2>Start with a challenge</h2></div><p class="note">Reach a goal with the policy levers before time runs out. Each starts the same economy every time, so you can try different strategies and compare.</p><div class="chal-list">'+
+      CHALLENGES.map(d=>'<div class="chal-item"><div><b>'+esc(d.title)+'</b> <span class="chal-meta">'+esc(d.level)+' · '+esc(PLACES[d.place].name)+' · '+(d.months/12)+' year'+(d.months===12?'':'s')+'</span><br><span class="note">'+esc(d.brief)+'</span></div><button data-chal="'+d.id+'">Start</button></div>').join('')+'</div><div class="chal-free"><b>Or just play.</b> <span class="note">Run Chelsea and its neighbors, pull the policy levers, and see what happens.</span><button class="primary" data-free-play>Run the economy</button></div>';
     if(el.dataset.h!==html){el.dataset.h=html;el.innerHTML=html;}return;}
   const m=A.M.t-c.t0,left=Math.max(0,c.d.months-m),r=c.done?c.result:chalEval();
   const row=x=>'<li class="'+(x.ok?'ok':'no')+'"><span>'+(x.ok?'✓':'✗')+'</span> '+esc(x.txt)+' <b>'+esc(x.val)+'</b></li>';
@@ -5853,6 +5876,8 @@ function chalPrint(){const c=CHAL;if(!c||!c.result)return;const r=c.result;let e
     '<footer><p>Same starting economy every time (seed '+CH_SEED+'), so results can be compared between strategies. A model for building intuition, not a forecast.</p></footer></article>';el.hidden=false;document.body.classList.add('printing');}
 document.addEventListener('click',e=>{const t=e.target;if(!t.closest)return;const s=t.closest('[data-chal]');if(s){chalStart(s.dataset.chal);return;}
   if(t.closest('[data-chal-quit]')){CHAL=null;renderChal();return;}if(t.closest('[data-chal-print]'))chalPrint();});
+
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-free-play]');if(!t)return;if(!playing)$('b-play').click();const k=$('kpis');if(k)k.scrollIntoView({behavior:'smooth',block:'start'});});
 
 // ===== Scene art: small ink drawings for each era and office, drawn in the paper style =====
 // Original line drawings (no photographs): stroke in the page's ink, one accent in the stamp red.
@@ -6496,7 +6521,8 @@ function setMode(k){MODE=k;LOBBY=false;const M=A.M;
   if(k==='city'){if(!M.hall){$('hall-card').hidden=false;$('hall-card').scrollIntoView({behavior:'smooth',block:'start'});}}
   if(k==='gov'&&!M.gov2)govRun();
   if(k==='rep'&&!M.rep){$('rep-card').hidden=false;$('rep-card').scrollIntoView({behavior:'smooth',block:'start'});}
-  if(k==='explore'){if(!playing)$('b-play').click();$('kpis').scrollIntoView({behavior:'smooth',block:'start'});}
+  if(k==='explore'){if(place==='simple'&&typeof reset==='function'){place='corridor';$('s-place').value='corridor';reset();syncControls();}
+    $('chal-card').scrollIntoView({behavior:'smooth',block:'start'});}
   applyMode();}
 // which cards show: the active role first; the others fold away until you change role
 function applyMode(){const M=A.M;const role=M.hall?'city':M.gov2&&!M.gov2.ai?'gov':M.rep?'rep':null;if(role&&!MODE){MODE=role;LOBBY=false;}
@@ -6506,7 +6532,7 @@ function applyMode(){const M=A.M;const role=M.hall?'city':M.gov2&&!M.gov2.ai?'go
   const chal=$('chal-card');if(chal)chal.classList.toggle('folded',!!(MODE&&MODE!=='explore'));
   // the office comes first on the page; the economy's own cards follow it
   const main=document.querySelector('main');if(main){const first=MODE==='gov'?'gov-card':MODE==='rep'?'rep-card':MODE==='city'?'hall-card':null;if(first){const el=$(first),anchor=$('kpis');if(el&&anchor&&el.nextElementSibling!==anchor)anchor.insertAdjacentElement('beforebegin',el);}}
-  const office=MODE&&MODE!=='explore';document.body.classList.toggle('mode-lobby',!MODE);document.body.classList.toggle('mode-office',!!office);for(const k of ['city','gov','rep'])document.body.classList.toggle('mode-'+k,MODE===k);
+  const office=MODE&&MODE!=='explore';document.body.classList.toggle('mode-lobby',!MODE);document.body.classList.toggle('mode-office',!!office);for(const k of ['city','gov','rep','explore'])document.body.classList.toggle('mode-'+k,MODE===k);
   let tg=$('econ-toggle');if(!tg){tg=document.createElement('button');tg.id='econ-toggle';tg.textContent='Show the economy underneath';const sec=$('kpis');if(sec)sec.insertAdjacentElement('beforebegin',tg);tg.addEventListener('click',()=>{const on=document.body.classList.toggle('show-econ');tg.textContent=on?'Hide the economy underneath':'Show the economy underneath';});}
   tg.hidden=!office;
   renderLobby();renderOfficeBar();}
@@ -6798,7 +6824,7 @@ const CH=[
 ];
 const chartEls=[];
 function buildCharts(){const box=$('charts');box.innerHTML='';
-  CH.forEach(c=>{const d=document.createElement('div');d.className='chart';d.id='ch-'+c.k;d.innerHTML='<div class="hd"><span class="t">'+c.t+'</span><span class="v" id="v-'+c.k+'"></span></div><div class="s" id="s-'+c.k+'"></div><canvas id="cv-'+c.k+'" aria-label="'+c.t+' over time"></canvas>';box.appendChild(d);
+  CH.forEach(c=>{const d=document.createElement('div');d.className='chart';d.id='ch-'+c.k;d.innerHTML='<div class="hd"><span class="t">'+c.t+' <button type="button" class="why-b" data-ewhy="'+c.k+'" aria-label="Why did '+c.t.toLowerCase()+' move?">Why?</button></span><span class="v" id="v-'+c.k+'"></span></div><div class="s" id="s-'+c.k+'"></div><canvas id="cv-'+c.k+'" aria-label="'+c.t+' over time"></canvas>';box.appendChild(d);
     const cv=d.querySelector('canvas');chartEls.push({c,cv});
     const move=e=>{const r=cv.getBoundingClientRect();const v=view();const idx=Math.round((e.clientX-r.left-v.pad)/(r.width-v.pad-14)*(v.n-1));hoverT=Math.max(v.start,Math.min(v.start+v.n-1,v.start+idx));showTip(e,c);drawCharts();};
     cv.addEventListener('pointermove',move);cv.addEventListener('pointerdown',move);
@@ -7047,7 +7073,7 @@ window.addEventListener('resize',()=>{dirty=true;});
 (()=>{let shut={};try{shut=JSON.parse(localStorage.getItem('ath-folds')||'{}');}catch(e){}
   document.querySelectorAll('aside .ctl>.lbl:first-child').forEach(l=>{const c=l.parentElement,name=l.textContent.trim();if(c.children.length<2)return;
     const b=document.createElement('button');b.type='button';b.className='fold';b.textContent=name;l.replaceWith(b);
-    const set=on=>{c.classList.toggle('folded',on);b.setAttribute('aria-expanded',String(!on));};set(!!shut[name]);
+    const set=on=>{c.classList.toggle('folded',on);b.setAttribute('aria-expanded',String(!on));};set(shut[name]!==undefined?!!shut[name]:name!=='Central bank');
     b.onclick=()=>{const on=!c.classList.contains('folded');set(on);shut[name]=on;try{localStorage.setItem('ath-folds',JSON.stringify(shut));}catch(e){}};});})();
 $('s-place').addEventListener('change',()=>{if(CHAL&&!CHAL.done){CHAL=null;renderChal();}});
 $('s-size').addEventListener('change',e=>{sizeMult=+e.target.value;if(sizeMult>1)say('Building a larger economy: this takes a few seconds…');setTimeout(reset,40);});
@@ -7068,6 +7094,52 @@ setupZoom();readTok();buildCharts();reset();syncControls();renderSaved();request
 if(/^#s=/.test(location.hash||''))openCode(location.hash);
 Store.init().then(async()=>{refreshSaved();AUTO.meta=await Store.autoMeta();if(typeof renderLobby==='function')renderLobby();});
 window.__eco={get A(){return A;},sel:id=>{MAPM.sel=A.M.zones.findIndex(z=>z.id===id);renderZoneCard();renderHall();},get B(){return B;},step:()=>advance(),Store,get checkpoints(){return checkpoints;}};
+
+// ---- why did it move: the economist's charts explain themselves from the last twelve months ----
+function econWhy(k){const M=A.M,H=M.hist,P=A.P,n=H.gdp.length;if(n<13)return['Give it a year: there isn’t enough history yet to explain a change.'];
+  const ago=(a,m)=>a[Math.max(0,a.length-1-m)],d12=a=>a.at(-1)-ago(a,12),pts=v=>(v>=0?'up ':'down ')+Math.abs(v).toFixed(1)+' points';
+  const L=[],why=[];const du=d12(H.unemp),di=d12(H.infl),dr=d12(H.rate),g=(H.gdp.at(-1)/ago(H.gdp,12)-1)*100;
+  const bk=H.bankr.slice(-12).reduce((a,b)=>a+b,0),wg=(H.wage.at(-1)/ago(H.wage,12)-1)*100;
+  const shocks=[];if(M.shock){if(M.shock.energy>0)shocks.push('an energy price shock');if(M.shock.pandemic>0)shocks.push('the pandemic');if(M.shock.boom>0)shocks.push('a technology boom');}
+  for(const x of (M.sshock||[]))if(x.what)shocks.push(x.what.replace(/^./,c=>c.toLowerCase()));
+  const sec=SECTORS.map((s,i)=>{const h=H['s_'+s.id]||[];const now=h.at(-1)||0,then=ago(h,12)||0;return{n:s.name,d:now-then,p:then?(now/then-1)*100:0};}).filter(x=>Math.abs(x.p)>=5).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).slice(0,2);
+  const pol=[];for(const[key,lab,u]of [['incomeTax','income tax','%'],['gov','government spending','% of output'],['benefit','the unemployment benefit','% of wages'],['minWage','the minimum wage','% of the average wage'],['ubi','a basic income','% of the average wage']])if((P[key]||0)!==(DEFAULTS[key]||0))pol.push(lab+' at '+P[key]+u+' (default '+DEFAULTS[key]+')');
+  const rateTxt=P.auto?'The central bank '+(dr>0.25?'raised rates '+dr.toFixed(2)+' points':dr<-0.25?'cut rates '+(-dr).toFixed(2)+' points':'held rates about steady')+' this year':'You held the rate at '+(+P.rate).toFixed(2)+'%';
+  if(k==='unemp'){L.push('Unemployment is '+pts(du)+' over the past year, at '+H.unemp.at(-1).toFixed(1)+'%.');
+    if(sec.length)why.push('Jobs moved most in '+sec.map(x=>x.n.toLowerCase()+' ('+(x.p>0?'+':'')+x.p.toFixed(0)+'%)').join(' and ')+'.');
+    if(bk)why.push(bk+' firm'+(bk>1?'s':'')+' went bankrupt this year, and their workers had to look elsewhere.');
+    why.push(rateTxt+(dr>0.25?'; dearer credit slows hiring.':dr<-0.25?'; cheaper credit helps firms hire.':'.'));}
+  else if(k==='infl'){L.push('Inflation is '+H.infl.at(-1).toFixed(1)+'%, '+pts(di)+' from a year ago.');
+    why.push('Wages after inflation are '+(wg>=0?'up ':'down ')+Math.abs(wg).toFixed(1)+'%. '+(H.unemp.at(-1)<4?'With few people out of work, firms bid up pay and pass it on in prices.':H.unemp.at(-1)>7?'With many people out of work, pay and prices rise slowly.':'The job market is neither tight nor slack.'));
+    why.push(rateTxt+(dr>0.25?', which cools spending with a lag of several months.':'.'));}
+  else if(k==='gdp'){L.push('Output is '+(g>=0?'up ':'down ')+Math.abs(g).toFixed(1)+'% over the past year.');
+    if(sec.length)why.push('The biggest moves were in '+sec.map(x=>x.n.toLowerCase()+' ('+(x.p>0?'+':'')+x.p.toFixed(0)+'% jobs)').join(' and ')+'.');
+    why.push(rateTxt+'.');}
+  else if(k==='rate'){L.push(P.auto?'The central bank follows a rule: it raises rates when inflation runs above 2% and cuts them when unemployment rises.':'You set the rate yourself; it won’t react to anything.');
+    if(P.auto)why.push('Right now inflation is '+H.infl.at(-1).toFixed(1)+'% (target 2%) and unemployment '+H.unemp.at(-1).toFixed(1)+'%, so the rule '+(dr>0.25?'has been raising':dr<-0.25?'has been cutting':'is holding')+' rates.');}
+  else if(k==='gini'){L.push('Inequality of savings is '+(d12(H.gini)>=0?'up':'down')+' '+Math.abs(d12(H.gini)).toFixed(2)+' over the year.');
+    why.push(H.rate.at(-1)>4?'High interest rates pay savers more, and the biggest savers gain most.':'Low interest rates pay savers little.');
+    why.push(du>0.5?'People who lost jobs spent their savings down.':du<-0.5?'People who found work started saving again.':'The job market changed little.');}
+  else if(k==='debt'){L.push('Government debt is '+H.debt.at(-1).toFixed(0)+'% of a year’s output, '+pts(d12(H.debt))+'.');
+    why.push(g<0?'Output fell, so tax revenue fell while benefits rose.':'Revenue grows with output; spending follows your settings.');}
+  else if(k==='rent'){const r=(H.rent.at(-1)/ago(H.rent,12)-1)*100;L.push('Rents are '+(r>=0?'up ':'down ')+Math.abs(r).toFixed(1)+'% over the year.');why.push('Rents follow incomes and prices, plus pressure where homes are full. Where new buildings open, they ease.');}
+  else if(k==='hprice'){why.push('Home prices move with rents and with mortgage rates: '+H.mort.at(-1).toFixed(1)+'% now.');}
+  else if(k==='pop'){why.push('Households arrive for jobs and empty homes, form when young people move out, and leave when they’re priced out or move on.');}
+  if(shocks.length)why.push('Still working through the economy: '+shocks.slice(0,3).join(', ')+'.');
+  if(pol.length)why.push('Your policy differs from the default: '+pol.slice(0,3).join('; ')+'.');
+  const ev=(M.events||[]).filter(e=>M.t-e.t<12&&!/^Policy: /.test(e.txt)).slice(0,3).map(e=>e.txt.replace(/\.$/,''));
+  if(ev.length)why.push('Also this year: '+ev.join('; ')+'.');
+  return L.concat(why);}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ewhy]');if(!b)return;const k=b.dataset.ewhy,c=CH.find(x=>x.k===k);let el=$('econ-why');
+  if(!el){el=document.createElement('section');el.id='econ-why';el.className='card econ-why';el.setAttribute('aria-live','polite');$('charts').insertAdjacentElement('beforebegin',el);}
+  if(el.dataset.k===k&&!el.hidden){el.hidden=true;return;}el.dataset.k=k;el.hidden=false;
+  el.innerHTML='<div class="rhead"><h2>Why '+esc(c.t.toLowerCase())+' moved</h2><button type="button" class="linkish" data-ewhy-close>Close</button></div>'+econWhy(k).map((x,i)=>'<p'+(i===0?' class="ew-lead"':'')+'>'+esc(x)+'</p>').join('')+'<p class="note">As of '+esc(whenLong(A.M.t))+'. The explanation looks at the past twelve months.</p>';
+  el.scrollIntoView({behavior:'smooth',block:'nearest'});});
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-ewhy-close]')){const el=$('econ-why');if(el)el.hidden=true;}});
+// your own policy changes go in the chronicle too
+(function(){const ap=document.querySelector('aside.panel');if(!ap)return;ap.addEventListener('change',e=>{const el=e.target,M=cur().M;if(!M||!M.events)return;
+  if(el.type==='range'){const lab=(document.querySelector('label[for="'+el.id+'"]')||{}).textContent||'A lever';const o=$('o-'+el.id.replace(/^c-/,''));logEv(M,'Policy: '+lab.trim()+' set to '+(o?o.textContent:el.value),'');}
+  else if(el.type==='checkbox'){const lab=(el.closest('label')||{}).textContent||'';if(lab)logEv(M,'Policy: '+lab.trim()+(el.checked?', on':', off'),'');}});})();
 
 // ===== Street map and live MBTA (site version only) =====
 (function(){
