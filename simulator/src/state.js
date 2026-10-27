@@ -58,7 +58,7 @@ function govMoodParts(M,G,h){const W=G.W||1;const tax=-(G.tax.income-5)*0.12*(h.
   const rent=h.renter?-clampv(avgRent(M)/W/(G.rent0/G.W0)-1,-0.3,0.5)*0.8:0;
   const transit=h.rides&&M.crowd?-(Math.max(...Object.values(M.crowd).concat([1]))-1)*0.08-(G.fund<1?(1-G.fund)*0.6:0):0;
   const z=M.zones[h.zone];const svc=((z.svc||1)-1)*0.3+((z.school||50)-(z.school0||50))/40;
-  const health=-(G.uninsured-0.03)*2.5*(h.skill<0.9?1.5:0.7);
+  const health=-(G.uninsured-0.03)*4*(h.skill<0.9?1.5:0.7);
   return{tax,jobs,econ,rent,transit,svc,health};}
 function govMood(M,G){let w=0,yes=0;const reg={gb:[0,0],rest:[0,0]};
   for(const h of M.hh){const p=govMoodParts(M,G,h);let s=0;for(const k in p)s+=clampv(p[k],-0.5,0.5);const m=lean(h)+0.05+(G.honey>0?0.1:0)+(G.buzz||0)+squash(s);const wt=(h.renter?0.8:1.3)*((h.age||40)>55?1.3:1);
