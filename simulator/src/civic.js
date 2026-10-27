@@ -69,11 +69,12 @@ function grantCost(H,p){let c=0;for(const id in p.grants||{})c+=GRANT_LV[p.grant
 function dealCost(H,p){return(p.deals||[]).reduce((s,d)=>s+(d.amt||0),0);}
 
 // ---- a councillor's own considerations: friends, memories, deals, and what came up at the hearing ----
-function civicScore(M,H,b,p){let s=0;
-  if(b.tie){const o=H.orgs.find(x=>x.id===b.tie);if(o){s+=(o.rel-0.5)*0.3;if(o.askId&&askMet(H,o,p))s+=0.15;else if(o.askId)s-=0.08;}}
-  for(const m of b.mem||[]){const age=(M.t-m.t)/12;if(age>2)continue;s+=(m.kind==='grudge'?-0.15:m.kind==='favor'?0.08:0)*(1-age/2);}
-  if((p.deals||[]).some(d=>d.who===b.name))s+=0.5;
-  return s;}
+function civicParts(M,H,b,p){const P={org:0,mem:0,deal:0};
+  if(b.tie){const o=H.orgs.find(x=>x.id===b.tie);if(o){P.org+=(o.rel-0.5)*0.3;if(o.askId&&askMet(H,o,p))P.org+=0.15;else if(o.askId)P.org-=0.08;}}
+  for(const m of b.mem||[]){const age=(M.t-m.t)/12;if(age>2)continue;P.mem+=(m.kind==='grudge'?-0.15:m.kind==='favor'?0.08:0)*(1-age/2);}
+  if((p.deals||[]).some(d=>d.who===b.name))P.deal=0.5;
+  return P;}
+function civicScore(M,H,b,p){const P=civicParts(M,H,b,p);return P.org+P.mem+P.deal;}
 function remember(b,t,kind,txt){b.mem=b.mem||[];b.mem.unshift({t,kind,txt});if(b.mem.length>6)b.mem.length=6;}
 
 // ---- deals: a councillor who would vote no names a price ----
@@ -179,8 +180,9 @@ const EVENTS=[
       {l:'Cut city hall to cover it',n:'Services slip',fx:(M,H)=>{H.spend.fixed+=S$(H,1.0);H.spend.admin-=S$(H,1.0);}}]}];
 function bigFirm(M,H){return M.firms.filter(f=>f.zone===H.z&&!isHealth(f)).sort((a,b)=>b.workers.length-a.workers.length)[0];}
 function eventPick(M,H,t){const mo=(t-1)%12;const ok=EVENTS.filter(e=>(e.rep||!H.events.includes(e.id))&&(typeof eventAllowed!=='function'||eventAllowed(H,e.id))&&e.when(M,H,mo));if(!ok.length)return null;return ok[Math.floor(hallRnd(H)*ok.length)];}
-function eventChoose(M,H,i){const P=H.pending;if(!P||P.kind!=='event')return;const e=EVENTS.find(x=>x.id===P.id),c=e&&e.ch[i];if(!c)return;c.fx(M,H);
-  hallNote(H,M.t,e.title+': '+c.l.toLowerCase()+'.',  'info');if(typeof paper==='function'&&H.paper)paper(H,M.t,e.title,'City Hall’s choice: '+c.l.replace(/^“|”$/g,'').replace(/[.]$/,'')+'.');H.pending=null;H.lastChoice={id:e.id,i};}
+const evS=(v,M,H)=>typeof v==='function'?v(M,H):v;// event text can depend on who is involved
+function eventChoose(M,H,i){const P=H.pending;if(!P||P.kind!=='event')return;const e=EVENTS.find(x=>x.id===P.id),c=e&&e.ch[i];if(!c)return;const title=evS(e.title,M,H),l=evS(c.l,M,H);c.fx(M,H);
+  hallNote(H,M.t,title+': '+l.replace(/^./,x=>x.toLowerCase())+'.',  'info');if(typeof paper==='function'&&H.paper)paper(H,M.t,title,'City Hall’s choice: '+l.replace(/^“|”$/g,'').replace(/[.]$/,'')+'.');H.pending=null;H.lastChoice={id:e.id,i};}
 // things that come back months later
 function laterMonth(M,H,t){const z=M.zones[H.z];for(const L of H.later){if(L.done||t<L.t)continue;L.done=true;
   if(L.id==='units'){const u=Math.max(1,Math.round(L.n/H.scale));z.units+=u;z.added=(z.added||0)+u;if(L.aff)H.builtAff+=L.aff;hallNote(H,t,(L.n>=400?'The new buildings opened: ':'The waterfront building opened: ')+L.n+' apartments'+(L.aff?', '+L.aff+' of them affordable':'')+'.','good');}
@@ -203,7 +205,7 @@ function civicMonth(M,H,t){if(!H.orgs)return;const z=M.zones[H.z],mo=(t-1)%12;
   const g=H.grants||{};let svc=0,env=0;for(const id in g){const r=orgDef(H,id).role;if(r==='services')svc=g[id];if(r==='env')env=g[id];}
   {const cur=z.evictHelp||1,tg=1-0.2*svc;z.evictHelp=cur+(tg-cur)*0.1;}z.floodProt=1-0.05*env;H.env+=0.15*env;
   // events, outside budget season
-  if(!H.pending&&!(mo>=3&&mo<=5)&&t-H.lastEvent>=3&&hallRnd(H)<0.45){const e=eventPick(M,H,t);if(e){H.pending={kind:'event',id:e.id,t};H.lastEvent=t;if(!e.rep)H.events.push(e.id);}}
+  if(!H.pending&&!(mo>=3&&mo<=5)&&t-H.lastEvent>=3&&hallRnd(H)<0.45){let e=eventPick(M,H,t);if(e&&e.prep&&!e.prep(M,H))e=null;if(e){H.pending={kind:'event',id:e.id,t};H.lastEvent=t;if(!e.rep)H.events.push(e.id);}}
   // nobody chose (no one at the screen): the first choice happens
   else if(H.pending&&H.pending.kind==='event'&&t-H.pending.t>=1)eventChoose(M,H,0);
   if(H.pending&&H.pending.kind==='budget'&&!H.hearing)hallHearing(M,H);
@@ -216,6 +218,7 @@ function civicAdopted(M,H,p,log){if(!H.orgs)return;
   if(H.cls&&H.clsLast!==undefined&&H.cls.shift!==H.clsLast){const d=H.cls.shift-H.clsLast;for(const id of ['chamber','port','devs'])fxOrg(H,id,-d*0.5);log.push(d>0?'Businesses say the shift onto commercial property will cost jobs.':'Businesses welcomed the lower commercial rate; homeowners noticed their bills.');}
   if(H.cls)H.clsLast=H.cls.shift;
   if(H.sc){const pr=hallProject(M,H,p),r=pr.spend.schools/pr.need.schools;if(r<0.985)hallNote(H,M.t,'School Committee chair '+H.sc.name+': “This budget means larger classes and fewer aides. The committee will decide what to cut, but the council should know what it voted for.”','warn');else if(r>1.03)hallNote(H,M.t,'School Committee chair '+H.sc.name+' thanked the council: the committee will put the extra money into reading specialists and counsellors.','good');}
+  if(typeof councilAdopted==='function')councilAdopted(M,H,p,log);
   // promises: deals made last year must be kept this year, or councillors remember
   for(const old of H.deals||[]){const b=H.board.find(x=>x.name===old.who);if(!b)continue;const kept=(p.deals||[]).some(d=>d.who===old.who)||old.cond==='levy2'&&p.levy<=2.0001||old.k&&(p.d[old.k]||0)>=DEPTS.find(d=>d.k===old.k).g*100;
     if(kept){remember(b,M.t,'favor','You kept your promise: '+old.what);b.trust=clampv(b.trust+0.05,0,1);}

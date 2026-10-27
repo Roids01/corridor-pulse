@@ -20,7 +20,7 @@ export const CORE = [
   "model.js",               // the economy: households, firms, bank, government, towns, transit, climate
   "data/ma-gov.js",         // forms of government for all 351 cities and towns
   "govern.js",              // City Hall: run one city or town
-  "civic.js", "c311.js",    // organizations, events, 311, deals and hearings around City Hall
+  "civic.js", "council.js", "c311.js",    // organizations, events, 311, deals and hearings around City Hall
   "story.js", "chelsea.js", "ideology.js", "factions.js",               // eras of Chelsea history, people in your office, the paper
   "state.js",               // the Corner Office: govern Massachusetts
   "data/ma-districts.js",   // State House and Senate districts as shares of towns

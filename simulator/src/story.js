@@ -170,7 +170,7 @@ const SCENES=[
   {id:'g4',era:'present',when:(M,H)=>H.flags.growth==='hold'&&since(M,H,'growth')>=12,who:H=>who(H,'fin'),txt:(M,H)=>'“New growth added almost nothing to the levy limit this year. Fixed costs grew three times faster than the levy. Without buildings, the only other door is an override, and the last time Chelsea asked, in 1991, voters said no.”',
     ch:[{l:'“Bring the rezoning back, with the groups at the table.”',n:'A second chance at growth',fx:(M,H)=>{fl(M,H,'growth','cba');fxOrg(H,'tnd',0.1);H.later.push({t:M.t+20,id:'units',n:220,aff:44});H.growthBonus=(H.growthBonus||0)+S$(H,0.7);}},
       {l:'“Then we prepare an override, the first since 1991.”',n:'A campaign; voters decide',fx:(M,H)=>{fl(M,H,'revenue',2);fxBuzz(H,-0.01);}}]},
-  {id:'w2',era:'present',when:(M,H)=>H.flags.revenue&&M.t-H.t0>=16&&!H.flags.w2,who:H=>'Council President '+H.board[0].name,txt:()=>'“You’ve talked about revenue since your first week. Chelsea voters turned down the last Proposition 2½ override, in 1991. If you’re going to try again, the council needs a year to sell it, and a clear list of what it buys.”',
+  {id:'w2',era:'present',when:(M,H)=>H.flags.revenue&&M.t-H.t0>=16&&!H.flags.w2,who:H=>'Council President '+presOf(H).name,txt:()=>'“You’ve talked about revenue since your first week. Chelsea voters turned down the last Proposition 2½ override, in 1991. If you’re going to try again, the council needs a year to sell it, and a clear list of what it buys.”',
     ch:[{l:'“Next spring. Schools and firefighters, nothing else.”',n:'Voters like a short list',fx:(M,H)=>{fl(M,H,'w2','plan');H.ovrBoost=0.06;}},
       {l:'“Not yet. I want growth to carry us first.”',n:'The idea waits',fx:(M,H)=>{fl(M,H,'w2','wait');}}]},
   // ---- 1908 ----
@@ -210,7 +210,7 @@ const SCENES=[
     ch:[{l:'Lay off a quarter of city workers now',n:'Balances the books; services collapse',fx:(M,H)=>{for(const d of DEPTS){H.spend[d.k]*=0.85;}fxOrg(H,'unions',-0.4);H.flags.layoffs=1;}},
       {l:'Ask voters for the override again, smaller',n:'A second try often passes',fx:(M,H)=>{H.flags.retry=1;}},
       {l:'Go to the State House and ask for a loan',n:'Money with strings: an overseer',fx:(M,H)=>{hallAsk(M,H,'loan');}}]},
-  {id:'c95a',era:'1995',at:0,who:H=>'Council President '+H.board[0].name,txt:()=>'“For four years nobody in this city had a vote that counted. The council wants to show people government works again. We’ll back you, but you have to give us something to show for it.”',
+  {id:'c95a',era:'1995',at:0,who:H=>'Council President '+presOf(H).name,txt:()=>'“For four years nobody in this city had a vote that counted. The council wants to show people government works again. We’ll back you, but you have to give us something to show for it.”',
     ch:[{l:'“Fix the streets people drive every day. They’ll see it.”',n:'Streets improve; reserves wait',fx:(M,H)=>{H.q.works+=6;fxRes(H,S$(H,1));H.flags.show='streets';}},
       {l:'“Rebuild the reserves first. Boring, but it keeps the state away.”',n:'The council grumbles; the state notices',fx:(M,H)=>{H.reserves+=S$(H,2);for(const b of H.board)b.trust=clampv(b.trust-0.04,0,1);H.flags.show='reserves';}}]},
   {id:'r91b',era:'1991',at:2,who:()=>'A state senator from a neighboring district',txt:()=>'“There’s talk on Beacon Hill of letting Boston annex Chelsea. Boston doesn’t want your debts, but some people here would trade the city’s name for Boston’s services. Where do you stand?”',

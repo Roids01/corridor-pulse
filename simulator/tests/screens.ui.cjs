@@ -65,6 +65,9 @@ for (const [name, w, h] of SIZES) {
     assert.ok(n >= 2, "a decision with at least two choices");
     await noSideScroll(page, "Chelsea decision");
     await page.click("#hall-card .hall-choices button"); await page.waitForTimeout(300);
+    await page.click("#hall-card [data-hall-tab='council']"); await page.waitForTimeout(200);
+    assert.ok(await page.$("#hall-card .hb .hb-want"), "each councillor says what they want for their district");
+    await noSideScroll(page, "Council tab");
     assert.deepEqual(errors, []); await ctx.close();
   });
 

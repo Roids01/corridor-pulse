@@ -22,7 +22,7 @@ const T2_CITY=[
       {l:'Ask the terminals to pay for it',n:'Costs political capital; industry pushes back',fx:(M,H)=>{fl(M,H,'sxf','industry');H.pc=Math.max(0,(H.pc||0)-8);fxOrg(H,'port',-0.12);facBump(H,'dsa',5);facBump(H,'biz',-5);}},
       {l:'Sandbags and pumps for now',n:'Cheap; the next storm will be worse',fx:(M,H)=>{fl(M,H,'sxf','pumps');fxRes(H,S$(H,0.1));fxBuzz(H,-0.02);}}]},
   // what you leave behind
-  {id:'sx-heir',era:'present',when:(M,H)=>t2(H)&&M.t-(H.termEnd-48)>=30,who:H=>'Council President '+H.board[0].name,txt:()=>'“People are asking whether you’ll want a third contract, or whether we should start a search. Either way, the council wants to know what comes after you. The deputy you trained, or someone from outside?”',
+  {id:'sx-heir',era:'present',when:(M,H)=>t2(H)&&M.t-(H.termEnd-48)>=30,who:H=>'Council President '+presOf(H).name,txt:()=>'“People are asking whether you’ll want a third contract, or whether we should start a search. Either way, the council wants to know what comes after you. The deputy you trained, or someone from outside?”',
     ch:[{l:'Groom your deputy',n:'Continuity; your base relaxes',fx:(M,H)=>{fl(M,H,'sxh','deputy');if(H.ideo)facBump(H,H.ideo,6);}},
       {l:'Recommend a national search',n:'Fresh eyes; independents approve',fx:(M,H)=>{fl(M,H,'sxh','search');facBump(H,'ind',6);}}]}];
 if(typeof SCENES!=='undefined')for(const s of T2_CITY){s.alt=1;SCENES.push(s);}

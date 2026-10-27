@@ -46,6 +46,8 @@ const LAST=['Rodríguez','Murphy','Nguyen','Santos','Walsh','Haddad','García','
 const FOCUS=[['env','clean air and green space'],['tax','a homeowners’ voice on taxes'],['schools','schools first'],['housing','a renters’ advocate'],['safety','public safety'],['roads','streets and traffic'],['jobs','jobs and small business']];
 const MOOD_K=['tax','schools','safety','roads','housing','jobs','env'];
 
+// the council's own random stream, so its stories don't change what else happens in the city
+function cRnd(H){let a=H.cseed=((H.cseed===undefined?(H.seed^0x9e3779b9):H.cseed)+0x6D2B79F5)|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}
 function hallRnd(H){let a=H.seed=(H.seed+0x6D2B79F5)|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}
 function hallRole(F){if(!F)return{who:'administrator',title:'town administrator',boss:'select board'};
   if(F.ex==='mayor')return{who:'mayor',title:'mayor',boss:'voters'};
@@ -103,7 +105,8 @@ function hallStart(M,zi,opts){opts=opts||{};const z=M.zones[zi],F=typeof MA_GOV!
   if(typeof civicStart==='function')civicStart(M,H);H.flags={};H.seen=[];H.paper=[];
   if(opts.scenario==='1991'&&typeof scenario1991==='function')scenario1991(M,H);
   M.hall=H;return H;}
-function newMember(M,H,i,seat,grievance){const r=()=>hallRnd(H);const name=FIRST[Math.floor(r()*FIRST.length)]+' '+LAST[Math.floor(r()*LAST.length)];
+function newMember(M,H,i,seat,grievance){const r=()=>hallRnd(H);let name;const taken=(H.board||[]).filter(b=>b.i!==i).map(b=>b.name),lasts=taken.map(n=>n.split(' ').slice(1).join(' '));// no two members share a name, or a surname
+  for(let k=0;k<30;k++){const rr=k?()=>cRnd(H):r,f0=rr(),l0=rr();const l=LAST[Math.floor(l0*LAST.length)];name=FIRST[Math.floor(f0*FIRST.length)]+' '+l;if(!taken.includes(name)&&(k>20||!lasts.includes(l)))break;}
   const hh=hallDistrict(M,H,i,seat);const own=hh.filter(h=>h.owner).length/Math.max(1,hh.length),kids=hh.filter(h=>h.kids&&h.kids.length).length/Math.max(1,hh.length),car=hh.filter(h=>h.car).length/Math.max(1,hh.length);
   const w={tax:0.5+1.5*own,schools:0.5+2*kids,safety:0.8,roads:0.3+0.8*car,housing:0.4+1.4*(1-own),jobs:0.6,env:0.4+0.6*kids};
   for(const k of MOOD_K)w[k]*=0.6+r();if(grievance)w[grievance]*=1.8;
@@ -136,9 +139,10 @@ const squash=v=>0.8*Math.tanh(v/0.8);// grievances pile up, but with diminishing
 function lean(h){return(((h.uid*2654435761)>>>0)%1000/1000-0.5)*0.6;}
 function hallMood(M,H){const zi=H.z;let w=0,yes=0;const hh=M.hh.filter(h=>h.zone===zi);
   const mp={};for(const k of MOOD_K)mp[k]=0;// what residents feel about each part of city life, averaged the way approval is (for "why did this move?")
-  for(const h of hh){const p=moodParts(M,H,h);let s=0;for(const k of MOOD_K){const c=clampv(p[k],-0.5,0.5);s+=c;}const m=lean(h)+0.05+(H.honey>0?0.1:0)+(H.buzz||0)+squash(s);h.townMood=m;const wt=(h.renter?0.8:1.4)*((h.age||40)>55?1.3:1);w+=wt;yes+=wt*approve(m);const sl=wt*3.5*approve(m)*(1-approve(m))*(1-Math.pow(Math.tanh(s/0.8),2));for(const k of MOOD_K)mp[k]+=sl*clampv(p[k],-0.5,0.5);mp.hb=(mp.hb||0)+wt*3.5*approve(m)*(1-approve(m))*((H.honey>0?0.1:0)+(H.buzz||0));}
+  const DB=(H.dBoost||[]).filter(x=>M.t-x.t<24);H.dBoost=DB;const dB=h=>{let v=0;for(const x of DB){const f=1-(M.t-x.t)/24;v+=x.i<0?0.04*f:distOf(H,h)===x.i?0.15*f:0;}return v;};// a councillor's order delivered: the district notices for a couple of years
+  for(const h of hh){const p=moodParts(M,H,h);let s=0;for(const k of MOOD_K){const c=clampv(p[k],-0.5,0.5);s+=c;}const m=lean(h)+0.05+(H.honey>0?0.1:0)+(H.buzz||0)+squash(s)+(DB.length?dB(h):0);h.townMood=m;const wt=(h.renter?0.8:1.4)*((h.age||40)>55?1.3:1);w+=wt;yes+=wt*approve(m);const sl=wt*3.5*approve(m)*(1-approve(m))*(1-Math.pow(Math.tanh(s/0.8),2));for(const k of MOOD_K)mp[k]+=sl*clampv(p[k],-0.5,0.5);mp.hb=(mp.hb||0)+wt*3.5*approve(m)*(1-approve(m))*((H.honey>0?0.1:0)+(H.buzz||0));}
   H.approval=w?yes/w:0.5;if(w){for(const k of MOOD_K)mp[k]/=w;mp.hb=(mp.hb||0)/w;}H.mp=mp;
-  for(const b of H.board){const d=hallDistrict(M,H,b.i,b.seat);let s=0;for(const h of d){const p=moodParts(M,H,h);let m=lean(h);for(const k of MOOD_K)m+=p[k]*b.w[k]/1.2;s+=m;}b.mood=d.length?s/d.length:0;}
+  for(const b of H.board){const d=hallDistrict(M,H,b.i,b.seat);let s=0;for(const h of d){const p=moodParts(M,H,h);let m=lean(h)+(DB.length?dB(h):0);for(const k of MOOD_K)m+=p[k]*b.w[k]/1.2;s+=m;}b.mood=d.length?s/d.length:0;}
   H.conf=H.board.reduce((a,b)=>a+b.trust,0)/Math.max(1,H.board.length);}
 
 // ---- the budget ----
@@ -174,15 +178,22 @@ function qTarget(H,k,ratio){return clampv(H.q0[k]+120*(ratio-1),3,98);}
 // how a group of households would feel about a proposal: the change in each concern
 function hallDelta(M,H,hh,pr){const sc={q:pr.q,levy:pr.levy};const d={};for(const k of MOOD_K)d[k]=0;if(!hh.length)return d;
   for(const h of hh){const a=moodParts(M,H,h),b=moodParts(M,H,h,sc);for(const k of MOOD_K)d[k]+=b[k]-a[k];}for(const k of MOOD_K)d[k]/=hh.length;return d;}
-function memberScore(M,H,b,pr,p,ref){const hh=hallDistrict(M,H,b.i,b.seat),d=hallDelta(M,H,hh,pr),d0=ref?hallDelta(M,H,hh,ref):null;let s=0;const sal=H.sal||{};for(const k of MOOD_K)s+=(d[k]-(d0?d0[k]:0))*b.w[k]*(1+(sal[k]||0));if(typeof civicScore==='function'&&H.orgs)s+=civicScore(M,H,b,p);
-  s-=b.w.tax*0.15*(p.draw||0)/Math.max(1,H.reserves);// fiscal caution: draining reserves
-  if(p.upzone&&!H.upzone)s+=0.06*(b.w.housing-b.w.tax);if(H.cls&&p.shift!==undefined){const d=p.shift-H.cls.shift;s+=d*(0.12*b.w.tax-(b.tie==='chamber'||b.tie==='port'||b.tie==='devs'?0.35:0.05));}if(p.resex&&H.opt&&!H.opt.resex)s+=0.05*(b.w.tax-b.w.housing*0.5);if(p.lanes&&!H.lanes)s+=0.04*(b.w.roads<1?1:-1);
-  if(ref)s+=(b.fis||0)*0.06*((ref.levy-pr.levy)/H.rev.levy*100/2.5+(ref.tot-pr.tot)/ref.tot*100/2);// hawks reward restraint, spenders the opposite
-  if(H.elecSoon&&b.mood<-0.02)s-=0.08;// worried about re-election, they bargain harder
-  if(typeof facVote==='function')s+=facVote(H,b);
-  return s+(b.trust-0.5)*0.6+0.08;}// most councils pass most budgets
+// a councillor's vote, in parts, so the roll call can say why
+function memberParts(M,H,b,pr,p,ref){const hh=hallDistrict(M,H,b.i,b.seat),d=hallDelta(M,H,hh,pr),d0=ref?hallDelta(M,H,hh,ref):null;const sal=H.sal||{},P={dist:{}};for(const k of MOOD_K)P.dist[k]=(d[k]-(d0?d0[k]:0))*b.w[k]*(1+(sal[k]||0));
+  if(typeof civicParts==='function'&&H.orgs)Object.assign(P,civicParts(M,H,b,p));
+  P.draw=-b.w.tax*0.15*(p.draw||0)/Math.max(1,H.reserves);// fiscal caution: draining reserves
+  let pol=0;if(p.upzone&&!H.upzone)pol+=0.06*(b.w.housing-b.w.tax);if(H.cls&&p.shift!==undefined){const dd=p.shift-H.cls.shift;pol+=dd*(0.12*b.w.tax-(b.tie==='chamber'||b.tie==='port'||b.tie==='devs'?0.35:0.05));}if(p.resex&&H.opt&&!H.opt.resex)pol+=0.05*(b.w.tax-b.w.housing*0.5);if(p.lanes&&!H.lanes)pol+=0.04*(b.w.roads<1?1:-1);P.policy=pol;
+  P.fis=ref?(b.fis||0)*0.06*((ref.levy-pr.levy)/H.rev.levy*100/2.5+(ref.tot-pr.tot)/ref.tot*100/2):0;// hawks reward restraint, spenders the opposite
+  P.elec=H.elecSoon&&b.mood<-0.02?-0.08:0;// worried about re-election, they bargain harder
+  P.fac=typeof facVote==='function'?facVote(H,b):0;
+  const pres=presOf(H);P.pres=pres&&pres!==b&&H.presT?clampv((pres.trust-0.5)*0.06,-0.012,0.02):0;// the president runs the agenda, and some members follow
+  P.trust=(b.trust-0.5)*0.6;P.base=0.08;// most councils pass most budgets
+  return P;}
+function partsSum(P){let s=0;for(const k in P)s+=k==='dist'?Object.values(P.dist).reduce((a,c)=>a+c,0):P[k];return s;}
+function memberScore(M,H,b,pr,p,ref){return partsSum(memberParts(M,H,b,pr,p,ref));}
+function presOf(H){return H&&H.board?H.board[H.pres||0]||H.board[0]:null;}
 function hallWhip(M,H,p){const pr=hallProject(M,H,p);if(H.F.board!=='council'&&H.F.leg!=='council')return{pr,yes:null,n:0,members:[]};
-  const ref=hallProject(M,H,hallAuto(M,H)),members=H.board.map(b=>({b,s:memberScore(M,H,b,pr,p,ref)}));
+  const ref=hallProject(M,H,hallAuto(M,H)),members=H.board.map(b=>{const P=memberParts(M,H,b,pr,p,ref);return{b,P,s:partsSum(P)};});
   // political capital spent on holdouts wins over the ones closest to yes
   if(p.pcVotes>0){members.filter(x=>x.s<=-0.05).sort((a,c)=>c.s-a.s).slice(0,p.pcVotes).forEach(x=>{x.s=0;x.won=true;});}
   return{pr,members,yes:members.filter(x=>x.s>-0.05).length,n:members.length};}
@@ -202,7 +213,7 @@ function hallSubmit(M,H,p0,force){const p=JSON.parse(JSON.stringify(p0)),log=[];
   if(pr.belowFloor&&!force)return{ok:false,msg:'Schools are '+fmtM(pr.floor-pr.spend.schools)+' below the state’s required net school spending. DESE would withhold aid; the school committee would sue. Raise the schools line to at least '+fmtM(pr.floor)+'.'};
   if(H.overseer&&(p.draw>0||pr.over>0.0005)&&!force)return{ok:false,msg:'The state’s fiscal overseer won’t approve this: no reserve draws and no levy past the limit while the city is under oversight.'};
   if(H.ceiling&&pr.levy>H.ceiling+0.0005&&!force)return{ok:false,msg:'The levy would pass the Proposition 2½ ceiling of '+fmtM(H.ceiling)+' (2.5% of assessed value). No override can go past the ceiling; only new growth in the tax base raises it.'};
-  const town=H.F.leg==='otm'||H.F.leg==='rtm';let amended=false;
+  const town=H.F.leg==='otm'||H.F.leg==='rtm';let amended=false,roll=null;
   // the override comes first: if voters say no, the levy stops at the limit and the budget is cut to fit
   let ballot=null;if(pr.over>0.0005){let yes=hallBallot(M,H,pr,p);const LB=H.lastBallot;
     // a second try often passes: towns that lose an override and come back within a year or two with a smaller ask usually win (Georgetown 2024–25, Melrose 2024–25)
@@ -216,10 +227,10 @@ function hallSubmit(M,H,p0,force){const p=JSON.parse(JSON.stringify(p0)),log=[];
   else{const wh=hallWhip(M,H,p);res={body:H.F.board==='council'?(H.F.city?'City council':'Town council'):'Select board',yes:wh.yes,n:wh.n,pass:wh.yes>wh.n/2};
     log.push(res.body+' vote: '+wh.yes+' to '+(wh.n-wh.yes)+(res.pass?' — passed as proposed.':' — not enough votes; the council cut it.'));
     if(!res.pass){amendBy(M,H,p,log,(pp)=>{const w2=hallWhip(M,H,pp);return w2.yes>w2.n/2;});amended=true;}
-    for(const x of wh.members)x.b.trust=clampv(x.b.trust+(x.s>0?0.03:-0.04),0,1);}
+    roll=typeof cAfterVote==='function'?cAfterVote(M,H,wh,p):null;for(const x of wh.members)x.b.trust=clampv(x.b.trust+(x.s>0?0.03:-0.04),0,1);}
   if(p.pcVotes>0){H.pc=Math.max(0,(H.pc||0)-p.pcVotes*(typeof PC_PER_VOTE!=='undefined'?PC_PER_VOTE:8));log.push('You spent political capital to win over '+p.pcVotes+' holdout'+(p.pcVotes>1?'s':'')+'.');}
   pr=hallProject(M,H,p);for(const e of effActive(H,p)){(H.effUsed=H.effUsed||[]).push(e.id);if(typeof pcCost==='function')H.pc=Math.max(0,(H.pc||0)-pcCost(e));if(e.org&&typeof fxOrg==='function')fxOrg(H,e.org[0],e.org[1]);if(e.cost)H.reserves=Math.max(0,H.reserves-S$(H,e.cost));if(e.once)H.reserves+=S$(H,e.once);if(e.homes)H.builtAff+=Math.round(e.homes*(H.gscale||1));if(e.flag&&H.flags){H.flags[e.flag]=1;(H.ft=H.ft||{})[e.flag]=M.t;}log.push(e.name+'.');}
-  H.adopted={p,pr,t:M.t};H.adoptedLast=H.adopted;H.gapLeft=Math.max(0,pr.gap);H.lastVote={log,amended,ballot,res,t:M.t};
+  H.adopted={p,pr,t:M.t};H.adoptedLast=H.adopted;H.gapLeft=Math.max(0,pr.gap);H.lastVote={log,amended,ballot,res,t:M.t,roll};
   if(ballot&&ballot.pass){H.excl+=ballot.amt;}
   if(p.shift!==undefined&&H.cls){const old=H.cls.shift;H.cls.shift=clampv(p.shift,1,1.75);if(Math.abs(old-H.cls.shift)>0.01)log.push('Tax classification set: commercial property pays '+Math.round(H.cls.shift*100)+'% of its share.');}
   if(p.meals&&H.opt.meals===false){H.opt.meals=true;H.rev.local+=0.003*H.rev.levy*10;log.push('The local meals tax (0.75%) was adopted.');}
@@ -314,6 +325,7 @@ function hallMonth(M,P,t){const H=M.hall;if(!H||H.over)return;const z=M.zones[H.
   if(mo===8&&hallRnd(H)<0.5)hallIssue(M,H,t);
   if(typeof civicMonth==='function')civicMonth(M,H,t);
   if(typeof storyMonth==='function')storyMonth(M,H,t);
+  if(typeof councilMonth==='function'&&!H.over){councilMonth(M,H,t);orderMonth(M,H,t);}// the council's own business, in months the story leaves free
   if(mo===0||mo===6)H.hist.push({t,ap:H.approval,conf:H.conf,res:H.reserves,levy:H.rev.levy,q:Object.assign({},H.q)});}
 function hallNewYear(M,H,t){H.year++;const a=H.adopted;
   // what was built last year adds to the levy limit ("new growth"), as in the real formula

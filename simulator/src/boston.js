@@ -45,7 +45,7 @@ function bosAssign(H,M){const ds=H.board.filter(b=>/^District/.test(b.seat)),own
   const at=['dem','dsa','ind','dem'];let k=0;for(const b of H.board)if(!/^District/.test(b.seat))b.fac=at[k++%at.length];}
 // in a mayoral race, how the factions feel moves the vote (Boston's registration)
 function bosElectShift(H){if(!H.fac)return 0;let s=0,w=0;for(const F of FACTIONS){const sh=(BOS_SHARES[F.k]||0)+F.clout*0.08;s+=sh*(H.fac[F.k].sup-50);w+=sh;}return clampv(s/w/250,-0.08,0.08);}
-const bosCouncil=H=>'Council President '+H.board[0].name;
+const bosCouncil=H=>'Council President '+presOf(H).name;
 const bosMood=(H,d,facs)=>{for(const b of H.board)if(!facs||facs.includes(b.fac))b.trust=clampv((b.trust||0.5)+d,0,1);};
 
 const BOS_SCENES=[
