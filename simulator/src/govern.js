@@ -135,8 +135,9 @@ const approve=m=>1/(1+Math.exp(-m*3.5));// how likely a household is to approve,
 const squash=v=>0.8*Math.tanh(v/0.8);// grievances pile up, but with diminishing effect: even a disastrous year leaves some supporters// how likely a household is to approve, given how it feels
 function lean(h){return(((h.uid*2654435761)>>>0)%1000/1000-0.5)*0.6;}
 function hallMood(M,H){const zi=H.z;let w=0,yes=0;const hh=M.hh.filter(h=>h.zone===zi);
-  for(const h of hh){const p=moodParts(M,H,h);let s=0;for(const k of MOOD_K)s+=clampv(p[k],-0.5,0.5);const m=lean(h)+0.05+(H.honey>0?0.1:0)+(H.buzz||0)+squash(s);h.townMood=m;const wt=(h.renter?0.8:1.4)*((h.age||40)>55?1.3:1);w+=wt;yes+=wt*approve(m);}
-  H.approval=w?yes/w:0.5;
+  const mp={};for(const k of MOOD_K)mp[k]=0;// what residents feel about each part of city life, averaged the way approval is (for "why did this move?")
+  for(const h of hh){const p=moodParts(M,H,h);let s=0;for(const k of MOOD_K){const c=clampv(p[k],-0.5,0.5);s+=c;}const m=lean(h)+0.05+(H.honey>0?0.1:0)+(H.buzz||0)+squash(s);h.townMood=m;const wt=(h.renter?0.8:1.4)*((h.age||40)>55?1.3:1);w+=wt;yes+=wt*approve(m);const sl=wt*3.5*approve(m)*(1-approve(m))*(1-Math.pow(Math.tanh(s/0.8),2));for(const k of MOOD_K)mp[k]+=sl*clampv(p[k],-0.5,0.5);mp.hb=(mp.hb||0)+wt*3.5*approve(m)*(1-approve(m))*((H.honey>0?0.1:0)+(H.buzz||0));}
+  H.approval=w?yes/w:0.5;if(w){for(const k of MOOD_K)mp[k]/=w;mp.hb=(mp.hb||0)/w;}H.mp=mp;
   for(const b of H.board){const d=hallDistrict(M,H,b.i,b.seat);let s=0;for(const h of d){const p=moodParts(M,H,h);let m=lean(h);for(const k of MOOD_K)m+=p[k]*b.w[k]/1.2;s+=m;}b.mood=d.length?s/d.length:0;}
   H.conf=H.board.reduce((a,b)=>a+b.trust,0)/Math.max(1,H.board.length);}
 
