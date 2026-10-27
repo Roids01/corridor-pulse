@@ -317,11 +317,14 @@ function demography(M,P,t,aws){const Z=M.zones,occ=Z?Z.map(()=>0):null;if(Z)for(
   // and empty homes draw movers from elsewhere (rents ease when vacancy is high)
   const gate=M.net==='corridor'?1.7:1,hv=Z?Math.max(0,1-M.hh.length/Z.reduce((a,z)=>a+z.units,0)):0;
   const intl=[0.002,0.007,0.016][P.arrivals===undefined?1:P.arrivals]*gate/12*M.nh0*pull,dom=(0.003+0.06*Math.max(0,hv-0.06))/12*M.nh0*pull;
-  for(const[kind,exp]of[['intl',intl],['dom',dom]]){let n=Math.floor(exp+rnd());while(n-->0){
-      const z=pickHome(M,occ,kind==='intl'?(zz=>(GATEWAY[zz.id]||0.3)/Math.max(0.2,zz.rentU)):(zz=>(zz.jobs*30+0.2)));if(z===null)break;
-      const skill=kind==='intl'?Math.max(0.2,0.85*Math.exp(gauss()*0.6-0.18)):Math.max(0.3,1.25*Math.exp(gauss()*0.4-0.08));
+  const RG=M.region&&M.net==='corridor'?M.region:null,push=RG?clampv(Math.pow(RG.rr||1,-3),0.4,2.5):0,reg=RG?dom*0.8*push:0;
+  for(const[kind,exp]of RG?[['intl',intl],['dom',dom*0.5],['reg',reg]]:[['intl',intl],['dom',dom]]){let n=Math.floor(exp+rnd());while(n-->0){
+      const z=pickHome(M,occ,kind==='intl'?(zz=>(GATEWAY[zz.id]||0.3)/Math.max(0.2,zz.rentU)):kind==='reg'?(zz=>(zz.jobs*10+0.3)/Math.max(0.2,zz.rentU*zz.rentU)):(zz=>(zz.jobs*30+0.2)));if(z===null)break;
+      const skill=kind==='intl'?Math.max(0.2,0.85*Math.exp(gauss()*0.6-0.18)):kind==='reg'?Math.max(0.3,0.95*Math.exp(gauss()*0.45-0.1)):Math.max(0.3,1.25*Math.exp(gauss()*0.4-0.08));
       const noCar=Z&&M.zoneNoCar?M.zoneNoCar[z]:0.1;
-      add({age:24+rnd()*14,skill,savings:(kind==='intl'?1:3)*aws*skill,zone:z,car:rnd()>noCar*(kind==='intl'?1.6:1)},kind==='intl'?'Arrived from abroad'+(Z?' and settled in '+Z[z].name:''):'Moved here from another state'+(Z?', to '+Z[z].name:''));
+      let why=kind==='intl'?'Arrived from abroad'+(Z?' and settled in '+Z[z].name:''):'Moved here from another state'+(Z?', to '+Z[z].name:'');
+      if(kind==='reg'){const T=regionTowns(M),o=T.length?T[pickW(T.map(x=>x.hh*Math.exp(-x.km/14)))]:null;why='Moved from '+(o?o.name:'elsewhere in Greater Boston')+' to '+Z[z].name+(RG.rr<0.97?', where rent costs less than back home':'');RG.in++;}
+      add({age:24+rnd()*14,skill,savings:(kind==='intl'?1:3)*aws*skill,zone:z,car:rnd()>noCar*(kind==='intl'?1.6:1)},why);
       M.arrivals=(M.arrivals||0)+1;}}
   M.hh.forEach((h,i)=>h.id=i);M.nh=M.hh.length;
   if(t%12===0)M.potential=M.hh.reduce((a,h)=>a+h.skill*(h.ret?RETW:1),0)*0.95;}
@@ -611,7 +614,23 @@ function owning(M,P,t){if(M.mspread!=null)M.mspread+=(MORT_SPREAD-M.mspread)/36;
     h.renter=true;h.mbal=0;h.mpay=0;h.savings+=eq*0.5;sold++;story(h,t,'Sold the house and moved to a rental');}
   if(paid>0){let tot=0;for(const h of M.hh)if(h.savings>0)tot+=h.savings;if(tot>0)for(const h of M.hh)if(h.savings>0)h.div=(h.div||0)+paid*h.savings/tot;}
   M.boughtNow=bought;M.soldNow=sold;M.bought=(M.bought||0)+bought;M.mortAvg=nR?sumR/nR:mr;M.mortPaid=paid;}
-function housing(M,P,t){const Z=M.zones;let pool=0;const occ=Z.map(()=>0);for(const h of M.hh)occ[h.zone]++;
+// ---- the rest of Greater Boston, beyond Chelsea's map: not simulated household by household, but felt ----
+// Rents across the rest of the region start from each town's real rent (ACS) and grow a little faster than prices
+// (an estimate: about 1% a year above inflation, roughly Greater Boston's long-run pace). When the map gets dear relative to the
+// region, priced-out renters leave for cheaper towns by name and fewer movers arrive; when it's cheap, more come from elsewhere in the region.
+const REGION_REAL=0.01;
+function regionTowns(M){if(M._rt)return M._rt;if(M.net!=='corridor'||typeof GB_ZONES==='undefined'||!M.zones)return M._rt=[];const on=new Set(M.zones.map(z=>z.id).concat(['boston']));
+  const c0=(GB_ZONES.find(z=>z.id==='chelsea')||{c:[-71.03,42.39]}).c,km=c=>Math.hypot((c[0]-c0[0])*82,(c[1]-c0[1])*111);// distance from Chelsea, km
+  return M._rt=GB_ZONES.filter(z=>!on.has(z.id)&&z.rent&&z.hh>3000&&(z.cat==='rapid'||z.cat==='rail'||z.cat==='adjacent')).map(z=>Object.assign({km:z.c?km(z.c):40},z));}
+function regionMonth(M){const Z=M.zones;if(!Z||M.net!=='corridor')return;const R=M.region=M.region||{idx:1,cpi:M.cpi,map0:0,out:0,in:0,where:{}};
+  R.idx*=Math.max(0.97,Math.min(1.03,M.cpi/(R.cpi||M.cpi)))*(1+REGION_REAL/12);R.cpi=M.cpi;
+  let w=0,v=0;for(const z of Z){if(!(z.rent0>0))continue;const n=Math.max(1,z.n0||1);w+=n;v+=n*z.rentU/z.rent0;}const map=w?v/w:1;
+  R.rr=map/R.idx;// above 1: the map has grown dearer than the rest of the region since the start
+}
+// a cheaper town in the region for someone priced out of zone z, weighted by how many people live there (real rents, scaled by the regional index)
+function regionDest(M,z,h){const T=regionTowns(M);if(!T.length)return null;const R=M.region||{idx:1};const now$=z.rent$*(z.rent0>0?z.rentU/z.rent0:1);
+  const ok=T.filter(x=>x.rent*R.idx<now$*0.92);if(!ok.length)return null;const w=ok.map(x=>x.hh*Math.exp(-x.km/14)*(x.cat==='rapid'?1.6:x.cat==='rail'?1:0.7)*(GATEWAY[x.id]?1+GATEWAY[x.id]*0.25:1));return ok[pickW(w)];}// most moves are short: people keep their jobs, schools and family
+function housing(M,P,t){regionMonth(M);if(M.zones)for(const z of M.zones)z.awayNow=null;const Z=M.zones;let pool=0;const occ=Z.map(()=>0);for(const h of M.hh)occ[h.zone]++;
   owning(M,P,t);
   for(const z of Z){z.demand=0;z.leaving=0;}
   // what each tenant pays: the market rent when they moved in, raised each month; under the cap by no more than inflation (at most 5% a year), except in new buildings
@@ -631,6 +650,8 @@ function housing(M,P,t){const Z=M.zones;let pool=0;const occ=Z.map(()=>0);for(co
     if(h.sub)continue;
     if(h.bm>=4){// priced out: look for somewhere affordable with a vacancy
       let best=-1,bv=1e9;for(let i=0;i<Z.length;i++){if(i===h.zone||vac(i)<=0)continue;if(h.firm&&h.firm.zone>=0&&M.tt&&ttFor(M,i,h.firm.zone,h.car)*remoteF(M,h.firm.sec)>maxC(M))continue;const r=Z[i].rentU*h.size;if(r<bv){bv=r;best=i;}}
+      const R=M.region,leave=R&&(best<0||bv>=h.rentL*h.size*0.97||rnd()<0.25*clampv(R.rr||1,0.5,2));
+      if(leave){const d=regionDest(M,z,h);if(d){h.gone=1;z.leaving++;z.movedOut++;z.displacedOut++;z.yrDisplaced++;z.leftRegion=(z.leftRegion||0)+1;R.out++;R.where[d.name]=(R.where[d.name]||0)+1;(z.away=z.away||{})[d.name]=(z.away[d.name]||0)+1;(z.awayNow=z.awayNow||{})[d.name]=(z.awayNow[d.name]||0)+1;M.moves.push({h:h.uid,from:h.zone,to:-1,t,displaced:true,away:d.name,dc:d.c});if(M.moves.length>80)M.moves.shift();story(h,t,'Priced out of '+z.name+', where rent took '+Math.round(h.burden*100)+'% of income. Left for '+d.name+', where rents are lower');continue;}}
       if(best>=0&&bv<h.rentL*h.size*0.97){move(h,best,'Priced out of '+z.name+', where rent took '+Math.round(h.burden*100)+'% of income. Moved to '+Z[best].name,true);}
       continue;}
     const r=rnd()*(P.rentcap&&h.rentL<z.rentU*0.95?2:1);// a capped rent is worth keeping: fewer moves
@@ -724,7 +745,7 @@ function applyShock(M,kind){CUR=M;const t=M.t;
 const HH_KEYS=['rn','rentL','newb','arr','raft','pt','ccNeed','mbal','mrate','mpay','cc','uid','age','size0','skill','savings','wage','unemp','lastWage','perm','div','inc','res','zone','size','burden','bm','gross'];
 const F_KEYS3=['sec'];
 const F_KEYS=['zone','id','p','w','inv','cash','debt','L','expD','lastSales','vac','unfilled','age','rev','revAvg','out','sold','unmet','wb','energyCost','distress'];
-const M_KEYS=['hall','school','gov2','rep','stateAid','evictHelpAll','roadPen','healthInit','nstud','nurseGap','nursesWorking','nursesNeeded','rnAll','travelNurses','travelSpend','healthCap','newRN','nclexPass','nclexFail','nurseSpend','crowd','loads','driveShare','driveShare0','cordonPaid','realHH','mspread','live','cutBack','careSpend','careGov','evictedNow','evictions','raftSpend','mortInit','bought','boughtNow','soldNow','mortAvg','mortPaid','enrollMult','ccEnrolled','ccSpend','wsDev','converted','campuses','bid','payroll','nh0','uid','departures','arrivals','formed','medicare','remoteOn','lock','cpi0','sea','wallStart','wallDone','repairSpend','repairLeft','devSpend','builtAll','townSpend','trainSpend','trainees','nh','nf','expBase','exports','imports','built3a','net','transitRiders','transitSpend','fareCost','carry','seed','sigma','place','money','t','t0','A','fid','r','cpi','energy','piE','lastRateLogged','mw','ngdpTrend','lastNGDP','potential','inRec','hotInfl','hiU','bankrMonth'];
+const M_KEYS=['region','hall','school','gov2','rep','stateAid','evictHelpAll','roadPen','healthInit','nstud','nurseGap','nursesWorking','nursesNeeded','rnAll','travelNurses','travelSpend','healthCap','newRN','nclexPass','nclexFail','nurseSpend','crowd','loads','driveShare','driveShare0','cordonPaid','realHH','mspread','live','cutBack','careSpend','careGov','evictedNow','evictions','raftSpend','mortInit','bought','boughtNow','soldNow','mortAvg','mortPaid','enrollMult','ccEnrolled','ccSpend','wsDev','converted','campuses','bid','payroll','nh0','uid','departures','arrivals','formed','medicare','remoteOn','lock','cpi0','sea','wallStart','wallDone','repairSpend','repairLeft','devSpend','builtAll','townSpend','trainSpend','trainees','nh','nf','expBase','exports','imports','built3a','net','transitRiders','transitSpend','fareCost','carry','seed','sigma','place','money','t','t0','A','fid','r','cpi','energy','piE','lastRateLogged','mw','ngdpTrend','lastNGDP','potential','inRec','hotInfl','hiU','bankrMonth'];
 function serialize(M,compact){const R=compact?(v=>v==null||!isFinite(v)?0:+(+v).toPrecision(6)):(v=>v==null?0:v);
   const o={v:3};const dc=v=>v!==null&&typeof v==='object'?JSON.parse(JSON.stringify(v)):v;for(const k of M_KEYS)o[k]=M[k]===undefined?null:dc(M[k]);
   o.cpiHist=M.cpiHist.slice(-13);o.shock=Object.assign({},M.shock);o.bank=Object.assign({},M.bank);o.gov=Object.assign({},M.gov);

@@ -8,7 +8,7 @@ const rcRegion=M=>({un:M.hist.unemp.length?M.hist.unemp[M.hist.unemp.length-1]:0
 // called by the model every month, after the offices have had their turn
 function roleTrack(M,t){const r=rcRole(M);if(!r)return;const X=r.X;if(X.over&&X.mh&&X.mh.length&&X.mh[X.mh.length-1].t>=X.over.t)return;const mh=X.mh=X.mh||[];if(mh.length&&mh[mh.length-1].t===t)return;
   const e={t},rg=rcRegion(M),ev=[];
-  if(r.k==='city'){const H=X,z=rcZone(M,[H.z],rg.un);Object.assign(e,{ap:H.approval*100,res:H.reserves,levy:H.rev.levy,lim:H.limit,q:DEPTS.reduce((s,d)=>s+H.q[d.k],0)/DEPTS.length,rent:z.rent,rentR:rg.rent,un:z.un,unR:rg.un,n:z.n*(H.scale||1)});
+  if(r.k==='city'){const H=X,z=rcZone(M,[H.z],rg.un);Object.assign(e,{ap:H.approval*100,res:H.reserves,levy:H.rev.levy,lim:H.limit,q:DEPTS.reduce((s,d)=>s+H.q[d.k],0)/DEPTS.length,rent:z.rent,rentR:rg.rent,un:z.un,unR:rg.un,n:z.n*(H.scale||1)});const Zc=M.zones[H.z];e.cin=Zc.movedIn||0;e.cout=Zc.movedOut||0;if(Zc.awayNow)e.aw=Object.assign({},Zc.awayNow);
     if(H.adoptedLast&&H.adoptedLast.t===t)ev.push('Budget passed');if((H.inbox||[]).some(n=>n.t===t&&/election/i.test(n.txt)))ev.push('Election');}
   else if(r.k==='school'){const S=X;Object.assign(e,{ap:S.approval*100,ach:S.ach,absent:S.absent,onTime:S.onTime,turn:S.turnover});
     if((S.inbox||[]).some(n=>n.t===t&&/^The committee adopted a /.test(n.txt)))ev.push('Budget passed');if((S.inbox||[]).some(n=>n.t===t&&/^Re-elected|^You lost/.test(n.txt)))ev.push('Election');}
@@ -83,6 +83,10 @@ function rcExplain(M,r,s,mh,i){const pts=rcPts(mh,s);if(pts.length<2)return'';i=
     const close=s.pct?Math.abs(d-dc)<0.01:Math.abs(d-dc)<0.4;
     why.push('<p>'+esc('Yours: '+mine+'; '+s.cmpL+': '+theirs+' over the same months. ')+(close?'Mostly a regional trend: your city moved with everyone else.':(s.good?(Math.sign(d-dc)*s.good>0?'Better than the region: something here is working.':'Worse than the region: look at what changed here.'):'Faster than the region.'))+'</p>');}
   if(s.k==='levy'&&isFinite(b.lim))why.push('<p>'+esc('The levy can grow 2.5% a year plus new growth, up to the Proposition 2½ limit ('+s.fmt(b.lim)+' now).')+(b[s.k]>=b.lim*0.995?' You are at the limit: more money means new buildings, or asking voters for an override.':'')+'</p>');
+  if(s.k==='n'&&b.cin!==undefined&&a.cin!==undefined){const sc=r.X.scale||1,inn=(b.cin-a.cin)*sc,out=(b.cout-a.cout)*sc,aw={};for(let k=j+1;k<=i;k++)for(const[nm,c]of Object.entries(pts[k].aw||{}))aw[nm]=(aw[nm]||0)+c;
+    const away=Object.entries(aw).sort((x,y)=>y[1]-x[1]),left=away.reduce((t,[,c])=>t+c,0)*sc;
+    why.push('<p>'+esc('About '+rcNum(inn)+' households moved in and '+rcNum(out)+' moved out, in real numbers.')+(left?esc(' Of those leaving, about '+rcNum(left)+' were priced out of the area entirely, mostly to '+away.slice(0,3).map(([nm])=>nm).join(', ')+'.'):'')+'</p>');}
+  if(s.k==='rent'&&r.k==='city'&&M.region)why.push('<p class="note">'+esc('Across the rest of Greater Boston, rents keep rising a little faster than prices. When your city gets dear relative to the region, more people are priced out to cheaper towns; when it stays affordable, more move in from elsewhere.')+'</p>');
   // what happened in between
   const notes=[];for(let k=i;k>j;k--)for(const[kd,tx]of(pts[k].notes||[])){if(/^(Councillor|City election|Re-elected)/.test(tx)&&!/(budget|elect)/i.test(s.t+' '+tx))continue;notes.push([pts[k].t,kd,tx]);}
   const resident=tx=>/^[A-ZÁÉÍÓÚÑ][\wáéíóúñ’'-]+ [A-ZÁÉÍÓÚÑ][\wáéíóúñ’'-]+ (of|from) /.test(tx)||/^[A-ZÁÉÍÓÚÑ][\wáéíóúñ’'-]+ [A-ZÁÉÍÓÚÑ][\wáéíóúñ’'-]+, /.test(tx);

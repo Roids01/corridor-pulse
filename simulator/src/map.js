@@ -95,7 +95,9 @@ function drawMap(now){const card=$('mapcard');if(card.hidden||!A.M.zones)return;
   const ctx=cv.getContext&&cv.getContext('2d');if(!ctx)return;
   const M=A.M;if(!MAPM.dots||MAPM.dotsFor!==M)placeDots();
   // new moves become trails
-  for(const mv of M.moves){if(mv.t>MAPM.seenMoves){const old=MAPM.dots.get(mv.h);if(!old)continue;const from=old.p,to=randomIn(mv.to,mv.h*104729+mv.t);MAPM.dots.set(mv.h,{zone:mv.to,p:to});MAPM.trails.push({a:from,b:to,t0:now,displaced:mv.displaced});MAPM.baseKey=null;}}
+  for(const mv of M.moves){if(mv.t>MAPM.seenMoves){const old=MAPM.dots.get(mv.h);if(!old)continue;
+    if(mv.to<0){// left the map for a cheaper town: an arc heading off toward it, then the dot is gone
+      const a=old.p,c=mv.dc||a,dx=c[0]-a[0],dy=c[1]-a[1],L=Math.hypot(dx,dy)||1,s=Math.min(1,0.035/L);MAPM.trails.push({a,b:[a[0]+dx*s,a[1]+dy*s],t0:now,displaced:true});MAPM.dots.delete(mv.h);continue;}const from=old.p,to=randomIn(mv.to,mv.h*104729+mv.t);MAPM.dots.set(mv.h,{zone:mv.to,p:to});MAPM.trails.push({a:from,b:to,t0:now,displaced:mv.displaced});MAPM.baseKey=null;}}
   if(M.moves.length)MAPM.seenMoves=Math.max(MAPM.seenMoves,M.moves[M.moves.length-1].t);
   if(MAPM.dots.size>M.hh.length*1.5){const live=new Set(M.hh.map(h=>h.uid));for(const k of MAPM.dots.keys())if(!live.has(k))MAPM.dots.delete(k);}
   const stats=zoneStats(M),m=MAPM.metric,[lo,hi]=metricRange(stats,m);MAPM.stats=stats;

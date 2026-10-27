@@ -597,3 +597,16 @@ test("Boston: the mayor starts from the real FY2027 budget, a 13-member council 
   assert.ok((H.ngCum || 0) > 100, "new growth adds to the levy limit each year");
   assert.ok(S.bostonEpilogue(M, H).length >= 4, "the ending remembers what you chose");
 });
+
+test("Chelsea's neighbors and the region: whole neighboring cities on the map, and priced-out renters leave for real, nearby towns", () => {
+  const ids = S.CORRIDOR.map((z) => z.id);
+  for (const id of ["everett", "revere", "winthrop", "malden", "somerville", "cambridge"]) assert.ok(ids.includes(id), id + " is on Chelsea's map");
+  const M = S.newModel(Object.assign({ seed: 7 }, PLACES.corridor())), P = Object.assign({}, S.DEFAULTS);
+  for (let i = 0; i < 36; i++) S.step(M, P);
+  const R = M.region; assert.ok(R && R.idx > 1.02, "rents across the rest of the region keep rising");
+  assert.ok(R.out > 0 && R.in > 0, "people leave for, and arrive from, elsewhere in Greater Boston");
+  const top = Object.entries(R.where).sort((a, b) => b[1] - a[1])[0][0];
+  assert.ok(!["Boston", "Chelsea", "Revere"].includes(top) && S.GB_ZONES.some((z) => z.name === top), "they go to a real town off the map (" + top + ")");
+  const rev = M.zones.findIndex((z) => z.id === "revere"), cam = M.zones.findIndex((z) => z.id === "cambridge");
+  assert.ok(M.zones[cam].rentU > M.zones[rev].rentU, "Cambridge costs more than Revere");
+});
