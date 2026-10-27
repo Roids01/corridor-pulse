@@ -4,36 +4,36 @@
 // and so is everything they say. Real organizations appear only with their public missions.
 
 const ERAS=[
-  {id:'present',head:'New manager inherits $272 million budget, $4.5 million gap',year:2026,mon:0,title:'Today: the $272 million budget',diff:'Normal',role:null,
-    blurb:'January 2026. Fixed costs growing faster than the levy, 350 fewer students, grants ending in Washington, and a city that wants to grow without pushing anyone out. Four years to prove the numbers can work.',
-    open:['January 2026. You are Chelsea’s new city manager, hired by an eleven-member council: eight district seats, three at-large. The budget is yours to write; the council can cut it but not add to it.',
-      'The proposed budget for next year is $272.4 million: $156.2 million for the schools, $116.1 million for everything else, and $4.5 million of reserves to make it balance. Health insurance is up a million dollars, charter tuition $2.6 million, the regional vocational school $1.8 million. Enrollment fell by nearly 350 students, so state school aid will barely move. Federal grants that pay for food aid, legal help and public health are ending one by one.',
-      'Property taxes may grow 2.5% a year plus new growth, and nothing else; the levy is already at its limit. New buildings are the way out, and every one of them is a fight over displacement, parking and air quality.',
-      'You won’t be the only one working on these problems. Community organizations like GreenRoots, The Neighborhood Developers and La Colaborativa run programs residents count on, from the food pantry to affordable homes to cleaner air. So do the Chamber, the unions and the churches. Everyone will bring their priorities to the hearings, and residents will expect you to listen to all of them.']},
-  {id:'1908',head:'FIRE LEVELS HALF OF CHELSEA; 18,000 HOMELESS',year:1908,mon:3,title:'After the Great Fire',diff:'Hard',role:{who:'board',title:'chair of the Board of Control',boss:'the Governor and the voters'},orgs:'1908',
-    blurb:'April 12, 1908. A fire destroys nearly half the city and leaves 18,000 people homeless. The state suspends the mayor and puts you in charge. Rebuild, and win back self-government.',
-    open:['Sunday, April 12, 1908. A fire that started at a rag shop near the Everett line has burned for a day. Nearly half of Chelsea is gone: some 18,000 people, 56% of the city, have no home.',
-      'In May the Legislature suspends the mayor and the board of aldermen and creates a five-member Board of Control, appointed by the Governor, to run the city while it rebuilds. You chair it.',
-      'Played at today’s scale: today’s households, prices and budget; 1908’s disaster. Half the city’s homes are gone. In 1912 the voters will decide whether to take their government back. Earn it.']},
-  {id:'1973',head:'Fire destroys 18 blocks; 1,100 homeless, 600 jobless',year:1973,mon:9,title:'The fire of 1973',diff:'Hard',role:{who:'mayor',title:'mayor',boss:'voters'},orgs:'1973',
-    blurb:'October 14, 1973. Wind-driven fire takes 18 blocks of the Rag Shop district. 1,200 firefighters from 111 departments. You’re the mayor, with an election two years out.',
-    open:['Sunday, October 14, 1973, 3:56 p.m. The first alarm sounds in the Rag Shop district: old wooden buildings, junk yards, machine shops. Winds gust toward 100 miles an hour; the water mains can’t keep up.',
-      'By night 1,200 firefighters from 111 departments are on the lines. The fire consumes 18 blocks, more than 300 buildings. Over 1,100 people are homeless and 600 out of work. The Governor asks President Nixon to declare a federal disaster.',
-      'You are the mayor, answering to the voters. Rebuild the district, keep the jobs, and win re-election.']},
-  {id:'1991',head:'Chelsea $9.5 million in the red; state weighs receiver',year:1991,mon:5,title:'Receivership',diff:'Hard',role:{who:'mayor',title:'mayor',boss:'voters'},scenario:'1991',orgs:'1991',
-    blurb:'1991. A $9.5 million hole, a quarter of city workers facing layoff, an override just voted down. The state is weighing a receiver. Keep the city out of it.',
-    open:['June 1991. Years of bad bookkeeping have caught up with Chelsea: the books are $9.5 million short, about a quarter of the city’s own budget. A quarter of city workers face layoffs.',
-      'Voters just rejected a $2 million Proposition 2½ override. In the State House, two options are on the table: annexation by Boston, or a state-appointed receiver with power over every budget and contract.',
-      'In real life, the receiver came on September 11, 1991, and the office of mayor was abolished. Played at today’s scale. Can you keep it from happening?']},
-  {id:'1995',head:'Receivership ends; new charter takes effect',year:1995,mon:7,title:'The first city manager',diff:'Normal',role:null,orgs:'1991',
-    blurb:'August 1995. Receivership ends with a new charter: an eleven-member council and an appointed manager. No reserves, no trust. Make the new government work.',
-    open:['August 1995. Four years of receivership are over. Under a new charter, power passes to an eleven-member city council and to you, the first appointed city manager.',
-      'The books balance now, barely. There are no reserves to speak of. The council is new, the voters are wary, and the state is watching to see whether Chelsea can govern itself.',
+  {id:'present',head:'New manager inherits $272 million budget, $4.5 million gap',year:2026,mon:0,date:'January 2026',title:'Today: the $272 million budget',diff:'Normal',role:null,
+    blurb:'Fixed costs growing faster than the levy, 350 fewer students, federal grants running out, and a city that wants to grow without pushing anyone out. Four years to prove the numbers can work.',
+    open:['On your first morning as Chelsea’s city manager, the budget binder is already on your desk. You write it. The eleven-member council that hired you (eight district seats, three at-large) can cut it but not add to it.',
+      'The draft comes to $272.4 million: $156.2 million for the schools, $116.1 million for everything else, and $4.5 million drawn from reserves to make it balance. Health insurance is up a million dollars, charter tuition $2.6 million, the regional vocational school $1.8 million. Enrollment fell by nearly 350 students, so state school aid will barely move. Federal grants for food aid, legal help and public health are ending one by one.',
+      'Property taxes can grow 2.5% a year plus new growth, and the levy is already at its limit. New buildings are the way out, and every one of them is a fight over displacement, parking and air quality.',
+      'You won’t be working alone. GreenRoots, The Neighborhood Developers and La Colaborativa run programs residents count on, from the food pantry to affordable homes to cleaner air. So do the Chamber, the unions and the churches. All of them will bring their priorities to the hearings, and residents will expect you to listen.']},
+  {id:'1908',head:'FIRE LEVELS HALF OF CHELSEA; 18,000 HOMELESS',year:1908,mon:3,date:'Sunday, April 12, 1908',title:'After the Great Fire',diff:'Hard',role:{who:'board',title:'chair of the Board of Control',boss:'the Governor and the voters'},orgs:'1908',
+    blurb:'A fire destroys nearly half the city and leaves 18,000 people homeless. The state suspends the mayor and puts you in charge. Rebuild, and win back self-government.',
+    open:['The ruins are still smoking. The fire started at a rag shop near the Everett line and burned for a day. Nearly half of Chelsea is gone, and some 18,000 people, 56% of the city, have no home.',
+      'In May the Legislature suspends the mayor and the board of aldermen and creates a five-member Board of Control, appointed by the Governor, to run the city while it rebuilds. You chair it. In 1912 the voters will decide whether to take their own government back. Earn it.',
+      'Played at today’s scale: today’s households, prices and budget, with 1908’s disaster. Half the city’s homes are gone.']},
+  {id:'1973',head:'Fire destroys 18 blocks; 1,100 homeless, 600 jobless',year:1973,mon:9,date:'Sunday, October 14, 1973',title:'The fire of 1973',diff:'Hard',role:{who:'mayor',title:'mayor',boss:'voters'},orgs:'1973',
+    blurb:'Wind-driven fire takes 18 blocks of the Rag Shop district, fought by 1,200 firefighters from 111 departments. You’re the mayor, with an election two years out.',
+    open:['At 3:56 in the afternoon the first alarm sounds in the Rag Shop district: old wooden buildings, junk yards, machine shops. Winds gust toward 100 miles an hour, and the water mains can’t keep up.',
+      'By night 1,200 firefighters from 111 departments are on the lines. The fire consumes 18 blocks, more than 300 buildings. Over 1,100 people are homeless and 600 are out of work. The Governor asks President Nixon to declare a federal disaster.',
+      'The cleanup is yours, and so is the blame if it goes wrong. Rebuild the district, keep the jobs, and win re-election in two years.']},
+  {id:'1991',head:'Chelsea $9.5 million in the red; state weighs receiver',year:1991,mon:5,date:'June 1991',title:'Receivership',diff:'Hard',role:{who:'mayor',title:'mayor',boss:'voters'},scenario:'1991',orgs:'1991',
+    blurb:'A $9.5 million hole, a quarter of city workers facing layoff, an override just voted down. The state is weighing a receiver. Keep the city out of it.',
+    open:['Years of bad bookkeeping have caught up with Chelsea. The books are $9.5 million short, about a quarter of the city’s own budget, and a quarter of city workers face layoffs.',
+      'Voters just rejected a $2 million Proposition 2½ override. At the State House, two options are on the table: annexation by Boston, or a state-appointed receiver with power over every budget and contract.',
+      'In real life the receiver arrived on September 11, 1991, and the office of mayor was abolished. This is played at today’s scale. Can you keep it from happening?']},
+  {id:'1995',head:'Receivership ends; new charter takes effect',year:1995,mon:7,date:'August 1995',title:'The first city manager',diff:'Normal',role:null,orgs:'1991',
+    blurb:'Receivership ends with a new charter: an eleven-member council and an appointed manager. No reserves, no trust. Make the new government work.',
+    open:['The receiver’s staff is packing up after four years. Under a new charter, power passes to an eleven-member city council and to you, Chelsea’s first appointed city manager.',
+      'The books balance now, barely, and there are no reserves to speak of. The council is new, the voters are wary, and the state is watching to see whether Chelsea can govern itself.',
       'Rebuild reserves to at least 5% of the budget, keep the council behind you, and don’t let the state come back.']},
-  {id:'2020',head:'Chelsea leads state in COVID-19 cases',year:2020,mon:2,title:'The pandemic',diff:'Hard',role:null,shock:'covid',
-    blurb:'March 2020. Within weeks Chelsea has the highest infection rate in Massachusetts. Food lines stretch for blocks. Federal money comes, but late and short.',
-    open:['March 2020. The virus is reaching the cities where people can’t work from home: Chelsea’s cooks, cleaners, warehouse and hospital workers.',
-      'By the end of April Chelsea has 1,965 cases, 5,217 per 100,000 people, the highest rate in the state by far; Brockton is next at 2,784. La Colaborativa’s food line stretches for blocks, and the National Guard helps hand out boxes.',
+  {id:'2020',head:'Chelsea leads state in COVID-19 cases',year:2020,mon:2,date:'March 2020',title:'The pandemic',diff:'Hard',role:null,shock:'covid',
+    blurb:'Within weeks Chelsea has the highest infection rate in Massachusetts. Food lines stretch for blocks. Federal money comes, but late and short.',
+    open:['The virus is finding the cities where people can’t work from home: Chelsea’s cooks, cleaners, warehouse workers and hospital staff.',
+      'By the end of April Chelsea has 1,965 cases, 5,217 per 100,000 people, by far the highest rate in the state; Brockton is next at 2,784. La Colaborativa’s food line stretches for blocks, and the National Guard helps hand out boxes.',
       'Relief money from Washington will come, but the federal formula shortchanges Chelsea; in 2021 the state sends an extra $28.5 million to make up for it. Keep people housed and fed until it arrives.']}];
 function eraOf(H){return ERAS.find(e=>e.id===(H&&H.era))||ERAS[0];}
 function hallDate(H,t){const e=eraOf(H),mo=(t-1)%12,y=e.year+Math.floor((t-1)/12)-Math.floor((H.t0-1)/12);return MON3[mo]+' '+y;}
@@ -75,11 +75,24 @@ function fl(M,H,k,v){H.flags[k]=v;(H.ft=H.ft||{})[k]=M.t;}
 function since(M,H,k){return H.ft&&H.ft[k]!==undefined?M.t-H.ft[k]:-1;}
 const grow=(H,k,amt)=>{H.spend[k]+=amt;H.need[k]+=amt;};
 // scenes: {id, at (months after start) or when(M,H), who, txt, ch:[{l,n,fx,flag}]}
+function chLabel(s,H,i){return(s.chFor&&s.chFor[H.era]&&s.chFor[H.era][i])||s.ch[i].l;}
+// the first visit of every game: each era's finance officer, in their own words
+function welcomeLine(H){const r=fmtM(H.reserves);switch(H.era){
+  case'1908':return'“The relief committee is feeding thousands from the armory, and the insurance men are still counting what they owe. The city has '+r+' in hand. Every dollar that goes to tents is a dollar that doesn’t go to streets and water mains. The Board meets Tuesday.”';
+  case'1973':return'“Those buildings were paying taxes last week. Now they’re ash, and the tax base burned with them. Reserves are '+r+'. Before the aldermen talk about rebuilding, they’ll want to know who pays the overtime for a hundred fire departments.”';
+  case'1995':return'“I stayed on from the receiver’s team, so I’ll tell you what I told him. Reserves are '+r+', close to nothing for a city this size. The council meets Monday, and every one of them campaigned on bringing something back.”';
+  case'2020':return'“Forget the budget we drafted in January. Meals tax, hotel tax, parking fines: they’re all falling off a cliff. Reserves are '+r+'. Whatever we spend this spring, we may not see again until Washington acts.”';
+  case'boston':return'“The budget goes to the council in April. Reserves are '+r+', healthy by any standard. But fixed costs are growing faster than the levy, and new growth is the weakest it has been in a decade. Every budget from here is about what we stop doing.”';}
+  return'“Before the council meets, you should know where we stand. Reserves are '+r+'. Fixed costs will rise about 6.5% next year, and the levy can rise only 2.5%. Every budget from here is about what we stop doing.”';}
 const SCENES=[
   // ---- everyone, any era ----
-  {id:'welcome',at:0,who:H=>who(H,'fin'),txt:(M,H)=>'“Before the '+(H.era&&ERA_GOV[H.era]?ERA_GOV[H.era].board.replace(/^Board of Control$/,'Board'):'council')+' meets, you should know where we stand. Reserves are '+fmtM(H.reserves)+'. Fixed costs will rise about 6.5% next year; '+(H.noLimit?'we can raise the tax rate, but every increase costs us votes and businesses.':'the levy can rise 2.5%.')+' Every budget from here is about what we stop doing.”',
+  {id:'welcome',at:0,notEra:['1991'],who:H=>who(H,'fin'),txt:(M,H)=>welcomeLine(H),
     ch:[{l:'“Show me where the money goes. I want to find savings before I ask for more.”',n:'Your finance director trusts you more',fx:(M,H)=>{fl(M,H,'thrifty',1);}},
-      {l:'“Then we make the case for more revenue. People will pay for services they can see.”',n:'Sets you up for an override fight',fx:(M,H)=>{fl(M,H,'revenue',1);}}]},
+      {l:'“Then we make the case for more revenue. People will pay for services they can see.”',n:'Sets you up for a fight over taxes',fx:(M,H)=>{fl(M,H,'revenue',1);}}],
+    chFor:{'1908':['“Show me every account. Nothing gets paid for twice.”','“Then we raise the rate. People will pay to see the city rebuilt.”'],
+      '1973':['“Show me where the money goes before we ask anyone for more.”','“We raise what we must here, and we go to Washington for the rest.”'],
+      '1995':['“Then we save before we spend. Show me where.”','“People need to see the city work again. We make the case for what it costs.”'],
+      '2020':['“Track every dollar. When the federal money comes, we need receipts.”','“Spend what it takes now. We’ll make the case for help later.”']}},
   {id:'reporter1',when:(M,H)=>H.lastVote&&M.t-H.lastVote.t<=1&&!H.flags.rep1,who:H=>who(H,'rep'),txt:(M,H)=>'“The budget passed '+(H.lastVote.amended?'after the council cut it':'as you sent it')+'. Residents want to know: will their taxes go up, and what are they getting for it?”',
     ch:[{l:'“Yes, a little. Here’s exactly what it pays for.”',n:'Honest; some readers grumble',fx:(M,H)=>{H.flags.rep1='candid';fxBuzz(H,0.02);}},
       {l:'“We held the line on taxes as much as the law and our costs allow.”',n:'Reassuring; if services slip, it will be remembered',fx:(M,H)=>{H.flags.rep1='spin';fxBuzz(H,0.03);}},
@@ -164,10 +177,10 @@ const SCENES=[
   {id:'f08a',era:'1908',at:0,who:()=>'The Governor’s secretary',txt:()=>'“The Board of Control has every power the mayor and aldermen had, and the Legislature’s confidence. The insurance companies are already arguing about what they owe. What do you rebuild first?”',
     ch:[{l:'Homes first: tents now, houses by winter',n:'Families come back; the tax base waits',fx:(M,H)=>{H.flags.first='homes';rebuildPlan(M,H,10);fxOrg(H,'relief',0.15);}},
       {l:'Factories and Broadway first: jobs bring people back',n:'Faster revenue; families wait longer',fx:(M,H)=>{H.flags.first='jobs';rebuildPlan(M,H,18);fxOrg(H,'board',0.2);H.rev.local+=S$(H,2);}}]},
-  {id:'f08b',era:'1908',at:2,who:H=>'Councillor '+H.board[0].name+', for the Board of Trade',txt:()=>'“The builders want to put up wood again. It’s half the price and twice as fast. Brick and fire walls will take years and cost a fortune.”',
+  {id:'f08b',era:'1908',at:2,who:()=>'The secretary of the Board of Trade',txt:()=>'“The builders want to put up wood again. It’s half the price and twice as fast. Brick and fire walls will take years and cost a fortune.”',
     ch:[{l:'Require brick and fire walls in the burned district',n:'Slower and costlier; it won’t burn again',fx:(M,H)=>{H.flags.code='brick';fxRes(H,S$(H,3));fxOrg(H,'builders',-0.2);H.q.safety+=6;}},
       {l:'Allow wood, as before',n:'Fast and cheap; the risk comes back',fx:(M,H)=>{H.flags.code='wood';fxOrg(H,'builders',0.2);H.q.safety-=4;rebuildPlan(M,H,-4);}}]},
-  {id:'f08c',era:'1908',at:30,who:()=>'A delegation of citizens',txt:(M,H)=>'“The Board has run this city for '+Math.round((M.t-H.t0)/12)+' years. We want our own government back. Will you support the referendum?”',
+  {id:'f08c',era:'1908',at:30,who:()=>'A delegation of citizens',txt:(M,H)=>'“The Board has run this city for '+(['','a year','two years','three years','four years'][Math.round((M.t-H.t0)/12)]||'years')+'. We want our own government back. Will you support the referendum?”',
     ch:[{l:'“Yes. The city is ready.”',n:'Your record will decide it',fx:(M,H)=>{H.flags.ref='support';fxBuzz(H,0.05);}},
       {l:'“Not yet. The work isn’t finished.”',n:'They may vote anyway',fx:(M,H)=>{H.flags.ref='delay';fxBuzz(H,-0.06);}}]},
   {id:'f08d',era:'1908',when:(M,H)=>H.flags.code==='wood'&&since(M,H,'code')>=14,who:H=>who(H,'chief'),txt:()=>'“A stove fire in one of the new wooden blocks on Second Street. It took four houses before we stopped it. The insurers are writing to say what they’ll charge to cover wood.”',
@@ -289,10 +302,10 @@ function paperMonth(M,H,t){if(!H.paper||H.paper.some(p=>p.t===t))return;const no
 // ---- each month: scenes and the rebuilding ----
 function storyMonth(M,H,t){if(!H.flags)return;rebuildMonth(M,H);if(typeof chelseaMonth==='function')chelseaMonth(M,H,t);if((!H.era||H.era==='present'||H.era==='boston')&&typeof facMonth==='function'){if(!H.fac){facInit(H);facAssign(H,M);}facMonth(M,H,t);}
   if(!H.pending){const m=t-H.t0;const gap=t-(H.lastSceneT||-9);// a scene every other month; the consequences of your own choices (and timely ones) can come the very next month
-    const ok=SCENES.filter(s=>!H.seen.includes(s.id)&&(!s.era||s.era===H.era)&&(s.at!==undefined?m>=s.at&&m<=s.at+6:gap>=(s.pri?1:2)&&!!(s.when&&s.when(M,H))));
+    const ok=SCENES.filter(s=>!H.seen.includes(s.id)&&(!s.era||s.era===H.era)&&!(s.notEra&&s.notEra.includes(H.era))&&(s.at!==undefined?m>=s.at&&m<=s.at+6:gap>=(s.pri?1:2)&&!!(s.when&&s.when(M,H))));
     // the era's own scheduled scenes come first, then its follow-ups, then the scenes any era can have
     const alt=ok.filter(s=>s.alt);// the newer storylines take turns with the original ones
-    const sc=ok.filter(s=>s.at!==undefined).sort((a,b)=>a.at-b.at)[0]||ok.find(s=>s.pri)||(alt.length&&(H.sinceAlt||0)>=2?alt[0]:null)||ok.find(s=>s.era&&!s.alt)||ok.find(s=>s.era)||ok[0];
+    const sc=ok.filter(s=>s.at!==undefined).sort((a,b)=>a.at-b.at||(b.era?1:0)-(a.era?1:0))[0]||ok.find(s=>s.pri)||(alt.length&&(H.sinceAlt||0)>=2?alt[0]:null)||ok.find(s=>s.era&&!s.alt)||ok.find(s=>s.era)||ok[0];
     if(sc){H.pending={kind:'scene',id:sc.id,t};H.seen.push(sc.id);H.lastSceneT=t;H.sinceAlt=sc.alt?0:(H.sinceAlt||0)+1;}}
   else if(H.pending.kind==='scene'&&t-H.pending.t>=1)sceneChoose(M,H,0);
   else if(H.pending.kind==='intro'&&t-H.pending.t>=1)H.pending=null;
@@ -300,8 +313,8 @@ function storyMonth(M,H,t){if(!H.flags)return;rebuildMonth(M,H);if(typeof chelse
   if(H.era==='1908'&&t-H.t0===44&&!H.over){const v=clampv(H.approval+(H.flags.ref==='support'?0.05:0)+(H.rebuilt?0.08:-0.08)+(hallRnd(H)-0.5)*0.06,0,1);
     H.flags.selfRule=v>=0.5;hallNote(H,t,v>=0.5?'Voters approved the return of self-government, '+Math.round(v*100)+'% to '+Math.round((1-v)*100)+'%. As in 1912, the Board of Control will hand the city back to an elected mayor.':'Voters rejected the new charter ('+Math.round(v*100)+'% yes). The Board of Control stays.',v>=0.5?'good':'bad');paper(H,t,v>=0.5?'Chelsea votes to govern itself again':'Voters keep the Board of Control','The referendum on a new charter');}
   paperMonth(M,H,t);}
-function sceneChoose(M,H,i){const P=H.pending;if(!P||P.kind!=='scene')return;const s=SCENES.find(x=>x.id===P.id),c=s&&s.ch[i];if(!c)return;const before=Object.assign({},H.flags);c.fx(M,H);H.ft=H.ft||{};for(const k in H.flags)if(before[k]!==H.flags[k])H.ft[k]=M.t;
-  const w=typeof s.who==='function'?s.who(H,M):s.who;hallNote(H,M.t,hcapS(w)+': you said '+c.l.replace(/^“|”$/g,'').replace(/^./,x=>x.toLowerCase())+(c.l.endsWith('”')?'':'.'),'info');H.pending=null;H.style=H.style||{};}
+function sceneChoose(M,H,i){const P=H.pending;if(!P||P.kind!=='scene')return;const s=SCENES.find(x=>x.id===P.id),c=s&&s.ch[i];if(!c)return;const L=chLabel(s,H,i);const before=Object.assign({},H.flags);c.fx(M,H);H.ft=H.ft||{};for(const k in H.flags)if(before[k]!==H.flags[k])H.ft[k]=M.t;
+  const w=typeof s.who==='function'?s.who(H,M):s.who;hallNote(H,M.t,hcapS(w)+': you said '+L.replace(/^“|”$/g,'').replace(/^./,x=>x.toLowerCase())+(L.endsWith('”')?'':'.'),'info');H.pending=null;H.style=H.style||{};}
 const hcapS=s=>s?s[0].toUpperCase()+s.slice(1):s;
 
 // ---- what kind of leader were you? No ranking; a portrait ----

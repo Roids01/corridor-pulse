@@ -21,10 +21,10 @@ const BOS_BLURB={
   dsa:'Housing as a right: rent stabilization, social housing, a bigger share of the levy on commercial property, and a budget the neighborhoods write.',
   biz:'Growth is the answer: fill the empty office towers, keep commercial taxes competitive, permit housing fast, and let new value on the rolls pay for services.'};
 
-const BOSTON_ERA={id:'boston',place:'boston',head:'New mayor faces slowest budget growth since the Great Recession',year:2026,mon:0,title:'Boston today: the $4.9 billion city',diff:'Normal',
+const BOSTON_ERA={id:'boston',place:'boston',head:'New mayor faces slowest budget growth since the Great Recession',year:2026,mon:0,date:'January 2026',title:'Boston today: the $4.9 billion city',diff:'Normal',
   role:{who:'mayor',title:'mayor',boss:'voters'},
-  blurb:'January 2026. Office towers worth less, homeowners’ tax bills climbing, a State House that said no, schools closing buildings, and police overtime past $100 million. Four years in the strongest mayor’s office in Massachusetts.',
-  open:['January 2026. You are the mayor of Boston, elected to a four-year term. Under the city’s strong-mayor charter you write the budget and appoint the School Committee. The City Council has thirteen members, nine from districts and four at-large.',
+  blurb:'Office towers worth less, homeowners’ tax bills climbing, a State House that said no, schools closing buildings, and police overtime past $100 million. Four years in the strongest mayor’s office in Massachusetts.',
+  open:['The oath was the easy part. Boston elected you mayor for four years, and under the city’s strong-mayor charter you write the budget and appoint the School Committee. The City Council has thirteen members, nine from districts and four at-large.',
     'Since voters changed the charter in 2021, the council can move money between lines and create new ones, but it can’t raise the total. You can veto its changes; nine of thirteen votes override you.',
     'This year’s budget is $4.8 billion. Next year’s will grow about 2%, the least since the Great Recession. Health insurance for city workers is up more than 17%, the schools want $1.73 billion, and local receipts (excise, permits, interest) are expected to fall by $41 million.',
     'Property taxes are at the Proposition 2½ limit. Downtown office buildings are worth less than before the pandemic, so more of the levy lands on homeowners, whose bills are up sharply again. Your plan to shift more of the load onto commercial property for three years needs the Legislature’s permission. The House was willing. This month the Senate voted it down, 33 to 5.',
