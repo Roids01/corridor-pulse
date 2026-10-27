@@ -176,6 +176,13 @@ const GUIDE=[{k:'plan',t:'Why it doesn’t balance',x:'Costs grow faster than Pr
   {k:'tax',t:'Property tax',x:'Proposition 2½ lets the levy grow 2.5% a year plus new buildings. Raising it to the limit is ordinary; going past it means asking voters for an override.'},
   {k:'res',t:'Reserves',x:'Rainy-day money. Using some to close a gap is normal; draining it worries the bond raters and leaves nothing for a storm or a recession.'},
   {k:'send',t:'Count the votes and send it',x:'You need a majority of the council. The count below says who would vote yes. A councillor who would vote no may name a price, or you can spend political capital to win them over.'}];
+// first-time tips for the other roles: a few numbered points above the first budget or roll call; "Got it" hides that tip, "Turn off tips" hides them all
+function coachBar(X,key,title,pts){if(!X||guideOff()||(X.coached&&X.coached[key]))return'';
+  return'<div class="gbar" role="region" aria-label="Tip: '+esc(title)+'"><div class="gbar-k">First time here</div><b>'+esc(title)+'</b><ol class="coach-pts">'+pts.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ol><div class="row"><button class="primary" data-coach-ok="'+key+'">Got it</button><button class="linkish" data-coach-off>Turn off tips</button></div></div>';}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-coach-ok],[data-coach-off]');if(!t)return;const M=A.M;
+  if(t.dataset.coachOff!==undefined){try{localStorage.setItem('th-guide','off');}catch(err){}}
+  else{const X=M.school||M.rep||M.gov2||M.hall;if(X){(X.coached&&typeof X.coached==='object'?X.coached:(X.coached={}))[t.dataset.coachOk]=1;}}
+  if(M.rep&&typeof renderRep==='function')renderRep();if(M.gov2&&typeof renderGov==='function')renderGov();if(typeof renderHall==='function')renderHall();});
 function guideOff(){try{return localStorage.getItem('th-guide')==='off';}catch(e){return false;}}
 function guideBar(M,H){if(!H.guide)return'';const i=H.guide.step,G=GUIDE[i];const gp=G.k==='send'&&HDRAFT?hallProject(M,H,HDRAFT).gap:0;
   return'<div class="gbar" role="region" aria-label="Guided first budget"><div class="gbar-k">Your first budget · step '+(i+1)+' of '+GUIDE.length+'</div><b>'+esc(G.t)+'</b><p>'+gloss(esc(G.x))+'</p>'+(gp>0.0005?'<p class="neg">Still short by '+fmtM(gp)+'. Go back a step and trim a department, raise the levy or use reserves; or press “Balance it for me” and adjust from there.</p>':'')+'<div class="gdots">'+GUIDE.map((g,j)=>'<button data-guide-go="'+j+'" class="'+(j===i?'on':j<i?'done':'')+'" aria-label="Step '+(j+1)+': '+esc(g.t)+'"></button>').join('')+'</div>'+
