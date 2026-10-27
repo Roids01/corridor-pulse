@@ -42,6 +42,23 @@ const page = src("page.html");
 
 export function buildStandalone() { return page + bundle(CORE); }
 
+// one complete HTML file for any web host: saves go to the browser, feedback to the address or form set in TH_CONFIG at the top
+export function buildPortable() {
+  const all = page + bundle(CORE);
+  const title = all.match(/<title>.*?<\/title>/)[0];
+  let body = all.replace(title, "");
+  const style = body.match(/<style>[\s\S]*?<\/style>/)[0];
+  body = body.replace(style, "").replace('<meta name="claude:viewport-fit-sides" content="cover">\n', "");
+  const links = body.match(/<link[^>]*>\n?/g) || [];
+  for (const l of links) body = body.replace(l, "");
+  const desc = "A city-government game set in Chelsea and Boston: real budgets, real places, invented people.";
+  const icon = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="10" fill="#f4ecdc"/><path d="M12 50V30h16v20M36 50V20h16v30" fill="none" stroke="#2b2418" stroke-width="4"/><path d="M8 50h48" stroke="#b5432f" stroke-width="4"/></svg>');
+  return '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n' + title +
+    '\n<meta name="description" content="' + desc + '">\n<meta property="og:title" content="A Thousand Households">\n<meta property="og:description" content="' + desc + '">\n<link rel="icon" href="' + icon + '">\n' +
+    '<script>\n// Settings for your own copy. Put an email address and/or a form link here, and the Feedback button will offer them.\nwindow.TH_CONFIG = { feedbackEmail: "", feedbackForm: "" };\n</script>\n' +
+    links.join("") + style + "\n</head>\n<body>\n" + body.trim() + "\n</body>\n</html>\n";
+}
+
 export function buildSite() {
   const all = page + bundle([...CORE, ...SITE_ONLY]);
   const title = all.match(/<title>.*?<\/title>/)[0];
@@ -67,6 +84,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     mkdirSync(join(here, "dist"), { recursive: true });
     const s = buildStandalone();
     writeFileSync(join(here, "dist", "standalone.html"), s);
+    const pt = buildPortable();
+    writeFileSync(join(here, "dist", "a-thousand-households.html"), pt);
+    msg += ", dist/a-thousand-households.html " + Math.round(pt.length / 1024) + " KB";
     msg += ", dist/standalone.html " + Math.round(s.length / 1024) + " KB";
   }
   console.log("built " + msg);

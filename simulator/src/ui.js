@@ -262,7 +262,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 let savedList=[],confirmDel=null,busySave=false;
 async function refreshSaved(){try{savedList=await Store.list();}catch(e){savedList=[];}renderSaved();}
 function renderSaved(){const b=$('saved-body');if(Store.mode==='pending'){b.innerHTML='<p class="note">Loading…</p>';return;}
-  if(Store.mode==='none'){b.innerHTML='<p class="note">Saving isn’t available in this view. Open the page from your claude.ai account to save economies.</p>';return;}
+  if(Store.mode==='none'){b.innerHTML='<p class="note">Saving isn’t available in this browser. Private browsing, or a setting that blocks site storage, can stop it.</p>';return;}
   const where=Store.mode==='db'?'They are private to you and follow you to any device where you’re signed in to claude.ai.':'They are kept in this browser only.';
   b.innerHTML=(savedList.length?'<ul class="saved">'+savedList.map(m=>'<li><div><b>'+esc(m.name)+'</b><small>'+esc(PLACES[m.place]?PLACES[m.place].name:'')+' · '+esc(whenLong(m.t))+' · saved '+new Date(m.at).toLocaleDateString()+'</small></div><div class="acts">'+
       (confirmDel===m.id?'<button data-del-yes="'+m.id+'">Delete</button><button data-del-no="1">Keep</button>':'<button data-load="'+m.id+'">Load</button><button data-del="'+m.id+'" aria-label="Delete '+esc(m.name)+'">✕</button>')+'</div></li>').join('')+'</ul>':'<p class="note">Nothing saved yet. Save an economy to come back to it later, or to try a different policy from the same moment.</p>')+

@@ -11,6 +11,7 @@ function fbSummary(){const M=A&&A.M;if(!M)return{};const r=typeof rcRole==='func
 function fbText(f,s){return['A Thousand Households: playtest feedback ('+new Date().toISOString().slice(0,10)+')','',
   'How much fun: '+(f.fun||'–')+' of 5','Clear what to do: '+(f.clear||'–'),'What confused you or felt off: '+(f.confused||'–'),'What would make it better: '+(f.better||'–'),'',
   'Game: '+(s.role==='none'?'no role yet':[s.role,s.place,s.era,s.ideo].filter(Boolean).join(' · ')+'; '+s.months+' months in')+(s.approval!=null?'; approval '+s.approval+'%':'')+(s.over?'; ended: '+s.over:'')+'; '+s.screen+', '+s.households+' households'].join('\n');}
+function fbCfg(){return(typeof window!=='undefined'&&window.TH_CONFIG)||{};}
 function fbCanSave(){return typeof Store!=='undefined'&&Store.mode==='db'&&Store.db&&Store.uid;}
 async function fbSave(rec,kind){if(!fbCanSave())return false;try{const ts=Date.now()+'-'+Math.floor(Math.random()*1e4);
     await Store.db.doc('feedback/'+Store.uid+'/'+kind+'/'+ts).set(rec);const head=Store.db.doc('feedback/'+Store.uid);const h=await head.get();const d=h.exists?h.data()||{}:{};
@@ -30,10 +31,10 @@ function renderFeedback(){let el=document.getElementById('fb-sheet');if(!FB){if(
     '<label class="fb-l" for="fb-c">What confused you or felt off?</label><textarea id="fb-c" rows="3" maxlength="2000">'+esc(FB.confused)+'</textarea>'+
     '<label class="fb-l" for="fb-b">What would make it better?</label><textarea id="fb-b" rows="3" maxlength="2000">'+esc(FB.better)+'</textarea>'+
     '<p class="note">Sent with it: '+esc([s.role!=='none'?s.role:'no role yet',s.place,s.ideo].filter(Boolean).join(' · ')+(s.months?', '+s.months+' months in':'')+(s.approval!=null?', approval '+s.approval+'%':'')+', '+s.screen)+'. No names, no account details.</p>'+
-    '<div class="row">'+(can?'<button class="primary" data-fb-send>Send</button>':'')+'<button data-fb-copy'+(can?'':' class="primary"')+'>Copy it</button><button data-fb-file>Save as a file</button></div>'+
-    (can?'':'<p class="note">This view can’t send directly. Copy it, or save it as a file, and send it to whoever shared the game with you.</p>')+'<p class="note" id="fb-msg">'+esc(FB.msg||'')+'</p>')+'</div>';}
+    '<div class="row">'+(can?'<button class="primary" data-fb-send>Send</button>':(fbCfg().feedbackEmail?'<button class="primary" data-fb-mail>Email it</button>':'')+(fbCfg().feedbackForm?'<button'+(fbCfg().feedbackEmail?'':' class="primary"')+' data-fb-form>Open the feedback form</button>':''))+'<button data-fb-copy'+(can||fbCfg().feedbackEmail||fbCfg().feedbackForm?'':' class="primary"')+'>Copy it</button><button data-fb-file>Save as a file</button></div>'+
+    (can?'':fbCfg().feedbackEmail||fbCfg().feedbackForm?'<p class="note">'+(fbCfg().feedbackForm?'“Open the feedback form” copies your answers first, so you can paste them in.':'“Email it” opens your mail app with your answers filled in.')+'</p>':'<p class="note">This view can’t send directly. Copy it, or save it as a file, and send it to whoever shared the game with you.</p>')+'<p class="note" id="fb-msg">'+esc(FB.msg||'')+'</p>')+'</div>';}
 function fbRead(){const c=document.getElementById('fb-c'),b=document.getElementById('fb-b');if(c)FB.confused=c.value;if(b)FB.better=b.value;}
-document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-fb-open],[data-fb-close],[data-fb-fun],[data-fb-clear],[data-fb-send],[data-fb-copy],[data-fb-file]');if(!t)return;
+document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-fb-open],[data-fb-close],[data-fb-fun],[data-fb-clear],[data-fb-send],[data-fb-copy],[data-fb-file],[data-fb-mail],[data-fb-form]');if(!t)return;
   if(t.dataset.fbOpen!==undefined){openFeedback();return;}if(!FB)return;
   if(t.dataset.fbClose!==undefined){closeFeedback();return;}fbRead();
   if(t.dataset.fbFun){FB.fun=+t.dataset.fbFun;renderFeedback();return;}
@@ -41,6 +42,8 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
   const s=fbSummary(),txt=fbText(FB,s);
   if(t.dataset.fbSend!==undefined){t.disabled=true;const ok=await fbSave({fun:FB.fun,clear:FB.clear,confused:FB.confused.slice(0,2000),better:FB.better.slice(0,2000),game:s,at:Date.now()},'items');
     if(ok){FB.sent=true;FB.msg='Your feedback was saved for the game’s maker.';}else{FB.msg='Couldn’t send from this view. Copy it or save it as a file instead.';}renderFeedback();return;}
+  if(t.dataset.fbMail!==undefined){const a=document.createElement('a');a.href='mailto:'+encodeURIComponent(fbCfg().feedbackEmail)+'?subject='+encodeURIComponent('A Thousand Households: playtest feedback')+'&body='+encodeURIComponent(txt);a.click();FB.msg='Your mail app should open with your answers. If it doesn’t, use “Copy it”.';renderFeedback();return;}
+  if(t.dataset.fbForm!==undefined){try{await navigator.clipboard.writeText(txt);FB.msg='Copied your answers. Paste them into the form.';}catch(err){FB.msg='Opening the form. Use “Copy it” to bring your answers along.';}window.open(fbCfg().feedbackForm,'_blank','noopener');renderFeedback();return;}
   if(t.dataset.fbCopy!==undefined){try{await navigator.clipboard.writeText(txt);FB.msg='Copied. Paste it into a message.';}catch(err){FB.msg='Your browser blocked copying; use “Save as a file”.';}renderFeedback();return;}
   if(t.dataset.fbFile!==undefined){const dl=window.claude&&typeof window.claude.use==='function'?await window.claude.use('downloads'):null;
     try{if(dl){await dl.save({filename:'thousand-households-feedback.txt',data:new Blob([txt],{type:'text/plain'})});}else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));a.download='thousand-households-feedback.txt';a.click();}FB.msg='Saved.';}catch(err){FB.msg='Not saved.';}renderFeedback();}});
