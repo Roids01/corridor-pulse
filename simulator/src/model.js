@@ -471,7 +471,7 @@ function step(M,P){CUR=M;
     M.transitRiders=n;M.transitSpend=n*fare;// fares, or the state when fares are free, pay transit workers
     if(P.freeFares){M.fareCost=n*fare;}else{for(const h of M.hh)if(h.rides){h.savings-=fare;h.inc-=fare;}taxes+=n*fare;M.fareCost=0;}}
   colleges(M,P,t,aws);
-  if(M.zones){workspace(M,P,t,aws);towns(M,P,t,aws);if(M.hall&&typeof hallMonth==='function')hallMonth(M,P,t);if(M.school&&typeof schoolMonth==='function')schoolMonth(M,P,t);if(M.gov2&&typeof govMonth==='function')govMonth(M,P,t);if(M.rep&&typeof repMonth==='function')repMonth(M,P,t);climate(M,P,t);if(M.repairLeft>0){M.repairLeft--;if(!M.repairLeft)M.repairSpend=0;}}
+  if(M.zones){workspace(M,P,t,aws);towns(M,P,t,aws);if(M.hall&&typeof hallMonth==='function')hallMonth(M,P,t);if(M.school&&typeof schoolMonth==='function')schoolMonth(M,P,t);if(M.gov2&&typeof govMonth==='function')govMonth(M,P,t);if(M.rep&&typeof repMonth==='function')repMonth(M,P,t);if(typeof roleTrack==='function')roleTrack(M,t);climate(M,P,t);if(M.repairLeft>0){M.repairLeft--;if(!M.repairLeft)M.repairSpend=0;}}
   // ---- housing: renters pay rent, the overburdened move, better-off renters move up ----
   if(M.zones)housing(M,P,t);
   // ---- consumption ----

@@ -19,7 +19,7 @@ function setMode(k){MODE=k;LOBBY=false;const M=A.M;
   if(k==='city'){if(!M.hall){$('hall-card').hidden=false;$('hall-card').scrollIntoView({behavior:'smooth',block:'start'});}}
   if(k==='gov'&&!M.gov2)govRun();
   if(k==='rep'&&!M.rep){$('rep-card').hidden=false;$('rep-card').scrollIntoView({behavior:'smooth',block:'start'});}
-  if(k==='explore'){$('kpis').scrollIntoView({behavior:'smooth',block:'start'});}
+  if(k==='explore'){if(!playing)$('b-play').click();$('kpis').scrollIntoView({behavior:'smooth',block:'start'});}
   applyMode();}
 // which cards show: the active role first; the others fold away until you change role
 function applyMode(){const M=A.M;const role=M.hall?'city':M.gov2&&!M.gov2.ai?'gov':M.rep?'rep':null;if(role&&!MODE){MODE=role;LOBBY=false;}
@@ -29,8 +29,8 @@ function applyMode(){const M=A.M;const role=M.hall?'city':M.gov2&&!M.gov2.ai?'go
   const chal=$('chal-card');if(chal)chal.classList.toggle('folded',!!(MODE&&MODE!=='explore'));
   // the office comes first on the page; the economy's own cards follow it
   const main=document.querySelector('main');if(main){const first=MODE==='gov'?'gov-card':MODE==='rep'?'rep-card':MODE==='city'?'hall-card':null;if(first){const el=$(first),anchor=$('kpis');if(el&&anchor&&el.nextElementSibling!==anchor)anchor.insertAdjacentElement('beforebegin',el);}}
-  const office=MODE&&MODE!=='explore';document.body.classList.toggle('mode-office',!!office);for(const k of ['city','gov','rep'])document.body.classList.toggle('mode-'+k,MODE===k);
-  let tg=$('econ-toggle');if(!tg){tg=document.createElement('button');tg.id='econ-toggle';tg.textContent='Show the economy underneath';const sec=document.querySelector('.section');if(sec)sec.insertAdjacentElement('beforebegin',tg);tg.addEventListener('click',()=>{const on=document.body.classList.toggle('show-econ');tg.textContent=on?'Hide the economy underneath':'Show the economy underneath';});}
+  const office=MODE&&MODE!=='explore';document.body.classList.toggle('mode-lobby',!MODE);document.body.classList.toggle('mode-office',!!office);for(const k of ['city','gov','rep'])document.body.classList.toggle('mode-'+k,MODE===k);
+  let tg=$('econ-toggle');if(!tg){tg=document.createElement('button');tg.id='econ-toggle';tg.textContent='Show the economy underneath';const sec=$('kpis');if(sec)sec.insertAdjacentElement('beforebegin',tg);tg.addEventListener('click',()=>{const on=document.body.classList.toggle('show-econ');tg.textContent=on?'Hide the economy underneath':'Show the economy underneath';});}
   tg.hidden=!office;
   renderLobby();renderOfficeBar();}
 function officeState(){const M=A.M;const H=M.hall,G=M.gov2&&!M.gov2.ai?M.gov2:null,R=M.rep,SC=M.school;
@@ -39,7 +39,7 @@ function officeState(){const M=A.M;const H=M.hall,G=M.gov2&&!M.gov2.ai?M.gov2:nu
   if(G){const k=G.pending&&G.pending.kind;return{role:'Governor',date:govDate(G,M.t),stat:'approval '+Math.round(G.approval*100)+'% · rainy day '+fmtB(G.rainy),cta:k==='budget'?'January: file your budget':k==='event'?'A decision on your desk':k==='scene'?'Someone is in the corner office':k==='ninec'?'Revenue short: 9C cuts?':k==='term'?'Your term in review':k==='intro'?'Read the opening':G.over?'Out of office':'Governing · next budget in January',card:'gov-card',hot:!!k};}
   if(H){const k=H.pending&&H.pending.kind;return{role:hcap(H.role.title)+' of '+H.name,date:hwhen(H,M.t),stat:'approval '+Math.round(H.approval*100)+'% · reserves '+fmtM(H.reserves),cta:k==='budget'?'Budget season: write and send it':k==='event'?'A decision on your desk':k==='scene'?'Someone is in your office':k==='term'?'Your term in review':k==='intro'?'Read the opening':H.over?'Out of office':'Governing · budget due in April',card:'hall-card',hot:!!k};}
   return null;}
-function renderOfficeBar(){const el=$('officebar');if(!el)return;const s=officeState();if(!s){el.hidden=true;document.body.classList.remove('has-office');return;}el.hidden=false;document.body.classList.add('has-office');
+function renderOfficeBar(){if(typeof renderRoleCharts==='function')try{renderRoleCharts();}catch(e){console.error(e);}const el=$('officebar');if(!el)return;const s=officeState();if(!s){el.hidden=true;document.body.classList.remove('has-office');return;}el.hidden=false;document.body.classList.add('has-office');
   const html='<div class="ob-role"><b>'+esc(s.role)+'</b><span>'+esc(s.date)+' · '+esc(s.stat)+'</span></div><button class="ob-cta'+(s.hot?' hot':'')+'" data-ob-go="'+s.card+'">'+esc(s.cta)+'</button><div class="ob-run"><button class="ob-play" data-ob-play>'+(playing?'Pause':'Play')+'</button><button data-ob-change>Change role</button></div>';
   if(el.dataset.h!==html){el.dataset.h=html;el.innerHTML=html;}}
 function agoText(at){const m=Math.round((Date.now()-at)/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago';}

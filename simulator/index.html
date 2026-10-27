@@ -367,10 +367,26 @@ body.mode-office .scenbar{display:none}
   .card.hall .hall-budget{padding:12px 12px;margin:10px -4px}
   .card.hall .hall-t{font-size:12.5px;display:block;min-width:0;width:100%}.card.hall .hall-t td{min-width:0;overflow-wrap:anywhere}.card.hall .hall-t input[type=range]{min-width:0}.card.hall .hall-t thead{display:none}.card.hall .hall-t tbody{display:block}.card.hall .hall-t tr{display:grid;grid-template-columns:1fr auto auto;gap:2px 10px;align-items:center;border-bottom:1px solid var(--rule);padding:6px 0}.card.hall .hall-t td{display:block;border:0;padding:0}.card.hall .hall-t td:first-child{grid-column:1/-1}.card.hall .hall-t td:has(input[type=range]){grid-column:1/-1}.card.hall .hall-t td:nth-child(2){display:block}.card.hall .hall-t td.num{text-align:left}
   .card.hall .hall-choices button{padding:10px 12px}
-  body.mode-office .section{display:none}body.mode-office.show-econ .section{display:grid}
-  #econ-toggle{display:block;width:100%}
 }
-@media (min-width:761px){#econ-toggle{display:none}}
+/* in office: your role's charts up top; the region's economy waits behind one button */
+#econ-toggle{display:block;width:100%;margin:2px 0}
+body.mode-office:not(.show-econ) :is(#kpis,#charts,.legendline,.section,.explain){display:none!important}
+/* first launch: just the question, nothing running underneath */
+body.mode-lobby :is(.layout>.panel,header .run,.scenbar,#kpis,#chal-card,#hall-card,#gov-card,#rep-card,#role-charts,#reportbar,#report,#mapcard,#charts,.legendline,.section,.explain){display:none!important}
+body.mode-lobby .layout{grid-template-columns:minmax(0,1fr)}body.mode-lobby main{max-width:980px;margin:0 auto;width:100%}
+/* role charts */
+.rcard h2{font-size:26px}.rc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px 18px;margin-top:8px}
+@media (max-width:760px){.rc-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 12px}.rc-chart svg{height:64px}.rc-v{font-size:20px}.rc-h{flex-direction:column;gap:0}.rc-t{font-size:9.5px;letter-spacing:.05em}.rc-s{font-size:11px;flex-direction:column;gap:0}.rcard h2{font-size:22px}}
+.rc-chart{min-width:0;border-top:2px solid var(--pink);padding-top:6px}.rc-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.rc-t{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--pmut)}
+.rc-v{font-family:var(--f-display);font-weight:400;font-size:24px;line-height:1.1;white-space:nowrap}.rc-s{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--pmut);min-height:17px;flex-wrap:wrap}
+.rc-d.up{color:var(--cA)}.rc-d.down{color:var(--stamp)}
+.rc-chart svg{display:block;width:100%;height:96px;margin-top:4px;touch-action:pan-y;cursor:crosshair;overflow:visible}
+.rc-line{fill:none;stroke:var(--pink);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round}.rc-cmp{fill:none;stroke:var(--pmut);stroke-width:1.5;stroke-dasharray:4 3;vector-effect:non-scaling-stroke}
+.rc-base{stroke:var(--rule);stroke-width:1;vector-effect:non-scaling-stroke}.rc-ref{stroke:var(--cC);stroke-width:1;stroke-dasharray:2 3;vector-effect:non-scaling-stroke}
+.rc-ev path{stroke:var(--stamp);stroke-width:1;opacity:.45;vector-effect:non-scaling-stroke}.rc-ev text{fill:var(--stamp);font-family:var(--f-mono);font-size:9px;text-anchor:middle}
+.rc-x{stroke:var(--pink);stroke-width:1;vector-effect:non-scaling-stroke;opacity:.6}.rc-dot{fill:var(--pink);stroke:var(--paper);stroke-width:2;vector-effect:non-scaling-stroke}
+.rc-k{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--pmut);margin-top:2px}.rc-k i{display:inline-block;width:14px;height:0;vertical-align:middle;margin-right:4px;border-top:2px solid var(--pink)}.rc-k i.c{border-top:2px dashed var(--pmut)}.rc-k i.r{border-top:1px dashed var(--cC)}
+.rc-kk{font-family:var(--f-mono);color:var(--stamp);font-weight:600}
 
 </style>
 </head>
@@ -387,7 +403,7 @@ body.mode-office .scenbar{display:none}
       <select id="s-size" aria-label="How many households"><option value="1">Standard size</option><option value="2.5">2.5× the households (slower)</option></select>
       <select id="s-start" aria-label="Starting point"><option value="typical">Typical start</option><option value="live">Start from today’s numbers</option></select>
       <span class="clock" id="clock">Year 1 · Jan</span>
-      <button class="primary" id="b-play">Pause</button>
+      <button class="primary" id="b-play">Play</button>
       <button id="b-step">Step a month</button>
       <select id="s-speed" aria-label="Speed"><option value="2">Slow</option><option value="6" selected>Steady</option><option value="20">Fast</option></select>
       <button id="b-reset">New economy</button>
@@ -466,6 +482,7 @@ body.mode-office .scenbar{display:none}
       <section class="card hall" id="hall-card" hidden></section>
       <section class="card hall" id="gov-card" hidden></section>
       <section class="card hall" id="rep-card" hidden></section>
+      <section class="card hall rcard" id="role-charts" hidden aria-label="Your office, month by month"></section>
       <div class="reportbar" id="reportbar" hidden><span id="rb-text"></span><button id="rb-go" class="primary">What did it do?</button></div>
       <section class="card report" id="report" hidden aria-live="polite"></section>
       <div class="compare" id="compare" hidden><p id="cmp-text"></p><div class="row"><button id="b-keepA">Keep A</button><button id="b-keepB">Keep B</button></div></div>
@@ -1357,7 +1374,7 @@ function step(M,P){CUR=M;
     M.transitRiders=n;M.transitSpend=n*fare;// fares, or the state when fares are free, pay transit workers
     if(P.freeFares){M.fareCost=n*fare;}else{for(const h of M.hh)if(h.rides){h.savings-=fare;h.inc-=fare;}taxes+=n*fare;M.fareCost=0;}}
   colleges(M,P,t,aws);
-  if(M.zones){workspace(M,P,t,aws);towns(M,P,t,aws);if(M.hall&&typeof hallMonth==='function')hallMonth(M,P,t);if(M.school&&typeof schoolMonth==='function')schoolMonth(M,P,t);if(M.gov2&&typeof govMonth==='function')govMonth(M,P,t);if(M.rep&&typeof repMonth==='function')repMonth(M,P,t);climate(M,P,t);if(M.repairLeft>0){M.repairLeft--;if(!M.repairLeft)M.repairSpend=0;}}
+  if(M.zones){workspace(M,P,t,aws);towns(M,P,t,aws);if(M.hall&&typeof hallMonth==='function')hallMonth(M,P,t);if(M.school&&typeof schoolMonth==='function')schoolMonth(M,P,t);if(M.gov2&&typeof govMonth==='function')govMonth(M,P,t);if(M.rep&&typeof repMonth==='function')repMonth(M,P,t);if(typeof roleTrack==='function')roleTrack(M,t);climate(M,P,t);if(M.repairLeft>0){M.repairLeft--;if(!M.repairLeft)M.repairSpend=0;}}
   // ---- housing: renters pay rent, the overburdened move, better-off renters move up ----
   if(M.zones)housing(M,P,t);
   // ---- consumption ----
@@ -6146,7 +6163,7 @@ function setMode(k){MODE=k;LOBBY=false;const M=A.M;
   if(k==='city'){if(!M.hall){$('hall-card').hidden=false;$('hall-card').scrollIntoView({behavior:'smooth',block:'start'});}}
   if(k==='gov'&&!M.gov2)govRun();
   if(k==='rep'&&!M.rep){$('rep-card').hidden=false;$('rep-card').scrollIntoView({behavior:'smooth',block:'start'});}
-  if(k==='explore'){$('kpis').scrollIntoView({behavior:'smooth',block:'start'});}
+  if(k==='explore'){if(!playing)$('b-play').click();$('kpis').scrollIntoView({behavior:'smooth',block:'start'});}
   applyMode();}
 // which cards show: the active role first; the others fold away until you change role
 function applyMode(){const M=A.M;const role=M.hall?'city':M.gov2&&!M.gov2.ai?'gov':M.rep?'rep':null;if(role&&!MODE){MODE=role;LOBBY=false;}
@@ -6156,8 +6173,8 @@ function applyMode(){const M=A.M;const role=M.hall?'city':M.gov2&&!M.gov2.ai?'go
   const chal=$('chal-card');if(chal)chal.classList.toggle('folded',!!(MODE&&MODE!=='explore'));
   // the office comes first on the page; the economy's own cards follow it
   const main=document.querySelector('main');if(main){const first=MODE==='gov'?'gov-card':MODE==='rep'?'rep-card':MODE==='city'?'hall-card':null;if(first){const el=$(first),anchor=$('kpis');if(el&&anchor&&el.nextElementSibling!==anchor)anchor.insertAdjacentElement('beforebegin',el);}}
-  const office=MODE&&MODE!=='explore';document.body.classList.toggle('mode-office',!!office);for(const k of ['city','gov','rep'])document.body.classList.toggle('mode-'+k,MODE===k);
-  let tg=$('econ-toggle');if(!tg){tg=document.createElement('button');tg.id='econ-toggle';tg.textContent='Show the economy underneath';const sec=document.querySelector('.section');if(sec)sec.insertAdjacentElement('beforebegin',tg);tg.addEventListener('click',()=>{const on=document.body.classList.toggle('show-econ');tg.textContent=on?'Hide the economy underneath':'Show the economy underneath';});}
+  const office=MODE&&MODE!=='explore';document.body.classList.toggle('mode-lobby',!MODE);document.body.classList.toggle('mode-office',!!office);for(const k of ['city','gov','rep'])document.body.classList.toggle('mode-'+k,MODE===k);
+  let tg=$('econ-toggle');if(!tg){tg=document.createElement('button');tg.id='econ-toggle';tg.textContent='Show the economy underneath';const sec=$('kpis');if(sec)sec.insertAdjacentElement('beforebegin',tg);tg.addEventListener('click',()=>{const on=document.body.classList.toggle('show-econ');tg.textContent=on?'Hide the economy underneath':'Show the economy underneath';});}
   tg.hidden=!office;
   renderLobby();renderOfficeBar();}
 function officeState(){const M=A.M;const H=M.hall,G=M.gov2&&!M.gov2.ai?M.gov2:null,R=M.rep,SC=M.school;
@@ -6166,7 +6183,7 @@ function officeState(){const M=A.M;const H=M.hall,G=M.gov2&&!M.gov2.ai?M.gov2:nu
   if(G){const k=G.pending&&G.pending.kind;return{role:'Governor',date:govDate(G,M.t),stat:'approval '+Math.round(G.approval*100)+'% · rainy day '+fmtB(G.rainy),cta:k==='budget'?'January: file your budget':k==='event'?'A decision on your desk':k==='scene'?'Someone is in the corner office':k==='ninec'?'Revenue short: 9C cuts?':k==='term'?'Your term in review':k==='intro'?'Read the opening':G.over?'Out of office':'Governing · next budget in January',card:'gov-card',hot:!!k};}
   if(H){const k=H.pending&&H.pending.kind;return{role:hcap(H.role.title)+' of '+H.name,date:hwhen(H,M.t),stat:'approval '+Math.round(H.approval*100)+'% · reserves '+fmtM(H.reserves),cta:k==='budget'?'Budget season: write and send it':k==='event'?'A decision on your desk':k==='scene'?'Someone is in your office':k==='term'?'Your term in review':k==='intro'?'Read the opening':H.over?'Out of office':'Governing · budget due in April',card:'hall-card',hot:!!k};}
   return null;}
-function renderOfficeBar(){const el=$('officebar');if(!el)return;const s=officeState();if(!s){el.hidden=true;document.body.classList.remove('has-office');return;}el.hidden=false;document.body.classList.add('has-office');
+function renderOfficeBar(){if(typeof renderRoleCharts==='function')try{renderRoleCharts();}catch(e){console.error(e);}const el=$('officebar');if(!el)return;const s=officeState();if(!s){el.hidden=true;document.body.classList.remove('has-office');return;}el.hidden=false;document.body.classList.add('has-office');
   const html='<div class="ob-role"><b>'+esc(s.role)+'</b><span>'+esc(s.date)+' · '+esc(s.stat)+'</span></div><button class="ob-cta'+(s.hot?' hot':'')+'" data-ob-go="'+s.card+'">'+esc(s.cta)+'</button><div class="ob-run"><button class="ob-play" data-ob-play>'+(playing?'Pause':'Play')+'</button><button data-ob-change>Change role</button></div>';
   if(el.dataset.h!==html){el.dataset.h=html;el.innerHTML=html;}}
 function agoText(at){const m=Math.round((Date.now()-at)/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago';}
@@ -6207,6 +6224,71 @@ function briefing(kind,arg){const S=finStats();if(!S.rows.length)return'';
     return h+'</ul>';}
   return'';}
 
+// ===== Your office, month by month: charts of what the game is actually tracking for your role =====
+// The economy charts describe the whole region; these follow your city (or state, district, schools) and mark
+// the moments that move them: budgets passed and elections.
+function rcRole(M){if(M.school)return{k:'school',X:M.school};if(M.gov2&&!M.gov2.ai)return{k:'gov',X:M.gov2};if(M.rep)return{k:'rep',X:M.rep};if(M.hall&&!M.hall.ai)return{k:'city',X:M.hall};return null;}
+function rcZone(M,zs,uR){let n=0,lf=0,un=0,rent=0;const set=new Set(zs);for(const h of M.hh){if(!set.has(h.zone))continue;n++;if(!h.ret){lf++;if(h.emp===null)un++;}}
+  for(const zi of zs)rent+=(M.zones[zi]?M.zones[zi].rentU:0)/zs.length;return{n,un:lf?(un+(uR||0)/100*20)/(lf+20)*100:0,rent:rent*(M.money||1)};}
+const rcRegion=M=>({un:M.hist.unemp.length?M.hist.unemp[M.hist.unemp.length-1]:0,rent:M.hist.rent.length?M.hist.rent[M.hist.rent.length-1]*(M.money||1):0});
+// called by the model every month, after the offices have had their turn
+function roleTrack(M,t){const r=rcRole(M);if(!r)return;const X=r.X;if(X.over&&X.mh&&X.mh.length&&X.mh[X.mh.length-1].t>=X.over.t)return;const mh=X.mh=X.mh||[];if(mh.length&&mh[mh.length-1].t===t)return;
+  const e={t},rg=rcRegion(M),ev=[];
+  if(r.k==='city'){const H=X,z=rcZone(M,[H.z],rg.un);Object.assign(e,{ap:H.approval*100,res:H.reserves,levy:H.rev.levy,lim:H.limit,q:DEPTS.reduce((s,d)=>s+H.q[d.k],0)/DEPTS.length,rent:z.rent,rentR:rg.rent,un:z.un,unR:rg.un,n:z.n*(H.scale||1)});
+    if(H.adoptedLast&&H.adoptedLast.t===t)ev.push('Budget passed');if((H.inbox||[]).some(n=>n.t===t&&/election/i.test(n.txt)))ev.push('Election');}
+  else if(r.k==='school'){const S=X;Object.assign(e,{ap:S.approval*100,ach:S.ach,absent:S.absent,onTime:S.onTime,turn:S.turnover});
+    if((S.inbox||[]).some(n=>n.t===t&&/^The committee adopted a /.test(n.txt)))ev.push('Budget passed');if((S.inbox||[]).some(n=>n.t===t&&/^Re-elected|^You lost/.test(n.txt)))ev.push('Election');}
+  else if(r.k==='gov'){const G=X;Object.assign(e,{ap:G.approval*100,rainy:G.rainy,un:rg.un,rent:rg.rent,unin:G.uninsured});
+    if((G.inbox||[]).some(n=>n.t===t&&/^Re-elected|^You lost/.test(n.txt)))ev.push('Election');}
+  else if(r.k==='rep'){const R=X,z=rcZone(M,(R.parts||[]).map(p=>p.zi),rg.un);Object.assign(e,{ap:R.approval*100,trust:(R.trust||0)*100,un:z.un,unR:rg.un,rent:z.rent,rentR:rg.rent});
+    if((R.inbox||[]).some(n=>n.t===t&&/^Re-elected|^You lost|^You won|primary/.test(n.txt)))ev.push('Election');}
+  if(ev.length)e.ev=ev;mh.push(e);if(mh.length>240)mh.shift();}
+
+const rcPct=v=>Math.round(v)+'%',rcPct1=v=>v.toFixed(1)+'%',rcMoney=v=>typeof fmtM==='function'?fmtM(v):'$'+v.toFixed(1)+'M',rcRent=v=>'$'+Math.round(v).toLocaleString('en-US'),rcNum=v=>Math.round(v).toLocaleString('en-US');
+const RC_SPECS={
+  city:[{k:'ap',t:'Residents who approve',fmt:rcPct,good:1,ref:50,refL:'half'},
+    {pct:1,k:'res',t:'Reserves',fmt:rcMoney,good:1},
+    {pct:1,k:'levy',t:'Property tax levy',fmt:rcMoney,cmp:'lim',cmpL:'the Prop 2½ limit'},
+    {k:'q',t:'City services (average of five)',fmt:v=>Math.round(v)+' / 100',good:1},
+    {pct:1,k:'rent',t:'Typical rent in your city',fmt:rcRent,good:-1,cmp:'rentR',cmpL:'the region'},
+    {k:'un',t:'Unemployment in your city',fmt:rcPct1,good:-1,cmp:'unR',cmpL:'the region'},
+    {pct:1,k:'n',t:'Households in your city',fmt:rcNum}],
+  school:[{k:'ap',t:'Families who approve',fmt:rcPct,good:1,ref:50,refL:'half'},{k:'ach',t:'Students meeting expectations',fmt:rcPct,good:1},{k:'absent',t:'Chronically absent',fmt:rcPct,good:-1},{k:'onTime',t:'Buses on time',fmt:rcPct,good:1},{k:'turn',t:'Teacher turnover',fmt:rcPct,good:-1}],
+  gov:[{k:'ap',t:'Voters who approve',fmt:rcPct,good:1,ref:50,refL:'half'},{pct:1,k:'rainy',t:'Rainy-day fund',fmt:v=>typeof fmtB==='function'?fmtB(v):rcMoney(v),good:1},{k:'un',t:'Unemployment, statewide',fmt:rcPct1,good:-1},{pct:1,k:'rent',t:'Typical rent',fmt:rcRent,good:-1},{k:'unin',t:'Uninsured',fmt:rcPct1,good:-1}],
+  rep:[{k:'ap',t:'Approval in your district',fmt:rcPct,good:1,ref:50,refL:'half'},{k:'trust',t:'Leadership’s trust in you',fmt:rcPct,good:1},{k:'un',t:'Unemployment in your district',fmt:rcPct1,good:-1,cmp:'unR',cmpL:'the state'},{pct:1,k:'rent',t:'Typical rent in your district',fmt:rcRent,good:-1,cmp:'rentR',cmpL:'the state'}]};
+const RC_TITLE={city:'Your city, month by month',school:'Your schools, month by month',gov:'Your state, month by month',rep:'Your district, month by month'};
+let RC_HOVER=null;
+function rcDate(M,r,t){const X=r.X;try{if(r.k==='gov'&&typeof govDate==='function')return govDate(X,t);if(r.k==='rep'&&typeof repDate==='function')return repDate(X,t);const H=M.hall;if(H&&typeof hwhen==='function')return hwhen(H,t);}catch(e){}return typeof whenLong==='function'?whenLong(t):'Month '+t;}
+function rcChart(M,r,s,mh){const pts=mh.filter(e=>e[s.k]!==undefined&&isFinite(e[s.k]));if(pts.length<2)return'';
+  const W=300,Hh=96,pl=4,pr=4,pt=8,pb=14,vals=pts.map(e=>e[s.k]).concat(s.cmp?pts.map(e=>e[s.cmp]).filter(isFinite):[]).concat(s.ref!==undefined?[s.ref]:[]);
+  let lo=Math.min(...vals),hi=Math.max(...vals);if(hi-lo<1e-9){hi+=1;lo-=1;}const padv=(hi-lo)*0.12;lo-=padv;hi+=padv;
+  const n=pts.length,x=i=>pl+(W-pl-pr)*i/(n-1),y=v=>pt+(Hh-pt-pb)*(1-(v-lo)/(hi-lo));
+  const line=k=>pts.map((e,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(e[k]).toFixed(1)).join('');
+  const hi_=RC_HOVER&&RC_HOVER.k===s.k?Math.max(0,Math.min(n-1,RC_HOVER.i)):n-1,cur=pts[hi_],first=pts[0][s.k];
+  const d=cur[s.k]-first,same=s.fmt(cur[s.k])===s.fmt(first)&&(!s.pct||Math.abs(d/first)<0.005),dir=s.good&&!same?Math.sign(d)*s.good:0,cls=dir>0?'up':dir<0?'down':'';
+  const dtx=same?'unchanged since you took office':(d>0?'+':'−')+(s.pct?(Math.abs(d/first)*100).toFixed(1)+'%':s.fmt(Math.abs(d)).replace(/^-/,'').replace(/%$| \/ 100$/,' pts'))+' since you took office';
+  const evs=pts.map((e,i)=>e.ev?'<g class="rc-ev"><path d="M'+x(i).toFixed(1)+' '+pt+'V'+(Hh-pb)+'"/><text x="'+x(i).toFixed(1)+'" y="'+(Hh-2)+'">'+(e.ev.some(v=>/Election/.test(v))?'E':'B')+'</text></g>':'').join('');
+  const cross=RC_HOVER&&RC_HOVER.k===s.k?'<path class="rc-x" d="M'+x(hi_).toFixed(1)+' '+pt+'V'+(Hh-pb)+'"/><circle class="rc-dot" cx="'+x(hi_).toFixed(1)+'" cy="'+y(cur[s.k]).toFixed(1)+'" r="3.5"/>':'<circle class="rc-dot" cx="'+x(n-1).toFixed(1)+'" cy="'+y(cur[s.k]).toFixed(1)+'" r="3"/>';
+  const cmpTxt=s.cmp&&isFinite(cur[s.cmp])?' · '+s.cmpL+' '+s.fmt(cur[s.cmp]):'';
+  const evTxt=cur.ev?' · '+cur.ev.join(', '):'';
+  return'<div class="rc-chart" data-rc="'+s.k+'"><div class="rc-h"><span class="rc-t">'+esc(s.t)+'</span><b class="rc-v">'+esc(s.fmt(cur[s.k]))+'</b></div>'+
+    '<div class="rc-s"><span>'+esc(rcDate(M,r,cur.t))+'</span>'+(hi_===n-1&&!(RC_HOVER&&RC_HOVER.k===s.k)?'<span class="rc-d '+cls+'">'+esc(dtx)+'</span>':'<span>'+esc((cmpTxt+evTxt).replace(/^ · /,''))+'</span>')+'</div>'+
+    '<svg viewBox="0 0 '+W+' '+Hh+'" preserveAspectRatio="none" role="img" aria-label="'+esc(s.t)+' over your time in office">'+
+    '<path class="rc-base" d="M'+pl+' '+(Hh-pb)+'H'+(W-pr)+'"/>'+(s.ref!==undefined?'<path class="rc-ref" d="M'+pl+' '+y(s.ref).toFixed(1)+'H'+(W-pr)+'"/>':'')+evs+
+    (s.cmp?'<path class="rc-cmp" d="'+line(s.cmp)+'"/>':'')+'<path class="rc-line" d="'+line(s.k)+'"/>'+cross+'</svg>'+
+    (s.cmp||s.ref!==undefined?'<div class="rc-k">'+(s.cmp?'<span><i class="l"></i>yours</span><span><i class="c"></i>'+esc(s.cmpL)+'</span>':'')+(s.ref!==undefined?'<span><i class="r"></i>'+esc(s.refL)+'</span>':'')+'</div>':'')+'</div>';}
+function renderRoleCharts(){const el=$('role-charts');if(!el)return;const M=A.M,r=rcRole(M);const mh=r&&r.X.mh;
+  if(!r||!mh||mh.length<2){el.hidden=true;return;}el.hidden=false;
+  const card=r.k==='gov'?$('gov-card'):r.k==='rep'?$('rep-card'):$('hall-card');if(card&&card.nextElementSibling!==el)card.insertAdjacentElement('afterend',el);
+  const specs=RC_SPECS[r.k];
+  el.innerHTML='<h2>'+esc(RC_TITLE[r.k])+'</h2><p class="note">What your choices are doing, from the day you took office. Tap or hover a chart to read any month. <span class="rc-kk">B</span> a budget passed, <span class="rc-kk">E</span> an election.</p><div class="rc-grid">'+specs.map(s=>rcChart(M,r,s,mh)).join('')+'</div>';}
+if(typeof document!=='undefined'){
+  const pick=e=>{const c=e.target.closest&&e.target.closest('.rc-chart');if(!c)return;const sv=c.querySelector('svg');if(!sv)return;const r=sv.getBoundingClientRect(),M=A.M,ro=rcRole(M);if(!ro||!ro.X.mh)return;
+    const s=RC_SPECS[ro.k].find(x=>x.k===c.dataset.rc);const n=ro.X.mh.filter(e=>e[s.k]!==undefined&&isFinite(e[s.k])).length;const i=Math.round((e.clientX-r.left)/r.width*(n-1));
+    if(RC_HOVER&&RC_HOVER.k===s.k&&RC_HOVER.i===i)return;RC_HOVER={k:s.k,i};renderRoleCharts();};
+  document.addEventListener('pointermove',pick);document.addEventListener('pointerdown',pick);
+  document.addEventListener('pointerover',e=>{if(RC_HOVER&&!(e.target.closest&&e.target.closest('#role-charts'))){RC_HOVER=null;renderRoleCharts();}});}
+
 // ===== Dashboard =====
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const when=t=>t<=0?'Start':'Y'+(Math.floor((t-1)/12)+1)+' '+MON[(t-1)%12];
@@ -6233,7 +6315,7 @@ let place='simple',sizeMult=1,startMode='typical',nextLive=null;
 // today's numbers: the snapshot built into the page, replaced by fresher ones from Corridor Pulse when they arrive
 function liveNumbers(){const L=(window.__liveData&&window.__liveData())||LIVE_SNAPSHOT;return{unemp:L.unemp.v,infl:L.infl.v,rate:L.rate.v,mort:L.mort.v,labels:{unemp:L.unemp.label,infl:L.infl.label,rate:L.rate.label,mort:L.mort.label}};}
 // ---------- state ----------
-let A=null,B=null,editing='A',forkT=0,playing=true,acc=0,hoverT=null,followHH=null,followFirm=null,dirty=true,checkpoints=[];
+let A=null,B=null,editing='A',forkT=0,playing=false,/* nothing runs until you choose a role, or Explore */acc=0,hoverT=null,followHH=null,followFirm=null,dirty=true,checkpoints=[];
 const cur=()=>editing==='B'&&B?B:A;
 function median(a){const s=a.slice().sort((x,y)=>x-y);return s[Math.floor(s.length/2)]||1;}
 function warm(){const pl=PLACES[place],P=Object.assign({},DEFAULTS);
@@ -6362,7 +6444,7 @@ function renderPlace(){const pl=PLACES[place],M=A.M;let h='<h2>'+esc(pl.name)+'<
     if(place==='chelsea'||place==='boston')h+='<p class="note"><button data-goto="corridor">See Chelsea and Boston on the map</button> <button data-goto="gb">See all of Greater Boston</button></p>';
     h+='<p class="note"><b style="color:var(--ink)">In the simulation now:</b> median take-home pay '+withScale(()=>fmt$(takeHome))+' a month, unemployment '+M.hist.unemp.at(-1).toFixed(1)+'%.</p><p class="note">'+esc(pl.note)+'</p><p class="note">Sources: '+pl.src.map(([t,u])=>'<a href="'+u+'" target="_blank" rel="noopener">'+esc(t)+'</a>').join(' · ')+'</p>';}
   $('place-card').innerHTML=h;}
-function renderAll(){renderChal();renderHall();renderGov();renderRep();applyMode();renderColleges();renderFam();renderInd();renderReportBar();renderValues();drawCharts();renderLog();renderHH();renderFirm();renderTable();renderPlace();$('mapcard').hidden=!A.M.zones;if(A.M.zones)syncMapPlace();$('transit-shocks').hidden=!A.M.zones;$('transit-policy').hidden=!A.M.zones;$('town-policy').hidden=!A.M.zones;$('p-dorms').hidden=!A.M.zones;$('p-housing').hidden=!A.M.zones;$('p-convert').hidden=!A.M.zones;$('p-override').hidden=!(A.M.net==='gb'||A.M.net==='ma');document.querySelectorAll('.gbonly').forEach(e=>e.hidden=!(A.M.net==='gb'||A.M.net==='ma'));if(!(A.M.net==='gb'||A.M.net==='ma')&&(MAPM.metric==='svc'||MAPM.metric==='school'))MAPM.metric='unemp';$('s-metric').value=MAPM.metric;renderTransitShocks();MAPM.viewKey=null;renderZoneCard();if(window.__onMapShown)window.__onMapShown();}
+function renderAll(){renderChal();renderHall();renderGov();renderRep();applyMode();if(typeof renderRoleCharts==="function")renderRoleCharts();renderColleges();renderFam();renderInd();renderReportBar();renderValues();drawCharts();renderLog();renderHH();renderFirm();renderTable();renderPlace();$('mapcard').hidden=!A.M.zones;if(A.M.zones)syncMapPlace();$('transit-shocks').hidden=!A.M.zones;$('transit-policy').hidden=!A.M.zones;$('town-policy').hidden=!A.M.zones;$('p-dorms').hidden=!A.M.zones;$('p-housing').hidden=!A.M.zones;$('p-convert').hidden=!A.M.zones;$('p-override').hidden=!(A.M.net==='gb'||A.M.net==='ma');document.querySelectorAll('.gbonly').forEach(e=>e.hidden=!(A.M.net==='gb'||A.M.net==='ma'));if(!(A.M.net==='gb'||A.M.net==='ma')&&(MAPM.metric==='svc'||MAPM.metric==='school'))MAPM.metric='unemp';$('s-metric').value=MAPM.metric;renderTransitShocks();MAPM.viewKey=null;renderZoneCard();if(window.__onMapShown)window.__onMapShown();}
 // ---------- controls ----------
 const SL=[['incomeTax','%'],['corpTax','%'],['gov','%'],['benefit','%'],['ubi','%'],['minWage','%']];
 function syncControls(){const br=cur(),P=br.P;for(const[k,u]of SL){$('c-'+k).value=P[k];$('o-'+k).textContent=P[k]+u;}
@@ -6505,7 +6587,7 @@ function frame(now){const dt=Math.min(0.25,(now-last)/1000);last=now;
     // big maps take longer per month: stop after ~40 ms and rest as long as the work took, so the page keeps drawing between months
     while(acc>=1&&n<10){advance();acc-=1;n++;if(performance.now()-t0>40){acc=Math.min(acc,1);restUntil=performance.now()+(performance.now()-t0);break;}}}
   uiAcc+=dt;if(dirty&&uiAcc>0.12){uiAcc=0;dirty=false;renderValues();drawCharts();renderLog();const br=cur();if(br.P.auto){$('o-rate').textContent=(br.M.r*100).toFixed(2)+'%';$('c-rate').value=br.M.r*100;}
-    slow+=1;if(slow%8===0){renderInd();renderColleges();renderReportBar();if(fam&&fam.events.length!==fam.shown){fam.shown=fam.events.length;renderFam(fam.expanded);}else drawSpark();renderHH();renderFirm();renderTable();renderPlace();renderZoneCard();renderHall();renderGov();renderRep();renderOfficeBar();if(!B)renderRewind();}}
+    slow+=1;if(slow%8===0){renderInd();renderColleges();renderReportBar();if(fam&&fam.events.length!==fam.shown){fam.shown=fam.events.length;renderFam(fam.expanded);}else drawSpark();renderHH();renderFirm();renderTable();renderPlace();renderZoneCard();renderHall();renderGov();renderRep();renderOfficeBar();if(typeof renderRoleCharts==="function")renderRoleCharts();if(!B)renderRewind();}}
   if(A.M.zones)drawMap(now);
   requestAnimationFrame(frame);}
 if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',readTok);
