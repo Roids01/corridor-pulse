@@ -396,6 +396,8 @@ function step(M,P){CUR=M;
   const energyMult=1+(sh.eAmp||2)*Math.max(0,sh.energy)/12*(sh.energy>0?1:0);
   if(sh.energy>0)sh.energy--;
   const pand=sh.pandemic>0;if(sh.pandemic>0)sh.pandemic--;
+  // after a pandemic, people stay cautious for a year: they hold on to more of their savings (as in 2020-21), so relief money is spent slowly
+  if(pand)M.wary=12;else if(M.wary>0)M.wary--;
   if(sh.boom>0){M.A*=1.008;sh.boom--;}
   M.A*=1.0012;
   sectorShocks(M);M.remoteOn=!!P.remote;
@@ -412,7 +414,7 @@ function step(M,P){CUR=M;
   const u=M.hist.unemp.length?M.hist.unemp[M.hist.unemp.length-1]/100:0.05;
   const infl=M.hist.infl.length?M.hist.infl[M.hist.infl.length-1]/100:0.02;
   // ---- central bank ----
-  if(P.auto){const H=M.hist.infl,ii=H.length>=3?(H[H.length-1]+H[H.length-2]+H[H.length-3])/300:infl;const target=Math.max(0,0.02+ii+0.5*(ii-0.02)+1.0*(uStar(M)-u));M.r+=0.05*(target-M.r);}
+  if(P.auto){const H=M.hist.infl,ii=H.length>=3?(H[H.length-1]+H[H.length-2]+H[H.length-3])/300:infl;const target=Math.max(0,0.01+ii+0.5*(ii-0.02)+1.0*(uStar(M)-u));/* a neutral real rate of about 1%, as since the 2010s */M.r+=0.05*(target-M.r);}
   else M.r=P.rate/100;
   M.r=clampv(M.r,0,0.2);
   if(Math.abs(M.r-M.lastRateLogged)>=0.0075){logEv(M,(M.r>M.lastRateLogged?'Central bank raises':'Central bank cuts')+' rates to '+(M.r*100).toFixed(2)+'%','rate');M.lastRateLogged=M.r;}
@@ -437,11 +439,11 @@ function step(M,P){CUR=M;
     // wage Phillips curve: expected inflation + productivity + labor-market slack, plus pressure from unfilled jobs
     let g=M.piE+0.0012+0.005*(uStar(M)+PH-uW)/0.05;if(f.unfilled>0.15*Math.max(1,f.L))g+=0.0015;f.w*=1+clampv(g,-0.0025,0.012); // pay cuts are rare: wages fall slowly even in bad times
     // prices
-    const unitCost=(f.out>0.5&&f.wb>0?f.wb/f.out:f.w/M.A)+energyPrice;
+    const unitCost=f.w/M.A+energyPrice;// normal cost: what a unit costs at normal staffing, so sick days and shutdowns don't spike prices
     // normal-cost pricing: a markup over unit cost, nudged by how fast stock is moving
     const invRatio=f.inv/Math.max(0.01,f.lastSales);
     const markup=clampv(1.18*(1+0.2*(0.3-invRatio)),1.08,1.3);
-    f.p+=0.12*(unitCost*markup-f.p);f.p*=1+(rnd()-0.5)*0.006;}
+    if(!locked){f.p+=0.12*(unitCost*markup-f.p);}f.p*=1+(rnd()-0.5)*0.006;}// a shut-down business doesn't reprice: there are no sales to read
   // ---- parents of small children: some cut back to part-time when care would eat most of the pay ----
   for(const h of M.hh){const young=h.kids&&h.kids.some(a=>a<5);
     if(h.pt&&!young){h.pt=0;if(h.emp!==null){h.wage/=PT_SHARE;story(h,t,'The youngest started school: back to full-time');}continue;}
@@ -459,7 +461,7 @@ function step(M,P){CUR=M;
   const hiring=M.firms.filter(f=>f.vac>0);for(const f of M.firms)f.unfilled=f.vac;
   const seekers=shuffle(M.hh.filter(h=>h.emp===null&&!h.ret));const reach={};
   // finding a job takes time: in a given month only some job seekers land an interview that turns into an offer (about a quarter to a third of unemployed Americans find work each month)
-  for(const h of seekers){if(!hiring.length)break;if(pand&&rnd()<0.5)continue;if(rnd()<(M.zones&&M.tt?0.28:0.42))continue;
+  for(const h of seekers){if(!hiring.length)break;if(pand&&rnd()<0.5)continue;if(rnd()<(M.net==='corridor'?0.28:M.zones?0.45:0.5))continue;
     h.res=Math.max(benefitAmt*0.9,(h.lastWage||aws*h.skill)*0.95*Math.pow(0.96,h.unemp));
     // people look at openings they can actually get to (a job board filtered by commute), not anywhere in the region
     let pool=hiring;if(M.zones&&h.zone>=0&&M.tt){const key=h.zone*2+(h.car?1:0);pool=reach[key]||(reach[key]=hiring.filter(f=>f.zone<0||ttFor(M,h.zone,f.zone,h.car)*remoteF(M,f.sec)<=maxC(M)));if(!pool.length)continue;}
@@ -505,7 +507,7 @@ function step(M,P){CUR=M;
   // ---- housing: renters pay rent, the overburdened move, better-off renters move up ----
   if(M.zones)housing(M,P,t);
   // ---- consumption ----
-  const conf=clampv(1-2.2*(u-0.05),0.7,1.06),rateEff=clampv(1-1.1*(M.r-0.03),0.88,1.04),bufferMult=clampv(5+25*(M.r-0.03),3.5,8);
+  const conf=clampv(1-2.2*(u-0.05),0.7,1.06),rateEff=clampv(1-1.1*(M.r-0.03),0.88,1.04),bufferMult=clampv(5+25*(M.r-0.03),3.5,8)+(M.wary>0?3*M.wary/12:0);
   const sellers=M.firms;let spentAll=0,imports=0,medBills=0;
   const bySec=SECTORS.map(()=>[]);for(const f of sellers)bySec[f.sec||0].push(f);
   // what the region's buyers want from each industry settles in over the first months, so that the jobs people start in match what's bought
@@ -789,7 +791,7 @@ function applyShock(M,kind){CUR=M;const t=M.t;
 const HH_KEYS=['rn','rentL','newb','arr','raft','pt','ccNeed','mbal','mrate','mpay','cc','uid','age','size0','skill','savings','wage','unemp','lastWage','perm','div','inc','res','zone','size','burden','bm','gross'];
 const F_KEYS3=['sec'];
 const F_KEYS=['zone','id','p','w','inv','cash','debt','L','expD','lastSales','vac','unfilled','age','rev','revAvg','out','sold','unmet','wb','energyCost','distress'];
-const M_KEYS=['dAdj','t0c','mwScale','region','hall','school','gov2','rep','stateAid','evictHelpAll','roadPen','healthInit','nstud','nurseGap','nursesWorking','nursesNeeded','rnAll','travelNurses','travelSpend','healthCap','newRN','nclexPass','nclexFail','nurseSpend','crowd','loads','driveShare','driveShare0','cordonPaid','realHH','mspread','live','cutBack','careSpend','careGov','evictedNow','evictions','raftSpend','mortInit','bought','boughtNow','soldNow','mortAvg','mortPaid','enrollMult','ccEnrolled','ccSpend','wsDev','converted','campuses','bid','payroll','nh0','uid','departures','arrivals','formed','medicare','remoteOn','lock','cpi0','sea','wallStart','wallDone','repairSpend','repairLeft','devSpend','builtAll','townSpend','trainSpend','trainees','nh','nf','expBase','exports','imports','built3a','net','transitRiders','transitSpend','fareCost','carry','seed','sigma','place','money','t','t0','A','fid','r','cpi','energy','piE','lastRateLogged','mw','ngdpTrend','lastNGDP','potential','inRec','hotInfl','hiU','bankrMonth'];
+const M_KEYS=['wary','dAdj','t0c','mwScale','region','hall','school','gov2','rep','stateAid','evictHelpAll','roadPen','healthInit','nstud','nurseGap','nursesWorking','nursesNeeded','rnAll','travelNurses','travelSpend','healthCap','newRN','nclexPass','nclexFail','nurseSpend','crowd','loads','driveShare','driveShare0','cordonPaid','realHH','mspread','live','cutBack','careSpend','careGov','evictedNow','evictions','raftSpend','mortInit','bought','boughtNow','soldNow','mortAvg','mortPaid','enrollMult','ccEnrolled','ccSpend','wsDev','converted','campuses','bid','payroll','nh0','uid','departures','arrivals','formed','medicare','remoteOn','lock','cpi0','sea','wallStart','wallDone','repairSpend','repairLeft','devSpend','builtAll','townSpend','trainSpend','trainees','nh','nf','expBase','exports','imports','built3a','net','transitRiders','transitSpend','fareCost','carry','seed','sigma','place','money','t','t0','A','fid','r','cpi','energy','piE','lastRateLogged','mw','ngdpTrend','lastNGDP','potential','inRec','hotInfl','hiU','bankrMonth'];
 function serialize(M,compact){const R=compact?(v=>v==null||!isFinite(v)?0:+(+v).toPrecision(6)):(v=>v==null?0:v);
   const o={v:3};const dc=v=>v!==null&&typeof v==='object'?JSON.parse(JSON.stringify(v)):v;for(const k of M_KEYS)o[k]=M[k]===undefined?null:dc(M[k]);
   o.cpiHist=M.cpiHist.slice(-13);o.shock=Object.assign({},M.shock);o.bank=Object.assign({},M.bank);o.gov=Object.assign({},M.gov);
