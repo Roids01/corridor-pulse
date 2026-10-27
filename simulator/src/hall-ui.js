@@ -4,9 +4,14 @@ const GOVERNABLE=id=>typeof MA_GOV!=='undefined'&&!!MA_GOV[id];
 function hallCanRun(M,zi){return!!(M.zones&&M.zones[zi]&&GOVERNABLE(M.zones[zi].id)&&!M.hall);}
 function hallRun(zi,opts){const M=A.M;if(!hallCanRun(M,zi))return;opts=Object.assign({diff:($('hall-diff')||{}).value||'easy'},opts||{});const H=opts.era&&typeof eraStart==='function'?eraStart(M,zi,opts.era,opts):hallStart(M,zi,opts);if(H&&H.pending&&playing)$('b-play').click();if(!H)return;HDRAFT=null;
   logEv(M,'You took office as '+H.role.title+' of '+H.name,'good');MODE='city';dirty=true;renderHall();applyMode();renderZoneCard();$('hall-card').scrollIntoView({behavior:'smooth',block:'start'});}
+// how many households this device can simulate at a comfortable pace: Chelsea's map at full size needs a quick processor;
+// slower phones get a smaller sample (each household stands for more real ones), so a term plays at a similar speed
+let DEV_SIZE=null;
+function deviceSize(){if(DEV_SIZE)return DEV_SIZE;let ms=10;try{const run=()=>{const t=performance.now();let x=0;const a=new Float64Array(4096);for(let k=0;k<1200;k++)for(let i=0;i<4096;i++){a[i]=Math.sqrt(i*k+x)+a[(i*7)&4095]*0.5;x+=a[i]>50?1:0;}return performance.now()-t;};run();const r=[run(),run(),run()].sort((a,b)=>a-b);ms=r[1];}catch(e){}
+  DEV_SIZE=ms<=22?2.5:ms<=55?1.9:1.5;return DEV_SIZE;}
 // the shortcut: Chelsea, in the corridor economy (Chelsea and its Boston neighbors, with every bus and train)
 // 2.5 times the households, so Chelsea has about 600 simulated households to govern
-function hallRunChelsea(opts){opts=Object.assign({diff:($('hall-diff')||{}).value||'easy'},opts||{});if(CHAL){CHAL=null;renderChal();}if(CITY&&CITY.on)setCity(false);place='corridor';$('s-place').value=place;sizeMult=2.5;$('s-size').value='2.5';
+function hallRunChelsea(opts){opts=Object.assign({diff:($('hall-diff')||{}).value||'easy'},opts||{});if(CHAL){CHAL=null;renderChal();}if(CITY&&CITY.on)setCity(false);place='corridor';$('s-place').value=place;sizeMult=deviceSize();$('s-size').value='2.5';
   say('Building Chelsea and its neighbors with 5,000 households: this takes a few seconds…');setTimeout(()=>{reset();syncControls();const zi=A.M.zones.findIndex(z=>z.id==='chelsea');hallRun(zi,Object.assign({era:'present'},opts));},40);}
 function hallLeave(){const M=A.M;if(!M.hall)return;if(typeof autoClear==='function')autoClear();const z=M.zones[M.hall.z];z.governed=false;z.upzone=false;z.lanes=false;logEv(M,'You left office in '+M.hall.name,'info');M.hall=null;HDRAFT=null;dirty=true;renderHall();renderZoneCard();}
 // called after every month: budget season stops the clock

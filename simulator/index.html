@@ -4805,7 +4805,7 @@ function bostonEpilogue(M,H){const f=H.flags||{},L=[];
   if(f.rent==='won')L.push('Rent stabilization became law.');else if(f.rent==='petition'||f.rent==='lost')L.push('You put Boston behind rent stabilization; the State House said no.');
   return L;}
 // play it: Boston on the Greater Boston map, every bus and train
-function bostonRun(){if(typeof CHAL!=='undefined'&&CHAL){CHAL=null;renderChal();}if(typeof CITY!=='undefined'&&CITY&&CITY.on)setCity(false);place='gb';$('s-place').value=place;sizeMult=1;$('s-size').value='1';
+function bostonRun(){if(typeof CHAL!=='undefined'&&CHAL){CHAL=null;renderChal();}if(typeof CITY!=='undefined'&&CITY&&CITY.on)setCity(false);place='gb';$('s-place').value=place;sizeMult=typeof deviceSize==='function'?Math.min(1,deviceSize()/2.5):1;$('s-size').value='1';
   say('Building Greater Boston: this takes a few seconds…');setTimeout(()=>{reset();syncControls();const zi=A.M.zones.findIndex(z=>z.id==='boston');if(zi<0)return;hallRun(zi,{era:'boston'});},40);}
 if(typeof document!=='undefined')document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-bos-start]');if(t)bostonRun();});
 if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{BOSTON_ERA,BOS_SCENES,BOS_SHARES,bostonSetup,bostonEpilogue,bosElectShift});
@@ -5845,9 +5845,14 @@ const GOVERNABLE=id=>typeof MA_GOV!=='undefined'&&!!MA_GOV[id];
 function hallCanRun(M,zi){return!!(M.zones&&M.zones[zi]&&GOVERNABLE(M.zones[zi].id)&&!M.hall);}
 function hallRun(zi,opts){const M=A.M;if(!hallCanRun(M,zi))return;opts=Object.assign({diff:($('hall-diff')||{}).value||'easy'},opts||{});const H=opts.era&&typeof eraStart==='function'?eraStart(M,zi,opts.era,opts):hallStart(M,zi,opts);if(H&&H.pending&&playing)$('b-play').click();if(!H)return;HDRAFT=null;
   logEv(M,'You took office as '+H.role.title+' of '+H.name,'good');MODE='city';dirty=true;renderHall();applyMode();renderZoneCard();$('hall-card').scrollIntoView({behavior:'smooth',block:'start'});}
+// how many households this device can simulate at a comfortable pace: Chelsea's map at full size needs a quick processor;
+// slower phones get a smaller sample (each household stands for more real ones), so a term plays at a similar speed
+let DEV_SIZE=null;
+function deviceSize(){if(DEV_SIZE)return DEV_SIZE;let ms=10;try{const run=()=>{const t=performance.now();let x=0;const a=new Float64Array(4096);for(let k=0;k<1200;k++)for(let i=0;i<4096;i++){a[i]=Math.sqrt(i*k+x)+a[(i*7)&4095]*0.5;x+=a[i]>50?1:0;}return performance.now()-t;};run();const r=[run(),run(),run()].sort((a,b)=>a-b);ms=r[1];}catch(e){}
+  DEV_SIZE=ms<=22?2.5:ms<=55?1.9:1.5;return DEV_SIZE;}
 // the shortcut: Chelsea, in the corridor economy (Chelsea and its Boston neighbors, with every bus and train)
 // 2.5 times the households, so Chelsea has about 600 simulated households to govern
-function hallRunChelsea(opts){opts=Object.assign({diff:($('hall-diff')||{}).value||'easy'},opts||{});if(CHAL){CHAL=null;renderChal();}if(CITY&&CITY.on)setCity(false);place='corridor';$('s-place').value=place;sizeMult=2.5;$('s-size').value='2.5';
+function hallRunChelsea(opts){opts=Object.assign({diff:($('hall-diff')||{}).value||'easy'},opts||{});if(CHAL){CHAL=null;renderChal();}if(CITY&&CITY.on)setCity(false);place='corridor';$('s-place').value=place;sizeMult=deviceSize();$('s-size').value='2.5';
   say('Building Chelsea and its neighbors with 5,000 households: this takes a few seconds…');setTimeout(()=>{reset();syncControls();const zi=A.M.zones.findIndex(z=>z.id==='chelsea');hallRun(zi,Object.assign({era:'present'},opts));},40);}
 function hallLeave(){const M=A.M;if(!M.hall)return;if(typeof autoClear==='function')autoClear();const z=M.zones[M.hall.z];z.governed=false;z.upzone=false;z.lanes=false;logEv(M,'You left office in '+M.hall.name,'info');M.hall=null;HDRAFT=null;dirty=true;renderHall();renderZoneCard();}
 // called after every month: budget season stops the clock
@@ -6140,7 +6145,7 @@ let SDRAFT=null,STAB=null;
 const scWhen=(M,t)=>M.hall&&typeof hwhen==='function'?hwhen(M.hall,t):whenLong(t);
 const scPct=v=>(v>0?'+':'')+(+v).toFixed(1)+'%';
 const SC_SHARES={dem:0.347,rep:0.05,ind:0.593,lib:0.005,dsa:0,biz:0};
-function schoolRun(){if(CHAL){CHAL=null;renderChal();}if(CITY&&CITY.on)setCity(false);place='corridor';$('s-place').value=place;sizeMult=2.5;$('s-size').value='2.5';
+function schoolRun(){if(CHAL){CHAL=null;renderChal();}if(CITY&&CITY.on)setCity(false);place='corridor';$('s-place').value=place;sizeMult=deviceSize();$('s-size').value='2.5';
   say('Building Chelsea and its neighbors: this takes a few seconds…');setTimeout(()=>{reset();syncControls();const M=A.M;const zi=M.zones.findIndex(z=>z.id==='chelsea');if(zi<0)return;hallRun(zi,{era:'present',diff:'easy'});const H=M.hall;if(!H)return;H.pending=null;
     committeeStart(M);SDRAFT=null;STAB=null;logEv(M,'You became chair of the Chelsea School Committee','good');dirty=true;renderHall();if(playing)$('b-play').click();},40);}
 function schoolTick(){const SC=A.M.school;if(!SC)return;if(SC.pending&&playing){$('b-play').click();SDRAFT=null;renderHall();const k=SC.pending.kind;say(k==='budget'?'Budget season: the city has made its offer. Write the schools’ budget and get five votes.':k==='scene'?'Someone is waiting to see the chair.':k==='term'?'Your term in review.':'');$('hall-card').scrollIntoView({behavior:'smooth',block:'start'});}}

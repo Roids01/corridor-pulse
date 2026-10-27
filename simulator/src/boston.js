@@ -155,7 +155,7 @@ function bostonEpilogue(M,H){const f=H.flags||{},L=[];
   if(f.rent==='won')L.push('Rent stabilization became law.');else if(f.rent==='petition'||f.rent==='lost')L.push('You put Boston behind rent stabilization; the State House said no.');
   return L;}
 // play it: Boston on the Greater Boston map, every bus and train
-function bostonRun(){if(typeof CHAL!=='undefined'&&CHAL){CHAL=null;renderChal();}if(typeof CITY!=='undefined'&&CITY&&CITY.on)setCity(false);place='gb';$('s-place').value=place;sizeMult=1;$('s-size').value='1';
+function bostonRun(){if(typeof CHAL!=='undefined'&&CHAL){CHAL=null;renderChal();}if(typeof CITY!=='undefined'&&CITY&&CITY.on)setCity(false);place='gb';$('s-place').value=place;sizeMult=typeof deviceSize==='function'?Math.min(1,deviceSize()/2.5):1;$('s-size').value='1';
   say('Building Greater Boston: this takes a few seconds…');setTimeout(()=>{reset();syncControls();const zi=A.M.zones.findIndex(z=>z.id==='boston');if(zi<0)return;hallRun(zi,{era:'boston'});},40);}
 if(typeof document!=='undefined')document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-bos-start]');if(t)bostonRun();});
 if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{BOSTON_ERA,BOS_SCENES,BOS_SHARES,bostonSetup,bostonEpilogue,bosElectShift});
