@@ -3,18 +3,29 @@ if(typeof document!=='undefined'&&!document.documentElement.lang)document.docume
 // ===== The lobby and the office bar: pick a role, then keep your bearings =====
 let MODE=null,LOBBY=true;// MODE: 'city' | 'gov' | 'rep' | 'explore'; LOBBY: the picker is open
 const ROLES=[
-  {k:'city',title:'Run Chelsea',who:'City manager',txt:'Write the city’s real $272 million budget under Proposition 2½, get it past an eleven-member council, work with GreenRoots, TND and La Colaborativa, grow the city without pushing anyone out, and survive four years. Or replay 1908, 1973, 1991, 1995 or 2020.',time:'About 20 minutes a term'},
-  {k:'city',go:'boston',title:'Run Boston',who:'Mayor · new',txt:'The strongest mayor’s office in Massachusetts: a real $4.9 billion budget, a council that can rewrite it and override your veto, a tax shift the Senate voted down, Mass and Cass, school closures and police overtime. Four years, then the voters.',time:'About 25 minutes a term'},
-  {k:'city',go:'school',title:'Chair Chelsea’s School Committee',who:'School Committee · new',txt:'Seven thousand students and a budget the city and state hand you. Split it across teachers, special education, English learners and buses, find five votes, settle the teachers’ contract, and face families every two years.',time:'About 15 minutes a term'},
-  {k:'gov',title:'Govern Massachusetts',who:'Governor',txt:'File a $61 billion budget, watch the House and Senate rewrite it, veto and get overridden, push your bills, fund (or starve) the MBTA, and face the voters in four years. Every one of the 351 towns feels it.',time:'About 30 minutes a term'},
-  {k:'rep',title:'Serve in the Legislature',who:'Representative or senator',txt:'One of 160 or 40, for a real district. Leadership decides your committee and your bills’ fate; your district decides whether you keep the seat. Bring money home, help constituents, choose when to buck the Speaker.',time:'About 15 minutes a term'},
-  {k:'explore',title:'Explore the economy',who:'Economist',txt:'No role: run the simulation, pull the policy levers, break things with shocks, compare two economies, and read the reports. The classic dashboard.',time:'As long as you like'}];
+  {k:'city',go:'boston',title:'Run Boston',who:'Mayor',art:'boston',txt:'A $4.9 billion budget, a council that can rewrite it, and the voters in four years.',time:'About 25 minutes',diff:'Normal'},
+  {k:'city',go:'school',title:'Chair the School Committee',who:'Chelsea schools',art:'city',txt:'Split the schools’ budget, settle the teachers’ contract, and find five votes.',time:'About 15 minutes',diff:'Easier'},
+  {k:'gov',title:'Govern Massachusetts',who:'Governor',art:'gov',txt:'File a $61 billion budget and watch the House and Senate rewrite it.',time:'About 30 minutes',diff:'Depends on your party'},
+  {k:'rep',title:'Serve in the Legislature',who:'Representative or senator',art:'rep',txt:'One vote in 160, a real district, and leaders who decide your bills’ fate.',time:'About 15 minutes',diff:'Depends on your party'},
+  {k:'explore',title:'Explore the economy',who:'Economist',art:'',txt:'No job: take on challenges, pull the policy levers, and see what happens.',time:'As long as you like',diff:'Sandbox'}];
+const tag=(t,cls)=>'<span class="lt-tag'+(cls?' '+cls:'')+'">'+esc(t)+'</span>';
 function renderLobby(){const el=$('lobby');if(!el)return;el.hidden=!LOBBY;if(!LOBBY)return;
   const am=typeof AUTO!=='undefined'&&AUTO.meta&&!(A&&A.M&&officeRole(A.M))?AUTO.meta:null;
-  const resume=am?'<div class="lobby-resume"><div><span class="lt-who">Your term in progress</span><b>'+esc(am.label)+'</b><span class="note">'+esc(am.date)+' · saved '+agoText(am.at)+'</span></div><div class="row"><button class="primary" data-auto-resume>Resume</button><button data-auto-discard>Start over</button></div></div>':'';
+  // a returning player's game comes first
+  const resume=am?'<div class="lobby-resume"><div><span class="lt-who">Continue where you left off</span><b>'+esc(am.label)+'</b><span class="note">'+esc(am.date)+' · saved '+agoText(am.at)+'</span></div><div class="row"><button class="primary" data-auto-resume>Continue</button><button data-auto-discard>Start over</button></div></div>':'';
   const shelf=typeof awardsShelf==='function'?awardsShelf():'';
-  const html=resume+'<div class="lobby-head"><h2>Who do you want to be?</h2><p class="note">Five offices and one laboratory, all on the same simulated Massachusetts: thousands of households working, renting, commuting and voting under real budgets and real laws. Nothing here is a forecast; everything is a way to see who decides what.</p></div><div class="lobby-grid">'+
-    ROLES.map(r=>'<button class="lobby-tile'+(MODE===r.k&&!r.go?' on':'')+'" data-mode="'+r.k+'"'+(r.go?' data-go="'+r.go+'"':'')+'><span class="lt-who">'+esc(r.who)+'</span><b>'+esc(r.title)+'</b><span class="lt-txt">'+esc(r.txt)+'</span><span class="lt-time">'+esc(r.time)+'</span></button>').join('')+'</div><div class="row lobby-fb"><button data-ht-open>How to play</button><button data-fb-open>Send feedback</button><span class="chal-meta">Trying it out? Two minutes of feedback helps decide what to fix next.</span></div><div id="fb-inbox" hidden></div>'+shelf;
+  const art=k=>typeof sceneArt==='function'?sceneArt(k):'';
+  const hero='<div class="lobby-hero"><div class="lh-text"><div class="lh-kicker">A game about who decides</div><h2>Run Chelsea. Thousands of households live with what you decide.</h2>'+
+    '<p class="lh-sub">Real budgets, real places, invented people. Write the budget, keep the council with you, and watch rents, jobs and buses respond, month by month.</p>'+
+    '<div class="row"><button class="linkish lh-how" data-ht-open>How to play (one minute)</button></div></div>'+
+    '<button class="lobby-feature" data-mode="city" data-start="present"><span class="lf-badge">Start here</span>'+art('present')+'<span class="lt-who">City manager · Chelsea today</span><b>Run Chelsea</b>'+
+    '<span class="lt-txt">Write a $272 million budget under Proposition 2½, keep an eleven-member council behind you, and help the city grow without pushing anyone out.</span>'+
+    '<span class="lt-tags">'+tag('About 20 minutes')+tag('Normal','ok')+'</span><span class="lf-go">Start the term →</span></button></div>'+
+    '<p class="lobby-replay">Or replay Chelsea’s turning points: <button class="linkish" data-mode="city">the 1908 fire, the 1973 fire, the 1991 receivership, 1995 and 2020</button></p>';
+  const grid='<h3 class="lobby-more">Or choose another job</h3><div class="lobby-grid">'+ROLES.map(r=>'<button class="lobby-tile" data-mode="'+r.k+'"'+(r.go?' data-go="'+r.go+'"':'')+'>'+(r.art?art(r.art):'')+'<span class="lt-who">'+esc(r.who)+'</span><b>'+esc(r.title)+'</b><span class="lt-txt">'+esc(r.txt)+'</span><span class="lt-tags">'+tag(r.time)+tag(r.diff,r.diff==='Easier'||r.diff==='Normal'?'ok':r.diff==='Sandbox'?'':'warn')+'</span></button>').join('')+'</div>';
+  const foot='<footer class="lobby-foot"><div class="row lobby-fb"><button data-fb-open>Send feedback</button><span class="chal-meta">Trying it out? Two minutes of feedback helps decide what to fix next.</span></div>'+
+    '<p>The numbers come from public sources current as of 2026: city, school and state budgets, the Census, the Bureau of Labor Statistics, the MBTA and Boston’s 311 records. The people you meet are invented. Real organizations appear by name to reflect the city, not to speak for it. This game is not affiliated with the City of Chelsea, the City of Boston, the Commonwealth of Massachusetts or any organization it names.</p></footer>';
+  const html=resume+hero+grid+'<div id="fb-inbox" hidden></div>'+shelf+foot;
   if(el.dataset.h!==html){el.dataset.h=html;el.innerHTML=html;if(typeof fbInbox==='function')fbInbox();}}
 function setMode(k){MODE=k;LOBBY=false;const M=A.M;
   if(k!=='explore'){if(M.hall&&k!=='city')hallLeave();if(M.gov2&&!M.gov2.ai&&k!=='gov')govLeave();if(M.rep&&k!=='rep')repLeave();}
@@ -49,6 +60,7 @@ function agoText(at){const m=Math.round((Date.now()-at)/60000);return m<1?'just 
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-auto-resume],[data-auto-discard]');if(!t)return;if(t.dataset.autoResume!==undefined)autoResume();else autoClear();});
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-mode],[data-ob-go],[data-ob-play],[data-ob-change]');if(!t)return;
   if(t.dataset.go){setMode(t.dataset.mode);if(t.dataset.go==='boston'&&typeof bostonRun==='function')bostonRun();else if(t.dataset.go==='school'&&typeof schoolRun==='function')schoolRun();return;}
+  if(t.dataset.start){setMode(t.dataset.mode);setTimeout(()=>{const b=document.querySelector('[data-hall-era="'+t.dataset.start+'"]');if(b)b.click();},60);return;}
   if(t.dataset.mode)return setMode(t.dataset.mode);
   if(t.dataset.obGo){const el=$(t.dataset.obGo);if(el){el.classList.remove('folded');el.scrollIntoView({behavior:'smooth',block:'start'});}return;}
   if(t.dataset.obPlay!==undefined){$('b-play').click();renderOfficeBar();return;}

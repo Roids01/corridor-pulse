@@ -417,6 +417,35 @@ body:is(.mode-explore,.show-econ) .note{color:var(--pmut)}
   body.mode-explore.policy-open #pol-fab{display:none}}
 @media (prefers-reduced-motion:reduce){body.mode-explore .layout>.panel{transition:none}}
 .lg-key>summary{cursor:pointer;font-size:12.5px;color:var(--muted);padding:4px 0}.lg-key[open]>summary{margin-bottom:4px}
+/* ---- the main page, in the same newsprint as the offices ---- */
+body.mode-lobby .lede{display:none}
+.card.lobby{--surface:var(--paper);--ink:var(--pink);--muted:var(--pmut);--line:var(--rule);--accent-soft:var(--paper2);background:var(--paper);color:var(--pink);border-color:var(--rule);border-radius:4px;box-shadow:0 1px 0 var(--rule),0 10px 24px -18px rgba(0,0,0,.45);padding:22px}
+.card.lobby .note,.card.lobby .chal-meta{color:var(--pmut)}
+.card.lobby button{color:var(--pink)}
+.lobby-hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:28px;align-items:center}
+.lh-kicker{font-family:var(--f-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--stamp)}
+.lobby-hero h2{font-family:var(--f-display);font-weight:400;font-size:42px;line-height:1.05;letter-spacing:-.01em;margin:8px 0 10px}
+.lh-sub{font-size:16.5px;line-height:1.5;margin:0 0 6px;color:var(--pink)}
+.card.lobby .linkish{border:0;background:none;padding:6px 0;text-decoration:underline;font-size:15px;cursor:pointer}
+.lobby-feature{position:relative;display:flex;flex-direction:column;gap:6px;text-align:left;padding:16px 18px;border:1px solid var(--rule);border-left:4px solid var(--stamp);background:var(--paper2);border-radius:3px;cursor:pointer;font:inherit}
+.lobby-feature:hover{border-color:var(--pink)}.lobby-feature .art{max-height:96px;margin:0 0 4px}
+.lobby-feature b{font-family:var(--f-display);font-weight:400;font-size:30px;line-height:1.05}
+.lobby-feature .lt-txt{font-size:15px;line-height:1.45}
+.lf-badge{position:absolute;top:-1px;right:14px;background:var(--stamp);color:#fff;font-family:var(--f-mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;padding:3px 9px;border-radius:0 0 4px 4px}
+.lf-go{align-self:flex-start;margin-top:6px;background:var(--pink);color:var(--paper);padding:8px 14px;border-radius:3px;font-weight:600;font-size:14.5px}
+.lobby-replay{font-size:14px;color:var(--pmut);margin:12px 0 0}.lobby-replay .linkish{font-size:14px!important;padding:0!important}
+.lobby-more{font-family:var(--f-display);font-weight:400;font-size:22px;margin:22px 0 8px;padding-top:16px;border-top:1px solid var(--rule)}
+.card.lobby .lobby-grid{grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px}
+.card.lobby .lobby-tile{min-height:0;background:var(--paper2);border:1px solid var(--rule);border-radius:3px;padding:12px 14px;gap:5px}
+.card.lobby .lobby-tile:hover{border-color:var(--pink)}
+.card.lobby .lobby-tile .art{max-height:54px;margin:0 0 2px;opacity:.85}
+.card.lobby .lobby-tile b{font-family:var(--f-display);font-weight:400;font-size:21px;line-height:1.1}
+.card.lobby .lobby-tile .lt-txt{color:var(--pink);font-size:14px}
+.card.lobby .lt-who{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--pmut)}
+.lt-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}.lt-tag{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.04em;border:1px solid var(--rule);border-radius:999px;padding:2px 8px;color:var(--pmut)}.lt-tag.ok{color:var(--cA);border-color:var(--cA)}.lt-tag.warn{color:var(--stamp);border-color:var(--stamp)}
+.lobby-foot{margin-top:22px;padding-top:12px;border-top:1px solid var(--rule)}.lobby-foot p{font-size:12.5px;line-height:1.5;color:var(--pmut);margin:10px 0 0;max-width:90ch}
+.card.lobby .lobby-resume{margin-bottom:16px}
+@media (max-width:760px){.lobby-hero{grid-template-columns:minmax(0,1fr);gap:16px}.lobby-hero h2{font-size:31px}.card.lobby{padding:16px}.lobby-feature b{font-size:26px}.card.lobby .lobby-grid{grid-template-columns:minmax(0,1fr)}.card.lobby .lobby-tile .art{display:none}}
 .coach-pts{margin:6px 0 8px;padding-left:20px}.coach-pts li{margin:3px 0}
 .gbar{border:1px solid var(--rule);border-left:4px solid var(--cA);background:var(--paper2);border-radius:2px;padding:10px 12px;margin:10px 0;scroll-margin-top:90px}.gbar b{font-family:var(--f-display);font-weight:400;font-size:21px}.gbar p{margin:4px 0 8px;font-size:14px}
 .gbar-k{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--cA)}
