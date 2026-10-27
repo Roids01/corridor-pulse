@@ -412,7 +412,7 @@ function step(M,P){CUR=M;
   const u=M.hist.unemp.length?M.hist.unemp[M.hist.unemp.length-1]/100:0.05;
   const infl=M.hist.infl.length?M.hist.infl[M.hist.infl.length-1]/100:0.02;
   // ---- central bank ----
-  if(P.auto){const H=M.hist.infl,ii=H.length>=3?(H[H.length-1]+H[H.length-2]+H[H.length-3])/300:infl;const target=Math.max(0,0.02+ii+0.5*(ii-0.02)+1.0*(uStar(M)-u));M.r+=0.08*(target-M.r);}
+  if(P.auto){const H=M.hist.infl,ii=H.length>=3?(H[H.length-1]+H[H.length-2]+H[H.length-3])/300:infl;const target=Math.max(0,0.02+ii+0.5*(ii-0.02)+1.0*(uStar(M)-u));M.r+=0.05*(target-M.r);}
   else M.r=P.rate/100;
   M.r=clampv(M.r,0,0.2);
   if(Math.abs(M.r-M.lastRateLogged)>=0.0075){logEv(M,(M.r>M.lastRateLogged?'Central bank raises':'Central bank cuts')+' rates to '+(M.r*100).toFixed(2)+'%','rate');M.lastRateLogged=M.r;}
@@ -505,7 +505,7 @@ function step(M,P){CUR=M;
   // ---- housing: renters pay rent, the overburdened move, better-off renters move up ----
   if(M.zones)housing(M,P,t);
   // ---- consumption ----
-  const conf=clampv(1-2.2*(u-0.05),0.7,1.06),rateEff=clampv(1-1.6*(M.r-0.03),0.84,1.05),bufferMult=clampv(5+25*(M.r-0.03),3.5,8);
+  const conf=clampv(1-2.2*(u-0.05),0.7,1.06),rateEff=clampv(1-1.1*(M.r-0.03),0.88,1.04),bufferMult=clampv(5+25*(M.r-0.03),3.5,8);
   const sellers=M.firms;let spentAll=0,imports=0,medBills=0;
   const bySec=SECTORS.map(()=>[]);for(const f of sellers)bySec[f.sec||0].push(f);
   // what the region's buyers want from each industry settles in over the first months, so that the jobs people start in match what's bought

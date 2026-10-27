@@ -253,6 +253,8 @@ function drawCampuses(ctx,M,sc){const C=M.campuses||[];if(!C.length)return;const
     const stu=Math.round(c.s/100)*100,txt=d.n+' · '+(c.t==='research'?'research university':c.t==='cc'?'community college':'college')+' · about '+stu.toLocaleString('en-US')+' students'+(c.t!=='cc'?', '+Math.round(c.dorm*100)+'% in dorms':'')+(c.enr?' · '+c.enr+' people from the simulation studying here':'');
     hitAdd(x-r-2,y-r-2,x+r+2,y+r+2,txt);
     if(zoomed&&(c.s>=5000||(MAPM.leaf?MAPM.leaf.getZoom()>=15:VIEW.k>=5)||GEOS().length<=30)){ctx.lineWidth=3;ctx.strokeStyle=TOK['--surface'];ctx.strokeText(d.n,x,y+r+3);ctx.fillStyle=col;ctx.fillText(d.n,x,y+r+3);}}}
+// the symbol key folds away (closed on a phone); a viewer's own open or close sticks
+let LGKEY=null;if(typeof document!=='undefined')document.addEventListener('click',e=>{const sm=e.target.closest&&e.target.closest('.lg-key>summary');if(sm){const d=sm.parentElement;setTimeout(()=>{LGKEY=d.open;},0);}});
 function renderMapLegend(lo,hi){const m=MAPM.metric,mt=METRICS[m],f=mt.fmt;const el=$('maplegend');const tl=MAPM.extra?'':(LAYERS.transit?transitLegend():'');const key=m+lo.toFixed(2)+hi.toFixed(2)+(TOK.isDark?1:0)+tl+JSON.stringify(LAYERS)+(A.M.campuses||[]).length;if(el.dataset.key===key)return;el.dataset.key=key;
   const dv=DIVERGING[m];const grad='linear-gradient(90deg,'+(dv?[-1,-0.5,0,0.5,1].map(divCol):[0,0.17,0.33,0.5,0.67,0.83,1].map(rampCol)).join(',')+')';
   const realHomes=PLACES[place]&&PLACES[place].realHH?Math.round(PLACES[place].realHH/(A.M.nh0||A.M.nh)/10)*10:0;
@@ -264,7 +266,7 @@ function renderMapLegend(lo,hi){const m=MAPM.metric,mt=METRICS[m],f=mt.fmt;const
   if(LAYERS.moves)sym.push('<span class="k"><b class="ln"></b>Priced out, moving</span>');
   if(LAYERS.owners)sym.push('<span class="k"><b class="own" style="background:'+OWN_COL.MassDOT+'"></b>State highway department (MassDOT)</span><span class="k"><b class="own" style="background:'+OWN_COL.DCR+'"></b>State parkways (DCR)</span><span class="k"><b class="own dash"></b>City streets</span><span class="k">Click a road to see whose it is</span>');
   el.innerHTML='<div class="lg-scale"><b>'+esc(mt.label)+'</b><span>'+(m==='moves'?'More leaving':m==='growth'?'Shrinking':esc(f(lo)))+'</span><i style="background:'+grad+'"></i><span>'+(m==='moves'?'More arriving':m==='growth'?'Growing':esc(f(hi)))+'</span></div>'+
-    '<div class="lg-note">'+esc(mt.desc||'')+'</div>'+(sym.length?'<div class="lg-sym">'+sym.join('')+'</div>':'')+(tl?'<div class="lg-sym">'+tl+'</div>':'');
+    '<div class="lg-note">'+esc(mt.desc||'')+'</div>'+((sym.length||tl)?'<details class="lg-key"'+((LGKEY!==null?LGKEY:window.innerWidth>=761)?' open':'')+'><summary>Key: what the dots, buildings and lines mean</summary>'+(sym.length?'<div class="lg-sym">'+sym.join('')+'</div>':'')+(tl?'<div class="lg-sym">'+tl+'</div>':'')+'</details>':'');
   renderRank();}
 // the places at the top and bottom on the chosen measure, as a readable list beside the map
 function renderRank(){const el=$('maprank');if(!el||!MAPM.stats)return;const m=MAPM.metric,mt=METRICS[m],st=MAPM.stats.filter(s=>s.n>=(GEOS().length>30?8:1));

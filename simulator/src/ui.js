@@ -364,7 +364,8 @@ function econWhy(k){const M=A.M,H=M.hist,P=A.P,n=H.gdp.length;if(n<13)return['Gi
   if(ev.length)why.push('Also this year: '+ev.join('; ')+'.');
   return L.concat(why);}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ewhy]');if(!b)return;const k=b.dataset.ewhy,c=CH.find(x=>x.k===k);let el=$('econ-why');
-  if(!el){el=document.createElement('section');el.id='econ-why';el.className='card econ-why';el.setAttribute('aria-live','polite');$('charts').insertAdjacentElement('beforebegin',el);}
+  if(!el){el=document.createElement('section');el.id='econ-why';el.className='card econ-why';el.setAttribute('aria-live','polite');}
+  {const ch=$('ch-'+k);if(ch)ch.insertAdjacentElement('afterend',el);else $('charts').insertAdjacentElement('beforebegin',el);}// right under the chart you asked about
   if(el.dataset.k===k&&!el.hidden){el.hidden=true;return;}el.dataset.k=k;el.hidden=false;
   el.innerHTML='<div class="rhead"><h2>Why '+esc(c.t.toLowerCase())+' moved</h2><button type="button" class="linkish" data-ewhy-close>Close</button></div>'+econWhy(k).map((x,i)=>'<p'+(i===0?' class="ew-lead"':'')+'>'+esc(x)+'</p>').join('')+'<p class="note">As of '+esc(whenLong(A.M.t))+'. The explanation looks at the past twelve months.</p>';
   el.scrollIntoView({behavior:'smooth',block:'nearest'});});
