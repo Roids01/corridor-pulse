@@ -95,6 +95,10 @@ function repMonth(M,P,t){const R=M.rep;if(!R||R.over)return;const mo=(t-1)%12,yr
 const rSince=(M,R,k)=>R.ft&&R.ft[k]!==undefined?M.t-R.ft[k]:-1;
 const rTown=(M,R)=>{const p=R.parts.slice().sort((a,b)=>b.share*M.zones[b.zi].n0-a.share*M.zones[a.zi].n0)[0];return M.zones[p.zi];};
 const RSCENES=[
+  {id:'r-office',when:(M,R)=>M.t-R.t0>=27&&!R.flags.office,who:()=>'Your district office manager',txt:(M,R)=>'“'+((R.helped||0)>=4?'Word got around that this office fixes things. People call us now before they call the agency':'The phones never stopped this term: unemployment claims, MassHealth paperwork, a landlord who won’t fix the heat')+'. We have more open cases than at any time since you took office, and three of us to answer them. What’s the rule going forward?”',
+    ch:[{l:'Every call returned within a day',n:'Your staff is stretched; people notice',fx:(M,R)=>{rFl(M,R,'office','fast');rApp(R,0.02);}},
+      {l:'The hardest cases first: housing, health, benefits',n:'Fewer callbacks; the ones that matter get fixed',fx:(M,R)=>{rFl(M,R,'office','triage');rApp(R,0.01);}},
+      {l:'Refer them to the agencies; we focus on bills',n:'More time at the State House, less at home',fx:(M,R)=>{rFl(M,R,'office','bills');R.trust=clampv(R.trust+0.02,0,1);rApp(R,-0.01);}}]},
   {id:'rules',at:2,who:()=>'An aide to the leadership',txt:(M,R)=>'“The rules package comes up Thursday. It keeps committee votes private and lets bills sit until the end of session. Leadership is counting. Members who vote yes tend to find their amendments in the bundle.”',
     ch:[{l:'Vote for the rules',n:'Leadership notices; reformers notice too',fx:(M,R)=>{R.flags.rules='yes';R.trust=clampv(R.trust+0.06,0,1);R.loyal++;}},
       {l:'Vote for a reform amendment to make committee votes public',n:'It fails; leadership notices that too',fx:(M,R)=>{R.flags.rules='reform';R.trust=clampv(R.trust-0.08,0,1);R.rebel++;R.alignBuzz+=0.03;}}]},

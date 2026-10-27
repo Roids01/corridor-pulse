@@ -28,7 +28,7 @@ const ST_REAL={total:60.9,rainy:8.165,consensus:43.614,baseline:41.214,surtax:2.
 // the Legislature's leaders: what each chamber tends to want (invented people; real institutional tendencies)
 const CHAMBERS={house:{name:'the House',leader:'Speaker Ruth Caldeira',seats:160,d:132,likes:{localaid:1.2,ch70:1,safety:0.6,other:0.5},dislikes:{incomeUp:1.5,surtaxUp:0.6},note:'local aid, schools, no broad-based tax increase'},
   senate:{name:'the Senate',leader:'Senate President Marcus Oyelaran',seats:40,d:35,likes:{humansvc:1.2,housing:1.2,highered:0.8,masshealth:0.6},dislikes:{incomeUp:0.9,cutsHuman:1.5},note:'human services, housing, higher education'}};
-const GCAST={anf:'Secretary Priya Natarajan, Administration and Finance',gm:'Elena Marsh, General Manager of the MBTA',dcf:'Commissioner Dale Okafor, Children and Families',rep:'Sam Pickett of the State House News Service',mayor:'the mayor of Boston',chelsea:'Chelsea’s city manager',doctor:'Dr. Helen Oduya, Secretary of Health and Human Services'};
+const GCAST={anf:'Secretary Priya Natarajan, Administration and Finance',gm:'Elena Marsh, General Manager of the MBTA',dcf:'Commissioner Dale Okafor, Children and Families',rep:'Sam Pickett of the State House News Service',mayor:'The mayor of Boston',edu:'Secretary Grace Whitaker, Education',chelsea:'Chelsea’s city manager',doctor:'Dr. Helen Oduya, Secretary of Health and Human Services'};
 const stRnd=G=>hallRnd(G);
 const fmtB=v=>Math.abs(v)>=1?'$'+v.toFixed(v<10?2:1)+' billion':'$'+Math.round(v*1000)+' million';
 const GMON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -225,6 +225,10 @@ GSCENES.push(
   {id:'g-gateway',when:(M,G)=>G.flags.gateway&&gSince(M,G,'gateway')>=10,who:()=>GCAST.chelsea,txt:()=>'“The gateway-city money helped; we kept every teacher. But it was a one-time line. Will it be in next year’s budget, or do we start over?”',
     ch:[{l:'Make it part of the Chapter 70 formula',n:'Permanent; the suburbs ask what they get',fx:(M,G)=>{G.flags.gateway='formula';G.spend.ch70+=0.08;G.need.ch70*=1.01;}},
       {l:'One more year, then we’ll see',n:'Cities plan year to year',fx:(M,G)=>{G.flags.gateway='yearly';G.spend.ch70+=0.05;}}]},
+  {id:'g-college',when:(M,G)=>M.t-G.t0>=14&&!G.flags.college,who:()=>GCAST.edu,txt:()=>'“Free community college brought students back. Enrollment is up, and the waitlists for nursing and the trades are the longest I’ve seen, because we can’t hire instructors. A nurse earns far more at a hospital bedside than teaching at a community college. The colleges want money for faculty pay, or they’ll cap the programs.”',
+    ch:[{l:'Fund faculty pay in the next budget',n:'Costs money; more nurses and electricians in a few years',fx:(M,G)=>{G.flags.college='fund';G.spend.highered+=0.04;G.buzz=(G.buzz||0)+0.01;}},
+      {l:'Pair the colleges with hospitals and unions to share instructors',n:'Cheaper; slower',fx:(M,G)=>{G.flags.college='partner';G.spend.highered+=0.01;}},
+      {l:'“Enrollment growth has to pay its own way.”',n:'The waitlists grow',fx:(M,G)=>{G.flags.college='hold';G.buzz=(G.buzz||0)-0.01;}}]},
   {id:'g-rep2',when:(M,G)=>G.flags.rep1===2&&gSince(M,G,'rep1')>=6,who:()=>CHAMBERS.house.leader,txt:()=>'“You told the press we spent money you don’t have. My members read it. Your next three bills will get a very careful look in committee.”',
     ch:[{l:'“I went too far. Let’s start over.”',n:'Some trust back',fx:(M,G)=>{G.flags.rep1=3;G.leg.house.trust+=0.05;G.buzz-=0.01;}},
       {l:'“I meant it.”',n:'Your bills slow down',fx:(M,G)=>{G.flags.rep1=4;G.leg.house.trust-=0.04;}}]});
