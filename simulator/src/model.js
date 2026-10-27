@@ -709,10 +709,10 @@ function housing(M,P,t){regionMonth(M);if(M.zones)for(const z of M.zones)z.awayN
   // rents track actual prices (a blend of the last year's inflation and expectations)
   const piR=0.5*M.piE+0.5*(Math.pow(M.cpi/c12,1/Math.max(1,Math.min(12,ch.length-1)))-1);
   for(let i=0;i<Z.length;i++){const z=Z[i],v=vac(i)/z.units,press=(z.demand-z.leaving*0.3)/z.units,wt=Math.min(1,z.units/25);// small places lean on the regional anchor
-    // rents follow incomes, which grow with productivity as well as prices (about 1.3% a year faster than inflation), plus local pressure
+    // rents follow incomes, which grow with productivity as well as prices (recently about 1 point a year faster than inflation: Boston-area rents rose roughly 1.5–2.5% a year in 2025–26), plus local pressure
     // a whole neighboring city is a market far bigger than the slice simulated here: its rents follow the region more than its own few dozen moves
-    const loc=z.town?0.4:1,anc=z.town?0.03:0.01;
-    let g=piR+0.0011+loc*wt*(0.004*((z.v0||0.06)-v)/0.06+0.15*press)+anc*((z.rel||1)*avgR/z.rentU-1);z.rentU*=1+clampv(g,-0.01,0.012);z.occ=occ[i];z.vacancy=v;}
+    const loc=z.town?0.4:1,anc=z.town?0.03:0.025;
+    let g=piR+0.0006+loc*wt*(0.0025*((z.v0||0.06)-v)/0.06+0.1*press)+anc*((z.rel||1)*avgR/z.rentU-1);z.rentU*=1+clampv(g,-0.01,0.012);z.occ=occ[i];z.vacancy=v;}
   if(t%12===0){const top=Z.slice().sort((a,b)=>b.yrDisplaced-a.yrDisplaced)[0];const tot=Z.reduce((a,z)=>a+z.yrDisplaced,0);
     if(tot>0)logEv(M,tot+' households were priced out of their neighborhood this year'+(top.yrDisplaced?', most from '+top.name:''),tot>=10*M.nh/NH?'bad':'');
     for(const z of Z)z.yrDisplaced=0;}}
