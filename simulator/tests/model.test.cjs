@@ -537,3 +537,16 @@ test("More storylines: city, State House and governor chains branch, and only th
   if (seen.includes("pm1")) assert.ok(!seen.includes("pm2"), "denying the docks never brings the truck complaints");
   assert.ok(S.stories2Epilogue("city", M.hall).length >= 1 || mine.length > 0);
 });
+
+test("Second terms: a re-elected governor and a continuing city manager get second-term stories", () => {
+  const M = S.newModel(Object.assign({ seed: 5 }, PLACES.ma())), P = Object.assign({}, S.DEFAULTS);
+  for (let i = 0; i < 2; i++) S.step(M, P); const G = S.govStart(M, {}); S.polPickGov(M, G, "dem"); G.pending = null; G.t0 -= 50; G.term += 48;
+  const gs = [];
+  for (let i = 0; i < 14; i++) { S.step(M, P); const k = G.pending && G.pending.kind; if (k === "scene") { gs.push(G.pending.id); S.govSceneChoose(M, G, 0); } else if (k === "budget") S.govSign(M, G, S.legislate(M, G, S.govBase(G)), []); else if (k === "event") S.govEventChoose(M, G, 0); else if (k) G.pending = null; }
+  assert.ok(gs.includes("g2-open"), "the second inaugural: " + gs.join(","));
+  const C = S.newModel(Object.assign({ seed: 31 }, PLACES.corridor()));
+  for (let i = 0; i < 2; i++) S.step(C, P);
+  S.eraStart(C, C.zones.findIndex((z) => z.id === "chelsea"), "present", {}); const H = C.hall; H.pending = null; H.terms = 2; H.seen.push(...S.S2_CITY.map((s) => s.id)); H.termEnd = C.t + 40; const seen = [];
+  for (let i = 0; i < 16; i++) { S.step(C, P); const k = H.pending && H.pending.kind; if (k === "scene") { seen.push(H.pending.id); S.sceneChoose(C, H, 1); } else if (k === "event") S.eventChoose(C, H, 0); else if (k === "budget") S.hallSubmit(C, H, S.hallAuto(C, H), true); else if (k) H.pending = null; }
+  assert.ok(seen.some((id) => /^sx-/.test(id)), "new second-term stories appear: " + seen.join(","));
+});

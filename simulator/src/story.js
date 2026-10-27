@@ -291,8 +291,8 @@ function storyMonth(M,H,t){if(!H.flags)return;rebuildMonth(M,H);if(typeof chelse
   if(!H.pending){const m=t-H.t0;const paced=t-(H.lastSceneT||-9)>=2;const ok=SCENES.filter(s=>!H.seen.includes(s.id)&&(!s.era||s.era===H.era)&&(s.at!==undefined?m>=s.at&&m<=s.at+6:paced&&!!(s.when&&s.when(M,H))));
     // the era's own scheduled scenes come first, then its follow-ups, then the scenes any era can have
     const alt=ok.filter(s=>s.alt);// the newer storylines take turns with the original ones
-    const sc=ok.filter(s=>s.at!==undefined).sort((a,b)=>a.at-b.at)[0]||ok.find(s=>s.pri)||(alt.length&&!H.lastAlt?alt[0]:null)||ok.find(s=>s.era&&!s.alt)||ok.find(s=>s.era)||ok[0];
-    if(sc){H.pending={kind:'scene',id:sc.id,t};H.seen.push(sc.id);H.lastSceneT=t;H.lastAlt=!!sc.alt;}}
+    const sc=ok.filter(s=>s.at!==undefined).sort((a,b)=>a.at-b.at)[0]||ok.find(s=>s.pri)||(alt.length&&(H.sinceAlt||0)>=2?alt[0]:null)||ok.find(s=>s.era&&!s.alt)||ok.find(s=>s.era)||ok[0];
+    if(sc){H.pending={kind:'scene',id:sc.id,t};H.seen.push(sc.id);H.lastSceneT=t;H.sinceAlt=sc.alt?0:(H.sinceAlt||0)+1;}}
   else if(H.pending.kind==='scene'&&t-H.pending.t>=1)sceneChoose(M,H,0);
   else if(H.pending.kind==='intro'&&t-H.pending.t>=1)H.pending=null;
   // 1912: the referendum on self-government
@@ -335,6 +335,7 @@ function hallEpilogue(M,H){const f=H.flags||{},L=[];
   if(typeof ideoEpilogue==='function')L.push(...ideoEpilogue(M,H));
   if(typeof facEpilogue==='function')L.push(...facEpilogue(M,H));
   if(typeof stories2Epilogue==='function'&&(!H.era||H.era==='present'))L.push(...stories2Epilogue('city',H));
+  if(typeof term2Epilogue==='function'&&(!H.era||H.era==='present'))L.push(...term2Epilogue('city',H));
   if(H.era==='1908'){if(f.code&&f.code.startsWith('brick'))L.push('The rebuilt city was brick'+(f.code==='brick-late'?', after a second fire forced the rule':'')+'.');else if(f.code)L.push('The rebuilt city was wood, as before.');if(f.winter==='barracks')L.push('No family spent the winter in a tent.');}
   if(H.era==='1973'){if(f.renew==='jobs')L.push('The burned blocks became a market and industrial district'+(f.renew2==='homes'?', with some city land kept for families':'')+'.');if(f.renew==='homes')L.push('The burned blocks were rebuilt as homes.');if(f.mains===1||f.mains===2||f.mains===3)L.push('New water mains went in under the old district.');}
   if(H.era==='1991'){if(f.annex==='open')L.push('For a season, Chelsea talked openly about becoming part of Boston.');if(f.r91c==='deal')L.push('Teachers came back in exchange for a pay freeze.');}

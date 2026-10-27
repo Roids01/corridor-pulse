@@ -125,6 +125,7 @@ function repEpilogue(M,R){const f=R.flags||{},L=[];
   if(typeof legisEpilogue==='function')L.push(...legisEpilogue(M,R));
   if(typeof polRepEpilogue==='function')L.push(...polRepEpilogue(M,R));
   if(typeof stories2Epilogue==='function')L.push(...stories2Epilogue('rep',R));
+  if(typeof term2Epilogue==='function')L.push(...term2Epilogue('rep',R));
   if(f.chal==='ally')L.push('The organizer who might have challenged you helped write your bills instead.');if(f.chal==='run')L.push('You faced a real primary.');
   return L;}
 // the vote for leader: everyone votes for the leader; the few who don't are remembered

@@ -104,7 +104,7 @@ const REP_ARCS0=[['Your signature bill',[['sig1','Pick your fight'],['sig2','A S
   ['The rules',[['rules','The rules package'],['rules2','Office hours'],['rules3','The ballot campaign']]],['Home rule',[['homerule','The tenants’ petition'],['homerule2','No hearing'],['homerule3','A trade in committee']]],
   ['Money and favors',[['lob1','The steakhouse'],['lob2','The towing amendment'],['x-city','A call from home'],['x-gov','The governor’s vote'],['x-gov2','The governor visits']]],
   ['Your seat',[['challenger','A possible challenger'],['reg1','A volunteer'],['reg2','Her building'],['camp1-1','Endorsements'],['camp2-1','Knocking doors'],['camp3-1','The forum'],['sen1','The Senate seat']]]];
-const GOV_ARCS=GOV_ARCS0.concat(typeof GOV_ARCS2!=='undefined'?GOV_ARCS2:[]),REP_ARCS=REP_ARCS0.concat(typeof REP_ARCS2!=='undefined'?REP_ARCS2:[]);
+const GOV_ARCS=GOV_ARCS0.concat(typeof GOV_ARCS2!=='undefined'?GOV_ARCS2:[],typeof GOV_ARCS3!=='undefined'?GOV_ARCS3:[]),REP_ARCS=REP_ARCS0.concat(typeof REP_ARCS2!=='undefined'?REP_ARCS2:[],typeof REP_ARCS3!=='undefined'?REP_ARCS3:[]);
 function storyMapOf(arcs,seen){return storyMap({seen,flags:{},era:'__',_arcs:arcs});}
 function storyMap(H){const era=H.era||'present',arcs=H._arcs||(STORY_ARCS[era]||[]).concat([['In any era',STORY_COMMON]]);const ever=everSeen(H.seen||[]),now=new Set(H.seen||[]);
   let tot=0,found=0;const rows=arcs.map(([title,list])=>'<div class="sm-arc"><div class="sm-t">'+esc(title)+'</div><div class="sm-row">'+list.map(([id,name])=>{tot++;const n=now.has(id),e=!!ever[id];if(n||e)found++;

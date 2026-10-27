@@ -238,6 +238,7 @@ function govEpilogue(M,G){const f=G.flags||{},L=[];
   if(f.rep1===4)L.push('Your feud with the Speaker slowed everything you filed.');
   if(typeof polGovEpilogue==='function')L.push(...polGovEpilogue(M,G));
   if(typeof stories2Epilogue==='function')L.push(...stories2Epilogue('gov',G));
+  if(typeof term2Epilogue==='function')L.push(...term2Epilogue('gov',G));
   return L;}
 function govSceneChoose(M,G,i){const P=G.pending;if(!P||P.kind!=='scene')return;const s=GSCENES.find(x=>x.id===P.id),c=s&&s.ch[i];if(!c)return;const before=Object.assign({},G.flags);c.fx(M,G);G.ft=G.ft||{};for(const k in G.flags)if(before[k]!==G.flags[k])G.ft[k]=M.t;govNote(G,M.t,s.who()+': you said '+c.l.replace(/^“|”$/g,'').replace(/^./,x=>x.toLowerCase()),'info');G.pending=null;}
 
