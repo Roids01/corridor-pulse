@@ -65,7 +65,11 @@ for (const [name, w, h] of SIZES) {
     assert.ok(n >= 2, "a decision with at least two choices");
     await noSideScroll(page, "Chelsea decision");
     await page.click("#hall-card .hall-choices button"); await page.waitForTimeout(300);
+    assert.ok(await page.$("#hall-card .street [data-street-hh]"), "the street shows the city's households");
+    await page.evaluate(() => document.querySelector("#hall-card .street [data-street-hh]").dispatchEvent(new MouseEvent("click", { bubbles: true }))); await page.waitForTimeout(200);
+    assert.ok(await page.$("#hall-card .street-hh"), "tapping a window says who lives there");
     await page.click("#hall-card [data-hall-tab='council']"); await page.waitForTimeout(200);
+    assert.ok(await page.$("#hall-card .mood .mt"), "the districts' mood map");
     assert.ok(await page.$("#hall-card .hb .hb-want"), "each councillor says what they want for their district");
     await noSideScroll(page, "Council tab");
     assert.deepEqual(errors, []); await ctx.close();
@@ -94,6 +98,9 @@ for (const [name, w, h] of SIZES) {
     await page.waitForFunction(() => __eco.A.M.gov2 && !__eco.A.M.gov2.ai, null, { timeout: 120000 });
     await page.waitForTimeout(1000);
     assert.ok(await page.$("[data-gov-party]"), "the opening asks for a party");
+    assert.ok(await page.$("#gov-card .street"), "a street in Suffolk County");
+    await page.click("#gov-card [data-gov-tab='people']"); await page.waitForTimeout(200);
+    assert.equal(await page.$$eval("#gov-card .mood .mt", (t) => t.length), 14, "all fourteen counties");
     await noSideScroll(page, "Governor");
     assert.deepEqual(errors, []); await ctx.close();
   });

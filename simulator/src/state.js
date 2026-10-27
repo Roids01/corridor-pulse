@@ -257,7 +257,7 @@ function govMonth(M,P,t){const G=M.gov2;if(!G||G.over)return;const mo=(t-1)%12;i
   if(G.uninsured>0.04)M.healthCap=Math.min(M.healthCap||1,1-(G.uninsured-0.03)*0.5);
   if(G.later)for(const L of G.later){if(L.done||t<L.t)continue;L.done=true;if(L.id==='tfixed'){for(const l of ['Red','Orange','Blue'])if(M.transit.status[l]>1){M.transit.status[l]=1;delete M.transit.out[l];}M.transit.forceTT=true;govNote(G,t,'The MBTA lifted the last slow zones: the subway runs at full speed for the first time in years.','good');}}
   for(const bl of G.bills)if(bl.status==='pending'&&t>=bl.due)govBillVote(M,G,bl,P);
-  govMood(M,G);if(typeof polGovMonth==='function')polGovMonth(M,G,t);
+  govMood(M,G);if(typeof polGovMonth==='function')polGovMonth(M,G,t);if(typeof govNeighborsMonth==='function')govNeighborsMonth(M,G,t);
   // calendar
   if(mo===0&&!G.pending){G.pending={kind:'budget',t};}
   if(mo===3&&G.pending&&G.pending.kind==='budget'){const base=govBase(G);const bill=legislate(M,G,base);govSign(M,G,bill,[]);govNote(G,t,'You never filed a budget, so the Legislature wrote its own and you signed it.','warn');}

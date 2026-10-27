@@ -325,6 +325,7 @@ function hallMonth(M,P,t){const H=M.hall;if(!H||H.over)return;const z=M.zones[H.
   if(mo===8&&hallRnd(H)<0.5)hallIssue(M,H,t);
   if(typeof civicMonth==='function')civicMonth(M,H,t);
   if(typeof storyMonth==='function')storyMonth(M,H,t);
+  if(typeof neighborsMonth==='function'&&!H.over)neighborsMonth(M,H,t);
   if(typeof councilMonth==='function'&&!H.over){councilMonth(M,H,t);orderMonth(M,H,t);}// the council's own business, in months the story leaves free
   if(mo===0||mo===6)H.hist.push({t,ap:H.approval,conf:H.conf,res:H.reserves,levy:H.rev.levy,q:Object.assign({},H.q)});}
 function hallNewYear(M,H,t){H.year++;const a=H.adopted;

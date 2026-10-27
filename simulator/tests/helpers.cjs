@@ -1,7 +1,7 @@
 // Loads the simulation scripts in Node the same way the page does (as one shared scope).
 const fs = require("node:fs"), path = require("node:path"), vm = require("node:vm");
 const SRC = path.join(__dirname, "..", "src");
-const FILES = ["data/greater-boston.js", "data/massachusetts.js", "data/colleges.js", "data/routes.js", "data/hospitals.js", "model.js", "data/ma-gov.js", "govern.js", "civic.js", "council.js", "c311.js", "story.js", "chelsea.js", "ideology.js", "factions.js", "state.js", "data/ma-finance.js", "data/ma-districts.js", "house.js", "legis.js", "politics.js", "stories2.js", "term2.js", "school.js", "boston.js", "rolecharts.js", "data/corridor.js", "data/history.js"];
+const FILES = ["data/greater-boston.js", "data/massachusetts.js", "data/colleges.js", "data/routes.js", "data/hospitals.js", "model.js", "data/ma-gov.js", "govern.js", "civic.js", "council.js", "c311.js", "story.js", "chelsea.js", "ideology.js", "factions.js", "state.js", "data/ma-finance.js", "data/ma-districts.js", "house.js", "legis.js", "politics.js", "stories2.js", "term2.js", "school.js", "boston.js", "neighbors.js", "rolecharts.js", "data/corridor.js", "data/history.js"];
 
 function load() {
   const ctx = { console, Math, JSON, Object, Array, Set, Map, Float64Array, Number, String, isFinite, Infinity, NaN, process: undefined };

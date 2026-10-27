@@ -94,7 +94,7 @@ function close311(M,H,c,t){const S=H.s311;c.status='fixed';c.fixedAt=t;const day
   const ok=t-c.t<=c.sla+1;S.mClosed=(S.mClosed||0)+1;if(ok)S.mOn=(S.mOn||0)+1;S.closed++;if(!ok)S.late++;
   if(c.d>=0){const e=S.eq[c.d]=S.eq[c.d]||{n:0,days:0,on:0};e.n=e.n*0.94+1;e.days=e.days*0.94+days;e.on=e.on*0.94+(ok?1:0);}
   const b=cllr311(H,c.d);if(b&&c.owner==='city')b.trust=clampv(b.trust+(ok?0.005:0.0015)*c.sev,0,1);
-  if(c.res){const r=(H.res||[]).find(x=>x.uid===c.res);if(r&&r.here)hallNote(H,t,resLabel(r)+' got '+c.txt.toLowerCase()+' '+on311(c.where)+' fixed'+(ok?', fast. They told their neighbors.':', eventually.'),ok?'good':'info');}}
+  if(c.res){const r=(H.res||[]).find(x=>x.uid===c.res);if(r&&r.here){hallNote(H,t,resLabel(r)+' got '+c.txt.toLowerCase()+' '+on311(c.where)+' fixed'+(ok?', fast. They told their neighbors.':', eventually.'),ok?'good':'info');if(typeof diaryAdd==='function'&&!(r.diary||[]).some(d=>d.k311&&t-d.t<8)){diaryAdd(r,t,'A 311 call they made got fixed: '+c.txt.toLowerCase()+'.',ok?'Crews came within the week.':'It took a while; crews were stretched.',ok?'good':'info');r.diary[0].k311=1;}}}}
 function gap311(H){const S=H.s311;if(!S||!H.nd)return null;const rows=Object.entries(S.eq).filter(([,e])=>e.n>=3).map(([d,e])=>[+d,e.days/e.n]);if(rows.length<3)return null;
   rows.sort((a,b)=>a[1]-b[1]);const lo=rows[0],hi=rows[rows.length-1];return{ratio:hi[1]/Math.max(1,lo[1]),diff:hi[1]-lo[1],slow:hi[0],fast:lo[0],slowDays:hi[1],fastDays:lo[1]};}
 // left too long, a request becomes something worse

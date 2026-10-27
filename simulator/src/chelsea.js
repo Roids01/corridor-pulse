@@ -20,13 +20,13 @@ function resName(uid){return FIRST[(uid*13)%FIRST.length]+' '+LAST[(uid*17+5)%LA
 function resNb(uid){return NEIGH_CHELSEA[(uid*7)%NEIGH_CHELSEA.length];}
 function pickResidents(M,H){const hh=M.hh.filter(h=>h.zone===H.z),used=new Set();H.res=[];
   for(const[k,d,test]of RES_KINDS){const h=hh.find(x=>!used.has(x.uid)&&test(x))||hh.find(x=>!used.has(x.uid));if(!h)continue;used.add(h.uid);
-    H.res.push({uid:h.uid,name:resName(h.uid),nb:resNb(h.uid),kind:k,desc:d,n:(h.story||[]).length,here:true,met:false,helped:0,last:null});}}
+    H.res.push({uid:h.uid,name:resName(h.uid),nb:typeof nbOf==='function'?nbOf(H,h):resNb(h.uid),kind:k,desc:d,n:(h.story||[]).length,here:true,met:false,helped:0,last:null});}}
 const resById=(H,uid)=>(H.res||[]).find(r=>r.uid===uid);
 function resLabel(r){return r.name+' of '+r.nb;}
 // each month: what happened to them, from their own life stories in the simulation
 function residentMonth(M,H,t){if(!H.res)return;const idx=new Map();for(const h of M.hh)if(H.res.some(r=>r.uid===h.uid))idx.set(h.uid,h);
   for(const r of H.res){if(!r.here)continue;const h=idx.get(r.uid);
-    if(!h||h.zone!==H.z){r.here=false;r.last={t,kind:'gone',txt:h&&h.story.length?resTxt(h.story[h.story.length-1].txt):'moved away'};hallNote(H,t,resLabel(r)+', '+r.desc+(r.met?' you met at a hearing':'')+', has left Chelsea: '+r.last.txt.replace(/^./,c=>c.toLowerCase())+'.','warn');(H.resQ=H.resQ||[]).push({uid:r.uid,kind:'gone',t});continue;}
+    if(!h||h.zone!==H.z){r.here=false;r.last={t,kind:'gone',txt:h&&h.story.length?resTxt(h.story[h.story.length-1].txt):'moved away'};hallNote(H,t,resLabel(r)+', '+r.desc+(r.met?' you met at a hearing':'')+', has left '+H.name+': '+r.last.txt.replace(/^./,c=>c.toLowerCase())+'.','warn');(H.resQ=H.resQ||[]).push({uid:r.uid,kind:'gone',t});continue;}
     const s=h.story||[];if(s.length<=r.n&&s.length>=r.n)continue;const fresh=s.slice(Math.max(0,s.length-(s.length-r.n)));r.n=s.length;
     for(const e of fresh){const raw=e.txt,txt=resTxt(raw);let kind=null;
       if(/^Evicted/.test(txt))kind='evicted';else if(/Laid off|lost .*job|Six months without work/i.test(txt))kind='jobless';else if(/^Hired by/.test(raw))kind='hired';else if(/rent/i.test(txt)&&/rais|went up|increase/i.test(txt))kind='rent';else if(/baby was born/.test(txt))kind='baby';else if(/^Bought a home/.test(txt))kind='bought';else if(/Retired/.test(txt))kind='retired';
