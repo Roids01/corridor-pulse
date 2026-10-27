@@ -195,7 +195,7 @@ function newModel(opts){opts=opts||{};const sigma=opts.sigma||0.45;const ZD=opts
     const medAll=ZD.reduce((a,z)=>a+z.median*z.hh,0)/tot;M.realHH=tot;
     // the state's minimum wage is the same everywhere: in a richer region it is a smaller share of the typical wage (mwRef: the income it was calibrated at)
     if(opts.mwRef)M.mwScale=clampv(opts.mwRef/medAll,0.6,1.2);
-    M.zones=ZD.map((z,i)=>({id:z.id,name:z.name,units:Math.max(cnt[i]+1,Math.round(cnt[i]*1.06)),v0:0,n0:cnt[i],cat:z.cat,mbta:z.mbta,added:0,factor:z.median/medAll,renter:z.renter,rent$:z.rent,jobs:z.jobs,rentU:0,rent0:0,demand:0,leaving:0,movedIn:0,movedOut:0,displacedOut:0,yrDisplaced:0}));}
+    M.zones=ZD.map((z,i)=>({id:z.id,name:z.name,town:z.town?1:0,units:Math.max(cnt[i]+1,Math.round(cnt[i]*1.06)),v0:0,n0:cnt[i],cat:z.cat,mbta:z.mbta,added:0,factor:z.median/medAll,renter:z.renter,rent$:z.rent,jobs:z.jobs,rentU:0,rent0:0,demand:0,leaving:0,movedIn:0,movedOut:0,displacedOut:0,yrDisplaced:0}));}
   for(let i=0;i<nh;i++){const fz=zoneOf?M.zones[zoneOf[i]].factor:1,zf=zoneOf?Math.pow(fz,fz<1&&opts.skillExpLow?opts.skillExpLow:opts.skillExp||(opts.net==='ma'?SKILL_EXP_MA:1)):1;/* below-average places: household income understates workers' pay (retirees, students, single adults), so the gap is dampened */const skill=Math.min(12,zf*Math.exp(gauss()*sigma-sigma*sigma/2));M.hh.push({id:i,skill,savings:0,emp:null,wage:0,unemp:0,owner:false,res:0,story:[],lastWage:0,div:0,zone:zoneOf?zoneOf[i]:-1,renter:false,size:1,burden:0,bm:0});}
   if(zoneOf){const mean=M.hh.reduce((a,h)=>a+h.skill,0)/nh;for(const h of M.hh){h.skill/=mean;h.size=clampv(Math.pow(h.skill,0.4),0.6,1.8);}}
   M.uid=0;M.nh0=nh;for(const h of M.hh){h.uid=M.uid++;h.age=drawAge();h.kids=startKids(h.age);h.ret=h.age>=67||(h.age>=62&&rnd()<0.35);h.size0=h.size;setSize(h);}
@@ -331,6 +331,10 @@ function demography(M,P,t,aws){const Z=M.zones,occ=Z?Z.map(()=>0):null;if(Z)for(
       if(kind==='reg'){const T=regionTowns(M),o=T.length?T[pickW(T.map(x=>x.hh*Math.exp(-x.km/14)))]:null;why='Moved from '+(o?o.name:'elsewhere in Greater Boston')+' to '+Z[z].name+(RG.rr<0.97?', where rent costs less than back home':'');RG.in++;}
       add({age:24+rnd()*14,skill,savings:(kind==='intl'?1:3)*aws*skill,zone:z,car:rnd()>noCar*(kind==='intl'?1.6:1)},why);
       M.arrivals=(M.arrivals||0)+1;}}
+  // a neighboring city is part of a far bigger market than the households simulated here: empty apartments there fill from that market within months
+  if(Z&&M.net==='corridor')for(let i=0;i<Z.length;i++){const z=Z[i];if(!z.town)continue;const ex=(z.units-occ[i])/z.units-(z.v0||0.06);if(ex<=0.01)continue;
+    let n=Math.floor(ex*z.units*0.12+rnd());while(n-->0&&occ[i]<z.units){const skill=Math.max(0.3,(z.factor||1)*Math.exp(gauss()*0.4-0.08));
+      add({age:24+rnd()*16,skill,savings:3*aws*skill,zone:i,car:rnd()>(M.zoneNoCar?M.zoneNoCar[i]:0.1)},'Moved to '+z.name+' from elsewhere in Greater Boston');M.arrivals=(M.arrivals||0)+1;if(M.region)M.region.in++;}}
   M.hh.forEach((h,i)=>h.id=i);M.nh=M.hh.length;
   if(t%12===0)M.potential=M.hh.reduce((a,h)=>a+h.skill*(h.ret?RETW:1),0)*0.95;}
 // ---- colleges and universities: students need housing near campus; community colleges train adults ----
@@ -706,7 +710,9 @@ function housing(M,P,t){regionMonth(M);if(M.zones)for(const z of M.zones)z.awayN
   const piR=0.5*M.piE+0.5*(Math.pow(M.cpi/c12,1/Math.max(1,Math.min(12,ch.length-1)))-1);
   for(let i=0;i<Z.length;i++){const z=Z[i],v=vac(i)/z.units,press=(z.demand-z.leaving*0.3)/z.units,wt=Math.min(1,z.units/25);// small places lean on the regional anchor
     // rents follow incomes, which grow with productivity as well as prices (about 1.3% a year faster than inflation), plus local pressure
-    let g=piR+0.0011+wt*(0.004*((z.v0||0.06)-v)/0.06+0.15*press)+0.01*((z.rel||1)*avgR/z.rentU-1);z.rentU*=1+clampv(g,-0.01,0.012);z.occ=occ[i];z.vacancy=v;}
+    // a whole neighboring city is a market far bigger than the slice simulated here: its rents follow the region more than its own few dozen moves
+    const loc=z.town?0.4:1,anc=z.town?0.03:0.01;
+    let g=piR+0.0011+loc*wt*(0.004*((z.v0||0.06)-v)/0.06+0.15*press)+anc*((z.rel||1)*avgR/z.rentU-1);z.rentU*=1+clampv(g,-0.01,0.012);z.occ=occ[i];z.vacancy=v;}
   if(t%12===0){const top=Z.slice().sort((a,b)=>b.yrDisplaced-a.yrDisplaced)[0];const tot=Z.reduce((a,z)=>a+z.yrDisplaced,0);
     if(tot>0)logEv(M,tot+' households were priced out of their neighborhood this year'+(top.yrDisplaced?', most from '+top.name:''),tot>=10*M.nh/NH?'bad':'');
     for(const z of Z)z.yrDisplaced=0;}}
