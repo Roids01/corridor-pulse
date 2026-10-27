@@ -6456,6 +6456,8 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
   if(t.dataset.repCos){repCosponsor(M,R,t.dataset.repCos);renderRep();return;}
   if(t.dataset.repMore!==undefined){R.pending=null;R.reported=false;R.term+=24;R.terms=(R.terms||1)+1;return go();}});
 
+// the page is English; screen readers need to know which voice to use
+if(typeof document!=='undefined'&&!document.documentElement.lang)document.documentElement.lang='en';
 // ===== The lobby and the office bar: pick a role, then keep your bearings =====
 let MODE=null,LOBBY=true;// MODE: 'city' | 'gov' | 'rep' | 'explore'; LOBBY: the picker is open
 const ROLES=[

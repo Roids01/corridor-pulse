@@ -1,3 +1,5 @@
+// the page is English; screen readers need to know which voice to use
+if(typeof document!=='undefined'&&!document.documentElement.lang)document.documentElement.lang='en';
 // ===== The lobby and the office bar: pick a role, then keep your bearings =====
 let MODE=null,LOBBY=true;// MODE: 'city' | 'gov' | 'rep' | 'explore'; LOBBY: the picker is open
 const ROLES=[
