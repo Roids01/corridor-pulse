@@ -126,7 +126,7 @@ function moodParts(M,H,h,sc){const z=M.zones[H.z],q=sc&&sc.q||H.q,lev=sc&&sc.lev
   // people get used to things: they judge against what they've grown used to (refs drift toward the present over a couple of years)
   // taxes and rents are felt against pay: a levy rising 2.5% while wages rise 3% is a smaller bite
   const W=H.W||1,R=H.ref||{levy:H.rev0.levy/W,rent:H.rent0/W,q:H.q0,env:50},Q0=R.q;
-  const cls=H.cls||{shift:1,res0:0.8},resShare=resShareOf(cls),resEx=H.opt&&H.opt.resex?(h.owner?0.85:1.1):1,cpa=H.opt&&H.opt.cpa&&h.owner?1.015:1;
+  const cls=H.cls||{shift:1,res0:0.8},resShare=resShareOf(cls),own=!h.renter,ex=k=>k?(own?0.85:1.1):1,resEx=ex(H.opt&&H.opt.resex)/ex(H.resex0),cpa=(H.opt&&H.opt.cpa&&own?1.015:1)/(H.cpa0&&own?1.015:1);// owner-occupants feel the exemption; landlords (and their tenants) pay for it; what was already in place at the start is the baseline
   const levyReal=lev/W/(sc?1.03:1)/R.levy*(resShare/(R.res||resShare))*resEx*cpa,rentReal=z.rentU/W/R.rent;
   const kids=h.kids&&h.kids.length>0,renter=!!h.renter;
   return{tax:-(levyReal-1)*(renter?1:5),schools:(q.schools-Q0.schools)/30*(kids?1.5:0.6),safety:(q.safety-Q0.safety)/40,roads:(q.works-Q0.works)/45*(h.car?1:0.5)-Math.min(0.15,(H.backlog||0)*0.012)-(H.parkP||0)*(h.car?1:0.3)-(H.trafP||0)*(h.car?1:0.4)+(H.lanes&&!h.car?0.04:0)-(H.lanes&&h.car?0.015:0),
@@ -315,7 +315,7 @@ function hallMonth(M,P,t){const H=M.hall;if(!H||H.over)return;const z=M.zones[H.
   if(mo===0||mo===6)H.hist.push({t,ap:H.approval,conf:H.conf,res:H.reserves,levy:H.rev.levy,q:Object.assign({},H.q)});}
 function hallNewYear(M,H,t){H.year++;const a=H.adopted;
   // what was built last year adds to the levy limit ("new growth"), as in the real formula
-  const z=M.zones[H.z],built=(z.added||0)-(H.added0===undefined?(H.added0=z.added||0):H.added0);H.added0=z.added||0;H.newGrowth=Math.max(0,built)*H.rev.levy/Math.max(1,z.n0)*0.8+(H.growthBonus||0)+(H.upzone&&typeof S$==='function'?S$(H,0.8):0);H.ngCum=(H.ngCum||0)+H.newGrowth;H.growthBonus=0;// rezoning brings permits, renovations and new value onto the rolls
+  const z=M.zones[H.z],built=(z.added||0)-(H.added0===undefined?(H.added0=z.added||0):H.added0);H.added0=z.added||0;H.newGrowth=Math.max(0,built)*H.rev.levy/Math.max(1,z.n0)*0.8+(H.growthBonus||0)+(H.ngBase||0)*H.rev.levy+(H.upzone&&typeof S$==='function'?S$(H,0.8):0);H.ngCum=(H.ngCum||0)+H.newGrowth;H.growthBonus=0;// rezoning brings permits, renovations and new value onto the rolls
   if(H.ceiling<Infinity){const g=1.03+Math.max(0,built)/Math.max(1,z.n0)*0.8;H.ceiling*=g;H.value*=g;}
   H.nssFloor*=1.025;if(a&&a.pr&&H.sc){H.sc.mood=clampv((a.pr.spend.schools/a.pr.need.schools-1)*10,-1,1);}
   if(a&&a.pr){const pr=a.pr;for(const d of DEPTS){H.spend[d.k]=pr.spend[d.k];H.need[d.k]=pr.need[d.k];}H.spend.fixed=pr.fixed;H.rev.levy=pr.levy;H.rev.aid=pr.aid;H.rev.local=pr.local;H.reserves-=pr.draw;
@@ -341,7 +341,7 @@ function hallElection(M,H,t){if(H.era==='1908')return;// the Board of Control wa
   for(let i=0;i<H.board.length;i++){const b=H.board[i];const ally=b.tie&&H.orgs?(H.orgs.find(o=>o.id===b.tie)||{power:0}).power:0;const pLose=clampv(0.12-b.mood*0.8-0.05*ally+(slates.length&&!slates.includes(b.fac)?0.08:0),0.04,0.8);if(hallRnd(H)<pLose){const g=worst(M,H,b);H.board[i]=newMember(M,H,b.i,b.seat,g);H.board[i].newT=t;H.board[i].owners=b.owners;H.board[i].fac=typeof facWinner==='function'&&H.fac?facWinner(M,H,H.board[i],slates):b.fac;challengerTie(H,H.board[i],g);lost.push(b.name+' ('+b.seat+') lost to '+H.board[i].name+', who ran on '+H.board[i].focus+(H.board[i].bg?' ('+H.board[i].bg+')':''));}}
   hallNote(H,t,'City election: '+(lost.length?lost.join('; ')+'.':'every councillor kept their seat.'),lost.length>2?'warn':'info');
   H.elections=(H.elections||0)+1;
-  if(H.role.who==='mayor'&&!H.noMayorVote&&M.t-H.t0>=18&&(H.term===2||H.elections%2===0)){/* a new mayor isn't on the ballot in the first weeks */const c=H.rival;const str=c?0.5+0.3*c.str:0.4;const v=clampv(H.approval+0.08+(0.5-str)*0.3+(hallRnd(H)-0.5)*0.08,0,1);// incumbents start ahead
+  if(H.role.who==='mayor'&&!H.noMayorVote&&M.t-H.t0>=18&&(H.term===2||H.elections%2===0)){/* a new mayor isn't on the ballot in the first weeks */const c=H.rival;const str=c?0.5+0.3*c.str:0.4;const v=clampv(H.approval+0.08+(0.5-str)*0.3+(hallRnd(H)-0.5)*0.08+(H.era==='boston'&&typeof bosElectShift==='function'?bosElectShift(H):0),0,1);// incumbents start ahead
     if(v<0.5){H.over={t,why:'You lost the mayoral election to '+(c?c.name+' ('+c.focus+')':'a challenger')+' with '+Math.round(v*100)+'% of the vote.'};hallNote(H,t,H.over.why,'bad');}else hallNote(H,t,'Re-elected mayor with '+Math.round(v*100)+'% of the vote'+(c?' over '+c.name:'')+'.','good');H.rival=null;}}
 // a year before a mayoral election, a rival steps forward from the council, running on the city's worst grievance
 function hallRival(M,H,t){if(H.role.who!=='mayor'||H.rival)return;const b=H.board.slice().sort((a,c)=>a.mood-c.mood)[0];if(!b)return;const k=worst(M,H,b);

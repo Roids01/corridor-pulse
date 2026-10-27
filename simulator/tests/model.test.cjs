@@ -576,3 +576,24 @@ test("No two source files declare the same top-level function (a later one would
   }
   assert.deepEqual(dup, []);
 });
+
+test("Boston: the mayor starts from the real FY2027 budget, a 13-member council with no Republicans, and Boston's own stories", () => {
+  const M = S.newModel(Object.assign({ seed: 31 }, PLACES.gb())), P = Object.assign({}, S.DEFAULTS);
+  for (let i = 0; i < 2; i++) S.step(M, P);
+  const H = S.eraStart(M, M.zones.findIndex((z) => z.id === "boston"), "boston", {});
+  const tot = H.spend.fixed + ["schools", "safety", "works", "housing", "admin"].reduce((s, k) => s + H.spend[k], 0);
+  assert.ok(Math.abs(tot - 4900) < 1 && H.spend.schools === 1730, "FY2027 recommended: $4.9 billion, $1.73 billion for BPS");
+  assert.ok(H.role.who === "mayor" && H.term === 4 && H.board.length === 13 && H.board.filter((b) => /^District/.test(b.seat)).length === 9, "a strong mayor, nine district and four at-large councillors");
+  assert.ok(H.fac && !H.board.some((b) => b.fac === "rep"), "no Republicans on the council");
+  assert.ok(H.approval > 0.5, "a new mayor starts with most of the city willing to give her a chance (" + Math.round(H.approval * 100) + "%)");
+  H.ideo = "ind"; H.pending = null; const seen = [];
+  for (let i = 0; i < 50; i++) { S.step(M, P); const h = M.hall; if (!h || h.over) break; const k = h.pending && h.pending.kind;
+    if (k === "scene") { seen.push(h.pending.id); S.sceneChoose(M, h, 0); } else if (k === "event") S.eventChoose(M, h, 0);
+    else if (k === "budget") { const pl = S.hallPlans(M, h)[0]; const p = JSON.parse(JSON.stringify(pl.p)); const pr = S.hallProject(M, h, p); if (pr.gap > 0) p.draw = Math.min(pr.gap + 0.01, h.reserves * 0.3); S.hallSubmit(M, h, p); }
+    else if (k === "term") break; else if (k) h.pending = null; }
+  const bos = seen.filter((id) => /^bo-/.test(id));
+  assert.ok(bos.length >= 8 && bos.includes("bo-shift") && bos.includes("bo-amend"), "the tax shift, the council's amendments and more: " + bos.join(","));
+  assert.ok(!seen.some((id) => /^(e1|s1|f1|g1|sx-)/.test(id)), "no Chelsea storylines in Boston");
+  assert.ok((H.ngCum || 0) > 100, "new growth adds to the levy limit each year");
+  assert.ok(S.bostonEpilogue(M, H).length >= 4, "the ending remembers what you chose");
+});

@@ -259,8 +259,8 @@ function rebuildMonth(M,H){const R=H.rebuild;if(!R||R.n<=0)return;R.m--;const z=
 // start an era: step the clock to the right month, take the job, set the stage
 function eraStart(M,zi,eraId,opts){const E=ERAS.find(e=>e.id===eraId)||ERAS[0];let n=0;while((M.t-1)%12!==E.mon&&n<12){step(M,Object.assign({},DEFAULTS));n++;}
   if(E.shock)applyShock(M,E.shock);
-  const H=hallStart(M,zi,Object.assign({},opts||{},E.scenario?{scenario:E.scenario}:{},{era:E.id}));if(!H)return null;H.era=E.id;
-  if(E.role){H.role=Object.assign({},E.role);if(E.role.who==='mayor')H.term=2;}
+  const H=hallStart(M,zi,Object.assign({},opts||{},E.scenario?{scenario:E.scenario}:{},{era:E.id}));if(!H)return null;H.era=E.id;if(E.id==='boston'&&typeof bostonSetup==='function')bostonSetup(M,H);
+  if(E.role){H.role=Object.assign({},E.role);if(E.role.who==='mayor')H.term=E.id==='boston'?4:2;}
   if(E.orgs&&ERA_ORGS[E.orgs]){H.orgDefs=ERA_ORGS[E.orgs];H.orgs=H.orgDefs.map(o=>({id:o.id,rel:0.5,power:o.power,ask:null}));H.grants={};for(const o of H.orgDefs)if(o.grant)H.grants[o.id]=1;for(const b of H.board){b.tie=null;b.bg='';const r=hallRnd(H);if(r<0.5){b.tie=H.orgDefs[Math.floor(hallRnd(H)*H.orgDefs.length)].id;applyTie(H,b);}}civicAsks(M,H);}
   if(E.id==='1908'){cityFire(M,H,0.5,0.4);H.reserves=Math.max(H.reserves,S$(H,8));H.board.length=5;H.board.forEach((b,i)=>{b.seat='Board of Control';});H.nd=0;}
   if(E.id==='1973'){cityFire(M,H,0.09,0.25);}
@@ -271,7 +271,7 @@ function eraStart(M,zi,eraId,opts){const E=ERAS.find(e=>e.id===eraId)||ERAS[0];l
   // what didn't exist yet: Proposition 2½ (1980), tax classification (1980), the school-spending floor (1993), the local meals tax (2009), the CPA (2000; Chelsea 2016)
   if(E.year<1980){H.noLimit=true;H.cls=null;}if(E.year<1993)H.nssFloor=0;if(H.opt){if(E.year<2009)H.opt.meals='na';if(E.year<2016)H.opt.cpa=E.year<2000?'na':false;}
   if(E.id==='1991')H.noMayorVote=true;// the receiver, not the voters, decided this mayor's fate
-  H.yearOf=E.year;H.inbox=H.inbox.filter(n=>!/^(You took office|The City Manager proposed)/.test(n.txt));hallNote(H,M.t,'You took office as '+H.role.title+' of Chelsea, '+E.year+'. '+(H.role.boss==='voters'?'Voters decide whether you stay.':'Your job depends on '+H.role.boss+'.'),'good');
+  H.yearOf=E.year;H.inbox=H.inbox.filter(n=>!/^(You took office|The City Manager proposed)/.test(n.txt));hallNote(H,M.t,'You took office as '+H.role.title+' of '+H.name+', '+E.year+'. '+(H.role.boss==='voters'?'Voters decide whether you stay.':'Your job depends on '+H.role.boss+'.'),'good');
   H.flags={};H.seen=[];H.paper=[];H.ev0=M.zones[zi].evicted||0;H.added00=M.zones[zi].added||0;
   paper(H,M.t,E.head,E.title);
   H.pending={kind:'intro',t:M.t};return H;}
@@ -287,7 +287,7 @@ function paperMonth(M,H,t){if(!H.paper||H.paper.some(p=>p.t===t))return;const no
   if(head)paper(H,t,head,stat);else if((t-1)%3===0){const ren=H.rebuild&&H.rebuild.n>0?H.rebuild.n+' burned homes still to rebuild':'';paper(H,t,ren?'Rebuilding continues: '+ren:'At City Hall, a quiet month',stat);}}
 
 // ---- each month: scenes and the rebuilding ----
-function storyMonth(M,H,t){if(!H.flags)return;rebuildMonth(M,H);if(typeof chelseaMonth==='function')chelseaMonth(M,H,t);if((!H.era||H.era==='present')&&typeof facMonth==='function'){if(!H.fac){facInit(H);facAssign(H,M);}facMonth(M,H,t);}
+function storyMonth(M,H,t){if(!H.flags)return;rebuildMonth(M,H);if(typeof chelseaMonth==='function')chelseaMonth(M,H,t);if((!H.era||H.era==='present'||H.era==='boston')&&typeof facMonth==='function'){if(!H.fac){facInit(H);facAssign(H,M);}facMonth(M,H,t);}
   if(!H.pending){const m=t-H.t0;const paced=t-(H.lastSceneT||-9)>=2;const ok=SCENES.filter(s=>!H.seen.includes(s.id)&&(!s.era||s.era===H.era)&&(s.at!==undefined?m>=s.at&&m<=s.at+6:paced&&!!(s.when&&s.when(M,H))));
     // the era's own scheduled scenes come first, then its follow-ups, then the scenes any era can have
     const alt=ok.filter(s=>s.alt);// the newer storylines take turns with the original ones
@@ -332,6 +332,7 @@ function hallEpilogue(M,H){const f=H.flags||{},L=[];
     else if(f.growth==='hold')L.push('The city chose not to rezone, and the levy limit barely moved.');
     if(f.w2==='plan')L.push('You set Chelsea on course for its first Proposition 2½ override vote since 1991.');}
   if((!H.era||H.era==='present')&&typeof chelseaEpilogue==='function')L.push(...chelseaEpilogue(M,H));
+  if(H.era==='boston'&&typeof bostonEpilogue==='function')L.push(...bostonEpilogue(M,H));
   if(typeof ideoEpilogue==='function')L.push(...ideoEpilogue(M,H));
   if(typeof facEpilogue==='function')L.push(...facEpilogue(M,H));
   if(typeof stories2Epilogue==='function'&&(!H.era||H.era==='present'))L.push(...stories2Epilogue('city',H));
