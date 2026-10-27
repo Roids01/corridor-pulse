@@ -8,6 +8,7 @@
   "scripts": {
     "build:sim": "node simulator/build.mjs",
     "test": "node --test netlify/lib/*.test.mjs simulator/tests/*.test.cjs",
-    "test:sim": "node --test simulator/tests/*.test.cjs"
+    "test:sim": "node --test simulator/tests/*.test.cjs",
+    "test:screens": "node --test --test-concurrency=1 simulator/tests/screens.ui.cjs"
   }
 }

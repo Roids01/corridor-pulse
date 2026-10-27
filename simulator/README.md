@@ -297,3 +297,14 @@ For the 112 towns with a 2023 ACS income row, incomes are used as published; for
 ## Limits
 
 This is a laboratory for intuition, not a forecast. With 4,000 households, a small town holds only a handful, so the map blends small towns' rates toward the regional average. Its normal unemployment is about 4–4.5% in Greater Boston and 5% in the corridor, which includes Roxbury and Chelsea (Boston's is lower, around 3–3.5%), and it recovers from shocks on its own schedule; the history check shows where it is close and where it is off. Its calibration knobs are `U_STAR` (where the central bank and wage setters see full employment), `SEARCH` (openings a job seeker looks at each month) and `SAV0` (months of income households start with) at the top of `model.js`.
+
+## Screen checks
+
+`npm run test:screens` builds the page and opens it in a real browser (Playwright's Chromium) at phone and
+desktop sizes: the main page, how to play and feedback; Chelsea from the Start here card to a decision;
+Boston, the School Committee and the Legislature; the Governor; and the economist's screen. Each check also
+fails if any page error appears or the page scrolls sideways.
+
+## Hosting
+
+See `HOSTING.md`: `dist/a-thousand-households.html` is one complete page for any web host.
