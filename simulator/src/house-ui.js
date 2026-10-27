@@ -1,7 +1,7 @@
 // ===== The State House card =====
 let RPICK=[],RTAB=null;
 function repRun(chamber,district){if(CHAL){CHAL=null;renderChal();}if(CITY&&CITY.on)setCity(false);place='ma';$('s-place').value=place;sizeMult=1;$('s-size').value='1';
-  say('Building all 351 cities and towns: this takes a few seconds…');setTimeout(()=>{reset();syncControls();const M=A.M;let n=0;while((M.t-1)%12!==0&&n<12){step(M,A.P);n++;}
+  say('Building all 351 cities and towns: about 6,000 households: this takes a few seconds…');setTimeout(()=>{reset();syncControls();const M=A.M;let n=0;while((M.t-1)%12!==0&&n<12){step(M,A.P);n++;}
     const R=repStart(M,{chamber,district});if(R){logEv(M,'You were sworn in for the '+R.dist+' district','good');const zi=R.parts.slice().sort((a,b)=>b.share*M.zones[b.zi].n0-a.share*M.zones[a.zi].n0)[0].zi;MAPM.sel=zi;}
     RPICK=[];MODE='rep';dirty=true;renderAll();$('rep-card').scrollIntoView({behavior:'smooth',block:'start'});if(R&&R.pending&&playing)$('b-play').click();},40);}
 function repLeave(){const M=A.M;if(!M.rep)return;if(typeof autoClear==='function')autoClear();logEv(M,'You left the Legislature','info');M.rep=null;if(M.gov2&&M.gov2.ai)M.gov2=null;dirty=true;renderAll();}
@@ -26,9 +26,9 @@ function renderRep(){const el=$('rep-card');if(!el)return;const M=A.M,R=M.rep;el
     kpiT(R.title?R.title+' of':'Committee',cm?cm.name:'not yet','',cm?cm.note:'assigned after the vote for '+(R.chamber==='House'?'Speaker':'Senate President'))+kpiT('Brought home',fmtM(R.delivered),'','through budget amendments')+kpiT('Cases solved',String(R.helped),'','constituents your office helped')+(R.sig?kpiT('Your bill',R.sig.result==='law'?'Law':R.sig.result==='study'?'Study order':R.sig.result==='died'?'Died':{draft:'Drafting',sponsor:'Filed',heard:'Heard',reported:'Reported out'}[R.flags.sig]||'Filed','',SIG[R.sig.k].name+(R.sig.result?'':' · odds about '+Math.round(sigOdds(R)*100)+'%')):'')+'</div>';
   if(typeof polStrip==='function')h+=polStrip(R,'data-rep-tab','about',R.party?POL_SHORT[R.party]+(R.flags&&R.flags.switch&&R.flags.switch!=='no'?' (switched)':''):'');
   if(R.pending&&!R.over)h+=repPanel(M,R);
-  if(R.paper.length)h+='<div class="hall-paper"><div class="hp-mast">The Beacon Hill Ledger</div>'+R.paper.slice(0,4).map((p,i)=>'<div class="hp-item'+(i===0?' lead':'')+'"><time>'+esc(repDate(R,p.t))+'</time><b>'+esc(p.head)+'</b>'+(p.sub?'<span>'+esc(p.sub)+'</span>':'')+'</div>').join('')+'</div>';
   if(typeof streetPanel==='function')h+=streetPanel(M,R,'rep');
-  h+='<h3>Inbox</h3><ol class="timeline hall-inbox">'+R.inbox.slice(0,8).map(n=>'<li class="'+n.kind+'"><time>'+esc(repDate(R,n.t))+'</time><span>'+esc(n.txt)+'</span></li>').join('')+'</ol></div>';
+  if(R.paper.length)h+='<div class="hall-paper"><div class="hp-mast">The Beacon Hill Ledger</div>'+R.paper.slice(0,4).map((p,i)=>'<div class="hp-item'+(i===0?' lead':'')+'"><time>'+esc(repDate(R,p.t))+'</time><b>'+esc(p.head)+'</b>'+(p.sub?'<span>'+esc(p.sub)+'</span>':'')+'</div>').join('')+'</div>';
+  h+='<h3>Inbox</h3><ol class="timeline hall-inbox">'+R.inbox.slice(0,8).map(n=>'<li class="'+n.kind+'"><time>'+esc(repDate(R,n.t))+'</time>'+(typeof inboxIcon==='function'?inboxIcon(n.txt):'')+'<span>'+esc(n.txt)+'</span></li>').join('')+'</ol></div>';
   // constituents
   const open=R.cases.filter(c=>!c.done),used=R.cases.filter(c=>c.done&&c.doneT===M.t).length;
   h+='<div class="hall-sec" data-tab="cases"><h3>Constituent cases</h3><p class="note">Your district office has two staffers: three cases a month. This is most of what voters remember about a legislator. '+(3-used)+' left this month.</p>'+

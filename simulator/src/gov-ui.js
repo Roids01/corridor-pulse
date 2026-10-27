@@ -1,7 +1,7 @@
 // ===== The Corner Office card: the state budget, the Legislature, bills, events, the paper =====
 let GDRAFT=null,GBILL=null,GVETO=[];
 function govRun(){if(CHAL){CHAL=null;renderChal();}if(CITY&&CITY.on)setCity(false);place='ma';$('s-place').value=place;sizeMult=1;$('s-size').value='1';
-  say('Building all 351 cities and towns: this takes a few seconds…');setTimeout(()=>{reset();syncControls();const G=govStart(A.M,{});GDRAFT=null;GBILL=null;if(G){logEv(A.M,'You took the oath as Governor of Massachusetts','good');}MODE='gov';dirty=true;renderGov();applyMode();$('gov-card').scrollIntoView({behavior:'smooth',block:'start'});if(G&&G.pending&&playing)$('b-play').click();},40);}
+  say('Building all 351 cities and towns: about 6,000 households: this takes a few seconds…');setTimeout(()=>{reset();syncControls();const G=govStart(A.M,{});GDRAFT=null;GBILL=null;if(G){logEv(A.M,'You took the oath as Governor of Massachusetts','good');}MODE='gov';dirty=true;renderGov();applyMode();$('gov-card').scrollIntoView({behavior:'smooth',block:'start'});if(G&&G.pending&&playing)$('b-play').click();},40);}
 function govLeave(){const M=A.M;if(!M.gov2)return;if(typeof autoClear==='function')autoClear();logEv(M,'You left the corner office','info');M.gov2=null;GDRAFT=null;GBILL=null;dirty=true;renderGov();}
 function govTick(){const G=A.M.gov2;if(!G)return;if(G.pending&&playing){$('b-play').click();GDRAFT=null;GBILL=null;renderGov();const k=G.pending.kind;say(k==='budget'?'January: file your budget. The House and Senate will rewrite it by July.':k==='event'?'Something landed on your desk.':k==='scene'?'Someone is in the corner office.':k==='ninec'?'Revenue is short. You can make mid-year cuts.':k==='intro'?'':'Your term is up.');$('gov-card').scrollIntoView({behavior:'smooth',block:'start'});}}
 function renderGov(){const el=$('gov-card');if(!el)return;const M=A.M,G=M.gov2;el.hidden=!!(G&&G.ai);if(G&&G.ai)return;
@@ -22,9 +22,9 @@ function renderGov(){const el=$('gov-card');if(!el)return;const M=A.M,G=M.gov2;e
   if(typeof polStrip==='function')h+=polStrip(G,'data-gov-tab','leg',G.party?POL_SHORT[G.party]:'');
   if(G.pending&&!G.over){const k=G.pending.kind;h+=k==='intro'?govIntro(M,G):k==='budget'?govBudgetPanel(M,G):k==='event'?govEventCard(M,G):k==='scene'?govSceneCard(M,G):k==='ninec'?govNineC(M,G):k==='term'?govTermCard(M,G):'';}
   else if(G.lastBudget)h+='<div class="hall-vote"><b>Last budget</b> ('+esc(govDate(G,G.lastBudget.t))+'): '+esc(G.lastBudget.log.join(' '))+'</div>';
-  if(G.paper.length)h+=govPaper(M,G);
   if(typeof streetPanel==='function')h+=streetPanel(M,G,'gov');
-  h+='<h3>Inbox</h3><ol class="timeline hall-inbox">'+G.inbox.slice(0,8).map(n=>'<li class="'+n.kind+'"><time>'+esc(govDate(G,n.t))+'</time><span>'+esc(n.txt)+'</span></li>').join('')+'</ol></div>';
+  if(G.paper.length)h+=govPaper(M,G);
+  h+='<h3>Inbox</h3><ol class="timeline hall-inbox">'+G.inbox.slice(0,8).map(n=>'<li class="'+n.kind+'"><time>'+esc(govDate(G,n.t))+'</time>'+(typeof inboxIcon==='function'?inboxIcon(n.txt):'')+'<span>'+esc(n.txt)+'</span></li>').join('')+'</ol></div>';
   // the counties and five households across the state
   h+='<div class="hall-sec" data-tab="people">'+(typeof govMoodPanel==='function'?govMoodPanel(M,G):'')+(typeof hiddenPanel==='function'?hiddenPanel(M,M.hh,'Massachusetts'):'')+(typeof neighborCards==='function'?neighborCards(M,G,G.res,t=>govDate(G,t),'Five real households from the simulation, one in each corner of the state, followed through your term. Each diary line says why, when your budget, a bill or the market is behind it.'):'')+'</div>';
   // the Legislature

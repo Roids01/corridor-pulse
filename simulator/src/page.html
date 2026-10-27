@@ -203,7 +203,7 @@ table.ind{width:100%;min-width:0;border-collapse:collapse;font-size:13px;table-l
 .card .facts{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:14px}
 .card .facts dt{color:var(--muted)} .card .facts dd{margin:0;font-family:var(--f-mono);font-size:13.5px;font-variant-numeric:tabular-nums}
 .timeline{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px}
-.timeline li{display:grid;grid-template-columns:68px minmax(0,1fr);gap:8px}
+.timeline li{display:grid;grid-template-columns:68px minmax(0,1fr);gap:8px}.hall-inbox li{grid-template-columns:68px 16px minmax(0,1fr)}.hall-inbox .ib{width:16px;height:16px;margin-top:2px;color:var(--muted)}.hall-inbox li.good .ib{color:var(--accent)}.hall-inbox li.bad .ib,.hall-inbox li.warn .ib{color:var(--stamp,var(--red))}
 .timeline time{font-family:var(--f-mono);font-size:12px;color:var(--muted);padding-top:2px}
 .log{display:flex;flex-direction:column;gap:6px;font-size:14px;max-height:330px;overflow:auto}
 .log div{display:grid;grid-template-columns:68px minmax(0,1fr);gap:8px}
@@ -497,6 +497,14 @@ body.mode-lobby .lede{display:none}
 .street-svg .crowd{stroke-width:.9}.street .sw-crowd{background:linear-gradient(transparent 45%,var(--pink,var(--ink)) 45%,var(--pink,var(--ink)) 55%,transparent 55%),color-mix(in srgb,var(--mark) 62%,transparent)}
 .hh-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.hh-tags i{font-style:normal;font-size:11.5px;padding:1px 6px;border:1px solid var(--rule,var(--line));border-radius:9px;background:var(--paper,var(--bg))}
 .hidden-n{margin:10px 0;padding:10px 12px;border:1px solid var(--rule,var(--line));background:var(--paper2,var(--surface))}.hidden-n h4{margin:0 0 4px;font-size:13px}.hn-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px}.hn-grid div{display:grid;grid-template-columns:3.4em 1fr;align-items:baseline;gap:8px;padding:7px 0;border-top:1px solid var(--rule,var(--line))}.hn-grid b{font:600 20px var(--serif,Georgia,serif);text-align:right}.hn-grid span{font-size:12.5px;color:var(--ink);line-height:1.35}.hidden-n .note{margin:8px 0 0;padding-top:8px;border-top:1px dashed var(--rule,var(--line));font-size:11.5px;font-style:italic}@media (max-width:620px){.hn-grid{grid-template-columns:minmax(0,1fr)}}
+.street-svg .tag{fill:var(--stamp,var(--red));stroke:var(--stamp,var(--red));stroke-width:.8}.street-svg .slash{stroke-width:1.1;opacity:.85}
+.street-svg .tree.t-spring{fill:color-mix(in srgb,var(--accent) 14%,transparent)}.street-svg .tree.t-summer{fill:color-mix(in srgb,var(--accent) 34%,transparent)}.street-svg .tree.t-fall{fill:color-mix(in srgb,var(--mark) 55%,transparent);stroke:color-mix(in srgb,var(--mark) 70%,var(--pink,var(--ink)))}.street-svg .leaf{fill:var(--mark);stroke:none;opacity:.8}
+.street .sw-idle{background:linear-gradient(to top right,transparent 46%,var(--pink,var(--ink)) 46%,var(--pink,var(--ink)) 56%,transparent 56%),color-mix(in srgb,var(--mark) 22%,transparent)!important}.street .sw-late{box-shadow:0 4px 0 -1px var(--stamp,var(--red))}
+.mt.on{outline:2px solid var(--pink,var(--ink));outline-offset:-1px}.mood-pick{font-size:13px;margin:6px 0;padding:6px 8px;border-left:3px solid var(--pink,var(--ink));background:var(--paper2,var(--surface))}.mood-pick .link{margin-left:4px}
+.build-note{position:fixed;inset:0;display:grid;place-items:center;background:color-mix(in srgb,var(--paper,var(--bg)) 70%,transparent);z-index:60;padding:16px}.build-note[hidden]{display:none}
+.build-note>div{max-width:420px;width:100%;padding:16px 18px;background:var(--paper,var(--bg));border:1px solid var(--rule,var(--line));box-shadow:0 6px 24px rgba(0,0,0,.12);display:flex;flex-direction:column;gap:8px}.build-note b{font:600 17px var(--serif,Georgia,serif);line-height:1.3}.build-note span{font-size:13px;color:var(--muted)}
+.build-note>div>i{display:block;height:4px;background:var(--rule,var(--line));overflow:hidden;border-radius:2px}.build-note>div>i>i{display:block;height:100%;width:35%;background:var(--pink,var(--ink));animation:buildbar 1.1s ease-in-out infinite;will-change:transform}
+@keyframes buildbar{from{transform:translateX(-110%)}to{transform:translateX(320%)}}@media (prefers-reduced-motion:reduce){.build-note>div>i>i{animation:none;width:60%}}
 </style>
 
 <div class="app">

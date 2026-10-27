@@ -45,7 +45,7 @@ for (const [name, w, h] of SIZES) {
   test(`${name}: the main page, how to play, and feedback`, async () => {
     const { ctx, page, errors } = await open(browser, w, h);
     assert.ok(await page.$("#ht-sheet"), "how to play opens on a first visit");
-    await page.click("[data-ht-go='1']"); await page.click("[data-ht-go='2']"); await page.click(".ht-card .primary");
+    await page.click("[data-ht-go='1']"); await page.click("[data-ht-go='2']"); await page.click("[data-ht-go='3']"); await page.click(".ht-card .primary");
     assert.ok(!(await page.$("#ht-sheet")), "and closes");
     assert.ok(await page.$(".lobby-feature"), "the Start here card is there");
     assert.equal(await page.$$eval(".lobby-tile", (t) => t.length), 5, "five other jobs");

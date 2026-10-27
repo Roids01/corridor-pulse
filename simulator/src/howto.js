@@ -1,7 +1,8 @@
-// ===== How to play: three short screens on a first visit, and a link to see them again =====
+// ===== How to play: four short screens on a first visit, and a link to see them again =====
 const HOWTO=[
   {t:'You decide. They live with it.',x:['Pick a job: Chelsea’s city manager, Boston’s mayor, chair of the School Committee, a state representative or the Governor.','Thousands of simulated households live here. They work, pay rent, ride the bus and vote. Your budgets and choices change their lives, and they notice.']},
   {t:'A month at a time.',x:['Press Play and the months go by. The game pauses whenever something needs you: someone in your office, a budget due in the spring, a storm, a vote.','Each choice shows what it will cost and who will like it. Tap any underlined word for a plain explanation.']},
+  {t:'Look at the people.',x:['Every window on the street is a household. Lit means home; a slash means nobody is working; a red tag means behind on rent; dashes mean for rent. Tap a window to meet who lives there.','The district map shows who’s pleased and who isn’t, and why. Five neighbors keep a diary that says what changed in their lives and the reason. Councillors want things for their districts, and they remember what you did.']},
   {t:'How you keep the job.',x:['Keep residents, and whoever you answer to (the council, the voters, the Legislature), on your side. Each role has its own goals, shown on its first screen.','At the end of a term you get a review and up to three stars. Lose the vote or the job, and it’s over. You can always try again, or try another job.']}];
 let HT=null;
 function howtoSeen(){try{return localStorage.getItem('th-howto')==='seen';}catch(e){return false;}}

@@ -12,7 +12,7 @@ function deviceSize(){if(DEV_SIZE)return DEV_SIZE;let ms=10;try{const run=()=>{c
 // the shortcut: Chelsea, in the corridor economy (Chelsea and its Boston neighbors, with every bus and train)
 // as many households as the device can run smoothly: Chelsea gets 300 to 1,100 simulated households
 function hallRunChelsea(opts){opts=Object.assign({diff:($('hall-diff')||{}).value||'easy'},opts||{});if(CHAL){CHAL=null;renderChal();}if(CITY&&CITY.on)setCity(false);place='corridor';$('s-place').value=place;sizeMult=deviceSize();$('s-size').value=String(sizeMult);
-  say('Building Chelsea and its neighbors with 5,000 households: this takes a few seconds…');setTimeout(()=>{reset();syncControls();const zi=A.M.zones.findIndex(z=>z.id==='chelsea');hallRun(zi,Object.assign({era:'present'},opts));},40);}
+  say('Building Chelsea and its neighbors: about '+(Math.round(180*sizeMult/10)*10).toLocaleString('en-US')+' Chelsea households, '+(Math.round(3600*sizeMult/100)*100).toLocaleString('en-US')+' in all: this takes a few seconds…');setTimeout(()=>{reset();syncControls();const zi=A.M.zones.findIndex(z=>z.id==='chelsea');hallRun(zi,Object.assign({era:'present'},opts));},40);}
 function hallLeave(){const M=A.M;if(!M.hall)return;if(typeof autoClear==='function')autoClear();const z=M.zones[M.hall.z];z.governed=false;z.upzone=false;z.lanes=false;logEv(M,'You left office in '+M.hall.name,'info');M.hall=null;HDRAFT=null;dirty=true;renderHall();renderZoneCard();}
 // called after every month: budget season stops the clock
 function hallTick(){if(A.M.school&&typeof schoolTick==='function')return schoolTick();const H=A.M.hall;if(!H)return;if(H.pending&&playing){$('b-play').click();HDRAFT=null;renderHall();const k=H.pending.kind;say(k==='budget'?'Budget season in '+H.name+': hear the public, write next year’s budget, then submit it.':k==='event'?'Something came up in '+H.name+'. Your call.':k==='scene'?'Someone is waiting in your office.':k==='intro'?'':'Your term in '+H.name+' is up. See how you did.');const el=$('hall-card');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});}}
@@ -61,10 +61,10 @@ function renderHall(){const el=$('hall-card');if(!el)return;const M=A.M,H=M.hall
   if(typeof hiddenPanel==='function')h+=hiddenPanel(M,M.hh.filter(x=>x.zone===H.z),H.name);
   h+='</details>';
   if(H.pending&&!H.over)h+=H.pending.kind==='event'?eventCard(M,H):H.pending.kind==='term'?termCard(M,H):H.pending.kind==='intro'?introCard(M,H):H.pending.kind==='scene'?sceneCard(M,H):budgetPanel(M,H,yr);
+  if(H.orgs&&typeof streetPanel==='function')h+=streetPanel(M,H,'hall');
   if(H.paper&&H.paper.length)h+=paperStrip(M,H);
   if(H.lastVote&&H.lastVote.roll&&H.lastVote.roll.length&&M.t-H.lastVote.t<=2&&!H.pending)h+='<details class="hall-roll" open><summary>Budget night: the roll call, '+H.lastVote.roll.filter(r=>r.yes).length+' to '+H.lastVote.roll.filter(r=>!r.yes).length+' <span>who voted how, and why</span></summary>'+rollList(H,H.lastVote.roll)+'</details>';
   if(!(H.paper&&H.paper.length)&&H.lastVote)h+='<div class="hall-vote"><b>Last budget</b> ('+hwhen(H,H.lastVote.t)+'): '+esc(H.lastVote.log.join(' '))+'</div>';
-  if(H.orgs&&typeof streetPanel==='function')h+=streetPanel(M,H,'hall');
   if(!H.pending&&!H.over)h+='<p class="note">The next budget is due in April. '+(H.F.board==='council'&&H.F.city?'City elections are every other November.':H.F.board==='select'?'The annual town election is in May.':'')+'</p>';
   h+='</div><div class="hall-sec" data-tab="council">';
   // the board
@@ -88,7 +88,7 @@ function renderHall(){const el=$('hall-card');if(!el)return;const M=A.M,H=M.hall
   if(H.flags&&typeof STORY_ARCS!=='undefined')h+=storyMap(H);
   h+='<div class="row" style="margin-top:14px"><button data-hall-leave>'+(H.over?'Close':'Leave office')+'</button></div>';
   // news
-  h+='</div><div class="hall-sec" data-tab="now"><h3>Inbox</h3><ol class="timeline hall-inbox">'+H.inbox.slice(0,8).map(n=>'<li class="'+n.kind+'"><time>'+hwhen(H,n.t)+'</time><span>'+esc(n.txt)+'</span></li>').join('')+'</ol></div>';
+  h+='</div><div class="hall-sec" data-tab="now"><h3>Inbox</h3><ol class="timeline hall-inbox">'+H.inbox.slice(0,8).map(n=>'<li class="'+n.kind+'"><time>'+hwhen(H,n.t)+'</time>'+(typeof inboxIcon==='function'?inboxIcon(n.txt):'')+'<span>'+esc(n.txt)+'</span></li>').join('')+'</ol></div>';
   if(el.dataset.h!==h){const f=document.activeElement&&el.contains(document.activeElement)?document.activeElement.id:null;el.dataset.h=h;el.innerHTML=h;if(f&&$(f))$(f).focus();}
   el.dataset.tab=tab;}
 let HTAB=null;
