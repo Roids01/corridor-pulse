@@ -590,8 +590,8 @@ body:is(.mode-explore,.show-econ) .note{color:var(--pmut)}
   <details class="explain">
     <summary>How the economy works</summary>
     <div class="cols">
-      <div><h3>Households</h3><p>Each has a skill level drawn from a realistic spread. They look for work, accept jobs that pay at least what they hope for (a hope that shrinks the longer they are unemployed), and spend from their income while trying to keep about five months of income saved. Higher interest rates make them want bigger savings. Fear of unemployment makes them spend less. The top tenth own the firms and collect profits.</p></div>
-      <div><h3>Firms</h3><p>Each firm guesses next month’s demand from recent sales, hires or lays off to match, and sets its price as a markup over its real labor and energy costs, raising the markup when stock sells out and cutting it when goods pile up. Wages follow a Phillips curve: they rise faster when jobs are hard to fill. Firms that run out of cash ask the bank for credit. Refused three months in a row, they go bankrupt, and new firms take their place.</p></div>
+      <div><h3>Households</h3><p>Each has a skill level drawn from a realistic spread. They look for work (most months only some job hunts turn into an offer), accept jobs that pay at least what they hope for (a hope that shrinks the longer they are unemployed), and spend from their income while trying to keep about five months of income saved. New hires are the likeliest to quit; people who stay a couple of years tend to stay for years. Higher interest rates make them want bigger savings. Fear of unemployment makes them spend less. The top tenth own the firms and collect profits.</p></div>
+      <div><h3>Firms</h3><p>Each firm guesses next month’s demand from recent sales and staffs to a smoothed view of it: it hires when short-handed, but lays people off (newest hires first) only after a few months of being clearly overstaffed. It sets its price as a markup over its real labor and energy costs, raising the markup when stock sells out and cutting it when goods pile up. Wages follow a Phillips curve: they rise faster when jobs are hard to fill. Firms that run out of cash ask the bank for credit. Refused three months in a row, they go bankrupt, and new firms take their place.</p></div>
       <div><h3>Bank, government, central bank</h3><p>The bank lends to firms and tightens credit when its capital runs low, so bankruptcies can snowball. The government taxes, buys goods, pays benefits and borrows the difference. The central bank sets the interest rate, automatically by a Taylor rule or by your hand. If the bank becomes insolvent, the government rescues it.</p></div>
       <div><h3>Getting to work</h3><p>In the Chelsea and Boston corridor, people only take jobs they can reach in about an hour on the Blue Line, Green Line E, Route 111, Silver Line 3, commuter rail or other buses. A longer trip makes a job less attractive, tires workers so they produce less, and eventually makes them quit. When a line shuts down, shuttle buses take over, trips slow, and the effect spreads to the firms and neighborhoods that depend on it. People who move look for homes closer to their jobs.</p></div>
       <div><h3>Industries and the sea</h3><p>Firms belong to nine industries, from health care and universities to shops, construction, the port, and Logan Airport and tourism. Households buy from all of them, the government mostly from health, education and construction, and the rest of the world from the industries the region exports: tech, research, medicine, manufactured goods and seafood. When outside buyers pull back, as in a tech downturn or a fishing collapse, the money stops coming in, those workers spend less, and the loss spreads to local shops. Harbor ferries are part of the transit network, and a storm can close them.</p></div>
@@ -1342,7 +1342,7 @@ function storeys(M,z,P){const r=TALL[z.id]||(z.cat==='rapid'?[6,16]:z.cat==='rai
 function medianOf(a){const s=a.slice().sort((x,y)=>x-y);return s[Math.floor(s.length/2)]||1;}
 function newFirm(M,p,w){return{zone:-1,id:M.fid++,p:p*(0.97+rnd()*0.06),w:w*(0.97+rnd()*0.06),inv:0,cash:0,debt:0,workers:[],L:0,expD:0,lastSales:0,vac:0,unfilled:0,age:0,rev:0,revAvg:0,out:0,sold:0,unmet:0,wb:0,energyCost:0,story:[]};}
 function story(o,t,txt){o.story.push({t,txt});if(o.story.length>8)o.story.shift();}
-function hire(M,f,h,init){h.emp=f.id;h.firm=f;f.workers.push(h);h.unemp=0;h.wage=Math.max(f.w*h.skill,M.mw||0)*(h.pt||1);if(!init){story(h,M.t,'Hired by '+firmLabel(f)+' at '+fmt$(h.wage)+' a month');}}
+function hire(M,f,h,init){h.emp=f.id;h.firm=f;f.workers.push(h);h.hiredT=init?M.t-((h.id||0)*37%96):M.t;h.unemp=0;h.wage=Math.max(f.w*h.skill,M.mw||0)*(h.pt||1);if(!init){story(h,M.t,'Hired by '+firmLabel(f)+' at '+fmt$(h.wage)+' a month');}}
 function fire(M,h,why){const f=h.firm;if(f){f.workers=f.workers.filter(x=>x!==h);}h.lastWage=h.wage;h.emp=null;h.firm=null;h.wage=0;h.unemp=0;story(h,M.t,why);}
 function avgWagePerSkill(M){let w=0,l=0;for(const f of M.firms){w+=f.w*f.L;l+=f.L;}return l?w/l:0.68;}
 function avgMonthlyWage(M){let s=0,n=0;for(const h of M.hh)if(h.emp!==null){s+=h.wage;n++;}return n?s/n:0.68;}
@@ -1387,8 +1387,12 @@ function step(M,P){CUR=M;
     const target=Math.max(0,f.expD*1.06-f.inv*0.5);
     const need=target/M.A;f.L=f.workers.reduce((a,h)=>a+h.skill*(h.pt||1),0);
     const locked=M.lock&&M.lock[f.sec||0]>0;
-    if(locked){f.vac=0;}else if(f.L<need*0.97){f.vac=need-f.L;}
-    else{f.vac=0;if(f.L>need*1.15){const ws=shuffle(f.workers.slice());const floor=Math.max(need*1.05,f.L*0.92);for(const h of ws){if(f.L<=floor)break;f.L-=h.skill;fire(M,h,'Laid off by '+firmLabel(f));}}}
+    // layoffs go last in, first out: the newest hires go first, as at most firms.
+    // firms hoard labor: they staff to a smoothed view of demand, so a slow month doesn't mean layoffs and a good one doesn't mean a hiring spree.
+    // Real US layoff rates run about 1% of workers a month; quits and retirements do much of the shrinking.
+    f.needS=f.needS===undefined?need:0.85*f.needS+0.15*need;const nd=Math.max(need,f.needS);
+    if(locked){f.vac=0;}else if(f.L<nd*0.96){f.vac=nd-f.L;}
+    else{f.vac=0;const hi=Math.min(need,f.needS);f.ovr=f.L>hi*1.18?(f.ovr||0)+1:0;if(f.ovr>=2){const ws=f.workers.slice().sort((a,b)=>(b.hiredT||0)-(a.hiredT||0));const floor=Math.max(hi*1.08,f.L*0.96);for(const h of ws){if(f.L<=floor)break;f.L-=h.skill;fire(M,h,'Laid off by '+firmLabel(f));}}}
     // wages
     // wage Phillips curve: expected inflation + productivity + labor-market slack, plus pressure from unfilled jobs
     let g=M.piE+0.0012+0.005*(uStar(M)+PH-uW)/0.05;if(f.unfilled>0.3)g+=0.0015;f.w*=1+clampv(g,-0.0025,0.012); // pay cuts are rare: wages fall slowly even in bad times
@@ -1407,13 +1411,15 @@ function step(M,P){CUR=M;
   nurses(M,P,t,aws);
   // ---- separations (churn) ----
   for(const h of M.hh){if(h.rn&&h.emp!==null&&isHealth(h.firm)&&rnd()<0.025*(M.nurseGap||0)){fire(M,h,'Left '+firmLabel(h.firm)+', worn out by short-staffed shifts');continue;}
-    if(h.emp!==null&&rnd()<0.015){fire(M,h,'Left '+firmLabel(h.firm)+' to look for something better');continue;}
+    // quitting is mostly a new hire's move: people who stay a year or two tend to stay for years (median US job tenure is about four years)
+    if(h.emp!==null){const ten=M.t-(h.hiredT===undefined?M.t-60:h.hiredT);if(rnd()<(ten<12?0.02:ten<48?0.007:0.0035)){fire(M,h,'Left '+firmLabel(h.firm)+' to look for something better');continue;}}
     if(M.zones&&h.emp!==null){const c=commute(M,h);if(c>maxC(M)+15&&rnd()<0.1)fire(M,h,'Quit '+firmLabel(h.firm)+(isFinite(c)?': the commute from '+M.zones[h.zone].name+' took '+Math.round(c)+' minutes':': there was no way to get there from '+M.zones[h.zone].name));}}
   // ---- labor market ----
   const benefitAmt=P.benefit/100*avgMonthlyWage(M)*(M.mwScale||1);// anchored like the minimum wage: a richer region's average doesn't raise benefits
   const hiring=M.firms.filter(f=>f.vac>0);for(const f of M.firms)f.unfilled=f.vac;
   const seekers=shuffle(M.hh.filter(h=>h.emp===null&&!h.ret));const reach={};
-  for(const h of seekers){if(!hiring.length)break;if(pand&&rnd()<0.5)continue;
+  // finding a job takes time: in a given month only some job seekers land an interview that turns into an offer (about a quarter to a third of unemployed Americans find work each month)
+  for(const h of seekers){if(!hiring.length)break;if(pand&&rnd()<0.5)continue;if(rnd()<0.2)continue;
     h.res=Math.max(benefitAmt*0.9,(h.lastWage||aws*h.skill)*0.95*Math.pow(0.96,h.unemp));
     // people look at openings they can actually get to (a job board filtered by commute), not anywhere in the region
     let pool=hiring;if(M.zones&&h.zone>=0&&M.tt){const key=h.zone*2+(h.car?1:0);pool=reach[key]||(reach[key]=hiring.filter(f=>f.zone<0||ttFor(M,h.zone,f.zone,h.car)*remoteF(M,f.sec)<=maxC(M)));if(!pool.length)continue;}
@@ -3063,7 +3069,7 @@ const CHELSEA_SCENES=[
       {l:'Hire two more crews',n:'Faster everywhere; costs money',fx:(M,H)=>{fl(M,H,'c311','crews');grow(H,'works',S$(H,0.25));H.s311=H.s311||{eq:{}};H.s311.crewBonus=(H.s311.crewBonus||0)+2;}},
       {l:'Publish the numbers by district, every month',n:'Honest; the slow districts will hold you to it',fx:(M,H)=>{fl(M,H,'c311','open');fxBuzz(H,0.015);if(typeof facBump==='function'){facBump(H,'ind',5);facBump(H,'dsa',3);}}}]},
   // the people around you, with lives of their own
-  {id:'c-rosa',era:'present',when:(M,H)=>M.t-H.t0>=20,who:H=>who(H,'fin'),txt:()=>'“I’ll be straight with you. Revere offered me their finance director job, with a raise. I like it here. But I have two kids in college.”',
+  {id:'c-rosa',era:'present',at:22,who:H=>who(H,'fin'),txt:()=>'“I’ll be straight with you. Revere offered me their finance director job, with a raise. I like it here. But I have two kids in college.”',
     ch:[{l:'Match the offer',n:'She stays; the budget office stays steady',fx:(M,H)=>{fl(M,H,'rosa','stay');grow(H,'admin',S$(H,0.03));H.q.admin+=2;}},
       {l:'“I can’t match it. I’ll write you a great reference.”',n:'She leaves; the budget office has a rough year',fx:(M,H)=>{fl(M,H,'rosa','left');castOverride(H,'fin','Ken Alvarez, the acting finance director');H.q.admin-=4;hallNote(H,M.t,'Rosa Méndez left to become Revere’s finance director.','info');}}]},
   {id:'c-chief',era:'present',when:(M,H)=>M.t-H.t0>=32,who:H=>who(H,'chief'),txt:()=>'“Thirty-one years. I’m retiring in the spring. You pick my successor. My deputy knows every street and every firefighter. An outside search might bring new ideas, and the union will fight it.”',
@@ -3439,11 +3445,11 @@ const gRev=G=>ST_REV.reduce((s,x)=>s+G.rev[x.k],0);
 
 // ---- the public ----
 function govMoodParts(M,G,h){const W=G.W||1;const tax=-(G.tax.income-5)*0.12*(h.skill>1.3?1.6:1)+(G.tax.surtax>4&&h.skill>3?-0.2:0);
-  const jobs=h.emp===null&&!h.ret?-0.35:0;const u=M.hist.unemp.length?M.hist.unemp[M.hist.unemp.length-1]:4;const econ=-(u-G.unemp0)*0.05;
+  const jobs=h.emp===null&&!h.ret?-0.35:0;const u=M.hist.unemp.length?M.hist.unemp[M.hist.unemp.length-1]:4;const econ=-(u-Math.max(G.unemp0,4.5))*0.05;// judged against a normal year (about 4.5% in Massachusetts), not a lucky first month
   const rent=h.renter?-clampv(avgRent(M)/W/(G.rent0/G.W0)-1,-0.3,0.5)*0.8:0;
   const transit=h.rides&&M.crowd?-(Math.max(...Object.values(M.crowd).concat([1]))-1)*0.08-(G.fund<1?(1-G.fund)*0.6:0):0;
   const z=M.zones[h.zone];const svc=((z.svc||1)-1)*0.3+((z.school||50)-(z.school0||50))/40;
-  const health=-(G.uninsured-0.03)*4*(h.skill<0.9?1.5:0.7);
+  const health=-(G.uninsured-0.03)*2.5*(h.skill<0.9?1.5:0.7);
   return{tax,jobs,econ,rent,transit,svc,health};}
 function govMood(M,G){let w=0,yes=0;const reg={gb:[0,0],rest:[0,0]};
   for(const h of M.hh){const p=govMoodParts(M,G,h);let s=0;for(const k in p)s+=clampv(p[k],-0.5,0.5);const m=lean(h)+0.05+(G.honey>0?0.1:0)+(G.buzz||0)+squash(s);const wt=(h.renter?0.8:1.3)*((h.age||40)>55?1.3:1);
@@ -3650,7 +3656,7 @@ function govMonth(M,P,t){const G=M.gov2;if(!G||G.over)return;const mo=(t-1)%12;i
   if(G.flags.shortfall&&G.flags.shortfall<-0.4&&!G.pending&&mo>=7)G.pending={kind:'ninec',t,amt:-G.flags.shortfall};
   if(!G.pending&&!(mo===0||mo===1)&&t-G.lastEvent>=4&&stRnd(G)<0.4){const e=govEventPick(M,G,t);if(e){G.pending={kind:'event',id:e.id,t};G.lastEvent=t;G.events.push(e.id);}}
   else if(G.pending&&G.pending.kind==='event'&&t-G.pending.t>=1)govEventChoose(M,G,0);
-  if(!G.pending){const m=t-G.t0;const ok=GSCENES.filter(s=>!G.seen.includes(s.id)&&((s.at!==undefined&&m>=s.at&&m<=s.at+6)||(s.when&&s.at===undefined&&s.when(M,G))));const alt=ok.filter(s=>s.alt);const sc=ok.filter(s=>s.at!==undefined).sort((a,b)=>a.at-b.at)[0]||(alt.length&&!G.lastAlt?alt[0]:null)||ok.find(s=>!s.alt)||ok[0];if(sc){G.pending={kind:'scene',id:sc.id,t};G.seen.push(sc.id);G.lastAlt=!!sc.alt;}}
+  if(!G.pending){const m=t-G.t0;const ok=GSCENES.filter(s=>!G.seen.includes(s.id)&&((s.at!==undefined&&m>=s.at&&m<=s.at+6)||(s.when&&s.at===undefined&&s.when(M,G))));const alt=ok.filter(s=>s.alt);const sc=ok.find(s=>s.first)||ok.filter(s=>s.at!==undefined).sort((a,b)=>a.at-b.at)[0]||(alt.length&&!G.lastAlt?alt[0]:null)||ok.find(s=>!s.alt)||ok[0];if(sc){G.pending={kind:'scene',id:sc.id,t};G.seen.push(sc.id);G.lastAlt=!!sc.alt;}}
   else if(G.pending.kind==='scene'&&t-G.pending.t>=1)govSceneChoose(M,G,0);
   else if(G.pending.kind==='intro'&&t-G.pending.t>=1)G.pending=null;
   else if(G.pending.kind==='ninec'&&t-G.pending.t>=1){G.pending=null;G.flags.shortfall=0;}
@@ -3930,15 +3936,15 @@ const LEGIS_SCENES=[
       {l:'A right to a lawyer in eviction cases',n:'Tenants cheer; landlords organize',fx:(M,R)=>{R.sig={k:'counsel',support:0,t:M.t};rFl(M,R,'sig','draft');}},
       {l:'Fare-free buses on the routes through your district',n:'Riders love it; Ways and Means hates the price',fx:(M,R)=>{R.sig={k:'bus',support:0,t:M.t};rFl(M,R,'sig','draft');}},
       {l:'More nursing faculty and clinical placements',n:'Hospitals and colleges agree; few voters notice',fx:(M,R)=>{R.sig={k:'nurses',support:0,t:M.t};rFl(M,R,'sig','draft');}}]},
-  {id:'sig2',pri:1,when:(M,R)=>R.flags.sig==='draft'&&rSince(M,R,'sig')>=2,who:()=>'Your chief of staff',txt:(M,R)=>'“The bill on '+SIG[R.sig.k].name+' is drafted. A bill with a Senate sponsor moves; a bill without one sits. Who do we ask?”',
+  {id:'sig2',pri:2,when:(M,R)=>R.flags.sig==='draft'&&rSince(M,R,'sig')>=2,who:()=>'Your chief of staff',txt:(M,R)=>'“The bill on '+SIG[R.sig.k].name+' is drafted. A bill with a Senate sponsor moves; a bill without one sits. Who do we ask?”',
     ch:[{l:'The Senate chair of the committee',n:'Powerful if they say yes; they owe you nothing',fx:(M,R)=>{const ok=rRnd(R)<0.25+R.trust*0.5;R.sig.support+=ok?2:0;rFl(M,R,'sig','sponsor');repNote(R,M.t,ok?'The Senate chair signed on as sponsor.':'The Senate chair passed. You filed without a Senate sponsor.',ok?'good':'warn');}},
       {l:'A first-term senator who needs a win',n:'A sure yes, with less pull',fx:(M,R)=>{R.sig.support+=1;rFl(M,R,'sig','sponsor');}},
       {l:'File it alone',n:'Faster; lonelier',fx:(M,R)=>{rFl(M,R,'sig','sponsor');}}]},
-  {id:'sig3',pri:1,when:(M,R)=>R.flags.sig==='sponsor'&&rSince(M,R,'sig')>=2,who:()=>'The committee clerk',txt:(M,R)=>'“Your bill is on the hearing schedule: Tuesday, 1 p.m., Room B-1. Hearings run long; members drift in and out. How do you want to use your slot?”',
+  {id:'sig3',pri:2,when:(M,R)=>R.flags.sig==='sponsor'&&rSince(M,R,'sig')>=2,who:()=>'The committee clerk',txt:(M,R)=>'“Your bill is on the hearing schedule: Tuesday, 1 p.m., Room B-1. Hearings run long; members drift in and out. How do you want to use your slot?”',
     ch:[{l:'Bring a bus of constituents to testify',n:'Moving; the committee remembers faces',fx:(M,R)=>{R.sig.support+=1;rApp(R,0.03);rFl(M,R,'sig','heard');}},
       {l:'Bring experts and a fiscal note',n:'Persuasive in the back room',fx:(M,R)=>{R.sig.support+=1;R.trust=clampv(R.trust+0.02,0,1);rFl(M,R,'sig','heard');}},
       {l:'Submit written testimony and skip it',n:'You had a conflict; the bill feels it',fx:(M,R)=>{rFl(M,R,'sig','heard');}}]},
-  {id:'sig4',pri:1,when:(M,R)=>R.flags.sig==='heard'&&rSince(M,R,'sig')>=2,who:(M,R)=>R.chair&&R.committee?'You chair this committee':'The House chair of the committee',txt:(M,R)=>R.chair?'“You chair the committee that has your own bill. You can report it out as written. Leadership would like it smaller.”':'“I like your bill. I can’t report it out as written; leadership won’t take the cost. Accept my changes and I’ll move it. Otherwise it goes to a study order.”',
+  {id:'sig4',pri:2,when:(M,R)=>R.flags.sig==='heard'&&rSince(M,R,'sig')>=2,who:(M,R)=>R.chair&&R.committee?'You chair this committee':'The House chair of the committee',txt:(M,R)=>R.chair?'“You chair the committee that has your own bill. You can report it out as written. Leadership would like it smaller.”':'“I like your bill. I can’t report it out as written; leadership won’t take the cost. Accept my changes and I’ll move it. Otherwise it goes to a study order.”',
     ch:[{l:'Accept a smaller bill',n:'Better odds; less impact',fx:(M,R)=>{R.sig.support+=2;R.sig.weak=true;rFl(M,R,'sig','reported');}},
       {l:'Hold firm on the whole bill',n:'Principled; long odds',fx:(M,R)=>{R.sig.support+=R.chair?1:-1;rFl(M,R,'sig','reported');}},
       {l:'Go to the press to build pressure',n:'Public support up; leadership annoyed',fx:(M,R)=>{R.sig.support+=1;rApp(R,0.02);R.trust=clampv(R.trust-0.05,0,1);rFl(M,R,'sig','reported');rpaper(R,M.t,R.dist+' lawmaker presses for '+SIG[R.sig.k].name,'');}}]},
@@ -3962,7 +3968,7 @@ const LEGIS_SCENES=[
     ch:[{l:'Take it quietly',n:'Wait for the next session',fx:(M,R)=>{rFl(M,R,'reb2','quiet');R.committee='tourism';R.clout=Math.max(0,R.clout-1);}},
       {l:'Tell the press why you were moved',n:'Your district rallies; leadership digs in',fx:(M,R)=>{rFl(M,R,'reb2','public');R.committee='tourism';R.clout=Math.max(0,R.clout-1);rApp(R,0.05);R.trust=clampv(R.trust-0.05,0,1);rpaper(R,M.t,'Reformer demoted after rules fight','The '+R.dist+' member moved to Tourism');}}]},
   // ---- the offer: legal, and it looks bad ----
-  {id:'lob1',at:7,who:()=>'A lobbyist for the state’s towing companies',txt:()=>'“Nothing complicated. A fundraiser for you next month, at a steakhouse near the State House. Thirty of our members, a thousand dollars each, the legal limit. We just like to know the people we support.”',
+  {id:'lob1',at:5,who:()=>'A lobbyist for the state’s towing companies',txt:()=>'“Nothing complicated. A fundraiser for you next month, at a steakhouse near the State House. Thirty of our members, a thousand dollars each, the legal limit. We just like to know the people we support.”',
     ch:[{l:'Accept',n:'$30,000 for your campaign; they’ll call',fx:(M,R)=>{rFl(M,R,'lob','yes');R.chest=(R.chest||0)+3;}},
       {l:'Decline',n:'No money; no strings',fx:(M,R)=>{rFl(M,R,'lob','no');}}]},
   {id:'lob2',when:(M,R)=>R.flags.lob==='yes'&&rSince(M,R,'lob')>=6,who:()=>'The towing lobbyist',txt:()=>'“There’s a budget amendment raising the cap on towing fees. It helps small operators survive. We’d love your name on it.”',
@@ -4357,7 +4363,7 @@ function polTable(X,shares,intro,outro){if(!X.fac)return'';return'<h3>Factions</
   FACTIONS.map(F=>{const st=X.fac[F.k],[w,c]=facStatus(st);const sh=shares[F.k];return'<div class="frow"><div class="fh"><b>'+esc(F.name)+'</b><span class="chal-meta">'+(sh?Math.round(sh*1000)/10+'% of voters statewide · ':'')+(F.clout>=0.8?'high':F.clout>=0.45?'medium':'low')+' clout</span><span class="svc '+c+'">'+esc(w)+'</span></div>'+
     '<div class="fbars"><span>Support</span><i class="fb"><i style="width:'+Math.round(st.sup)+'%"></i></i><b>'+Math.round(st.sup)+'</b><span>Radicalization</span><i class="fb rad"><i style="width:'+Math.round(st.rad)+'%"></i></i><b>'+Math.round(st.rad)+'</b></div></div>';}).join('')+'</div><p class="note">'+outro+'</p>';}
 // how hard each path is, from the balance runs (a Republican or Libertarian rarely wins statewide here; minor parties rarely hold a Democratic district)
-const POL_DIFF={rep:{rep:'Hard',ind:'Hard',lib:'Hard'},gov:{rep:'Hard',lib:'Hard',dsa:'Hard'}};
+const POL_DIFF={rep:{rep:'Hard',ind:'Hard',lib:'Hard'},gov:{rep:'Hard',lib:'Hard',dsa:'Hard',ind:'Hard'}};
 function polPartyPicker(table,attr){const D=table===PARTY_GOV?POL_DIFF.gov:POL_DIFF.rep;return'<h3>Which party do you run under?</h3><div class="hall-choices">'+POL_ORDER.map(k=>{const P=table[k],d=D[k]||'Normal';return'<button '+attr+'="'+k+'"><b>As '+esc(P.who)+' <span class="stamp'+(d==='Hard'?'':' ok')+'">'+d+'</span></b><span>'+esc(P.blurb)+'</span></button>';}).join('')+'</div>';}
 
 if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{polRepProjection,polRepWhy,polRepReport,polGovReport,polRepGoals,polGovGoals,PARTY_REP,PARTY_GOV,BILL_FAC,polPickRep,polPickGov,polRepMonth,polGovMonth,polRepPrimary,polRepGeneral,polGovPrimary,polGovElect,POL_RSCENES,POL_GSCENES,MA_SHARES});
@@ -4536,7 +4542,7 @@ const REP_ARCS3=[['A second term',[['r2-chair','The gavel'],['r2-test','The chai
 // ---- Governor ----
 const g2=(M,G)=>!G.ai&&M.t-G.t0>=48;
 const T2_GOV=[
-  {id:'g2-open',when:(M,G)=>g2(M,G)&&!G.flags.g2open,who:()=>GCAST.anf,txt:()=>'“Second inaugural. The Legislature knows you’re a lame duck in four years, and some of them are already waiting you out. You have one big push left in you, maybe two. Which?”',
+  {id:'g2-open',first:1,when:(M,G)=>g2(M,G)&&!G.flags.g2open,who:()=>GCAST.anf,txt:()=>'“Second inaugural. The Legislature knows you’re a lame duck in four years, and some of them are already waiting you out. You have one big push left in you, maybe two. Which?”',
     ch:[{l:'Transit: a long-term funding law for the MBTA',n:'Costs political capital; riders feel it in years',fx:(M,G)=>{G.flags.g2open='transit';G.flags.g2T=M.t;polPC(G,-15);polBump(G,'dsa',5);polBump(G,'biz',3);}},
       {l:'Housing: a statewide production law with teeth',n:'Costs political capital; suburbs fight',fx:(M,G)=>{G.flags.g2open='housing';G.flags.g2T=M.t;polPC(G,-15);polBump(G,'biz',5);polBump(G,'dsa',3);polBump(G,'rep',-4);}},
       {l:'Taxes: simplify the code and cut the rate',n:'Costs political capital; the left calls it a giveaway',fx:(M,G)=>{G.flags.g2open='tax';G.flags.g2T=M.t;polPC(G,-15);polBump(G,'rep',6);polBump(G,'lib',6);polBump(G,'dsa',-6);}},

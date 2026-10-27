@@ -50,7 +50,7 @@ const REP_ARCS3=[['A second term',[['r2-chair','The gavel'],['r2-test','The chai
 // ---- Governor ----
 const g2=(M,G)=>!G.ai&&M.t-G.t0>=48;
 const T2_GOV=[
-  {id:'g2-open',when:(M,G)=>g2(M,G)&&!G.flags.g2open,who:()=>GCAST.anf,txt:()=>'“Second inaugural. The Legislature knows you’re a lame duck in four years, and some of them are already waiting you out. You have one big push left in you, maybe two. Which?”',
+  {id:'g2-open',first:1,when:(M,G)=>g2(M,G)&&!G.flags.g2open,who:()=>GCAST.anf,txt:()=>'“Second inaugural. The Legislature knows you’re a lame duck in four years, and some of them are already waiting you out. You have one big push left in you, maybe two. Which?”',
     ch:[{l:'Transit: a long-term funding law for the MBTA',n:'Costs political capital; riders feel it in years',fx:(M,G)=>{G.flags.g2open='transit';G.flags.g2T=M.t;polPC(G,-15);polBump(G,'dsa',5);polBump(G,'biz',3);}},
       {l:'Housing: a statewide production law with teeth',n:'Costs political capital; suburbs fight',fx:(M,G)=>{G.flags.g2open='housing';G.flags.g2T=M.t;polPC(G,-15);polBump(G,'biz',5);polBump(G,'dsa',3);polBump(G,'rep',-4);}},
       {l:'Taxes: simplify the code and cut the rate',n:'Costs political capital; the left calls it a giveaway',fx:(M,G)=>{G.flags.g2open='tax';G.flags.g2T=M.t;polPC(G,-15);polBump(G,'rep',6);polBump(G,'lib',6);polBump(G,'dsa',-6);}},

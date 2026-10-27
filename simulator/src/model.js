@@ -377,7 +377,7 @@ function storeys(M,z,P){const r=TALL[z.id]||(z.cat==='rapid'?[6,16]:z.cat==='rai
 function medianOf(a){const s=a.slice().sort((x,y)=>x-y);return s[Math.floor(s.length/2)]||1;}
 function newFirm(M,p,w){return{zone:-1,id:M.fid++,p:p*(0.97+rnd()*0.06),w:w*(0.97+rnd()*0.06),inv:0,cash:0,debt:0,workers:[],L:0,expD:0,lastSales:0,vac:0,unfilled:0,age:0,rev:0,revAvg:0,out:0,sold:0,unmet:0,wb:0,energyCost:0,story:[]};}
 function story(o,t,txt){o.story.push({t,txt});if(o.story.length>8)o.story.shift();}
-function hire(M,f,h,init){h.emp=f.id;h.firm=f;f.workers.push(h);h.unemp=0;h.wage=Math.max(f.w*h.skill,M.mw||0)*(h.pt||1);if(!init){story(h,M.t,'Hired by '+firmLabel(f)+' at '+fmt$(h.wage)+' a month');}}
+function hire(M,f,h,init){h.emp=f.id;h.firm=f;f.workers.push(h);h.hiredT=init?M.t-((h.id||0)*37%96):M.t;h.unemp=0;h.wage=Math.max(f.w*h.skill,M.mw||0)*(h.pt||1);if(!init){story(h,M.t,'Hired by '+firmLabel(f)+' at '+fmt$(h.wage)+' a month');}}
 function fire(M,h,why){const f=h.firm;if(f){f.workers=f.workers.filter(x=>x!==h);}h.lastWage=h.wage;h.emp=null;h.firm=null;h.wage=0;h.unemp=0;story(h,M.t,why);}
 function avgWagePerSkill(M){let w=0,l=0;for(const f of M.firms){w+=f.w*f.L;l+=f.L;}return l?w/l:0.68;}
 function avgMonthlyWage(M){let s=0,n=0;for(const h of M.hh)if(h.emp!==null){s+=h.wage;n++;}return n?s/n:0.68;}
@@ -422,8 +422,12 @@ function step(M,P){CUR=M;
     const target=Math.max(0,f.expD*1.06-f.inv*0.5);
     const need=target/M.A;f.L=f.workers.reduce((a,h)=>a+h.skill*(h.pt||1),0);
     const locked=M.lock&&M.lock[f.sec||0]>0;
-    if(locked){f.vac=0;}else if(f.L<need*0.97){f.vac=need-f.L;}
-    else{f.vac=0;if(f.L>need*1.15){const ws=shuffle(f.workers.slice());const floor=Math.max(need*1.05,f.L*0.92);for(const h of ws){if(f.L<=floor)break;f.L-=h.skill;fire(M,h,'Laid off by '+firmLabel(f));}}}
+    // layoffs go last in, first out: the newest hires go first, as at most firms.
+    // firms hoard labor: they staff to a smoothed view of demand, so a slow month doesn't mean layoffs and a good one doesn't mean a hiring spree.
+    // Real US layoff rates run about 1% of workers a month; quits and retirements do much of the shrinking.
+    f.needS=f.needS===undefined?need:0.85*f.needS+0.15*need;const nd=Math.max(need,f.needS);
+    if(locked){f.vac=0;}else if(f.L<nd*0.96){f.vac=nd-f.L;}
+    else{f.vac=0;const hi=Math.min(need,f.needS);f.ovr=f.L>hi*1.18?(f.ovr||0)+1:0;if(f.ovr>=2){const ws=f.workers.slice().sort((a,b)=>(b.hiredT||0)-(a.hiredT||0));const floor=Math.max(hi*1.08,f.L*0.96);for(const h of ws){if(f.L<=floor)break;f.L-=h.skill;fire(M,h,'Laid off by '+firmLabel(f));}}}
     // wages
     // wage Phillips curve: expected inflation + productivity + labor-market slack, plus pressure from unfilled jobs
     let g=M.piE+0.0012+0.005*(uStar(M)+PH-uW)/0.05;if(f.unfilled>0.3)g+=0.0015;f.w*=1+clampv(g,-0.0025,0.012); // pay cuts are rare: wages fall slowly even in bad times
@@ -442,13 +446,15 @@ function step(M,P){CUR=M;
   nurses(M,P,t,aws);
   // ---- separations (churn) ----
   for(const h of M.hh){if(h.rn&&h.emp!==null&&isHealth(h.firm)&&rnd()<0.025*(M.nurseGap||0)){fire(M,h,'Left '+firmLabel(h.firm)+', worn out by short-staffed shifts');continue;}
-    if(h.emp!==null&&rnd()<0.015){fire(M,h,'Left '+firmLabel(h.firm)+' to look for something better');continue;}
+    // quitting is mostly a new hire's move: people who stay a year or two tend to stay for years (median US job tenure is about four years)
+    if(h.emp!==null){const ten=M.t-(h.hiredT===undefined?M.t-60:h.hiredT);if(rnd()<(ten<12?0.02:ten<48?0.007:0.0035)){fire(M,h,'Left '+firmLabel(h.firm)+' to look for something better');continue;}}
     if(M.zones&&h.emp!==null){const c=commute(M,h);if(c>maxC(M)+15&&rnd()<0.1)fire(M,h,'Quit '+firmLabel(h.firm)+(isFinite(c)?': the commute from '+M.zones[h.zone].name+' took '+Math.round(c)+' minutes':': there was no way to get there from '+M.zones[h.zone].name));}}
   // ---- labor market ----
   const benefitAmt=P.benefit/100*avgMonthlyWage(M)*(M.mwScale||1);// anchored like the minimum wage: a richer region's average doesn't raise benefits
   const hiring=M.firms.filter(f=>f.vac>0);for(const f of M.firms)f.unfilled=f.vac;
   const seekers=shuffle(M.hh.filter(h=>h.emp===null&&!h.ret));const reach={};
-  for(const h of seekers){if(!hiring.length)break;if(pand&&rnd()<0.5)continue;
+  // finding a job takes time: in a given month only some job seekers land an interview that turns into an offer (about a quarter to a third of unemployed Americans find work each month)
+  for(const h of seekers){if(!hiring.length)break;if(pand&&rnd()<0.5)continue;if(rnd()<0.2)continue;
     h.res=Math.max(benefitAmt*0.9,(h.lastWage||aws*h.skill)*0.95*Math.pow(0.96,h.unemp));
     // people look at openings they can actually get to (a job board filtered by commute), not anywhere in the region
     let pool=hiring;if(M.zones&&h.zone>=0&&M.tt){const key=h.zone*2+(h.car?1:0);pool=reach[key]||(reach[key]=hiring.filter(f=>f.zone<0||ttFor(M,h.zone,f.zone,h.car)*remoteF(M,f.sec)<=maxC(M)));if(!pool.length)continue;}

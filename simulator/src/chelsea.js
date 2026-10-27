@@ -130,7 +130,7 @@ const CHELSEA_SCENES=[
       {l:'Hire two more crews',n:'Faster everywhere; costs money',fx:(M,H)=>{fl(M,H,'c311','crews');grow(H,'works',S$(H,0.25));H.s311=H.s311||{eq:{}};H.s311.crewBonus=(H.s311.crewBonus||0)+2;}},
       {l:'Publish the numbers by district, every month',n:'Honest; the slow districts will hold you to it',fx:(M,H)=>{fl(M,H,'c311','open');fxBuzz(H,0.015);if(typeof facBump==='function'){facBump(H,'ind',5);facBump(H,'dsa',3);}}}]},
   // the people around you, with lives of their own
-  {id:'c-rosa',era:'present',when:(M,H)=>M.t-H.t0>=20,who:H=>who(H,'fin'),txt:()=>'“I’ll be straight with you. Revere offered me their finance director job, with a raise. I like it here. But I have two kids in college.”',
+  {id:'c-rosa',era:'present',at:22,who:H=>who(H,'fin'),txt:()=>'“I’ll be straight with you. Revere offered me their finance director job, with a raise. I like it here. But I have two kids in college.”',
     ch:[{l:'Match the offer',n:'She stays; the budget office stays steady',fx:(M,H)=>{fl(M,H,'rosa','stay');grow(H,'admin',S$(H,0.03));H.q.admin+=2;}},
       {l:'“I can’t match it. I’ll write you a great reference.”',n:'She leaves; the budget office has a rough year',fx:(M,H)=>{fl(M,H,'rosa','left');castOverride(H,'fin','Ken Alvarez, the acting finance director');H.q.admin-=4;hallNote(H,M.t,'Rosa Méndez left to become Revere’s finance director.','info');}}]},
   {id:'c-chief',era:'present',when:(M,H)=>M.t-H.t0>=32,who:H=>who(H,'chief'),txt:()=>'“Thirty-one years. I’m retiring in the spring. You pick my successor. My deputy knows every street and every firefighter. An outside search might bring new ideas, and the union will fight it.”',

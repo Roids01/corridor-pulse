@@ -54,11 +54,11 @@ const gRev=G=>ST_REV.reduce((s,x)=>s+G.rev[x.k],0);
 
 // ---- the public ----
 function govMoodParts(M,G,h){const W=G.W||1;const tax=-(G.tax.income-5)*0.12*(h.skill>1.3?1.6:1)+(G.tax.surtax>4&&h.skill>3?-0.2:0);
-  const jobs=h.emp===null&&!h.ret?-0.35:0;const u=M.hist.unemp.length?M.hist.unemp[M.hist.unemp.length-1]:4;const econ=-(u-G.unemp0)*0.05;
+  const jobs=h.emp===null&&!h.ret?-0.35:0;const u=M.hist.unemp.length?M.hist.unemp[M.hist.unemp.length-1]:4;const econ=-(u-Math.max(G.unemp0,4.5))*0.05;// judged against a normal year (about 4.5% in Massachusetts), not a lucky first month
   const rent=h.renter?-clampv(avgRent(M)/W/(G.rent0/G.W0)-1,-0.3,0.5)*0.8:0;
   const transit=h.rides&&M.crowd?-(Math.max(...Object.values(M.crowd).concat([1]))-1)*0.08-(G.fund<1?(1-G.fund)*0.6:0):0;
   const z=M.zones[h.zone];const svc=((z.svc||1)-1)*0.3+((z.school||50)-(z.school0||50))/40;
-  const health=-(G.uninsured-0.03)*4*(h.skill<0.9?1.5:0.7);
+  const health=-(G.uninsured-0.03)*2.5*(h.skill<0.9?1.5:0.7);
   return{tax,jobs,econ,rent,transit,svc,health};}
 function govMood(M,G){let w=0,yes=0;const reg={gb:[0,0],rest:[0,0]};
   for(const h of M.hh){const p=govMoodParts(M,G,h);let s=0;for(const k in p)s+=clampv(p[k],-0.5,0.5);const m=lean(h)+0.05+(G.honey>0?0.1:0)+(G.buzz||0)+squash(s);const wt=(h.renter?0.8:1.3)*((h.age||40)>55?1.3:1);
@@ -265,7 +265,7 @@ function govMonth(M,P,t){const G=M.gov2;if(!G||G.over)return;const mo=(t-1)%12;i
   if(G.flags.shortfall&&G.flags.shortfall<-0.4&&!G.pending&&mo>=7)G.pending={kind:'ninec',t,amt:-G.flags.shortfall};
   if(!G.pending&&!(mo===0||mo===1)&&t-G.lastEvent>=4&&stRnd(G)<0.4){const e=govEventPick(M,G,t);if(e){G.pending={kind:'event',id:e.id,t};G.lastEvent=t;G.events.push(e.id);}}
   else if(G.pending&&G.pending.kind==='event'&&t-G.pending.t>=1)govEventChoose(M,G,0);
-  if(!G.pending){const m=t-G.t0;const ok=GSCENES.filter(s=>!G.seen.includes(s.id)&&((s.at!==undefined&&m>=s.at&&m<=s.at+6)||(s.when&&s.at===undefined&&s.when(M,G))));const alt=ok.filter(s=>s.alt);const sc=ok.filter(s=>s.at!==undefined).sort((a,b)=>a.at-b.at)[0]||(alt.length&&!G.lastAlt?alt[0]:null)||ok.find(s=>!s.alt)||ok[0];if(sc){G.pending={kind:'scene',id:sc.id,t};G.seen.push(sc.id);G.lastAlt=!!sc.alt;}}
+  if(!G.pending){const m=t-G.t0;const ok=GSCENES.filter(s=>!G.seen.includes(s.id)&&((s.at!==undefined&&m>=s.at&&m<=s.at+6)||(s.when&&s.at===undefined&&s.when(M,G))));const alt=ok.filter(s=>s.alt);const sc=ok.find(s=>s.first)||ok.filter(s=>s.at!==undefined).sort((a,b)=>a.at-b.at)[0]||(alt.length&&!G.lastAlt?alt[0]:null)||ok.find(s=>!s.alt)||ok[0];if(sc){G.pending={kind:'scene',id:sc.id,t};G.seen.push(sc.id);G.lastAlt=!!sc.alt;}}
   else if(G.pending.kind==='scene'&&t-G.pending.t>=1)govSceneChoose(M,G,0);
   else if(G.pending.kind==='intro'&&t-G.pending.t>=1)G.pending=null;
   else if(G.pending.kind==='ninec'&&t-G.pending.t>=1){G.pending=null;G.flags.shortfall=0;}
