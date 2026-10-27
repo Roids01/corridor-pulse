@@ -25,6 +25,8 @@ function hallOwners(M,H){const z=M.zones[H.z],N=netOf(M);if(H.era&&typeof ERA_OW
     const tl=M.transit?zoneLines(M,H.z):'';if(tl)own.push(['MBTA',tl]);
     own.push([(MA_GOV[z.id]&&MA_GOV[z.id].city?'City of ':'Town of ')+z.name,'its local streets, sidewalks, signals, parking and zoning']);}
   return own;}
+// the political strip, levy meter and service bars fold away on a phone; the player's own open/close sticks
+let GLANCE=null;document.addEventListener('click',e=>{const sm=e.target.closest&&e.target.closest('.glance>summary');if(sm){const d=sm.parentElement;setTimeout(()=>{GLANCE=d.open;},0);}});
 function renderHall(){const el=$('hall-card');if(!el)return;const M=A.M,H=M.hall;
   el.hidden=false;if(M.school&&typeof renderSchool==='function'){renderSchool(el);return;}
   if(!H){const sel=M.zones&&MAPM.sel>=0&&hallCanRun(M,MAPM.sel)?MAPM.sel:-1;
@@ -53,9 +55,10 @@ function renderHall(){const el=$('hall-card');if(!el)return;const M=A.M,H=M.hall
     kpiT('Budget this year',fmtM(tot),'',H.scen==='1991'?'FY2027’s budget plus 1991’s hole, scaled':H.era==='boston'?'started from Boston’s FY2027 recommended budget, '+fmtM(HALL_REAL.boston.total)+' (the split below the schools is estimated)':H.era&&H.era!=='present'&&H.era!=='2020'?'today’s budget: the story is played at today’s scale':H.real&&H.id==='chelsea'?(H.year===0?'Chelsea’s FY2027 budget, by function (real)':'started from Chelsea’s real FY2027 budget, '+fmtM(HALL_REAL.chelsea.total)):H.levyData?'the real levy; the split is estimated':'modeled from the town’s size and income')+
     kpiT('Reserves',fmtM(res),res<0.03*tot?'bad':'',Math.round(res/tot*100)+'% of the budget')+
     kpiT('Property tax levy',fmtM(H.rev.levy),'',hpct(taxCh)+' since you started'+(H.noLimit?' · no Prop 2½ limit yet':' · limit '+fmtM(H.limit)))+'</div>';
-  h+=todoStrip(M,H)+politicsStrip(M,H);
+  h+=todoStrip(M,H);const gOpen=GLANCE!==null?GLANCE:(window.innerWidth>=761||(H.pending&&H.pending.kind==='budget'));h+='<details class="glance"'+(gOpen?' open':'')+'><summary>City at a glance <span>political capital, factions, the levy, services</span></summary>'+politicsStrip(M,H);
   if(!H.noLimit)h+=levyMeter({levy:H.rev.levy,limit:H.limit,ceiling:H.ceiling});
   h+='<div class="hall-q">'+DEPTS.map(d=>{const v=H.q[d.k],d0=v-H.q0[d.k];return'<div class="hq"><span>'+esc(d.name)+'</span><i><b style="width:'+Math.round(v)+'%"></b></i><em>'+Math.round(v)+' · '+qWord(v)+(Math.abs(d0)>=1?' ('+(d0>0?'+':'')+Math.round(d0)+')':'')+'</em></div>';}).join('')+'</div>';
+  h+='</details>';
   if(H.pending&&!H.over)h+=H.pending.kind==='event'?eventCard(M,H):H.pending.kind==='term'?termCard(M,H):H.pending.kind==='intro'?introCard(M,H):H.pending.kind==='scene'?sceneCard(M,H):budgetPanel(M,H,yr);
   if(H.paper&&H.paper.length)h+=paperStrip(M,H);
   else if(H.lastVote)h+='<div class="hall-vote"><b>Last budget</b> ('+hwhen(H,H.lastVote.t)+'): '+esc(H.lastVote.log.join(' '))+'</div>';

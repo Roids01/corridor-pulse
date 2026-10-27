@@ -168,7 +168,7 @@ table.ind{width:100%;min-width:0;border-collapse:collapse;font-size:13px;table-l
 .hall-tabs{display:none;gap:4px;flex-wrap:wrap;margin:8px 0}.hall-tabs button{font-size:12.5px;padding:4px 9px}.hall-tabs button.on{background:var(--accent);color:var(--surface);border-color:var(--accent)}
 .hall-coach{border-left:3px solid var(--accent);background:var(--accent-soft);padding:8px 10px;border-radius:6px;font-size:13.5px;margin:6px 0 10px}
 .hall-cls,.hall-opts{border-top:1px solid var(--line);padding-top:8px;margin-top:8px;font-size:13.5px;display:flex;flex-direction:column;gap:4px}.hall-cls label{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.hall-cls input[type=range]{flex:1;min-width:120px}
-.hall-diff{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}.hall-score{font-size:14px;color:var(--muted);font-weight:500}
+.hall-diff{font-size:13px;color:var(--muted);display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:100%}.hall-diff select{max-width:100%;min-width:0}.hall-score{font-size:14px;color:var(--muted);font-weight:500}
 .hall-tabs{display:flex}.hall .hall-sec{display:none}.hall[data-tab="now"] .hall-sec[data-tab="now"],.hall[data-tab="council"] .hall-sec[data-tab="council"],.hall[data-tab="groups"] .hall-sec[data-tab="groups"],.hall[data-tab="c311"] .hall-sec[data-tab="c311"],.hall[data-tab="asks"] .hall-sec[data-tab="asks"],.hall[data-tab="about"] .hall-sec[data-tab="about"],.hall[data-tab="cases"] .hall-sec[data-tab="cases"],.hall[data-tab="bills"] .hall-sec[data-tab="bills"],.hall[data-tab="leg"] .hall-sec[data-tab="leg"]{display:block}
 @media (max-width:760px){.hall[data-tab="now"] .hall-sec[data-tab="now"],.hall[data-tab="council"] .hall-sec[data-tab="council"],.hall[data-tab="groups"] .hall-sec[data-tab="groups"],.hall[data-tab="c311"] .hall-sec[data-tab="c311"],.hall[data-tab="asks"] .hall-sec[data-tab="asks"],.hall[data-tab="about"] .hall-sec[data-tab="about"],.hall[data-tab="cases"] .hall-sec[data-tab="cases"],.hall[data-tab="bills"] .hall-sec[data-tab="bills"],.hall[data-tab="leg"] .hall-sec[data-tab="leg"]{display:block}}
 .hb .hb-mem{font-size:12px;color:var(--muted);font-style:italic}.hb .hb-mem.grudge{color:var(--red)}.hb .hb-mem.favor{color:var(--accent)}
@@ -346,6 +346,7 @@ body.mode-office .scenbar{display:none}
 /* in office: your role's charts up top; the region's economy waits behind one button */
 #econ-toggle{display:block;width:100%;margin:2px 0}
 body.mode-office:not(.show-econ) :is(#kpis,#charts,.legendline,.section,.explain){display:none!important}
+body.mode-office:not(.show-econ) header .run{display:none}
 /* first launch: just the question, nothing running underneath */
 body.mode-lobby :is(.layout>.panel,header .run,.scenbar,#kpis,#chal-card,#hall-card,#gov-card,#rep-card,#role-charts,#reportbar,#report,#mapcard,#charts,.legendline,.section,.explain){display:none!important}
 body.mode-lobby .layout{grid-template-columns:minmax(0,1fr)}body.mode-lobby main{max-width:980px;margin:0 auto;width:100%}
@@ -373,6 +374,16 @@ body.mode-lobby .layout{grid-template-columns:minmax(0,1fr)}body.mode-lobby main
 .lobby-fb{margin-top:12px;align-items:center}.fb-list{list-style:none;padding:0;margin:8px 0;display:flex;flex-direction:column;gap:8px}.fb-list li{border:1px solid var(--line);border-radius:6px;padding:8px 10px}.fb-list li p{margin:4px 0 0;font-size:13.5px}
 .ob-fb{font-size:12px}
 .hall-budget.guided .bg-step{display:none}.hall-budget.g-plan .bg-step[data-g=plan],.hall-budget.g-dept .bg-step[data-g=dept],.hall-budget.g-eff .bg-step[data-g=eff],.hall-budget.g-tax .bg-step[data-g=tax],.hall-budget.g-res .bg-step[data-g=res],.hall-budget.g-send .bg-step[data-g=send]{display:block}
+.glance{margin:8px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}.glance>summary{cursor:pointer;padding:10px 2px;font-family:var(--f-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--pmut,var(--muted));list-style-position:inside}.glance>summary span{text-transform:none;letter-spacing:0;font-family:var(--f-body);font-size:12.5px;margin-left:6px}.glance[open]>summary{border-bottom:1px dashed var(--rule)}
+@media (max-width:760px){.hall-story .art{max-height:64px;margin:-6px 0 4px}.card.hall .hs-line{font-size:19px;line-height:1.28}.card.hall .hall-story .hall-choices button{padding:8px 10px}html{scroll-padding-bottom:72px}#econ-toggle{padding:5px 10px;font-size:12.5px;margin:0 0 6px;width:auto;display:block;margin-left:auto}body.mode-office .card.hall .rhead h2{margin:4px 0 2px}}
+@media (min-width:1100px){
+  /* on a wide screen the decision sits on the left and the city's numbers on the right, instead of one very wide column */
+  .hall[data-tab="now"] .hall-sec[data-tab="now"]:has(>.hall-story,>.hall-event){display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);column-gap:24px;align-items:start}
+  .hall-sec[data-tab="now"]:has(>.hall-story,>.hall-event)>*{grid-column:2;min-width:0}
+  .hall-sec[data-tab="now"]:has(>.hall-story,>.hall-event)>:is(.hall-story,.hall-event){grid-column:1;grid-row:1/span 30;max-width:760px}
+  .hall-sec[data-tab="now"]:has(>.hall-story,>.hall-event)>.hall-kpis{grid-template-columns:1fr 1fr}
+  .hall-sec[data-tab="now"]:has(>.hall-story,>.hall-event) .pol-f{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .hall-story p,.hall-event p{max-width:68ch}}
 .coach-pts{margin:6px 0 8px;padding-left:20px}.coach-pts li{margin:3px 0}
 .gbar{border:1px solid var(--rule);border-left:4px solid var(--cA);background:var(--paper2);border-radius:2px;padding:10px 12px;margin:10px 0;scroll-margin-top:90px}.gbar b{font-family:var(--f-display);font-weight:400;font-size:21px}.gbar p{margin:4px 0 8px;font-size:14px}
 .gbar-k{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--cA)}

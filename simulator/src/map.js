@@ -88,6 +88,8 @@ function drawOwners(ctx,M){const N=netOf(M),G=GEOS(),gi={};G.forEach((g,i)=>gi[g
     ctx.strokeStyle=OWN_COL[ow.o]||OWN_COL.MassDOT;ctx.lineWidth=G.length>30?2.5:4.5;ctx.setLineDash(ow.o==='city'?[6,4]:[]);ctx.globalAlpha=1;ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;MAPM.ownSegs.push({p,q,ow});}}
 // click near a road on the owners layer: whose is it?
 function ownerAt(x,y){if(!LAYERS.owners||!MAPM.ownSegs)return null;let best=null,bd=7;for(const s of MAPM.ownSegs){const[x1,y1]=s.p,[x2,y2]=s.q,dx=x2-x1,dy=y2-y1,l=dx*dx+dy*dy||1,u=clampv(((x-x1)*dx+(y-y1)*dy)/l,0,1),d=Math.hypot(x-x1-u*dx,y-y1-u*dy);if(d<bd){bd=d;best=s.ow;}}return best;}
+// on a phone, campus and hospital names crowd the neighborhood names: start with them off (the boxes still turn them on)
+if(typeof window!=='undefined'&&window.innerWidth<761){LAYERS.colleges=false;LAYERS.hospitals=false;}
 try{Object.assign(LAYERS,JSON.parse(localStorage.getItem('ath-layers')||'{}'));}catch(e){}
 function saveLayers(){try{localStorage.setItem('ath-layers',JSON.stringify(LAYERS));}catch(e){}MAPM.baseKey=null;}
 function drawMap(now){const card=$('mapcard');if(card.hidden||!A.M.zones)return;if(!layoutMap())return;const cv=$('map');const dpr=Math.min(2,window.devicePixelRatio||1);
