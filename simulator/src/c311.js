@@ -54,8 +54,14 @@ function c311Month(M,H,t){if((H.yearOf||2026)<2005)return;// before 311 lines, c
     if(c.status==='forwarded'&&t>=c.due){if(c.ok)close311(M,H,c,t);else{c.status='stalled';hallNote(H,t,c.owner+' hasn’t fixed '+c.txt.toLowerCase()+' '+on311(c.where)+'. Residents are calling City Hall again.','warn');}}}
   // what's overdue now, and what it turns into
   const over=H.c311.filter(c=>(c.status==='open'||c.status==='stalled')&&t-c.t>c.sla+1);// a month to get to it, then the deadline
-  for(const c of over){c.late=true;const b=cllr311(H,c.d);if(b&&c.owner==='city')b.trust=clampv(b.trust-0.0025*c.sev,0,1);
-    if(t-c.t===c.sla+2)S.lateNew=(S.lateNew||0)+1;if(!c.esc&&hallRnd(H)<0.22+0.08*c.sev)escalate311(M,H,c,t);}
+  for(const c of over){c.late=true;const b=cllr311(H,c.d);if(b&&c.owner==='city')b.trust=clampv(b.trust-0.0025*c.sev,0,1);if(t-c.t===c.sla+2)S.lateNew=(S.lateNew||0)+1;}
+  // the worst one or two neglected problems a month turn into something worse (not every one: a few stories a year, more when it piles up)
+  const cand=over.filter(c=>!c.esc).sort((a,b)=>(b.sev-a.sev)||(a.t-b.t)),kEsc=Math.min(2,1+Math.floor(over.length/12));
+  for(const c of cand.slice(0,kEsc))if(hallRnd(H)<0.3+0.05*c.sev)escalate311(M,H,c,t);
+  // after half a year, people stop calling: the request drops off the list, the resentment stays
+  const gave=H.c311.filter(c=>(c.status==='open'||c.status==='stalled')&&t-c.t>c.sla+7);
+  if(gave.length){const byD={};for(const c of gave){c.status='fixed';c.fixedAt=t;c.gaveUp=1;(S.dHit=S.dHit||{})[c.d]=(S.dHit[c.d]||0)+0.4;byD[c.d]=(byD[c.d]||0)+1;const b=cllr311(H,c.d);if(b)b.trust=clampv(b.trust-0.01,0,1);}
+    const top=Object.entries(byD).sort((a,b)=>b[1]-a[1])[0];hallNote(H,t,gave.length+' 311 request'+(gave.length>1?'s':'')+' went unanswered for over half a year; residents stopped calling'+(top&&top[0]>=0&&H.nd?', most in District '+(+top[0]+1):'')+'. They haven’t forgotten.','warn');}
   // new requests: the real-scale volume, and the ones that reach your desk
   const real=Math.round((H.realHH||1)*R311_RATE/12*(mo===7?1.13:mo===11||mo<=1?(H.storm?1.15:0.95):1)*(1+Math.min(0.4,over.length*0.03)));// repeat calls when things sit
   const w=mix311(M,H,t),tw=w.reduce((a,b)=>a+b,0),n=Math.max(2,Math.min(9,Math.round(4.3*tw/0.99+(hallRnd(H)-0.5)*2)));
@@ -94,16 +100,16 @@ function gap311(H){const S=H.s311;if(!S||!H.nd)return null;const rows=Object.ent
 // left too long, a request becomes something worse
 function escalate311(M,H,c,t){const S=H.s311;c.esc=1;S.esc++;const T=T311.find(x=>x.k===c.k)||{esc:'council'},b=cllr311(H,c.d),dn=dname311(H,c.d),where=c.where;
   if(c.owner!=='city'){// the state's problem; the city takes the blame anyway
-    hallNote(H,t,c.owner+' still hasn’t dealt with '+c.txt.toLowerCase()+' '+on311(where)+'. A neighbor’s video of it went around, and the comments blame City Hall as much as the state.','warn');fxBuzz(H,-0.01);(S.dHit=S.dHit||{})[c.d]=((S.dHit||{})[c.d]||0)+0.5;return;}
+    hallNote(H,t,c.owner+' still hasn’t dealt with '+c.txt.toLowerCase()+' '+on311(where)+'. A neighbor’s video of it went around, and the comments blame City Hall as much as the state.','warn');fxBuzz(H,-0.005);(S.dHit=S.dHit||{})[c.d]=((S.dHit||{})[c.d]||0)+0.5;return;}
   const claim=v=>{const amt=S$(H,v);H.reserves-=amt;S.claims+=amt;return fmtM(amt);};
   const hit=(d,v)=>{(S.dHit=S.dHit||{})[d]=(S.dHit[d]||0)+v;};
   switch(T.esc){
     case'claim':hallNote(H,t,'A driver filed a damage claim over '+c.txt.toLowerCase()+' '+on311(where)+' that sat for months: the city paid '+claim(0.006+hallRnd(H)*0.01)+'.','warn');hit(c.d,0.5);break;
-    case'flood':if(H.storm||mo311(t)>=7&&mo311(t)<=10){hallNote(H,t,'Heavy rain and '+c.txt.toLowerCase()+' '+on311(where)+': basements flooded on the block. Claims cost '+claim(0.02+hallRnd(H)*0.02)+'.','bad');fxBuzz(H,-0.02);hit(c.d,1.5);if(typeof paper==='function')paper(H,t,'Basements flood '+on311(where),'Residents had reported the drain months ago');}else{c.esc=0;S.esc--;}break;
-    case'crash':hallNote(H,t,'A crash '+at311(where)+', where '+c.txt.toLowerCase()+' had been reported and left. No one was badly hurt.','bad');H.q.safety=Math.max(0,H.q.safety-0.8);fxBuzz(H,-0.02);hit(c.d,1);if(typeof paper==='function')paper(H,t,'Crash at a corner residents had flagged','311 records show the problem was reported');break;
-    case'rats':hallNote(H,t,'Rats are spreading '+on311(where)+'. The Board of Health cited the block, and photos are all over the neighborhood’s social media.','warn');H.env=Math.max(0,(H.env||50)-0.8);fxBuzz(H,-0.01);hit(c.d,0.8);break;
-    case'needles':hallNote(H,t,'Parents posted photos of needles near the playground '+on311(where)+', reported weeks ago. The story ran.','bad');fxBuzz(H,-0.03);hit(c.d,1);if(typeof paper==='function')paper(H,t,'Needles by a playground, weeks after the first call','');break;
-    case'housing':hallNote(H,t,'A family '+on311(where)+' went weeks without heat or repairs after calling 311. Tenant organizers brought them to City Hall.','bad');fxBuzz(H,-0.03);if(typeof facBump==='function'){facBump(H,'dsa',-4);facBump(H,'dem',-2);}hit(c.d,1);break;
+    case'flood':if(H.storm||mo311(t)>=7&&mo311(t)<=10){hallNote(H,t,'Heavy rain and '+c.txt.toLowerCase()+' '+on311(where)+': basements flooded on the block. Claims cost '+claim(0.02+hallRnd(H)*0.02)+'.','bad');fxBuzz(H,-0.012);hit(c.d,1.5);if(typeof paper==='function')paper(H,t,'Basements flood '+on311(where),'Residents had reported the drain months ago');}else{c.esc=0;S.esc--;}break;
+    case'crash':hallNote(H,t,'A crash '+at311(where)+', where '+c.txt.toLowerCase()+' had been reported and left. No one was badly hurt.','bad');H.q.safety=Math.max(0,H.q.safety-0.5);fxBuzz(H,-0.012);hit(c.d,1);if(typeof paper==='function')paper(H,t,'Crash at a corner residents had flagged','311 records show the problem was reported');break;
+    case'rats':hallNote(H,t,'Rats are spreading '+on311(where)+'. The Board of Health cited the block, and photos are all over the neighborhood’s social media.','warn');H.env=Math.max(0,(H.env||50)-0.5);fxBuzz(H,-0.006);hit(c.d,0.8);break;
+    case'needles':hallNote(H,t,'Parents posted photos of needles near the playground '+on311(where)+', reported weeks ago. The story ran.','bad');fxBuzz(H,-0.015);hit(c.d,1);if(typeof paper==='function')paper(H,t,'Needles by a playground, weeks after the first call','');break;
+    case'housing':hallNote(H,t,'A family '+on311(where)+' went weeks without heat or repairs after calling 311. Tenant organizers brought them to City Hall.','bad');fxBuzz(H,-0.015);if(typeof facBump==='function'){facBump(H,'dsa',-4);facBump(H,'dem',-2);}hit(c.d,1);break;
     case'tree':hallNote(H,t,'In a windstorm, the limb residents reported on '+where+' came down on a parked car. The city paid '+claim(0.004+hallRnd(H)*0.006)+'.','warn');hit(c.d,0.5);break;
     default:if(b){b.trust=clampv(b.trust-0.03,0,1);hallNote(H,t,'Councillor '+b.name+' ('+dn+') stood up at the meeting with a stack of unanswered 311 requests from the district, '+c.txt.toLowerCase()+' '+on311(where)+' among them.','warn');}hit(c.d,0.5);}}
 const mo311=t=>(t-1)%12;
