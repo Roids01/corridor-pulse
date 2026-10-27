@@ -23,10 +23,12 @@ const AGE_BANDS=[[22,35,0.19],[35,45,0.17],[45,55,0.18],[55,65,0.2],[65,75,0.15]
 // share of each industry's work that can be done from home some days (same order as SECTORS)
 const REMOTE=[0.1,0.2,0.65,0,0,0.05,0,0.25,0.05];
 // places where newcomers from abroad have tended to settle first
-const GATEWAY={chelsea:4,eastboston:4,revere:3,everett:3,lynn:3,lawrence:3,malden:3,framingham:2,quincy:2,brockton:2,lowell:2,newbedford:2,fallriver:2,boston:2,worcester:2,somerville:1.5,waltham:1.5,salem:1.5,randolph:1.5,roxbury:2};
+const GATEWAY={chelsea:4,eastboston:4,revere:3,everett:3,lynn:3,lawrence:3,malden:3,framingham:2,quincy:2,brockton:2,lowell:2,newbedford:2,fallriver:2,boston:2,worcester:2,somerville:1.5,cambridge:1.5,winthrop:0.8,waltham:1.5,salem:1.5,randolph:1.5,roxbury:2};
 const TOWNW=SECTORS.map(x=>x.id==='edu'?0.55:x.id==='other'?0.45:0); // what town budgets buy: schools and town services
 const BUILD_MONTHS=12,CAP0={rapid:0.05,rail:0.04,adjacent:0.03,small:0.02}; // share of household spending that goes to goods and services from outside; exports pay for it
 const sumv=a=>a.reduce((x,y)=>x+y,0),normv=a=>{const t=sumv(a)||1;return a.map(v=>v/t);};
+// a weighted pick from running totals (binary search): the same draw as pickW, for long lists
+function pickC(cum){const x=rnd()*cum[cum.length-1];let lo=0,hi=cum.length-1;while(lo<hi){const m=(lo+hi)>>1;if(cum[m]>x)hi=m;else lo=m+1;}return lo;}
 function pickW(w,tot){let x=rnd()*(tot===undefined?sumv(w):tot);for(let i=0;i<w.length;i++){x-=w[i];if(x<0)return i;}return w.length-1;}
 const fmt$=v=>'$'+Math.round(v*((CUR&&CUR.money)||MONEY)).toLocaleString('en-US');
 // where the central bank and wage setters think full employment is, and how many openings a job seeker looks at each month
@@ -83,7 +85,8 @@ const CAP3A={rapid:0.25,rail:0.15,adjacent:0.10,small:0.05};
 // in Greater Boston, regional buses and rides between neighboring towns that no MBTA route links ----
 const LINES={walk:'Walking',local:'Regional buses and rides'};
 const WALK=[['beaconhill','westend',10],['beaconhill','downtown',10],['northend','downtown',8],['northend','westend',10],['southend','backbay',12],['southend','downtown',18],
- ['fenway','backbay',15],['fenway','longwood',12],['longwood','missionhill',8],['missionhill','roxbury',15],['roxbury','southend',20],['charlestown','westend',20]].map(e=>[...e,'walk']);
+ ['fenway','backbay',15],['fenway','longwood',12],['longwood','missionhill',8],['missionhill','roxbury',15],['roxbury','southend',20],['charlestown','westend',20],
+ ['chelsea','everett',20],['somerville','cambridge',18],['charlestown','somerville',20],['cambridge','backbay',25]].map(e=>[...e,'walk']);
 const SHUTTLE=2.5; // shut lines run replacement shuttle buses, as the MBTA does
 const MAXCOMMUTE=60;
 const ROUTES_DATA=typeof TRANSIT_ROUTES!=='undefined'?TRANSIT_ROUTES:[];
@@ -93,9 +96,11 @@ const lineOf=(r,lanes)=>({name:r.name,wait:r.wait,kind:r.mode==='subway'?'rapid'
 // corridor roads: off-peak driving minutes between neighboring places (the Tobin Bridge, the harbor tunnels, Storrow, Mass Ave...), all in the congested core
 const ROAD_COR=[['chelsea','eastboston',8],['chelsea','charlestown',7],['eastboston','northend',6],['eastboston','downtown',8],['charlestown','westend',6],['charlestown','northend',6],['westend','northend',4],['westend','beaconhill',4],
  ['northend','downtown',4],['beaconhill','downtown',4],['beaconhill','backbay',5],['downtown','southend',6],['downtown','backbay',7],['backbay','southend',4],['backbay','fenway',5],['fenway','longwood',4],['longwood','missionhill',4],
- ['missionhill','roxbury',5],['roxbury','southend',6],['longwood','roxbury',6],['fenway','missionhill',5]].map(e=>[...e,1]);
+ ['missionhill','roxbury',5],['roxbury','southend',6],['longwood','roxbury',6],['fenway','missionhill',5],
+ ['chelsea','everett',6],['chelsea','revere',7],['eastboston','revere',8],['eastboston','winthrop',9],['revere','winthrop',8],['revere','everett',9],['revere','malden',10],['everett','malden',6],
+ ['everett','charlestown',8],['everett','somerville',9],['malden','somerville',11],['somerville','charlestown',6],['somerville','cambridge',6],['cambridge','westend',7],['cambridge','backbay',8],['cambridge','fenway',9],['cambridge','charlestown',9]].map(e=>[...e,1]);
 // minutes to find and walk from parking (and what it costs, in time)
-const PARK_COR={downtown:15,backbay:12,northend:12,beaconhill:12,westend:10,fenway:8,longwood:12,southend:8,missionhill:6,charlestown:5,eastboston:4,chelsea:3,roxbury:3};
+const PARK_COR={downtown:15,backbay:12,northend:12,beaconhill:12,westend:10,fenway:8,longwood:12,southend:8,missionhill:6,charlestown:5,eastboston:4,chelsea:3,roxbury:3,cambridge:8,somerville:5,malden:3,everett:3,revere:3,winthrop:2};
 // a congestion charge for driving into the core: these places, $12 a weekday
 // the share of cross-town commuters who drive when roads are as busy as usual (the model's own baseline)
 const DRIVE_REF={corridor:0.38,gb:0.86,ma:0.9};
@@ -116,7 +121,7 @@ const geoKey=N=>N.key||'cor';
 const isBus=(M,l)=>{const L=netOf(M).lines[l];return!!(L&&L.kind==='bus'&&l!=='local');};
 function netOf(M){return NETS[M.net||'corridor']||NETS.corridor;}
 function lineName(M,l){const L=netOf(M).lines[l];return L?L.name:(LINES[l]||l);}
-function maxC(M){return netOf(M).max||MAXCOMMUTE;}
+const MAXC_BY={};function maxC(M){const k=M.net||'corridor';let v=MAXC_BY[k];if(v===undefined)v=MAXC_BY[k]=netOf(M).max||MAXCOMMUTE;return v;}
 // one-source shortest paths that remember how each node was reached (for following people's routes)
 function dijkstraPrev(adj,src){const N=adj.length,d=new Float64Array(N).fill(Infinity),prev=new Int32Array(N).fill(-1),via=new Array(N);d[src]=0;const heap=[[0,src]];
   while(heap.length){let top=heap[0];const last=heap.pop();if(heap.length){heap[0]=last;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;if(l<heap.length&&heap[l][0]<heap[m][0])m=l;if(r<heap.length&&heap[r][0]<heap[m][0])m=r;if(m===i)break;[heap[i],heap[m]]=[heap[m],heap[i]];i=m;}}
@@ -189,7 +194,7 @@ function newModel(opts){opts=opts||{};const sigma=opts.sigma||0.45;const ZD=opts
     zoneOf=[];cnt.forEach((c,i)=>{for(let k=0;k<c;k++)zoneOf.push(i);});
     const medAll=ZD.reduce((a,z)=>a+z.median*z.hh,0)/tot;M.realHH=tot;
     M.zones=ZD.map((z,i)=>({id:z.id,name:z.name,units:Math.max(cnt[i]+1,Math.round(cnt[i]*1.06)),v0:0,n0:cnt[i],cat:z.cat,mbta:z.mbta,added:0,factor:z.median/medAll,renter:z.renter,rent$:z.rent,jobs:z.jobs,rentU:0,rent0:0,demand:0,leaving:0,movedIn:0,movedOut:0,displacedOut:0,yrDisplaced:0}));}
-  for(let i=0;i<nh;i++){const zf=zoneOf?Math.pow(M.zones[zoneOf[i]].factor,opts.net==='ma'?SKILL_EXP_MA:1):1;const skill=Math.min(12,zf*Math.exp(gauss()*sigma-sigma*sigma/2));M.hh.push({id:i,skill,savings:0,emp:null,wage:0,unemp:0,owner:false,res:0,story:[],lastWage:0,div:0,zone:zoneOf?zoneOf[i]:-1,renter:false,size:1,burden:0,bm:0});}
+  for(let i=0;i<nh;i++){const zf=zoneOf?Math.pow(M.zones[zoneOf[i]].factor,opts.skillExp||(opts.net==='ma'?SKILL_EXP_MA:1)):1;const skill=Math.min(12,zf*Math.exp(gauss()*sigma-sigma*sigma/2));M.hh.push({id:i,skill,savings:0,emp:null,wage:0,unemp:0,owner:false,res:0,story:[],lastWage:0,div:0,zone:zoneOf?zoneOf[i]:-1,renter:false,size:1,burden:0,bm:0});}
   if(zoneOf){const mean=M.hh.reduce((a,h)=>a+h.skill,0)/nh;for(const h of M.hh){h.skill/=mean;h.size=clampv(Math.pow(h.skill,0.4),0.6,1.8);}}
   M.uid=0;M.nh0=nh;for(const h of M.hh){h.uid=M.uid++;h.age=drawAge();h.kids=startKids(h.age);h.ret=h.age>=67||(h.age>=62&&rnd()<0.35);h.size0=h.size;setSize(h);}
   const bySkill=M.hh.slice().sort((a,b)=>b.skill-a.skill);bySkill.slice(0,Math.round(nh*0.1)).forEach(h=>h.owner=true);
@@ -215,7 +220,7 @@ function newModel(opts){opts=opts||{};const sigma=opts.sigma||0.45;const ZD=opts
   M.hshare=normv(M.mix.map((e,k)=>Math.max(0.15*e,e-fG*gw[k]-fX*xw[k]-fT*TOWNW[k])/fH));M.sx={exp:SECTORS.map(()=>1),gov:SECTORS.map(()=>1),hh:SECTORS.map(()=>1),out:[]};
   // first jobs: fill each firm up to its industry's share, preferring jobs people can reach
   {const lf=M.hh.filter(h=>!h.ret).length;const target=M.firms.map(f=>M.mix[f.sec]*lf*0.95/M.firms.filter(x=>x.sec===f.sec).length);const order=shuffle(M.hh.filter(h=>!h.ret));let k=0;
-    for(const h of order){if(k>=lf*0.95)break;let best=null,bd=-1e9;for(let j=0;j<M.firms.length;j++){const f=M.firms[j];const d=target[j]-f.workers.length;if(d<=0)continue;
+    const NF=M.firms.length,samp=NF>160&&!opts.net?120:NF;for(const h of order){if(k>=lf*0.95)break;let best=null,bd=-1e9;for(let q=0;q<samp;q++){const j=samp<NF?Math.floor(rnd()*NF):q,f=M.firms[j];const d=target[j]-f.workers.length;if(d<=0)continue;
         let sc=d+rnd()*0.5;if(M.zones&&M.tt&&f.zone>=0&&h.zone>=0){const c=ttFor(M,h.zone,f.zone,h.car);if(c>maxC(M))sc-=1000;else sc-=c/20;}if(sc>bd){bd=sc;best=f;}}
       if(!best)best=M.firms[k%M.firms.length];hire(M,best,h,true);k++;}}
   for(const f of M.firms){f.L=f.workers.reduce((a,h)=>a+h.skill,0);f.expD=f.L*M.A;f.lastSales=f.expD;f.inv=f.expD*0.3;const wb=f.workers.reduce((a,h)=>a+h.wage,0);f.cash=wb*2;f.debt=wb*3;}
@@ -480,7 +485,7 @@ function step(M,P){CUR=M;
   const bySec=SECTORS.map(()=>[]);for(const f of sellers)bySec[f.sec||0].push(f);
   const hw=M.hshare.map((v,k)=>bySec[k].length?v*M.sx.hh[k]:0),hwT=sumv(hw);
   let shopW=null,shopT=0;if(M.zones&&bySec[RETAIL].length>1){const rho=M.remoteOn?0.65:0.4,J=M.zones.map(()=>0),R=M.zones.map(()=>0),n=M.zones.map(()=>0);for(const f of M.firms)if(f.zone>=0)J[f.zone]+=f.workers.length;for(const h of M.hh)R[h.zone]++;for(const f of bySec[RETAIL])if(f.zone>=0)n[f.zone]++;
-    const tj=sumv(J)||1,tr=sumv(R)||1;shopW=bySec[RETAIL].map(f=>f.zone<0?0.01:((1-rho)*J[f.zone]/tj+rho*R[f.zone]/tr)/n[f.zone]+0.0005);shopT=sumv(shopW);}
+    const tj=sumv(J)||1,tr=sumv(R)||1;shopW=bySec[RETAIL].map(f=>f.zone<0?0.01:((1-rho)*J[f.zone]/tj+rho*R[f.zone]/tr)/n[f.zone]+0.0005);shopT=sumv(shopW);for(let i=1;i<shopW.length;i++)shopW[i]+=shopW[i-1];}// running totals, for a fast pick
   const buy=(f,amt)=>{if(f.inv<=0)return 0;const q=Math.min(f.inv,amt/f.p);f.inv-=q;f.sold+=q;f.rev+=q*f.p;return q*f.p;};
   for(const h of shuffle(M.hh.slice())){
     h.perm=h.perm===undefined?h.inc:0.88*h.perm+0.12*h.inc;
@@ -488,7 +493,7 @@ function step(M,P){CUR=M;
     budget=Math.max(budget,Math.min(Math.max(0,h.savings),0.3*aws));budget=Math.min(budget,Math.max(0,h.savings));
     if(budget<=0){continue;}
     const imp=budget*IMPORT;imports+=imp;let left=budget-imp;const hm=h.age>=65?1.7:h.age>=45?1.1:0.75;
-    for(let round=0;round<2&&left>0.0001;round++){let k=pickW(hw,hwT);if(hm>1&&k!==HEALTH&&rnd()<(hm-1)*M.hshare[HEALTH])k=HEALTH;else if(hm<1&&k===HEALTH&&rnd()<1-hm)k=pickW(hw,hwT);const pool=bySec[k].length?bySec[k]:sellers;const picks=[];for(let j=0;j<4;j++)picks.push(k===RETAIL&&shopW?pool[pickW(shopW,shopT)]:pool[Math.floor(rnd()*pool.length)]);picks.sort((a,b)=>a.p-b.p);
+    for(let round=0;round<2&&left>0.0001;round++){let k=pickW(hw,hwT);if(hm>1&&k!==HEALTH&&rnd()<(hm-1)*M.hshare[HEALTH])k=HEALTH;else if(hm<1&&k===HEALTH&&rnd()<1-hm)k=pickW(hw,hwT);const pool=bySec[k].length?bySec[k]:sellers;const picks=[];for(let j=0;j<4;j++)picks.push(k===RETAIL&&shopW?pool[pickC(shopW)]:pool[Math.floor(rnd()*pool.length)]);picks.sort((a,b)=>a.p-b.p);
       for(const f of picks){if(left<=0.0001)break;left-=buy(f,left);}if(round===1&&left>0.0001){const f=picks[0];f.unmet+=left/f.p*0.5;}}
     const spent=budget-left;h.savings-=spent;spentAll+=spent;
     if(rnd()<(h.age>=65?0.003:0.0015)){const bill=(h.ret?0.4:1)*Math.max(0.3*aws,h.perm||0)*1.5;medBills+=bill;h.savings-=bill;story(h,t,'A big medical bill: '+fmt$(bill));}

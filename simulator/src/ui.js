@@ -13,7 +13,7 @@ const PLACES={
  boston:{name:'Boston',sigma:0.55,median:97344,realHH:283000,mix:BOS_MIX,facts:[['Median household income','$97,344 a year (2024)'],['Income inequality (Gini)','0.543, among the 10 highest of major US cities (2012–2017)'],['Poverty rate','16.6%'],['Homeownership','35.7%'],['Population','666,442']],
    src:[['Data USA: Boston, MA','https://datausa.io/profile/geo/boston-ma'],['Patch: Boston among top 10 cities for income inequality','https://patch.com/massachusetts/boston/boston-among-top-10-us-cities-income-inequality']],
    note:'Dollar amounts start at Boston’s median income, and Boston gets a wider skill spread than the US for its higher inequality. Housing and the regional economy are not modeled yet.'},
- corridor:{name:'Chelsea & Boston corridor',sigma:0.25,zones:true,median:null,facts:null,nh:2000,realHH:CORRIDOR.reduce((a,z)=>a+z.hh,0)},
+ corridor:{name:'Chelsea, its neighbors and central Boston',sigma:0.25,skillExp:0.8,zones:true,median:null,facts:null,nh:3600,realHH:CORRIDOR.reduce((a,z)=>a+z.hh,0)},
  ma:{name:'Massachusetts: all 351 cities and towns',sigma:0.32,zones:'ma',median:null,facts:null,nh:6000,realHH:MA_ZONES.reduce((a,z)=>a+z.hh,0)},
  gb:{name:'Greater Boston: the 177 MBTA Communities',sigma:0.3,zones:'gb',median:null,facts:null,nh:4000,realHH:GB_ZONES.reduce((a,z)=>a+z.hh,0)},
  chelsea:{name:'Chelsea, MA',sigma:0.5,median:72179,realHH:13716,mix:CHELSEA_MIX,facts:[['Median household income','$72,179 a year (2020–2024)'],['Poverty rate','20.7%'],['Homeownership','26.0%'],['Median gross rent','$1,956 a month'],['Population','40,130 (2025 estimate)'],['Largest industries','Health care, construction, food service']],
@@ -29,7 +29,7 @@ const cur=()=>editing==='B'&&B?B:A;
 function median(a){const s=a.slice().sort((x,y)=>x-y);return s[Math.floor(s.length/2)]||1;}
 function warm(){const pl=PLACES[place],P=Object.assign({},DEFAULTS);
   const seed=nextSeed!=null?nextSeed>>>0:(Math.random()*4294967296)>>>0;nextSeed=null;
-  let opts={sigma:pl.sigma,place,money:pl.money||5000,nh:Math.round((pl.nh||NH)*sizeMult),mix:pl.mix,seed};
+  let opts={sigma:pl.sigma,skillExp:pl.skillExp,place,money:pl.money||5000,nh:Math.round((pl.nh||NH)*sizeMult),mix:pl.mix,seed};
   if(pl.zones){const ZD=pl.zones==='ma'?MA_ZONES:pl.zones==='gb'?GB_ZONES:CORRIDOR;const tot=ZD.reduce((a,z)=>a+z.hh,0);opts.zones=ZD;opts.median=ZD.reduce((a,z)=>a+z.median*z.hh,0)/tot;if(pl.zones==='gb'||pl.zones==='ma'){opts.net=pl.zones;opts.renterSkew=true;}}
   const M=newModel(opts);
   // settle in before the clock starts: longer for the quick, map-less economies so they start from a normal year

@@ -3,8 +3,8 @@
 // gb: the town it is in (Greater Boston map); cz: the corridor neighbourhood, when it is on the corridor map.
 // Locations and enrolments are approximate, from the institutions' public figures.
 const COLLEGES=[
- {n:'Harvard University',t:'research',s:25000,lat:42.3770,lon:-71.1167,gb:'cambridge'},
- {n:'MIT',t:'research',s:11900,lat:42.3601,lon:-71.0942,gb:'cambridge'},
+ {n:'Harvard University',t:'research',s:25000,lat:42.3770,lon:-71.1167,gb:'cambridge',cz:'cambridge'},
+ {n:'MIT',t:'research',s:11900,lat:42.3601,lon:-71.0942,gb:'cambridge',cz:'cambridge'},
  {n:'Boston University',t:'research',s:37000,lat:42.3505,lon:-71.1054,gb:'boston',cz:'fenway'},
  {n:'Northeastern University',t:'research',s:28000,lat:42.3398,lon:-71.0892,gb:'boston',cz:'fenway'},
  {n:'Longwood medical schools',t:'research',s:4000,lat:42.3359,lon:-71.1049,gb:'boston',cz:'longwood'},
@@ -23,7 +23,7 @@ const COLLEGES=[
  {n:'Roxbury Community College',t:'cc',s:2500,lat:42.3313,lon:-71.0955,gb:'boston',cz:'roxbury'},
  {n:'Boston College',t:'research',s:15000,lat:42.3355,lon:-71.1685,gb:'newton'},
  {n:'Tufts University',t:'research',s:13000,lat:42.4075,lon:-71.1190,gb:'medford'},
- {n:'Lesley University',t:'college',s:4500,lat:42.3830,lon:-71.1190,gb:'cambridge'},
+ {n:'Lesley University',t:'college',s:4500,lat:42.3830,lon:-71.1190,gb:'cambridge',cz:'cambridge'},
  {n:'Brandeis University',t:'research',s:5500,lat:42.3657,lon:-71.2597,gb:'waltham'},
  {n:'Bentley University',t:'college',s:5300,lat:42.3870,lon:-71.2210,gb:'waltham'},
  {n:'Babson College',t:'college',s:3600,lat:42.2967,lon:-71.2650,gb:'wellesley'},
