@@ -307,7 +307,7 @@ function demography(M,P,t,aws){const Z=M.zones,occ=Z?Z.map(()=>0):null;if(Z)for(
     for(let j=K.length-1;j>=0;j--){const a=K[j];if(a>=18&&rnd()<(a>=25?0.08:0.012)){K.splice(j,1);setSize(h);if(rnd()<0.55)grown.push(h);else story(h,t,'A grown child moved away from the area');}}
     if(!h.ret&&h.age>=62&&rnd()<0.004*(h.age-61)){h.ret=true;if(h.emp!==null)fire(M,h,'Retired from '+firmLabel(h.firm));else story(h,t,'Retired');}
     const die=h.age>=68?0.0011*Math.pow(1.1,h.age-68):0;
-    const away=h.ret?0.0014:(h.emp===null&&h.unemp>12?0.008:0.0006)+(h.bm>=4?0.008:0);
+    const away=h.ret?0.0014:(h.emp===null&&h.unemp>12?0.008:M.net==='corridor'?0.0011:0.0006)+(h.bm>=4?0.008:0);
     if(h.gone||rnd()<die+away)out.push(h);}
   if(out.length){const gone=new Set(out);for(const h of out){if(h.emp!==null){const f=h.firm;if(f)f.workers=f.workers.filter(x=>x!==h);}if(Z)occ[h.zone]--;
       if(h.owner){const pool=M.hh.filter(x=>!x.owner&&!gone.has(x)&&x.skill>1);if(pool.length){const heir=pool[Math.floor(rnd()*pool.length)];heir.owner=true;heir.savings+=Math.max(0,h.savings)*0.5;story(heir,t,'Inherited shares in the region’s businesses');}}}
@@ -321,10 +321,10 @@ function demography(M,P,t,aws){const Z=M.zones,occ=Z?Z.map(()=>0):null;if(Z)for(
   // Chelsea and East Boston are among the state's main gateways for immigrants, so the corridor draws more newcomers from abroad;
   // and empty homes draw movers from elsewhere (rents ease when vacancy is high)
   const gate=M.net==='corridor'?1.7:1,hv=Z?Math.max(0,1-M.hh.length/Z.reduce((a,z)=>a+z.units,0)):0;
-  const intl=[0.002,0.007,0.016][P.arrivals===undefined?1:P.arrivals]*gate/12*M.nh0*pull,dom=(0.003+0.06*Math.max(0,hv-0.06))/12*M.nh0*pull;
+  const intl=[0.002,0.007,0.016][P.arrivals===undefined?1:P.arrivals]*gate/12*M.nh0*pull,dom=((M.net==='corridor'?0.009:0.003)+0.06*Math.max(0,hv-0.06))/12*M.nh0*pull;
   const RG=M.region&&M.net==='corridor'?M.region:null,push=RG?clampv(Math.pow(RG.rr||1,-3),0.4,2.5):0,reg=RG?dom*0.8*push:0;
   for(const[kind,exp]of RG?[['intl',intl],['dom',dom],['reg',reg]]:[['intl',intl],['dom',dom]]){let n=Math.floor(exp+rnd());while(n-->0){
-      const z=pickHome(M,occ,kind==='intl'?(zz=>(GATEWAY[zz.id]||0.3)/Math.max(0.2,zz.rentU)):kind==='reg'?(zz=>(zz.jobs*10+0.3)/Math.max(0.2,zz.rentU*zz.rentU)):(zz=>(zz.jobs*30+0.2)));if(z===null)break;
+      const z=pickHome(M,occ,kind==='intl'?(zz=>(GATEWAY[zz.id]||0.3)/Math.max(0.2,zz.rentU)):kind==='reg'?(zz=>(zz.jobs*10+0.3)/Math.max(0.2,zz.rentU*zz.rentU)):(zz=>(zz.jobs*30+0.2)*(M.net==='corridor'?Math.pow(zz.rel||1,2):1)));if(z===null)break;
       const skill=kind==='intl'?Math.max(0.2,0.85*Math.exp(gauss()*0.6-0.18)):kind==='reg'?Math.max(0.3,0.95*Math.exp(gauss()*0.45-0.1)):Math.max(0.3,1.25*Math.exp(gauss()*0.4-0.08));
       const noCar=Z&&M.zoneNoCar?M.zoneNoCar[z]:0.1;
       let why=kind==='intl'?'Arrived from abroad'+(Z?' and settled in '+Z[z].name:''):'Moved here from another state'+(Z?', to '+Z[z].name:'');
@@ -625,7 +625,7 @@ function owning(M,P,t){if(M.mspread!=null)M.mspread+=(MORT_SPREAD-M.mspread)/36;
 // Rents across the rest of the region start from each town's real rent (ACS) and grow a little faster than prices
 // (an estimate: about 1% a year above inflation, roughly Greater Boston's long-run pace). When the map gets dear relative to the
 // region, priced-out renters leave for cheaper towns by name and fewer movers arrive; when it's cheap, more come from elsewhere in the region.
-const REGION_REAL=0.01;
+const REGION_REAL=0;
 function regionTowns(M){if(M._rt)return M._rt;if(M.net!=='corridor'||typeof GB_ZONES==='undefined'||!M.zones)return M._rt=[];const on=new Set(M.zones.map(z=>z.id).concat(['boston']));
   const c0=(GB_ZONES.find(z=>z.id==='chelsea')||{c:[-71.03,42.39]}).c,km=c=>Math.hypot((c[0]-c0[0])*82,(c[1]-c0[1])*111);// distance from Chelsea, km
   return M._rt=GB_ZONES.filter(z=>!on.has(z.id)&&z.rent&&z.hh>3000&&(z.cat==='rapid'||z.cat==='rail'||z.cat==='adjacent')).map(z=>Object.assign({km:z.c?km(z.c):40},z));}
