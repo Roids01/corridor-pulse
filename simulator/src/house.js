@@ -69,7 +69,7 @@ function repHelp(M,R,id){const c=R.cases.find(x=>x.id===id);if(!c||c.done)return
 
 // ---- the session calendar ----
 // January of an odd year: the vote for Speaker/Senate President and committee assignments; spring: bills and the budget; July 31 of even years: formal sessions end
-function repMonth(M,P,t){const R=M.rep;if(!R||R.over)return;const mo=(t-1)%12,yr=Math.floor((t-R.t0)/12);
+function repMonth(M,P,t){const R=M.rep;if(!R||R.over)return;if(typeof repNeighborsMonth==='function')repNeighborsMonth(M,R,t);const mo=(t-1)%12,yr=Math.floor((t-R.t0)/12);
   R.alignBuzz=(R.alignBuzz||0)*0.95;R.boost=(R.boost||0)*0.97;for(const z of M.zones)if(z.boost)z.boost*=0.97;
   repCases(M,R,t);repMood(M,R);if(typeof polRepMonth==='function')polRepMonth(M,R);
   for(const b of R.bills)if(b.status==='committee'&&t>=b.due)repBillFate(M,R,b);

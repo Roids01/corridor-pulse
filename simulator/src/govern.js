@@ -196,6 +196,9 @@ function hallWhip(M,H,p){const pr=hallProject(M,H,p);if(H.F.board!=='council'&&H
   const ref=hallProject(M,H,hallAuto(M,H)),members=H.board.map(b=>{const P=memberParts(M,H,b,pr,p,ref);return{b,P,s:partsSum(P)};});
   // political capital spent on holdouts wins over the ones closest to yes
   if(p.pcVotes>0){members.filter(x=>x.s<=-0.05).sort((a,c)=>c.s-a.s).slice(0,p.pcVotes).forEach(x=>{x.s=0;x.won=true;});}
+  // when the budget passes comfortably, members from unhappy districts cast protest votes; more of them in an election year
+  {const yes=members.filter(x=>x.s>-0.05).length,need=Math.floor(members.length/2)+1,room=yes-need-1;if(room>0&&!(p.pcVotes>0)){const lim=H.elecSoon?0.4:0.3,cap=H.elecSoon?4:2;
+    members.filter(x=>x.s>-0.05&&x.s<lim&&x.b.mood<-0.05&&!x.won&&!(p.deals||[]).some(d=>d.who===x.b.name)).sort((a,c)=>a.b.mood-c.b.mood).slice(0,Math.min(room,cap)).forEach(x=>{x.protest=true;x.s=-0.06;});}}
   return{pr,members,yes:members.filter(x=>x.s>-0.05).length,n:members.length};}
 // town meeting: those who turn up skew older and toward homeowners
 function hallMeeting(M,H,pr,p){const hh=M.hh.filter(h=>h.zone===H.z);let w=0,yes=0;const ref=hallProject(M,H,hallAuto(M,H));
@@ -227,7 +230,7 @@ function hallSubmit(M,H,p0,force){const p=JSON.parse(JSON.stringify(p0)),log=[];
   else{const wh=hallWhip(M,H,p);res={body:H.F.board==='council'?(H.F.city?'City council':'Town council'):'Select board',yes:wh.yes,n:wh.n,pass:wh.yes>wh.n/2};
     log.push(res.body+' vote: '+wh.yes+' to '+(wh.n-wh.yes)+(res.pass?' — passed as proposed.':' — not enough votes; the council cut it.'));
     if(!res.pass){amendBy(M,H,p,log,(pp)=>{const w2=hallWhip(M,H,pp);return w2.yes>w2.n/2;});amended=true;}
-    roll=typeof cAfterVote==='function'?cAfterVote(M,H,wh,p):null;for(const x of wh.members)x.b.trust=clampv(x.b.trust+(x.s>0?0.03:-0.04),0,1);}
+    roll=typeof cAfterVote==='function'?cAfterVote(M,H,wh,p):null;for(const x of wh.members)if(!x.protest)x.b.trust=clampv(x.b.trust+(x.s>0?0.03:-0.04),0,1);}
   if(p.pcVotes>0){H.pc=Math.max(0,(H.pc||0)-p.pcVotes*(typeof PC_PER_VOTE!=='undefined'?PC_PER_VOTE:8));log.push('You spent political capital to win over '+p.pcVotes+' holdout'+(p.pcVotes>1?'s':'')+'.');}
   pr=hallProject(M,H,p);for(const e of effActive(H,p)){(H.effUsed=H.effUsed||[]).push(e.id);if(typeof pcCost==='function')H.pc=Math.max(0,(H.pc||0)-pcCost(e));if(e.org&&typeof fxOrg==='function')fxOrg(H,e.org[0],e.org[1]);if(e.cost)H.reserves=Math.max(0,H.reserves-S$(H,e.cost));if(e.once)H.reserves+=S$(H,e.once);if(e.homes)H.builtAff+=Math.round(e.homes*(H.gscale||1));if(e.flag&&H.flags){H.flags[e.flag]=1;(H.ft=H.ft||{})[e.flag]=M.t;}log.push(e.name+'.');}
   H.adopted={p,pr,t:M.t};H.adoptedLast=H.adopted;H.gapLeft=Math.max(0,pr.gap);H.lastVote={log,amended,ballot,res,t:M.t,roll};

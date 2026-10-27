@@ -19,7 +19,7 @@ const RES_KINDS=[['family','a renter raising kids',h=>h.renter&&h.kids&&h.kids.l
 function resName(uid){return FIRST[(uid*13)%FIRST.length]+' '+LAST[(uid*17+5)%LAST.length];}
 function resNb(uid){return NEIGH_CHELSEA[(uid*7)%NEIGH_CHELSEA.length];}
 function pickResidents(M,H){const hh=M.hh.filter(h=>h.zone===H.z),used=new Set();H.res=[];
-  for(const[k,d,test]of RES_KINDS){const h=hh.find(x=>!used.has(x.uid)&&test(x))||hh.find(x=>!used.has(x.uid));if(!h)continue;used.add(h.uid);
+  for(const[k,d0,test]of RES_KINDS){let h=hh.find(x=>!used.has(x.uid)&&test(x)),d=d0;if(!h){h=hh.find(x=>!used.has(x.uid));if(h&&typeof descOf==='function')d=descOf(h);}if(!h)continue;used.add(h.uid);
     H.res.push({uid:h.uid,name:resName(h.uid),nb:typeof nbOf==='function'?nbOf(H,h):resNb(h.uid),kind:k,desc:d,n:(h.story||[]).length,here:true,met:false,helped:0,last:null});}}
 const resById=(H,uid)=>(H.res||[]).find(r=>r.uid===uid);
 function resLabel(r){return r.name+' of '+r.nb;}

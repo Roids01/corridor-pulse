@@ -633,3 +633,22 @@ test("311: limited crews, district stakes, escalation, state follow-ups, a stand
   const st = a.H.c311.find((c) => c.owner !== "city") || { id: -1 }; const msg = S.c311Act(a.M, a.H, st.id, "fix");
   assert.ok(st.id < 0 || /forward|not the city/.test(msg) || msg === "", "city crews can't fix the state's roads");
 });
+
+test("Councillors and neighbors: orders, the president's race, a roll call with reasons, diaries that say why, and evictions within months", () => {
+  const M = S.newModel(Object.assign({ seed: 33 }, PLACES.corridor())), P = Object.assign({}, S.DEFAULTS);
+  for (let i = 0; i < 2; i++) S.step(M, P);
+  S.eraStart(M, M.zones.findIndex((z) => z.id === "chelsea"), "present", { diff: "easy" });
+  const H = M.hall; H.ideo = "ind"; H.pending = null; let orders = 0, roll = null;
+  for (let i = 0; i < 40; i++) { S.step(M, P); const k = H.pending && H.pending.kind;
+    if (k === "event") { if (H.pending.id === "order") orders++; S.eventChoose(M, H, 0); }
+    else if (k === "budget") { const p = S.hallAuto(M, H); roll = S.cRoll(H, S.hallWhip(M, H, p), p); S.hallSubmit(M, H, p); }
+    else if (k === "scene") S.sceneChoose(M, H, 0); else if (k === "term") break; else if (k) H.pending = null; }
+  assert.ok(orders >= 1, "councillors file orders");
+  assert.ok(H.presT !== undefined, "the council picked a president");
+  assert.ok(roll && roll.length === 11 && roll.every((r) => r.why && r.why.length > 5), "every councillor's vote has a reason");
+  assert.equal(new Set(H.board.map((b) => b.name)).size, H.board.length, "no two councillors share a name");
+  assert.ok(H.res && H.res.some((r) => (r.diary || []).length), "the neighbors keep diaries");
+  assert.ok(H.res.every((r) => (r.diary || []).every((d) => !/Their 311/.test(d.txt))), "diary lines read cleanly");
+  const months = []; for (const h of M.hh) for (const s of h.story || []) { const m = /^Evicted .* after (\d+) months/.exec(s.txt); if (m) months.push(+m[1]); }
+  months.sort((a, b) => a - b); if (months.length >= 5) assert.ok(months[months.length >> 1] <= 9, "evictions come within months, not years (median " + months[months.length >> 1] + ")");
+});

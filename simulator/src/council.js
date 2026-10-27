@@ -30,7 +30,7 @@ function cAllies(H,b){return H.board.filter(x=>x!==b&&(b.fac&&x.fac===b.fac||b.t
 
 // ---- the roll call: each councillor's vote and the biggest reason for it ----
 const VTOPIC={tax:'tax bills',schools:'schools',safety:'police and fire',roads:'streets',housing:'rents and housing',jobs:'jobs',env:'air and parks'};
-function cWhy(H,x){const b=x.b,P=x.P||{},yes=x.s>-0.05,sg=yes?1:-1;if(x.won)return'Won over with political capital';
+function cWhy(H,x){const b=x.b,P=x.P||{},yes=x.s>-0.05,sg=yes?1:-1;if(x.won)return'Won over with political capital';if(x.protest)return'A protest vote: '+(distWhere(H,b)||'their district')+' is unhappy, and the budget passes anyway'+(H.elecSoon?'; there’s an election in November':'');
   const deal=(H._draft&&H._draft.deals||[]).find(d=>d.who===b.name);if(yes&&P.deal>0&&deal)return'You promised '+deal.what;
   const c=[];const w=distWhere(H,b)||(/^District/.test(b.seat)?'Their district':'The city');
   let bk=null,bv=0;for(const k in P.dist||{})if(P.dist[k]*sg>bv){bv=P.dist[k]*sg;bk=k;}
@@ -87,7 +87,7 @@ function councilMonth(M,H,t){if(!councilOn(H))return;const mo=(t-1)%12,yr=Math.f
   if(mo<=1&&!H.pending){H.presY=yr;presPrep(M,H);H.pending={kind:'event',id:'pres',t};}
   else if(mo===2){H.presY=yr;presPrep(M,H);presResolve(M,H,2);}}// the council goes ahead without you
 // orders come in every half year or so, outside budget season, in months the story leaves free (called after storyMonth)
-function orderMonth(M,H,t){if(!councilOn(H)||H.pending||H.over)return;const mo=(t-1)%12;if(mo>=3&&mo<=5||M.t-H.t0<5||M.t-(H.lastOrder||H.t0)<6||cRnd(H)>0.4)return;
+function orderMonth(M,H,t){if(!councilOn(H)||H.pending||H.over)return;const mo=(t-1)%12;if(mo>=3&&mo<=5||M.t-H.t0<5||M.t-(H.lastOrder||H.t0)<8||cRnd(H)>0.6)return;
   if(orderPrep(M,H)){H.pending={kind:'event',id:'order',t};H.lastEvent=t;}}
 
 // ---- both stories run through City Hall's events ----

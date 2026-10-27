@@ -77,7 +77,8 @@ function nurses(M,P,t,aws){if(!M.healthInit)initHealth(M);
     M.nclexFail=(M.nclexFail||0)+1;if(x.retry){story(h,t,'Did not pass the NCLEX-RN again, and left nursing');return false;}story(h,t,'Did not pass the NCLEX-RN the first time; studying to retake it');x.retry=1;x.t=t-NURSE_YEARS*12+3;return true;});
   M.nurseSpend=P.nursing?M.nstud.filter(x=>x.extra).length*20000/12/M.money*(M.cpi/(M.cpi0||M.cpi)):0;}
 // each month, the chance a case three months behind ends in an eviction (most filings settle or are dismissed)
-let EVICT=0.022;
+// each month a filed case is open: judgment and eviction, or a settlement with a payment plan
+let EVICT=0.07,FILE_P=0.45,SETTLE_P=0.4;
 const SPEND_K=0.94;
 const DEFAULTS={nursing:false,ratios:false,cordon:false,rentcap:false,counsel:false,childcare:false,dorms:false,freecc:false,convert:false,arrivals:1,remote:false,auto:true,rate:3,incomeTax:15,corpTax:21,gov:20,benefit:40,ubi:0,minWage:40,freeFares:false,busLanes:false,mbta3a:false,override:false,training:false,seas:false,seawall:false};
 // MBTA Communities Act (Section 3A): multifamily zoning capacity as a share of each town's housing stock, by community type
@@ -710,11 +711,14 @@ function housing(M,P,t){regionMonth(M);if(M.zones)for(const z of M.zones)z.awayN
       if(to!==h.zone&&vac(to)>0&&Z[to].rentU*h.size/inc<0.4)move(h,to,'Moved from '+z.name+' to '+Z[to].name,false);}}
   // ---- evictions: renters three months behind on rent are taken to housing court ----
   {let ev=0;const cap7k=7000/M.money*(M.cpi/(M.cpi0||M.cpi));
-    for(const h of M.hh){if(!h.renter)continue;const owed=-h.savings/Math.max(1e-9,(h.sub?0.3*Math.max(0.01,h.gross||0):h.rentL*h.size));if(owed>=1)h.arr=(h.arr||0)+1;else{h.arr=0;continue;}if(h.arr<3)continue;
+    for(const h of M.hh){if(!h.renter)continue;const owed=-h.savings/Math.max(1e-9,(h.sub?0.3*Math.max(0.01,h.gross||0):h.rentL*h.size));if(owed>=1)h.arr=(h.arr||0)+1;else{h.arr=0;h.case=0;continue;}if(h.arr<3)continue;
       const z=Z[h.zone];
       if(P.counsel&&!(h.raft>0)){// emergency rental help clears up to $7,000 of back rent once, and a lawyer buys time
         const help=Math.min(-h.savings,cap7k);h.savings+=help;M.gov.debt+=help;M.raftSpend=(M.raftSpend||0)+help;h.raft=1;h.arr=0;story(h,t,'Emergency rental help paid '+fmt$(help)+' of back rent');continue;}
-      if(rnd()>(P.counsel?EVICT*0.35:EVICT)*(z.evictHelp||1)*(M.evictHelpAll||1))continue;// a city's rental-help grants (City Hall) lower the odds
+      // the landlord files in housing court; most cases settle with a payment plan, and about one in five ends in an eviction, a few months after the filing
+      if(!h.case){if(rnd()<FILE_P){h.case=t;z.filed=(z.filed||0)+1;}continue;}
+      const pEv=EVICT*(P.counsel?0.35:1)*(z.evictHelp||1)*(M.evictHelpAll||1);// a lawyer, and a city's rental-help grants (City Hall), lower the odds
+      const x=rnd();if(x>=pEv){if(x<pEv+SETTLE_P*(P.counsel?1.4:1)){h.case=0;h.arr=0;story(h,t,'Agreed to a payment plan in housing court');}continue;}
       let best=-1,bv=1e9;for(let i=0;i<Z.length;i++){if(i===h.zone||vac(i)<=0)continue;const r=Z[i].rentU*h.size;if(r<bv){bv=r;best=i;}}
       ev++;z.evicted=(z.evicted||0)+1;z.evR=(z.evR||0)+1;
       if(best>=0)move(h,best,'Evicted from '+z.name+' after '+h.arr+' months behind on rent. Moved to '+Z[best].name,true);else{h.gone=1;story(h,t,'Evicted from '+z.name+' after '+h.arr+' months behind on rent, with nowhere to go nearby');}}

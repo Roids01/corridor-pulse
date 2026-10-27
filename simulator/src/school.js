@@ -28,7 +28,7 @@ function committeeStart(M){const H=M.hall;if(!H)return null;H.ai=true;const fin=
   const R=()=>scRnd(SC);SC.board=[];for(let i=0;i<8;i++){const name=FIRST[Math.floor(R()*FIRST.length)]+' '+LAST[Math.floor(R()*LAST.length)];
     const owners=typeof distOwners==='function'?distOwners(M,H,i):0.25;SC.board.push({i,name,seat:'District '+(i+1),owners,trust:0.5+(R()-0.5)*0.2,fac:null,pref:['teachers','fiscal','ell','sped','teachers','fiscal','support','teachers'][i]});}
   const rank=SC.board.slice().sort((a,b)=>b.owners-a.owners),fr=['rep','ind','biz','dem','dem','dem','dem','dsa'];rank.forEach((b,r)=>b.fac=fr[r]);
-  polInit(SC,null,null);SC.pc=40;M.school=SC;
+  polInit(SC,null,null);SC.pc=40;SC.approval0=SC.approval;M.school=SC;
   scNote(SC,M.t,'The committee elected you chair. Nine members: eight from the districts, you from the city at large. The superintendent reports to you; the money comes from the city and the state.','good');
   scPaper(SC,M.t,'School Committee elects a new chair','Budget season starts in the spring');return SC;}
 
@@ -68,7 +68,7 @@ function scSubmit(M,SC,p){const pr=scProject(SC,p);if(pr.gap>0.001)return{ok:fal
 function scPcVotes(M,SC,p,n){const cost=n*8;if(SC.pc<cost)return false;SC.pc-=cost;let k=0;for(const b of SC.board.slice().sort((a,b)=>a.trust-b.trust)){if(k>=n)break;b.trust=clampv(b.trust+0.25,0,1);k++;}return true;}
 
 // ---- every month ----
-function schoolMonth(M,P,t){const SC=M.school,H=M.hall;if(!SC)return;
+function schoolMonth(M,P,t){const SC=M.school,H=M.hall;if(!SC)return;if(typeof scNeighborsMonth==='function'&&!SC.over)scNeighborsMonth(M,SC,t);
   // the city runs itself: its decisions are made for it
   if(H&&H.pending){const k=H.pending.kind;try{if(k==='budget'){const pa=hallAuto(M,H);hallSubmit(M,H,pa,true);}else if(k==='scene')sceneChoose(M,H,0);else if(k==='event')eventChoose(M,H,0);else if(k==='term')termContinue(H);else H.pending=null;}catch(e){H.pending=null;}}
   if(H){H.spend.schools=SC.budget;H.q.schools=clampv(SC_LINES.reduce((s,l)=>s+SC.q[l.k]*l.share,0),0,100);}
