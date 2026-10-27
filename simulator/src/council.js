@@ -1,7 +1,8 @@
 // The council up close: where each councillor comes from, what they want for their district, how they vote and why,
 // the orders they file, and the January race for council president. Everyone here is invented.
 
-const DIST_WHERE={chelsea:['Prattville','Admiral’s Hill','Mill Hill','Cottage Hill','Chelsea Square','Shurtleff Street','Bellingham Square','the Box District'],
+// Chelsea's districts follow the city's 2021 redistricting map (Chelsea Record, November 18, 2021); the names are the neighborhoods each district mostly covers
+const DIST_WHERE={chelsea:['Prattville','Cottage Hill','Powderhorn Hill and Eastern Avenue','Bellingham Square','Shurtleff Street','Marginal Street and the creek','Chelsea Square and the Box District','Admiral’s Hill and Carter Street'],
   boston:['East Boston and Charlestown','Downtown and South Boston','Dorchester','Mattapan','Hyde Park and Roslindale','Jamaica Plain and West Roxbury','Roxbury','Back Bay and the Fenway','Allston-Brighton']};
 function distWhere(H,b){const m=/^District (\d+)/.exec(b.seat||'');if(!m)return'';const L=DIST_WHERE[H.id];return L?L[(+m[1]-1)%L.length]:'';}
 function aldermen(H){return H.era==='1973'||H.era==='1991';}

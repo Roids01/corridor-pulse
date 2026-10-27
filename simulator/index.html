@@ -2519,7 +2519,8 @@ if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{CHE
 // The council up close: where each councillor comes from, what they want for their district, how they vote and why,
 // the orders they file, and the January race for council president. Everyone here is invented.
 
-const DIST_WHERE={chelsea:['Prattville','Admiral’s Hill','Mill Hill','Cottage Hill','Chelsea Square','Shurtleff Street','Bellingham Square','the Box District'],
+// Chelsea's districts follow the city's 2021 redistricting map (Chelsea Record, November 18, 2021); the names are the neighborhoods each district mostly covers
+const DIST_WHERE={chelsea:['Prattville','Cottage Hill','Powderhorn Hill and Eastern Avenue','Bellingham Square','Shurtleff Street','Marginal Street and the creek','Chelsea Square and the Box District','Admiral’s Hill and Carter Street'],
   boston:['East Boston and Charlestown','Downtown and South Boston','Dorchester','Mattapan','Hyde Park and Roslindale','Jamaica Plain and West Roxbury','Roxbury','Back Bay and the Fenway','Allston-Brighton']};
 function distWhere(H,b){const m=/^District (\d+)/.exec(b.seat||'');if(!m)return'';const L=DIST_WHERE[H.id];return L?L[(+m[1]-1)%L.length]:'';}
 function aldermen(H){return H.era==='1973'||H.era==='1991';}
@@ -6440,7 +6441,7 @@ function streetPick(M,X,role){if(!STREET_SEL||STREET_SEL.role!==role)return'';co
     (st.length?'<ul>'+st.map(s=>'<li>'+esc(s.txt)+'</li>').join('')+'</ul>':'')+(fol?'<span class="note">One of the five neighbors you follow; their diary is with the others.</span>':'')+'</div><button type="button" class="link" data-street-close aria-label="Close">×</button></div>';}
 
 // ---- the mood map: districts (or counties) as tiles, shaded by how residents feel ----
-const TILE_POS={chelsea:{1:[1,0],2:[0,0],4:[2,0],8:[0,1],7:[1,1],6:[2,1],3:[3,1],5:[1,2]},boston:{9:[0,0],8:[1,0],1:[2,0],6:[0,1],7:[1,1],2:[2,1],5:[0,2],4:[1,2],3:[2,2]},
+const TILE_POS={chelsea:{1:[1,0],8:[0,1],2:[1,1],3:[2,1],7:[0,2],4:[1,2],5:[2,2],6:[1,3]},boston:{9:[0,0],8:[1,0],1:[2,0],6:[0,1],7:[1,1],2:[2,1],5:[0,2],4:[1,2],3:[2,2]},
   county:{Berkshire:[0,0],Franklin:[1,0],Worcester:[2,0],Middlesex:[3,0],Essex:[4,0],Hampshire:[1,1],Norfolk:[3,1],Suffolk:[4,1],Hampden:[1,2],Bristol:[3,2],Plymouth:[4,2],Barnstable:[5,2],Dukes:[4,3],Nantucket:[5,3]}};
 const WORRY={tax:'taxes',schools:'schools',safety:'safety',roads:'streets',housing:'rents',jobs:'jobs',env:'air and parks',econ:'the economy',rent:'rents',transit:'the T',svc:'local services',health:'health coverage'};
 function moodColor(v,mid){mid=mid===undefined?0.5:mid;const p=Math.round(Math.min(1,Math.abs(v-mid)*3.2)*70);return v>=mid?'color-mix(in srgb,var(--accent) '+p+'%,var(--paper2))':'color-mix(in srgb,var(--stamp) '+p+'%,var(--paper2))';}
@@ -6478,7 +6479,7 @@ function repMoodUnits(M,R){const c=R._moodC;if(c&&c.t===M.t)return c.u;const par
   R._moodC={t:M.t,u};return u;}
 function repMoodPanel(M,R){const u=repMoodUnits(M,R);if(!u.length)return'';const pos={};u.forEach((x,i)=>pos[x.k]=[i%4,Math.floor(i/4)]);return'<h3>How each town in your district feels</h3>'+moodTiles(u,pos,'The share of households in each part of your district who approve of you ('+Math.round((R.approval0||0.5)*100)+'% when you were sworn in), the change since six months ago, and what worries them most. Tap a town to see one of its streets.','rep',R.approval0||0.5);}
 function hallMoodPanel(M,H){const u=hallMoodUnits(M,H);if(!u)return'';const pos=TILE_POS[H.id]||{};const auto=!TILE_POS[H.id];if(auto)u.forEach((x,i)=>pos[x.k]=[i%4,Math.floor(i/4)]);
-  return'<h3>How each district feels</h3>'+moodTiles(u,pos,'The share of households in each district who approve of City Hall ('+Math.round((H.approval0||0.5)*100)+'% citywide when you started), the change since six months ago, and what worries them most. Tiles are arranged roughly by where the neighborhoods sit; they are not drawn to scale'+(H.id==='chelsea'?', and the neighborhood names for each district are approximate':'')+'. Tap one to see its street.','hall',H.approval0||0.5);}
+  return'<h3>How each district feels</h3>'+moodTiles(u,pos,'The share of households in each district who approve of City Hall ('+Math.round((H.approval0||0.5)*100)+'% citywide when you started), the change since six months ago, and what worries them most. Tiles are arranged roughly by where the neighborhoods sit; they are not drawn to scale'+(H.id==='chelsea'?'. Districts follow the city’s 2021 redistricting map':'')+'. Tap one to see its street.','hall',H.approval0||0.5);}
 function govMoodPanel(M,G){const u=govMoodUnits(M,G);return'<h3>How each county feels</h3>'+moodTiles(u,TILE_POS.county,'The share of households in each county who approve of you ('+Math.round((G.approval0||0.5)*100)+'% statewide when you started), the change since six months ago, and what worries them most. Tiles are arranged roughly west to east; they are not drawn to scale. Tap a county to see one of its streets.','gov',G.approval0||0.5);}
 
 // ---- the neighbors: faces and diaries ----
