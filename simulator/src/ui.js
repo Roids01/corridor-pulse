@@ -49,7 +49,7 @@ const CH=[
  {k:'infl',t:'Inflation',fmt:v=>v.toFixed(1)+'%',ref:2,refLabel:'2% target',bad:v=>v>5||v<-1,sub:()=>'Prices compared with a year ago'},
  {k:'unemp',t:'Unemployment',fmt:v=>v.toFixed(1)+'%',bad:v=>v>8,min0:true,sub:M=>Math.round(M.hist.unemp.at(-1)*M.nh/100).toLocaleString('en-US')+' of '+M.nh.toLocaleString('en-US')+' households out of work'},
  {k:'rate',t:'Interest rate',fmt:v=>v.toFixed(2)+'%',min0:true,sub:()=>A.P.auto?'Set by the central bank':'Set by you'},
- {k:'gini',t:'Wealth inequality',fmt:v=>v.toFixed(2),min0:true,sub:M=>{const s=M.hh.map(h=>Math.max(0,h.savings)).sort((a,b)=>b-a);const tot=s.reduce((a,b)=>a+b,0)||1;return'Gini index. Top 10% hold '+Math.round(s.slice(0,Math.round(s.length/10)).reduce((a,b)=>a+b,0)/tot*100)+'% of savings';}},
+ {k:'gini',t:'Wealth inequality',fmt:v=>v.toFixed(2),min0:true,sub:M=>{const s=wealthAll(M).sort((a,b)=>b-a);const tot=s.reduce((a,b)=>a+b,0)||1;return'Gini index. Top 10% hold '+Math.round(s.slice(0,Math.round(s.length/10)).reduce((a,b)=>a+b,0)/tot*100)+'% of wealth: savings, home equity and businesses';}},
  {k:'rent',t:'Typical rent',zones:true,get:M=>M.hist.rent.map(v=>v*M.money),fmt:v=>'$'+Math.round(v).toLocaleString('en-US'),sub:M=>{const H=M.hist.rent;const c=(H.at(-1)/H[0]-1)*100;return'A month, averaged over the region. '+(c>=0?'+':'')+c.toFixed(0)+'% since the start';}},
  {k:'hprice',t:'Home prices',zones:true,get:M=>M.hist.hprice.map(v=>v*M.money/1000),fmt:v=>'$'+Math.round(v).toLocaleString('en-US')+'k',sub:M=>'Typical home. Mortgage rate '+M.hist.mort.at(-1).toFixed(1)+'%; '+Math.round(M.hist.own.at(-1))+'% own their home'},
  {k:'pop',t:'Households',get:M=>{const sc=popScale(M),k=sc>1?1000:1;return M.hist.pop.map(v=>v*sc/k);},fmt:v=>popScale(A.M)>1?(v>=1e4?(v/1000).toFixed(1)+'M':Math.round(v).toLocaleString('en-US')+'k'):Math.round(v).toLocaleString('en-US'),sub:M=>{const sc=popScale(M),a=Math.round((M.arrivals||0)*sc),d=Math.round((M.departures||0)*sc);const f=Math.round((M.formed||0)*sc);return(sc>1?'In thousands. ':'')+(a||d?'Since the start: '+fmtN(a)+' moved in, '+fmtN(f)+' new households formed, '+fmtN(d)+' moved away or ended':'');}},
@@ -350,8 +350,8 @@ function econWhy(k){const M=A.M,H=M.hist,P=A.P,n=H.gdp.length;if(n<13)return['Gi
     why.push(rateTxt+'.');}
   else if(k==='rate'){L.push(P.auto?'The central bank follows a rule: it raises rates when inflation runs above 2% and cuts them when unemployment rises.':'You set the rate yourself; it won’t react to anything.');
     if(P.auto)why.push('Right now inflation is '+H.infl.at(-1).toFixed(1)+'% (target 2%) and unemployment '+H.unemp.at(-1).toFixed(1)+'%, so the rule '+(dr>0.25?'has been raising':dr<-0.25?'has been cutting':'is holding')+' rates.');}
-  else if(k==='gini'){L.push('Inequality of savings is '+(d12(H.gini)>=0?'up':'down')+' '+Math.abs(d12(H.gini)).toFixed(2)+' over the year.');
-    why.push(H.rate.at(-1)>4?'High interest rates pay savers more, and the biggest savers gain most.':'Low interest rates pay savers little.');
+  else if(k==='gini'){L.push('Wealth inequality is '+(d12(H.gini)>=0?'up':'down')+' '+Math.abs(d12(H.gini)).toFixed(2)+' over the year.');
+    why.push(H.rate.at(-1)>4?'High interest rates pay savers more, and the biggest savers gain most.':'Low interest rates pay savers little.');why.push('Home prices move homeowners’ wealth; business profits move the owners’.');
     why.push(du>0.5?'People who lost jobs spent their savings down.':du<-0.5?'People who found work started saving again.':'The job market changed little.');}
   else if(k==='debt'){L.push('Government debt is '+H.debt.at(-1).toFixed(0)+'% of a year’s output, '+pts(d12(H.debt))+'.');
     why.push(g<0?'Output fell, so tax revenue fell while benefits rose.':'Revenue grows with output; spending follows your settings.');}

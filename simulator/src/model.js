@@ -382,6 +382,10 @@ function hire(M,f,h,init){h.emp=f.id;h.firm=f;f.workers.push(h);h.hiredT=init?M.
 function fire(M,h,why){const f=h.firm;if(f){f.workers=f.workers.filter(x=>x!==h);}h.lastWage=h.wage;h.emp=null;h.firm=null;h.wage=0;h.unemp=0;story(h,M.t,why);}
 function avgWagePerSkill(M){let w=0,l=0;for(const f of M.firms){w+=f.w*f.L;l+=f.L;}return l?w/l:0.68;}
 function avgMonthlyWage(M){let s=0,n=0;for(const h of M.hh)if(h.emp!==null){s+=h.wage;n++;}return n?s/n:0.68;}
+// what a household is worth: its savings, the equity in its home (about 60% of the value, the rest owed on a mortgage), and, for the
+// tenth who own the region's businesses, a share of those firms valued at about eight years of profit
+function wealthAll(M){const own=M.hh.filter(h=>h.owner);const fv=M.firms.reduce((a,f)=>a+Math.max(0,96*((f.revAvg||0)-(f.wb||0)-(f.energyCost||0))+f.cash-f.debt),0),each=own.length?fv/own.length:0;
+  return M.hh.map(h=>{const z=M.zones&&M.zones[h.zone];return Math.max(0,h.savings)+(z&&!h.renter?(z.hp||0)*0.6:0)+(h.owner?each:0);});}
 function gini(arr){const a=arr.map(v=>Math.max(0,v)).sort((x,y)=>x-y);const n=a.length;let cum=0,s=0;for(let i=0;i<n;i++){cum+=a[i];s+=cum;}if(!cum)return 0;return(n+1-2*s/cum)/n;}
 function logEv(M,txt,kind){M.events.unshift({t:M.t,txt,kind:kind||''});if(M.events.length>60)M.events.pop();}
 
@@ -600,7 +604,7 @@ function step(M,P){CUR=M;
   const unempNow=M.hh.filter(h=>h.emp===null&&!h.ret).length/laborForce(M);M.nh=M.hh.length;
   M.lastNGDP=rev;M.ngdpTrend=M.ngdpTrend*0.92+rev*0.08;
   const H=M.hist;H.gdp.push(q/M.A*0+q);H.ngdp.push(rev);H.infl.push(inflNow*100);H.unemp.push(unempNow*100);H.rate.push(M.r*100);
-  H.gini.push(gini(M.hh.map(h=>h.savings)));const ng12=H.ngdp.slice(-12).reduce((a,b)=>a+b,0)*(12/Math.min(12,H.ngdp.length));
+  H.gini.push(gini(wealthAll(M)));const ng12=H.ngdp.slice(-12).reduce((a,b)=>a+b,0)*(12/Math.min(12,H.ngdp.length));
   {const sj=SECTORS.map(()=>0);for(const f of M.firms)sj[f.sec||0]+=f.workers.length;SECTORS.forEach((x,k)=>{const key='s_'+x.id;(H[key]=H[key]||[]).push(sj[k]);});}
   if(M.zones){const un=M.zones.map(()=>0),nn=M.zones.map(()=>0);const lfz=M.zones.map(()=>0);for(const h of M.hh){nn[h.zone]++;if(!h.ret){lfz[h.zone]++;if(h.emp===null)un[h.zone]++;}}M.zones.forEach((z,i)=>{z.lE=z.lE===undefined?lfz[i]:0.8*z.lE+0.2*lfz[i];z.uE=z.uE===undefined?un[i]:0.8*z.uE+0.2*un[i];z.nE=z.nE===undefined?nn[i]:0.8*z.nE+0.2*nn[i];});}
   if(M.zones){let r=0,hp=0,w=0;for(const z of M.zones){const n=z.n0||1;r+=z.rentU*n;hp+=(z.hp||0)*n;w+=n;}(H.rent=H.rent||[]).push(r/w);(H.hprice=H.hprice||[]).push(hp/w);(H.own=H.own||[]).push(M.hh.filter(h=>!h.renter).length/M.hh.length*100);(H.mort=H.mort||[]).push(mortRate(M)*100);}
