@@ -363,3 +363,12 @@ function hallIssue(M,H,t){const b=H.board.slice().sort((a,c)=>a.mood-c.mood)[0];
 // a summary for the page and for tests
 function hallSummary(M){const H=M.hall;if(!H)return null;return{approval:H.approval,conf:H.conf,reserves:H.reserves,levy:H.rev.levy,limit:H.limit,q:H.q,over:H.over,year:H.year,pending:!!H.pending};}
 if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{hallStart,hallMonth,hallSubmit,hallBase,hallProject,hallWhip,hallAsk,govDescribe,hallSummary,hallAuto,moodParts});
+
+// one line for the log after a scene: spoken replies are quoted, decisions are named
+function recapLine(who,l){const W=String(who||'').replace(/^./,c=>c.toUpperCase());if(/^“/.test(l))return W+': you said, '+l+(/[.!?]”$/.test(l)?'':'');return W+' asked; you decided: '+l.replace(/[.]$/,'')+'.';}
+// where a scene happens, from who is in it (a scene can name its own place with where:)
+function sceneWhere(s,who,dflt){if(s&&s.where)return s.where;const w=String(who||'').toLowerCase();
+  if(/public comment|council meeting/.test(w))return'Public comment';if(/crowd outside|on the steps/.test(w))return'Outside City Hall';
+  if(/calling|6 a\.m\./.test(w))return'A phone call';if(/ledger|gazette|news service|reporter/.test(w))return'An interview';
+  if(/moderator|forum/.test(w))return'Candidates’ forum';if(/hallway/.test(w))return'A State House hallway';if(/office hours|at your district office/.test(w))return'District office hours';
+  if(/campaign manager|field director|ballot committee|volunteer/.test(w))return'Campaign headquarters';if(/chief of staff/.test(w)&&dflt)return dflt;return dflt;}

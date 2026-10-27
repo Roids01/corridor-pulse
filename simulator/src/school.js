@@ -84,7 +84,8 @@ function schoolMonth(M,P,t){const SC=M.school,H=M.hall;if(!SC)return;
   if(SC.pending&&SC.pending.kind==='intro'&&t-SC.pending.t>=1)SC.pending=null;
   if(!SC.pending){
     if((t-1)%12===3&&!SC.flags['bud'+Math.floor(m/12)]){SC.flags['bud'+Math.floor(m/12)]=1;SC.offer=scOffer(M,SC);SC.pending={kind:'budget',t};scNote(SC,t,'Budget season. The city is offering '+fmtM(SC.offer)+' for next year, '+(((SC.offer/SC.budget)-1)*100).toFixed(1)+'% more than this year.','info');}
-    else{const paced=t-(SC.lastSceneT||-9)>=2;const ok=SC_SCENES.filter(s=>!SC.seen.includes(s.id)&&(s.at!==undefined?m>=s.at&&m<=s.at+6:(paced||s.pri)&&s.when&&s.when(M,SC)));const sc=ok.filter(s=>s.at!==undefined).sort((a,b)=>a.at-b.at)[0]||ok.find(s=>s.pri)||ok[0];
+    else{const left=SC_SCENES.filter(x=>!SC.seen.includes(x.id)&&x.id!=='sc-t2').length,monthsLeft=(SC.term||24)-m;// when more stories are waiting than a two-month pace allows, they come monthly
+      const paced=t-(SC.lastSceneT||-9)>=(left*2>monthsLeft?1:2);const ok=SC_SCENES.filter(s=>!SC.seen.includes(s.id)&&(s.at!==undefined?m>=s.at&&m<=s.at+6:(paced||s.pri)&&s.when&&s.when(M,SC)));const sc=ok.filter(s=>s.at!==undefined).sort((a,b)=>a.at-b.at)[0]||ok.find(s=>s.pri)||ok[0];
       if(sc){SC.pending={kind:'scene',id:sc.id,t};SC.seen.push(sc.id);SC.lastSceneT=t;}}}
   else if(SC.pending.kind==='budget'&&t-SC.pending.t>=3){const p=scBase(SC);let pr=scProject(SC,p);let n=0;while(pr.gap>0.001&&n<200){for(const l of SC_LINES)p.d[l.k]-=0.1;pr=scProject(SC,p);n++;}const w=scWhip(M,SC,p);if(w.yes<5)scPcVotes(M,SC,p,5-w.yes);const r=scSubmit(M,SC,p);if(!r.ok){SC.pending=null;}scNote(SC,t,'You didn’t file a budget, so the superintendent’s level-funded budget went to a vote.','warn');}
   else if(SC.pending.kind==='scene'&&t-SC.pending.t>=2)schoolScene(M,SC,0);
@@ -97,7 +98,7 @@ function scElection(M,SC,t){const core=SC.ideo?SC.fac[SC.ideo].sup:55;const v=cl
   else{scNote(SC,t,'Re-elected at large with '+Math.round(v*100)+'% of the vote.','good');scPaper(SC,t,'Voters return the School Committee chair',Math.round(v*100)+'%');}
   // district seats turn over too
   for(const b of SC.board)if(scRnd(SC)<clampv(0.15-(b.trust-0.5)*0.4,0.05,0.4)){const o=b.name;b.name=FIRST[Math.floor(scRnd(SC)*FIRST.length)]+' '+LAST[Math.floor(scRnd(SC)*LAST.length)];b.trust=0.45+scRnd(SC)*0.1;if(typeof facWinner==='function')b.fac=facWinner(M,{fac:SC.fac,seed:SC.seed},b,[]);scNote(SC,t,b.seat+': '+o+' lost to '+b.name+'.','info');}}
-function schoolScene(M,SC,i){const P=SC.pending;if(!P||P.kind!=='scene')return;const s=SC_SCENES.find(x=>x.id===P.id),c=s&&s.ch[i];if(!c)return;c.fx(M,SC);const w=typeof s.who==='function'?s.who(M,SC):s.who;scNote(SC,M.t,w+': you chose to '+c.l.replace(/^“|”$/g,'').replace(/^./,x=>x.toLowerCase()),'info');SC.pending=null;}
+function schoolScene(M,SC,i){const P=SC.pending;if(!P||P.kind!=='scene')return;const s=SC_SCENES.find(x=>x.id===P.id),c=s&&s.ch[i];if(!c)return;c.fx(M,SC);const w=typeof s.who==='function'?s.who(M,SC):s.who;scNote(SC,M.t,recapLine(w,c.l),'info');SC.pending=null;}
 function schoolContinue(SC){SC.term+=24;SC.terms++;SC.pending=null;SC.reported=false;SC.report=null;}
 
 // ---- your philosophy, on the School Committee ----
@@ -126,6 +127,7 @@ function scEpilogue(M,SC){const f=SC.flags,L=[];
   if(f.supt==='inside')L.push('You promoted a superintendent from inside.');if(f.supt==='national')L.push('You ran a national superintendent search.');if(f.contract==='settle')L.push('You settled the teachers’ contract.');if(f.strike)L.push('Teachers struck on your watch'+(f.strike==='settled'?', until you settled':'')+'.');
   if(f.newcomer==='academy')L.push('You opened a newcomer academy.');if(f.charter==='oppose')L.push('You fought charter expansion.');if(f.charter==='partner')L.push('You partnered with a charter school.');if(f.career)L.push('You launched a career pathway with local employers.');
   if(f.phones==='pouches')L.push('Phones went into locked pouches every morning.');if(f.grad==='rigorous')L.push('You set a demanding local graduation standard after MCAS stopped being required.');if(f.sro==='counselors')L.push('You replaced school resource officers with counselors.');
+  if(f.interp==='paid')L.push('Every meeting had paid interpreters, and more parents stayed to the end.');if(f.aides==='pay')L.push('You raised aide pay so special-education plans were staffed.');if(f.student==='council')L.push('Students got a council that met with the chair every month.');if(f.food==='kitchen')L.push('The middle school started cooking lunch from scratch.');
   return L;}
 
 // ---- what happens on the committee ----
@@ -143,7 +145,7 @@ const SC_SCENES=[
     ch:[{l:'Locked pouches, all day',n:'A real cost; teachers cheer',fx:(M,SC)=>{scFl(M,SC,'phones','pouches');SC.lines.mat-=0.04;SC.q.teachers+=1;SC.ach+=0.4;polBump(SC,'dem',3);polBump(SC,'rep',3);}},
       {l:'Away during class, out at lunch',n:'A middle road',fx:(M,SC)=>{scFl(M,SC,'phones','class');SC.ach+=0.2;polBump(SC,'ind',3);}},
       {l:'Leave it to each school',n:'No fight; no change',fx:(M,SC)=>{scFl(M,SC,'phones','local');polBump(SC,'lib',3);}}]},
-  {id:'sc-supt',when:(M,SC)=>scMon(M,SC)>=4,who:(M,SC)=>scSup(M,SC),txt:()=>'“I wanted you to hear it from me before it’s in the paper. I’ve accepted a job in another district, starting in June. I’m sorry to leave in the middle of the plan. You can run a search, name an interim, or promote my deputy, who knows every building.”',
+  {id:'sc-supt',when:(M,SC)=>scMon(M,SC)>=4,who:(M,SC)=>scSup(M,SC),txt:()=>'“Before you read it in the Ledger: I’ve accepted a job in another district, starting in June. I’m sorry to leave in the middle of the plan. You can run a search, name an interim, or promote my deputy, who knows every building.”',
     ch:[{l:'Promote the deputy from inside',n:'Continuity; less fresh thinking',fx:(M,SC)=>{scFl(M,SC,'supt','inside');SC.q.admin+=2;polBump(SC,'dem',3);}},
       {l:'Run a national search',n:'Costs money and months; a new direction',fx:(M,SC)=>{scFl(M,SC,'supt','national');SC.lines.admin+=0.12;SC.pc=Math.max(0,SC.pc-6);polBump(SC,'ind',4);polBump(SC,'biz',4);}},
       {l:'Name an interim and take a year to decide',n:'Safe; drift for a year',fx:(M,SC)=>{scFl(M,SC,'supt','interim');SC.q.admin-=2;}}]},
@@ -158,7 +160,7 @@ const SC_SCENES=[
     ch:[{l:'Pay the 18%',n:'Buses come; the money comes from somewhere',fx:(M,SC)=>{scFl(M,SC,'bus','pay');SC.lines.bus*=1.18;SC.q.bus+=8;SC.lines.mat-=0.2;}},
       {l:'Buy our own buses and hire drivers',n:'Costs up front; control later',fx:(M,SC)=>{scFl(M,SC,'bus','own');SC.lines.bus*=1.08;SC.q.bus+=4;SC.pc=Math.max(0,SC.pc-8);polBump(SC,'dem',4);polBump(SC,'lib',-4);}},
       {l:'Give high schoolers MBTA passes and keep buses for the young and for special education',n:'Cheaper; some families object',fx:(M,SC)=>{scFl(M,SC,'bus','passes');SC.lines.bus*=1.04;SC.q.bus+=3;polBump(SC,'ind',3);}}]},
-  {id:'sc-iep',when:(M,SC)=>scMon(M,SC)>=11,who:()=>'A father whose son has a special-education plan',txt:(M,SC)=>'“His plan says a one-on-one aide. He’s had three since September, and none for the last five weeks. He sits in the office most afternoons. The law says the district provides it. '+(SC.q.sped<50?'Other parents tell me it’s the same in every building. ':'')+'Do I need a lawyer?”',
+  {id:'sc-iep',where:'Public comment',when:(M,SC)=>scMon(M,SC)>=11,who:()=>'A father whose son has a special-education plan',txt:(M,SC)=>'“His plan says a one-on-one aide. He’s had three since September, and none for the last five weeks. He sits in the office most afternoons. The law says the district provides it. '+(SC.q.sped<50?'Other parents tell me it’s the same in every building. ':'')+'Do I need a lawyer?”',
     ch:[{l:'Raise aide pay so the jobs get filled',n:'Costs every year; aides stay',fx:(M,SC)=>{scFl(M,SC,'aides','pay');SC.lines.sped+=0.3;SC.need.sped*=1.005;SC.q.sped+=3;polBump(SC,'dem',4);polBump(SC,'dsa',3);}},
       {l:'Contract with an agency to fill the gaps',n:'Costs more per hour; faster',fx:(M,SC)=>{scFl(M,SC,'aides','agency');SC.lines.sped+=0.4;SC.q.sped+=2;polBump(SC,'ind',2);}},
       {l:'“I’ll ask the special-education director to look into it.”',n:'Cheap; his lawyer may call',fx:(M,SC)=>{scFl(M,SC,'aides','ask');SC.q.sped-=1;SC.buzz-=0.02;}}]},
@@ -176,7 +178,7 @@ const SC_SCENES=[
     ch:[{l:'Oppose the expansion publicly',n:'The union cheers; choice advocates don’t',fx:(M,SC)=>{scFl(M,SC,'charter','oppose');polBump(SC,'dem',5);polBump(SC,'dsa',3);polBump(SC,'lib',-8);polBump(SC,'biz',-3);}},
       {l:'Partner: share buildings and what works',n:'Choice advocates cheer; the union objects',fx:(M,SC)=>{scFl(M,SC,'charter','partner');polBump(SC,'lib',8);polBump(SC,'biz',5);polBump(SC,'dem',-6);}},
       {l:'Stay neutral; it’s the state’s decision',n:'True; nobody is satisfied',fx:(M,SC)=>{scFl(M,SC,'charter','neutral');}}]},
-  {id:'sc-student',when:(M,SC)=>scMon(M,SC)>=15,who:()=>'The student representative on the committee',txt:(M,SC)=>'“You talk about us a lot. Can I say something? The third-floor bathrooms have been locked since October. The late bus doesn’t run, so kids who play sports walk home in the dark.'+(SC.flags.phones==='pouches'?' And nobody asked us about the phone pouches.':'')+' We have ideas. Nobody asks.”',
+  {id:'sc-student',where:'The committee meeting',when:(M,SC)=>scMon(M,SC)>=15,who:()=>'The student representative on the committee',txt:(M,SC)=>'“You talk about us a lot. Can I say something? The third-floor bathrooms have been locked since October. The late bus doesn’t run, so kids who play sports walk home in the dark.'+(SC.flags.phones==='pouches'?' And nobody asked us about the phone pouches.':'')+' We have ideas. Nobody asks.”',
     ch:[{l:'Fix the bathrooms and run a late bus this month',n:'Small costs; students notice',fx:(M,SC)=>{scFl(M,SC,'student','fix');SC.lines.build+=0.08;SC.lines.bus+=0.08;SC.buzz+=0.02;SC.absent-=0.2;polBump(SC,'ind',3);}},
       {l:'A student advisory council that meets with you every month',n:'Takes your time; builds trust',fx:(M,SC)=>{scFl(M,SC,'student','council');SC.pc=Math.max(0,SC.pc-3);SC.buzz+=0.01;polBump(SC,'dsa',3);polBump(SC,'dem',2);}},
       {l:'“Thank you. We’ll take it under advisement.”',n:'Nothing changes',fx:(M,SC)=>{scFl(M,SC,'student','noted');}}]},
@@ -187,7 +189,7 @@ const SC_SCENES=[
   {id:'sc-career',when:(M,SC)=>scMon(M,SC)>=12,who:()=>'A hospital’s workforce director',txt:()=>'“We need medical assistants and pharmacy techs, and we’d hire your graduates. We’ll pay for half a career pathway at the high school if you pay for the other half: a lab, two instructors, internships.”',
     ch:[{l:'Do it',n:'A cost; a pipeline to real jobs',fx:(M,SC)=>{scFl(M,SC,'career',1);SC.lines.mat-=0.3;SC.ach+=0.3;polBump(SC,'biz',8);polBump(SC,'ind',3);}},
       {l:'Not this year',n:'Money holds',fx:(M,SC)=>{scFl(M,SC,'careerNo',1);polBump(SC,'biz',-3);}}]},
-  {id:'sc-food',when:(M,SC)=>scMon(M,SC)>=17,who:()=>'The food services director',txt:()=>'“Since the state made school meals free for every student, more kids eat with us, and that’s good. But the middle school kitchen was built for half this many. We reheat trays shipped in from a vendor. With a new kitchen we could cook from scratch.”',
+  {id:'sc-food',where:'The middle school kitchen',when:(M,SC)=>scMon(M,SC)>=17,who:()=>'The food services director',txt:()=>'“Since the state made school meals free for every student, more kids eat with us, and that’s good. But the middle school kitchen was built for half this many. We reheat trays shipped in from a vendor. With a new kitchen we could cook from scratch.”',
     ch:[{l:'Renovate the kitchen and cook from scratch',n:'A building cost; better lunches',fx:(M,SC)=>{scFl(M,SC,'food','kitchen');SC.lines.build+=0.25;SC.buzz+=0.02;polBump(SC,'dem',3);polBump(SC,'dsa',3);}},
       {l:'Keep the vendor; ask for better menus',n:'No cost; the trays stay',fx:(M,SC)=>{scFl(M,SC,'food','vendor');polBump(SC,'rep',2);}}]},
   {id:'sc-sro',when:(M,SC)=>scMon(M,SC)>=14,who:()=>'A parent at public comment',txt:()=>'“There was a fight outside the high school last month, and a student was hurt. Some of us want the school resource officers back full time. Others want counselors instead. You have to choose.”',

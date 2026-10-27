@@ -142,7 +142,7 @@ const POL_RSCENES=[
     ch:[{l:'Carry the bill',n:'Trust up; your district grumbles',fx:(M,R)=>{rFl(M,R,'carry','yes');R.trust=clampv(R.trust+0.1,0,1);R.loyal++;rApp(R,-0.03);polBump(R,'dsa',-8);polBump(R,'biz',5);}},
       {l:'Politely decline',n:'Someone else carries it',fx:(M,R)=>{rFl(M,R,'carry','no');R.trust=clampv(R.trust-0.04,0,1);polBump(R,'dsa',3);}}]},
   // what radicalized factions do to a legislator, whatever the party
-  {id:'lf-left',pri:1,when:(M,R)=>R.fac&&R.fac.dsa.rad>=40&&M.t-R.t0>=6,who:()=>'Your district office manager',txt:()=>'“Thirty tenants are sitting in our office with signs. They want you to sign a pledge for rent stabilization and right to counsel. They’re filming.”',
+  {id:'lf-left',where:'Your district office',pri:1,when:(M,R)=>R.fac&&R.fac.dsa.rad>=40&&M.t-R.t0>=6,who:()=>'Your district office manager',txt:()=>'“Thirty tenants are sitting in our office with signs. They want you to sign a pledge for rent stabilization and right to counsel. They’re filming.”',
     ch:[{l:'Sign the pledge',n:'The left relaxes; business and leadership notice',fx:(M,R)=>{rFl(M,R,'lfleft','sign');polBump(R,'dsa',14);polRad(R,'dsa',-15);polBump(R,'biz',-8);if(repParty(R).caucus==='dem')R.trust=clampv(R.trust-0.05,0,1);}},
       {l:'Meet with them, but don’t sign',n:'A long afternoon; some respect',fx:(M,R)=>{rFl(M,R,'lfleft','meet');polBump(R,'dsa',3);polBump(R,'ind',3);polPC(R,-4);}},
       {l:'Close the office for the day',n:'The video makes the rounds',fx:(M,R)=>{rFl(M,R,'lfleft','close');polRad(R,'dsa',10);rApp(R,-0.03);polBump(R,'rep',4);}}]},
@@ -225,7 +225,7 @@ const POL_GSCENES=[
     ch:[{l:'Say the word',n:'The left is energized; the House is furious',fx:(M,G)=>{gMark(M,G,'gpdsa','mobilize');polBump(G,'dsa',12);polRad(G,'dsa',-10);G.leg.house.trust-=0.08;G.flags.push=1;polBump(G,'biz',-6);}},
       {l:'Not yet; let me negotiate first',n:'The House listens; the organizers wait',fx:(M,G)=>{gMark(M,G,'gpdsa','wait');G.leg.house.trust+=0.04;polBump(G,'dsa',-6);}}]},
   // what radicalized factions do to a governor
-  {id:'gf-teach',when:(M,G)=>gPaced(M,G)&&G.fac.dem.rad>=40,who:()=>'The president of the teachers’ union',txt:()=>'“Five thousand teachers are on the State House steps today. Chapter 70 didn’t keep up with costs, and districts are laying people off. We want a commitment, Governor, on the microphone.”',
+  {id:'gf-teach',where:'The State House steps',when:(M,G)=>gPaced(M,G)&&G.fac.dem.rad>=40,who:()=>'The president of the teachers’ union',txt:()=>'“Five thousand teachers are on the State House steps today. Chapter 70 didn’t keep up with costs, and districts are laying people off. We want a commitment, Governor, on the microphone.”',
     ch:[{l:'Commit to fully funding Chapter 70 growth',n:'Democrats relax; the budget tightens',fx:(M,G)=>{gMark(M,G,'gfteach','commit');G.flags.restoreAid=1;G.spend.ch70*=1.01;polBump(G,'dem',12);polRad(G,'dem',-15);polBump(G,'rep',-4);}},
       {l:'Meet the leaders, not the crowd',n:'Costs political capital',fx:(M,G)=>{gMark(M,G,'gfteach','meet');polPC(G,-6);polBump(G,'dem',4);}}]},
   {id:'gf-tax',when:(M,G)=>gPaced(M,G)&&(G.fac.rep.rad>=40||G.fac.lib.rad>=40||G.tax.income>5),who:()=>'A taxpayers’ group',txt:()=>'“We’ve filed a ballot question to cut the sales tax from 6.25% to 5%. We’ll have the signatures. You can support it, fight it, or offer something smaller.”',

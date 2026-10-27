@@ -122,7 +122,7 @@ const RSCENES=[
     ch:[{l:'“Help me write my next bill. You’ll have a seat at the table.”',n:'She stays out; you owe her',fx:(M,R)=>{R.flags.chal='ally';R.primaryAdj=-0.15;}},
       {l:'“Run if you want. I’ll run on my record.”',n:'A real primary',fx:(M,R)=>{R.flags.chal='run';R.primaryAdj=0.2;}}]}];
 function repSceneChoose(M,R,i){const P=R.pending;if(!P||P.kind!=='scene')return;const sc=RSCENES.find(x=>x.id===P.id),c=sc&&sc.ch[i];if(!c)return;const before=Object.assign({},R.flags);c.fx(M,R);R.ft=R.ft||{};for(const k in R.flags)if(before[k]!==R.flags[k])R.ft[k]=M.t;
-  const w=typeof sc.who==='function'?sc.who(M,R):sc.who;repNote(R,M.t,w+': you chose to '+c.l.replace(/^“|”$/g,'').replace(/^./,x=>x.toLowerCase()),'info');R.pending=null;}
+  const w=typeof sc.who==='function'?sc.who(M,R):sc.who;repNote(R,M.t,recapLine(w,c.l),'info');R.pending=null;}
 function repEpilogue(M,R){const f=R.flags||{},L=[];
   if(f.rules==='yes')L.push('You voted for leadership’s rules'+(f.rules2==='flip'?', then came around to opening committee votes':'')+'.');if(f.rules==='reform')L.push('You voted to open committee votes'+(f.rules3==='face'?' and became the face of the ballot campaign':'')+'.');
   if(f.home==='law')L.push('Your district’s tenant petition became law, a rare thing on Beacon Hill.');else if(f.home==='reported'||f.home==='merits'||f.home==='push')L.push('You pushed your district’s tenant petition; it died with the session, like most.');else if(f.home==='dodge'||f.home==='sit')L.push('Your district’s tenant petition sat in committee without a hearing.');else if(f.home==='no')L.push('You told your district its tenant petition wouldn’t pass, and didn’t file it.');
@@ -131,6 +131,7 @@ function repEpilogue(M,R){const f=R.flags||{},L=[];
   if(typeof stories2Epilogue==='function')L.push(...stories2Epilogue('rep',R));
   if(typeof term2Epilogue==='function')L.push(...term2Epilogue('rep',R));
   if(f.chal==='ally')L.push('The organizer who might have challenged you helped write your bills instead.');if(f.chal==='run')L.push('You faced a real primary.');
+  if(f.office==='fast')L.push('Your district office returned every call within a day.');if(f.office==='triage')L.push('Your district office took the hardest cases first.');if(f.office==='bills')L.push('You sent casework to the agencies and spent your time on bills.');
   return L;}
 // the vote for leader: everyone votes for the leader; the few who don't are remembered
 function repSpeaker(M,R,choice){const lead=R.chamber==='House'?CHAMBERS.house.leader:CHAMBERS.senate.leader;

@@ -93,7 +93,7 @@ function rcExplain(M,r,s,mh,i){const pts=rcPts(mh,s);if(pts.length<2)return'';i=
   // what happened in between
   const notes=[];for(let k=i;k>j;k--)for(const[kd,tx]of(pts[k].notes||[])){if(/^(Councillor|City election|Re-elected)/.test(tx)&&!/(budget|elect)/i.test(s.t+' '+tx))continue;notes.push([pts[k].t,kd,tx]);}
   const resident=tx=>/^[A-ZÁÉÍÓÚÑ][\wáéíóúñ’'-]+ [A-ZÁÉÍÓÚÑ][\wáéíóúñ’'-]+ (of|from) /.test(tx)||/^[A-ZÁÉÍÓÚÑ][\wáéíóúñ’'-]+ [A-ZÁÉÍÓÚÑ][\wáéíóúñ’'-]+, /.test(tx);
-  const rank=([,kd,tx])=>/: you said |^Budget adopted|budget|^You |council|override|levy/i.test(tx)&&!resident(tx)?0:resident(tx)?3:kd==='bad'||kd==='warn'?1:2;
+  const rank=([,kd,tx])=>/: you said |; you decided: |^Budget adopted|budget|^You |council|override|levy/i.test(tx)&&!resident(tx)?0:resident(tx)?3:kd==='bad'||kd==='warn'?1:2;
   notes.sort((x,y)=>rank(x)-rank(y)||y[0]-x[0]);{let r=0;for(let q=notes.length-1;q>=0;q--)if(rank(notes[q])===3&&++r>1)notes.splice(q,1);}
   if(notes.length)why.push('<p class="rc-wl">What happened in these months</p><ul class="rc-notes">'+notes.slice(0,5).map(([t,kd,tx])=>'<li class="'+kd+'"><time>'+esc(rcDate(M,r,t))+'</time>'+esc(tx)+'</li>').join('')+'</ul>');
   else why.push('<p class="note">Nothing you decided in these months. '+(s.cmp?'It moved with the region’s economy, prices and people moving.':'This is the slow drift: costs rising, prices, people moving.')+'</p>');

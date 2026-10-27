@@ -213,7 +213,7 @@ GSCENES.push(
     ch:[{l:'Tie it to the MBTA: a payroll tax on big employers for transit',n:'Business opposes; riders see trains',fx:(M,G)=>{G.flags.rev2='transit';G.leg.house.trust-=0.04;const ok=stRnd(G)<0.35;if(ok){G.spend.transport+=0.3;G.fund=Math.max(G.fund,1.1);M.transit.fund=G.fund;M.transit.forceTT=true;govNote(G,M.t,'The Legislature passed a transit payroll tax.','good');}else govNote(G,M.t,'The transit tax died in Ways and Means.','warn');}},
       {l:'Close corporate tax loopholes instead',n:'Less money; an easier vote',fx:(M,G)=>{G.flags.rev2='corp';G.rainy+=0.15;G.leg.house.trust+=0.02;}},
       {l:'Drop it',n:'The Speaker relaxes',fx:(M,G)=>{G.flags.rev2='dropped';G.leg.house.trust+=0.04;}}]},
-  {id:'g-aid-kept',when:(M,G)=>G.flags.aidPromise&&G.yr>=1&&G.aidG>=0.03&&!G.flags.aidCheck,who:()=>GCAST.mayor,txt:()=>'“The mayors met this morning. You said local aid would grow with revenue, and it did. I don’t say this often to a governor: thank you. Ask us for something.”',
+  {id:'g-aid-kept',where:'A meeting of mayors',when:(M,G)=>G.flags.aidPromise&&G.yr>=1&&G.aidG>=0.03&&!G.flags.aidCheck,who:()=>GCAST.mayor,txt:()=>'“The mayors met this morning. You said local aid would grow with revenue, and it did. I don’t say this often to a governor: thank you. Ask us for something.”',
     ch:[{l:'“Back my housing bill when it comes up.”',n:'The mayors lobby for you',fx:(M,G)=>{G.flags.aidCheck='kept';G.flags.mayors=1;G.buzz+=0.02;}},
       {l:'“Just keep the trains running on your end.”',n:'Goodwill banked',fx:(M,G)=>{G.flags.aidCheck='kept';G.buzz+=0.02;}}]},
   {id:'g-aid-broken',when:(M,G)=>G.flags.aidPromise&&G.yr>=1&&G.aidG<0.025&&!G.flags.aidCheck,who:()=>CHAMBERS.house.leader,txt:(M,G)=>'“You gave me your word that local aid would grow with revenue. It’s growing '+(G.aidG*100).toFixed(1)+'%. My members are getting calls from every select board in their districts.”',
@@ -243,8 +243,9 @@ function govEpilogue(M,G){const f=G.flags||{},L=[];
   if(typeof polGovEpilogue==='function')L.push(...polGovEpilogue(M,G));
   if(typeof stories2Epilogue==='function')L.push(...stories2Epilogue('gov',G));
   if(typeof term2Epilogue==='function')L.push(...term2Epilogue('gov',G));
+  if(f.college==='fund')L.push('You paid community college instructors enough to shorten the nursing and trades waitlists.');if(f.college==='partner')L.push('Hospitals and unions lent instructors to the community colleges.');if(f.college==='hold')L.push('Community college waitlists grew while enrollment rose.');
   return L;}
-function govSceneChoose(M,G,i){const P=G.pending;if(!P||P.kind!=='scene')return;const s=GSCENES.find(x=>x.id===P.id),c=s&&s.ch[i];if(!c)return;const before=Object.assign({},G.flags);c.fx(M,G);G.ft=G.ft||{};for(const k in G.flags)if(before[k]!==G.flags[k])G.ft[k]=M.t;govNote(G,M.t,s.who()+': you said '+c.l.replace(/^“|”$/g,'').replace(/^./,x=>x.toLowerCase()),'info');G.pending=null;}
+function govSceneChoose(M,G,i){const P=G.pending;if(!P||P.kind!=='scene')return;const s=GSCENES.find(x=>x.id===P.id),c=s&&s.ch[i];if(!c)return;const before=Object.assign({},G.flags);c.fx(M,G);G.ft=G.ft||{};for(const k in G.flags)if(before[k]!==G.flags[k])G.ft[k]=M.t;govNote(G,M.t,recapLine(s.who(),c.l),'info');G.pending=null;}
 
 // ---- every month ----
 function govMonth(M,P,t){const G=M.gov2;if(!G||G.over)return;const mo=(t-1)%12;if(G.honey>0)G.honey--;G.buzz*=0.93;G.W=hallWage(M);
