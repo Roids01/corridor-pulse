@@ -25,14 +25,14 @@ export const CORE = [
   "state.js",               // the Corner Office: govern Massachusetts
   "data/ma-districts.js",   // State House and Senate districts as shares of towns
   "data/ma-finance.js",     // DESE school finance and DLS debt-exclusion votes by town
-  "house.js", "legis.js", "politics.js", "stories2.js", "term2.js",               // the State House: one of 160 representatives or 40 senators
+  "house.js", "legis.js", "politics.js", "stories2.js", "term2.js", "school.js",               // the State House: one of 160 representatives or 40 senators
   "data/corridor.js",       // the 13 Chelsea and Boston neighbourhoods
   "data/corridor-geo.js",   // their boundaries
   "map.js",                 // the map canvas
   "city.js",                // city view: a day of commuters, trains and buses on the map
   "report.js",              // industries card and "what did it do?" reports
   "data/history.js",        // 2019-2024 data and events
-  "family.js", "share.js", "history-check.js", "tour.js", "challenges.js", "art.js", "extras.js", "hall-ui.js", "gov-ui.js", "house-ui.js", "lobby.js",
+  "family.js", "share.js", "history-check.js", "tour.js", "challenges.js", "art.js", "extras.js", "hall-ui.js", "school-ui.js", "gov-ui.js", "house-ui.js", "lobby.js",
   "ui.js"                   // the dashboard; starts everything
 ];
 const SITE_ONLY = ["site.js"]; // street map, live MBTA, live Corridor Pulse data

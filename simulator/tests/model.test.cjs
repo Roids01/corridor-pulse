@@ -550,3 +550,29 @@ test("Second terms: a re-elected governor and a continuing city manager get seco
   for (let i = 0; i < 16; i++) { S.step(C, P); const k = H.pending && H.pending.kind; if (k === "scene") { seen.push(H.pending.id); S.sceneChoose(C, H, 1); } else if (k === "event") S.eventChoose(C, H, 0); else if (k === "budget") S.hallSubmit(C, H, S.hallAuto(C, H), true); else if (k) H.pending = null; }
   assert.ok(seen.some((id) => /^sx-/.test(id)), "new second-term stories appear: " + seen.join(","));
 });
+
+test("School Committee: chair a term, pass budgets inside the city's offer, and face the voters", () => {
+  const M = S.newModel(Object.assign({ seed: 31 }, PLACES.corridor())), P = Object.assign({}, S.DEFAULTS);
+  for (let i = 0; i < 2; i++) S.step(M, P);
+  S.eraStart(M, M.zones.findIndex((z) => z.id === "chelsea"), "present", {}); M.hall.pending = null;
+  const SC = S.committeeStart(M); assert.ok(SC && M.hall.ai && SC.board.length === 8, "eight district members and you");
+  assert.ok(Math.abs(SC_sum(SC) - M.hall.spend.schools) < 0.01, "the lines add up to the city's school budget");
+  S.scPick(M, SC, "dsa"); SC.pending = null; const seen = []; let budgets = 0;
+  for (let i = 0; i < 26; i++) { S.step(M, P); const k = SC.pending && SC.pending.kind;
+    if (k === "scene") { seen.push(SC.pending.id); S.schoolScene(M, SC, 0); }
+    else if (k === "budget") { const p = S.scBase(SC); let pr = S.scProject(SC, p), n = 0; while (pr.gap > 0.001 && n < 300) { for (const l of S.SC_LINES) p.d[l.k] -= 0.1; pr = S.scProject(SC, p); n++; } for (const b of SC.board) b.trust = 0.7; const r = S.scSubmit(M, SC, p); assert.ok(r.ok, r.msg); budgets++; }
+    else if (k === "term") break; }
+  assert.ok(budgets >= 2 && seen.length >= 5, "two budgets and several decisions: " + seen.join(","));
+  assert.ok(M.hall && !M.hall.pending, "the city ran itself");
+  const r = S.scReport(M, SC); assert.ok(r.ideo && r.g.length === 7, "a four-part scorecard");
+  assert.ok(SC.vote !== undefined || SC.over, "an election was held");
+});
+function SC_sum(SC) { return S.SC_LINES.reduce((s, l) => s + SC.lines[l.k], 0); }
+
+test("No two source files declare the same top-level function (a later one would silently replace the earlier)", () => {
+  const fs = require("fs"), path = require("path"), dir = path.join(__dirname, "..", "src"), seen = {}, dup = [];
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".js"))) {
+    for (const m of fs.readFileSync(path.join(dir, f), "utf8").matchAll(/^function ([A-Za-z0-9_$]+)\(/gm)) { if (seen[m[1]] && seen[m[1]] !== f) dup.push(m[1] + " in " + seen[m[1]] + " and " + f); seen[m[1]] = f; }
+  }
+  assert.deepEqual(dup, []);
+});

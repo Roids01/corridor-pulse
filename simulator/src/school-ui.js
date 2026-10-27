@@ -1,0 +1,60 @@
+// ===== The School Committee card: drawn in City Hall's place while you chair the committee =====
+let SDRAFT=null,STAB=null;
+const scWhen=(M,t)=>M.hall&&typeof hwhen==='function'?hwhen(M.hall,t):whenLong(t);
+const scPct=v=>(v>0?'+':'')+(+v).toFixed(1)+'%';
+const SC_SHARES={dem:0.347,rep:0.05,ind:0.593,lib:0.005,dsa:0,biz:0};
+function schoolRun(){if(CHAL){CHAL=null;renderChal();}if(CITY&&CITY.on)setCity(false);place='corridor';$('s-place').value=place;sizeMult=2.5;$('s-size').value='2.5';
+  say('Building Chelsea and its neighbors: this takes a few seconds…');setTimeout(()=>{reset();syncControls();const M=A.M;const zi=M.zones.findIndex(z=>z.id==='chelsea');if(zi<0)return;hallRun(zi,{era:'present',diff:'easy'});const H=M.hall;if(!H)return;H.pending=null;
+    committeeStart(M);SDRAFT=null;STAB=null;logEv(M,'You became chair of the Chelsea School Committee','good');dirty=true;renderHall();if(playing)$('b-play').click();},40);}
+function schoolTick(){const SC=A.M.school;if(!SC)return;if(SC.pending&&playing){$('b-play').click();SDRAFT=null;renderHall();const k=SC.pending.kind;say(k==='budget'?'Budget season: the city has made its offer. Write the schools’ budget and get five votes.':k==='scene'?'Someone is waiting to see the chair.':k==='term'?'Your term in review.':'');$('hall-card').scrollIntoView({behavior:'smooth',block:'start'});}}
+function schoolLeave(){const M=A.M;if(typeof autoClear==='function')autoClear();M.school=null;M.hall=null;SDRAFT=null;dirty=true;renderHall();}
+function renderSchool(el){const M=A.M,SC=M.school,tab=STAB||'now';el.dataset.desk='Chelsea School Committee · chair';el.dataset.tab=tab;
+  let h='<div class="rhead"><h2>Chelsea School Committee</h2><div class="row"><button data-sc-leave>'+(SC.over?'Close':'Resign')+'</button></div></div>'+
+    '<p class="note">You chair a nine-member committee: eight district seats and yours, at large. It sets the schools’ budget inside what the city and the state give, hires the superintendent and answers to families every two years. About '+SC.enr.toLocaleString()+' students. The city runs itself around you.</p>';
+  if(SC.over)h+='<div class="hall-over"><b>Your time on the committee is over.</b> '+esc(SC.over.why)+'</div>';
+  const P=SC.pending;h+='<div class="hall-tabs">'+[['now',P?(P.kind==='budget'?'Budget':P.kind==='intro'?'Story':P.kind==='term'?'Review':'Decision'):'Desk'],['council','Committee'],['about','About']].map(([k,n])=>'<button data-sc-tab="'+k+'" class="'+(tab===k?'on':'')+'">'+esc(n)+'</button>').join('')+'</div>';
+  // the desk
+  h+='<div class="hall-sec" data-tab="now">';
+  h+='<div class="kpis hall-kpis">'+kpiT('Meeting expectations',Math.round(SC.ach)+'%',SC.ach<SC.ach0-1?'bad':'','students on state tests · started at '+Math.round(SC.ach0)+'% (simulated)')+kpiT('Chronically absent',Math.round(SC.absent)+'%',SC.absent>SC.absent0+1?'bad':'','missed one day in ten · started at '+Math.round(SC.absent0)+'%')+
+    kpiT('Teacher turnover',Math.round(SC.turnover)+'%',SC.turnover>SC.turnover0+1?'bad':'','left last year')+kpiT('Buses on time',Math.round(SC.onTime)+'%',SC.onTime<85?'bad':'','')+kpiT('Special education',SC.flags.spedFlag?'Flagged':'In compliance',SC.flags.spedFlag?'bad':'','state review')+kpiT('Approval',Math.round(SC.approval*100)+'%',SC.approval<0.45?'bad':'','families and taxpayers')+'</div>';
+  if(typeof polStrip==='function')h+=polStrip(SC,'data-sc-tab','council',SC.ideo?POL_SHORT[SC.ideo]:'Chair');
+  if(P&&!SC.over)h+=P.kind==='intro'?scIntro(M,SC):P.kind==='budget'?scBudgetPanel(M,SC):P.kind==='scene'?scSceneCard(M,SC):P.kind==='term'?scTermCard(M,SC):'';
+  if(SC.paper.length)h+='<div class="hall-paper"><div class="hp-mast">The Chelsea Ledger <span>a newspaper invented for the game</span></div>'+SC.paper.slice(0,4).map((p,i)=>'<div class="hp-item'+(i===0?' lead':'')+'"><time>'+esc(scWhen(M,p.t))+'</time><b>'+esc(p.head)+'</b>'+(p.sub?'<span>'+esc(p.sub)+'</span>':'')+'</div>').join('')+'</div>';
+  h+='<h3>Inbox</h3><ol class="timeline hall-inbox">'+SC.inbox.slice(0,8).map(n=>'<li class="'+n.kind+'"><time>'+esc(scWhen(M,n.t))+'</time><span>'+esc(n.txt)+'</span></li>').join('')+'</ol></div>';
+  // the committee
+  h+='<div class="hall-sec" data-tab="council">'+(typeof polTable==='function'?polTable(SC,SC_SHARES,'Six factions watch the schools: teachers and Democrats want class sizes and a fair contract; Republicans and Libertarians want results without new asks; the left wants newcomers and special education fully funded; business wants graduates ready for work; independents want things to work. Shares are Chelsea’s registration (October 2024).','Political capital ('+Math.round(SC.pc)+') grows with approval and the committee’s trust; contested choices spend it, and you can spend 8 a vote to bring a member along on the budget.'):'')+
+    '<h3>The committee</h3><div class="hall-board">'+SC.board.map(b=>'<div class="hb"><b>'+esc(b.name)+'</b><span>'+esc(b.seat)+' · <b class="facl f-'+b.fac+'">'+esc(POL_SHORT[b.fac])+'</b> · '+Math.round(b.owners*100)+'% homeowners</span><span>Cares most about: '+esc(b.pref==='fiscal'?'the bottom line':SC_LINES.find(l=>l.k===b.pref).name)+'</span><span class="hb-trust">Trusts you '+Math.round(b.trust*100)+'%</span></div>').join('')+'</div></div>';
+  // how it works
+  h+='<div class="hall-sec" data-tab="about"><h3>How it really works</h3><ul class="hall-own"><li>The state’s Chapter 70 formula sets a foundation budget for each district and pays most of it in a city like Chelsea: about '+fmtM(SC.ch70)+' of a '+fmtM(SC.found)+' foundation budget. The city must add a required local contribution, about '+fmtM(SC.req)+' (DESE, FY2026).</li><li>The committee can’t raise taxes. It can ask the city for more; the city manager and council decide.</li><li>Special education, transportation and health insurance grow faster than anything else. Holding every line usually doesn’t balance.</li><li>Teachers’ strikes are illegal for public employees in Massachusetts. Several districts had them anyway in 2024.</li><li>Voters ended the MCAS graduation requirement in November 2024; districts now set their own standards.</li></ul><p class="note">How the budget splits across lines is approximate, typical of an urban Massachusetts district. Test results, attendance and turnover are simulated, starting near the levels of districts like Chelsea, not Chelsea’s published figures. The people are invented.</p></div>';
+  if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h;}}
+function scIntro(M,SC){return'<div class="hall-budget hall-story"><div class="hs-kicker">'+esc(scWhen(M,M.t))+' · Chelsea High School library</div><p>The committee meets in the high school library on the first Thursday of the month. Tonight it elected you chair. The superintendent slides a binder across the table: the budget, the enrollment, the buses, the contract that expires next summer.</p><p>You can’t raise taxes. You can decide what the money does, ask the city for more, and answer to families in two years.</p>'+
+  '<h3>How do you want to chair it?</h3><div class="hall-choices"><button data-sc-ideo="none"><b>As a pragmatist</b><span>No fixed platform: results, budgets on time, families served.</span></button>'+POL_ORDER.map(k=>{const I=SC_IDEOS[k];return'<button data-sc-ideo="'+k+'"><b>As '+esc(I.who)+'</b><span>'+esc(I.blurb)+'</span></button>';}).join('')+'</div></div>';}
+function scBudgetPanel(M,SC){if(!SDRAFT)SDRAFT=scBase(SC);const p=SDRAFT,pr=scProject(SC,p),w=scWhip(M,SC,p);
+  const rows=SC_LINES.map(l=>{const v=p.d[l.k],nx=pr.lines[l.k],r=nx/(SC.need[l.k]*(1+l.g));const svc=r<0.97?['bad','Services slip']:r<0.995?['warn','Slight slip']:r>1.01?['good','Improves']:['ok','Holds'];
+    const lv=[['Cut',l.g*100-4],['Trim',l.g*100-2],['Hold',l.g*100],['Improve',l.g*100+2],['Invest',l.g*100+4]];
+    return'<div class="dept"><div class="dh"><b>'+esc(l.name)+'</b><span class="svc '+svc[0]+'">'+svc[1]+'</span></div><div class="dm">'+fmtM(SC.lines[l.k])+' → <b>'+fmtM(nx)+'</b> ('+scPct(v)+') <span class="chal-meta">'+esc(l.note)+' · costs grow '+(l.g*100).toFixed(1)+'% a year</span></div>'+
+      '<div class="lv" role="group" aria-label="'+esc(l.name)+' level">'+lv.map(([n,x])=>'<button type="button" data-sc-bd="'+l.k+'" data-v="'+x.toFixed(1)+'" class="'+(Math.abs(v-x)<0.05?'on':'')+'"><span>'+n+'</span><small>'+scPct(x)+'</small></button>').join('')+'</div></div>';}).join('');
+  const gap=pr.gap,need=Math.max(0,5-w.yes);
+  return'<div class="hall-budget"><h3>Next year’s school budget</h3><p class="note">The city is offering <b>'+fmtM(SC.offer)+'</b>, '+(((SC.offer/SC.budget)-1)*100).toFixed(1)+'% more than this year. Holding every line at its rising cost would take '+fmtM(SC_LINES.reduce((s,l)=>s+SC.lines[l.k]*(1+l.g),0))+'.</p>'+
+    '<div class="depts">'+rows+'</div><p class="hall-sum">Budget '+fmtM(pr.tot)+' · city’s offer '+fmtM(SC.offer)+' · '+(gap>0.001?'<b class="bad-t">'+fmtM(gap)+' over</b>':'balanced'+(gap<-0.05?', '+fmtM(-gap)+' unspent':''))+'</p>'+
+    '<p class="note">Count: <b>'+w.yes+' of 9</b> would vote yes (you’re one)'+(w.yes>=5?'.':', five needed.')+'</p>'+
+    (need>0&&SC.pc>=need*8?'<p class="note"><button type="button" data-sc-pcv="'+need+'">Spend '+need*8+' political capital to win '+need+' more</button></p>':'')+
+    '<div class="row">'+(SC.askedThisYear?'':'<button data-sc-ask>Ask the city for more</button>')+'<button data-sc-level>Fit it to the offer</button><button class="primary" data-sc-send>Put it to a vote</button></div><p class="note" id="sc-msg"></p></div>';}
+function scSceneCard(M,SC){const s=SC_SCENES.find(x=>x.id===SC.pending.id);if(!s)return'';const w=typeof s.who==='function'?s.who(M,SC):s.who;
+  return'<div class="hall-budget hall-story"><div class="hs-kicker">'+esc(scWhen(M,M.t))+' · '+esc(w)+'</div><p class="hs-line">'+esc(s.txt(M,SC))+'</p><div class="hall-choices">'+s.ch.map((c,i)=>'<button data-sc-scene="'+i+'"><b>'+esc(c.l)+'</b><span>'+esc(c.n)+'</span></button>').join('')+'</div></div>';}
+function scTermCard(M,SC){const r=SC.report;if(!r)return'';const ep=scEpilogue(M,SC);
+  return'<div class="hall-budget"><h3>Your term in review '+stars(r.stars)+' <span class="hall-score">'+r.score+' points</span></h3>'+(r.ideo?winRule():'')+goalsList(r.g)+(ep.length?'<h3>Your schools</h3><p class="hall-story">'+ep.map(esc).join(' ')+'</p>':'')+
+    '<div class="row">'+(SC.over?'':'<button class="primary" data-sc-more>Keep going: another two years</button>')+'<button data-sc-leave>Leave the committee</button></div></div>';}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-sc-start],[data-sc-tab],[data-sc-ideo],[data-sc-bd],[data-sc-ask],[data-sc-level],[data-sc-send],[data-sc-pcv],[data-sc-scene],[data-sc-more],[data-sc-leave]');if(!t)return;
+  if(t.dataset.scStart!==undefined){schoolRun();return;}
+  const M=A.M,SC=M.school;if(!SC)return;const go=()=>{dirty=true;renderHall();if(!playing&&!SC.pending)$('b-play').click();};
+  if(t.dataset.scTab){STAB=t.dataset.scTab;renderHall();return;}
+  if(t.dataset.scLeave!==undefined){schoolLeave();return;}
+  if(t.dataset.scIdeo!==undefined){scPick(M,SC,t.dataset.scIdeo);SC.pending=null;return go();}
+  if(t.dataset.scBd){SDRAFT=SDRAFT||scBase(SC);SDRAFT.d[t.dataset.scBd]=+t.dataset.v;renderHall();return;}
+  if(t.dataset.scAsk!==undefined){scAsk(M,SC);renderHall();return;}
+  if(t.dataset.scLevel!==undefined){SDRAFT=SDRAFT||scBase(SC);let pr=scProject(SC,SDRAFT),n=0;while(pr.gap>0.001&&n<300){for(const l of SC_LINES)SDRAFT.d[l.k]=+(SDRAFT.d[l.k]-0.1).toFixed(2);pr=scProject(SC,SDRAFT);n++;}renderHall();return;}
+  if(t.dataset.scPcv){const n=+t.dataset.scPcv;if(scPcVotes(M,SC,SDRAFT,n))renderHall();return;}
+  if(t.dataset.scSend!==undefined){const r=scSubmit(M,SC,SDRAFT||scBase(SC));if(!r.ok){const m=$('sc-msg');if(m)m.textContent=r.msg;return;}SDRAFT=null;return go();}
+  if(t.dataset.scScene!==undefined){schoolScene(M,SC,+t.dataset.scScene);return go();}
+  if(t.dataset.scMore!==undefined){schoolContinue(SC);return go();}});
