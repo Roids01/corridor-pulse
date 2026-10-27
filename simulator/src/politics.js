@@ -87,9 +87,11 @@ function polRepPrimary(M,R,t){const P=repParty(R);if(!P.caucus){repNote(R,t,'Une
 // the November race without the luck: what the polls would say, and why
 function polRepProjection(R){const P=repParty(R),f=R.fac,c=R.cross||0,parts=[];let v;
   if(P.caucus==='dem'){if(R.lean>0.7)return{v:1,unopposed:true,parts:[]};v=R.lean*0.7+R.approval*0.35+(f.ind.sup-50)/500;parts.push(['Your district’s Democratic lean',R.lean*0.7],['Your approval',R.approval*0.35],['Independents',(f.ind.sup-50)/500]);}
-  else if(P.caucus==='rep'){const base=(1-R.lean)*0.75;v=base+R.approval*0.25+0.02+c*0.85+(f.ind.sup-50)/400+(f.rep.sup-50)/600;parts.push(['Republican-leaning voters in the district',base+0.02],['Your approval ('+Math.round(R.approval*100)+'%)',R.approval*0.25],['Crossover credit from local fights',c*0.85],['Independents and your base',(f.ind.sup-50)/400+(f.rep.sup-50)/600]);}
+  else if(P.caucus==='rep'){const base=(1-R.lean)*0.75;v=base+R.approval*0.2+0.02+c*0.7+(f.ind.sup-50)/400+(f.rep.sup-50)/600;parts.push(['Republican-leaning voters in the district',base+0.02],['Your approval ('+Math.round(R.approval*100)+'%)',R.approval*0.2],['Crossover credit from local fights',c*0.7],['Independents and your base',(f.ind.sup-50)/400+(f.rep.sup-50)/600]);}
   else if(R.party==='ind'){v=0.01+R.approval*0.4+c*0.6+(f.ind.sup-50)/300;parts.push(['Your approval ('+Math.round(R.approval*100)+'%)',R.approval*0.4+0.01],['Crossover credit from local fights',c*0.6],['Independents',(f.ind.sup-50)/300]);}
   else{v=0.06+R.approval*0.42+c*0.5+(f.lib.sup+f.ind.sup-100)/400;parts.push(['Your approval ('+Math.round(R.approval*100)+'%)',R.approval*0.42+0.06],['Crossover credit from local fights',c*0.5],['Libertarians and independents',(f.lib.sup+f.ind.sup-100)/400]);}
+  // outside the two parties, a deep-blue district's Democratic nominee starts with most of the vote
+  if(!P.caucus){const pull=Math.max(0,R.lean-0.55)*0.6;if(pull>0){v-=pull;parts.push(['The Democratic nominee’s head start in this district',-pull]);}}
   const core=f[P.core].sup;if(core<45){v-=(45-core)/300;parts.push(['Your base staying home',-(45-core)/300]);}
   return{v,parts};}
 function polRepWhy(R,pr){const opp=repParty(R).caucus?'':'';const lines=pr.parts.map(([k,x])=>k+': '+(x>=0?'+':'−')+Math.round(Math.abs(x)*100));
