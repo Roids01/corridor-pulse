@@ -102,17 +102,18 @@ let RC_KEY='';
 function renderRoleCharts(){const el=$('role-charts');if(!el)return;const M=A.M,r=rcRole(M);const mh=r&&r.X.mh;
   if(!r||!mh||mh.length<2){el.hidden=true;RC_KEY='';return;}el.hidden=false;
   // rebuild only when something changed, so a tap isn't lost to a redraw between press and release
-  const key=r.k+'|'+mh.length+'|'+mh[mh.length-1].t+'|'+JSON.stringify(RC_HOVER)+'|'+JSON.stringify(RC_SEL)+'|'+(typeof TOK!=='undefined'&&TOK.isDark?1:0);if(key===RC_KEY&&el.innerHTML)return;RC_KEY=key;
+  const key=(r.X.coachWhy?1:0)+r.k+'|'+mh.length+'|'+mh[mh.length-1].t+'|'+JSON.stringify(RC_HOVER)+'|'+JSON.stringify(RC_SEL)+'|'+(typeof TOK!=='undefined'&&TOK.isDark?1:0);if(key===RC_KEY&&el.innerHTML)return;RC_KEY=key;
   const card=r.k==='gov'?$('gov-card'):r.k==='rep'?$('rep-card'):$('hall-card');if(card&&card.nextElementSibling!==el)card.insertAdjacentElement('afterend',el);
   const specs=RC_SPECS[r.k];
   // the explanation: the chart and month you're on, or the one you tapped, or approval this season
   const f=RC_SEL;let fs=f&&specs.find(x=>x.k===f.k)||specs[0],fi=f&&f.k===fs.k?f.i:rcPts(mh,fs).length-1;
   if(!f){const ps=rcPts(mh,fs),js=rcJumps(fs,ps);if(js.length&&js[js.length-1]>=ps.length-4)fi=js[js.length-1];}
-  el.innerHTML='<h2>'+esc(RC_TITLE[r.k])+'</h2><p class="note">What your choices are doing, from the day you took office. Tap a chart to see why it moved. <span class="rc-kk">B</span> a budget passed, <span class="rc-kk">E</span> an election, <span class="rc-kk">○</span> one of the biggest moves.</p><div class="rc-grid">'+specs.map(s=>rcChart(M,r,s,mh)).join('')+'</div>'+
+  const coachWhy=!r.X.coachWhy&&mh.length>=4&&!(typeof guideOff==='function'&&guideOff())?'<div class="gbar rc-coach"><div class="gbar-k">New</div><b>Tap a chart to see why it moved</b><p>Each chart follows your time in office. Tap any month and the panel below explains it: what residents felt, how your city compared with the region, and what you decided.</p></div>':'';
+  el.innerHTML='<h2>'+esc(RC_TITLE[r.k])+'</h2>'+coachWhy+'<p class="note">What your choices are doing, from the day you took office. Tap a chart to see why it moved. <span class="rc-kk">B</span> a budget passed, <span class="rc-kk">E</span> an election, <span class="rc-kk">○</span> one of the biggest moves.</p><div class="rc-grid">'+specs.map(s=>rcChart(M,r,s,mh)).join('')+'</div>'+
     '<h3>Why did it move?</h3>'+rcExplain(M,r,fs,mh,fi);}
 if(typeof document!=='undefined'){
   const at=(e)=>{const c=e.target.closest&&e.target.closest('.rc-chart');if(!c)return null;const sv=c.querySelector('svg');if(!sv)return null;const r=sv.getBoundingClientRect(),M=A.M,ro=rcRole(M);if(!ro||!ro.X.mh)return null;
     const s=RC_SPECS[ro.k].find(x=>x.k===c.dataset.rc);const n=rcPts(ro.X.mh,s).length;const fx=e.clientX!==undefined&&e.clientX>=r.left&&e.clientX<=r.right?(e.clientX-r.left)/r.width:1;return{k:s.k,i:Math.round(fx*(n-1))};};
   document.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;const p=at(e);if(!p){if(RC_HOVER&&!(e.target.closest&&e.target.closest('#role-charts'))){RC_HOVER=null;renderRoleCharts();}return;}if(RC_HOVER&&RC_HOVER.k===p.k&&RC_HOVER.i===p.i)return;RC_HOVER=p;renderRoleCharts();});
-  document.addEventListener('pointerdown',e=>{const p=at(e);if(!p)return;RC_SEL=p;RC_HOVER=null;renderRoleCharts();if(window.innerWidth<761){const w=document.querySelector('#role-charts .rc-why');if(w)setTimeout(()=>w.scrollIntoView({behavior:'smooth',block:'nearest'}),60);}});
+  document.addEventListener('pointerdown',e=>{const p=at(e);if(!p)return;RC_SEL=p;{const ro=rcRole(A.M);if(ro)ro.X.coachWhy=1;}RC_HOVER=null;renderRoleCharts();if(window.innerWidth<761){const w=document.querySelector('#role-charts .rc-why');if(w)setTimeout(()=>w.scrollIntoView({behavior:'smooth',block:'nearest'}),60);}});
   document.addEventListener('keydown',e=>{const c=e.target.closest&&e.target.closest('.rc-chart');if(!c||(e.key!=='Enter'&&e.key!==' '))return;e.preventDefault();const ro=rcRole(A.M);if(!ro)return;const s=RC_SPECS[ro.k].find(x=>x.k===c.dataset.rc);RC_SEL={k:s.k,i:rcPts(ro.X.mh,s).length-1};renderRoleCharts();});}
