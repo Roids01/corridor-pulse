@@ -100,29 +100,7 @@ function hallHearing(M,H){const z=M.zones[H.z],hh=M.hh.filter(h=>h.zone===H.z);c
   for(const o of H.orgs)if(o.ask&&hallRnd(H)<o.power*0.8){const d=orgDef(H,o.id);sp.push({who:'A speaker for '+d.name,txt:'“'+o.ask+'.”',k:d.role==='env'?'env':d.role==='biz'||d.role==='industry'?'tax':d.role==='unions'?'schools':'housing',org:o.id});}
   H.hearing={t:M.t,sp};H.sal={};for(const s of sp)H.sal[s.k]=(H.sal[s.k]||0)+0.25;}
 
-// ---- 311: complaints, and whose they are ----
-const C311={chelsea:{city:['Broadway','Washington Avenue','Shurtleff Street','Spencer Avenue','Hawthorn Street','Cottage Street','Bellingham Square'],
-  MassDOT:['the Route 1 viaduct','the Route 1 ramp at Fifth Street','under the Tobin Bridge'],DCR:['the Revere Beach Parkway (Route 16)'],MBTA:['the SL3 stop at Bellingham Square','the 111 bus','the Chelsea commuter-rail station']}};
-const C_KINDS={city:['A pothole','A broken sidewalk','A streetlight out','A traffic signal stuck on red','A flooded catch basin','Overflowing trash cans'],MassDOT:['Potholes','A crumbling guardrail','Graffiti and debris','Loose expansion joints, loud at night'],DCR:['A flooded underpass','Potholes','Overgrown medians'],MBTA:['A broken bus shelter','Buses bunching and late','A broken elevator']};
-function c311Spots(M,H){const z=M.zones[H.z];if(C311[z.id])return C311[z.id];const s={city:['Main Street','a side street near the school','the town center','a residential street']};
-  const N=netOf(M);if((N.road||[]).some(r=>r[0]===z.id||r[1]===z.id))s.MassDOT=['the state route through town'];if(M.transit&&typeof zoneLines==='function'&&zoneLines(M,H.z))s.MBTA=['a bus stop','the bus'];return s;}
-function c311New(M,H,t){const spots=c311Spots(M,H),own=Object.keys(spots);const n=(hallRnd(H)<0.7?1:0)+(hallRnd(H)<0.4?1:0)+(H.q.works<45?1:0);
-  for(let i=0;i<n;i++){const o=own[hallRnd(H)<0.6?0:Math.floor(hallRnd(H)*own.length)],w=spots[o][Math.floor(hallRnd(H)*spots[o].length)],k=C_KINDS[o][Math.floor(hallRnd(H)*C_KINDS[o].length)];
-    H.c311.unshift({id:H.cid++,t,txt:k+(/^under /.test(w)?' ':' on ')+w,owner:o,status:'open'});}
-  if(H.c311.length>30)H.c311.length=30;}
-function c311Act(M,H,id,act){const c=H.c311.find(x=>x.id===id);if(!c||c.status!=='open')return'';
-  if(act==='fix'){if(c.owner!=='city')return'That’s '+c.owner+'’s, not the city’s. City crews can’t work on it; forward it instead.';c.status='crew';c.due=M.t+1;return'Sent a crew.';}
-  if(act==='fwd'){if(c.owner==='city')return'That one is the city’s own street. Nobody else will fix it.';c.status='forwarded';c.due=M.t+2+Math.floor(hallRnd(H)*6);c.ok=hallRnd(H)<(c.owner==='MBTA'?0.55:0.7);return'Forwarded to '+c.owner+'.';}
-  return'';}
-function c311Month(M,H,t){if((H.yearOf||2026)<2005)return;// before 311 lines, complaints went to the aldermen
-  let crew=Math.max(1,Math.round(H.q.works/16));
-  for(const c of H.c311){if(c.status==='crew'&&t>=c.due){c.status='fixed';c.fixedAt=t;}
-    if(c.status==='forwarded'&&t>=c.due){c.status=c.ok?'fixed':'open';c.fixedAt=t;if(!c.ok){c.txt+=' (forwarded; still not fixed)';}}}
-  // crews work through the city's own backlog, oldest first
-  for(const c of H.c311.slice().reverse())if(c.status==='open'&&c.owner==='city'&&crew>0&&t-c.t>=2){c.status='fixed';c.fixedAt=t;crew--;}
-  const old=H.c311.filter(c=>(c.status==='open'||c.status==='forwarded')&&t-c.t>=3).length;H.backlog=old;
-  H.c311=H.c311.filter(c=>c.status!=='fixed'||t-c.fixedAt<3);
-  c311New(M,H,t);}
+// ---- 311: see c311.js ----
 
 // ---- events: things happen, and you choose ----
 function fxRes(H,amt){H.reserves-=amt;if(H.reserves<0){H.spend.works*=1+H.reserves/Math.max(1,H.spend.works);H.reserves=0;}}
@@ -274,4 +252,4 @@ function termReport(M,H){if(H.ideo&&H.fac&&typeof ideoTermReport==='function'){c
   const need=g.length;return{g,stars:n>=need?3:n>=need-2?2:n>=need-4?1:0,style:typeof hallStyle==='function'?hallStyle(M,H):[],end:typeof ERA_END!=='undefined'?ERA_END[H.era||'present']:'',score:Math.round(score),diff:H.diff,t:M.t,years:Math.round((M.t-H.t0)/12)};}
 function restRent(M,H){let s=0,n=0;M.zones.forEach((z,i)=>{if(i!==H.z){s+=z.rentU;n++;}});return n?s/n:1;}
 function termContinue(H){H.termEnd+=48;H.pending=null;H.report=null;H.terms=(H.terms||1)+1;}
-if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{CHELSEA_HISTORY,scenario1991,fiscalCheck,civicStart,civicMonth,hallDeals,acceptDeal,c311Act,eventChoose,termReport,EVENTS,ORGS_CHELSEA});
+if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{CHELSEA_HISTORY,scenario1991,fiscalCheck,civicStart,civicMonth,hallDeals,acceptDeal,eventChoose,termReport,EVENTS,ORGS_CHELSEA});

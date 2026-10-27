@@ -387,6 +387,11 @@ body.mode-lobby .layout{grid-template-columns:minmax(0,1fr)}body.mode-lobby main
 .rc-x{stroke:var(--pink);stroke-width:1;vector-effect:non-scaling-stroke;opacity:.6}.rc-dot{fill:var(--pink);stroke:var(--paper);stroke-width:2;vector-effect:non-scaling-stroke}
 .rc-k{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--pmut);margin-top:2px}.rc-k i{display:inline-block;width:14px;height:0;vertical-align:middle;margin-right:4px;border-top:2px solid var(--pink)}.rc-k i.c{border-top:2px dashed var(--pmut)}.rc-k i.r{border-top:1px dashed var(--cC)}
 .rc-kk{font-family:var(--f-mono);color:var(--stamp);font-weight:600}
+.r311-rule{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:8px 0 10px}
+.r311{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px}.r311 li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;border:1px solid var(--rule);border-left:4px solid var(--rule);border-radius:3px;padding:8px 10px;background:var(--paper2)}
+.r311 li.sev3{border-left-color:var(--stamp)}.r311 li.sev2{border-left-color:var(--cC)}.r311 li>div{min-width:0;display:flex;flex-direction:column}.r311 li b{font-size:14px;font-weight:600}.r311 li button{grid-column:1/-1;justify-self:start;font-size:13px;padding:5px 10px}
+.b311{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--pmut);white-space:nowrap}.b311.ok{color:var(--cA)}.b311.warn{color:var(--cC)}.b311.bad{color:var(--stamp)}
+.r311-t td:nth-child(n+3),.r311-t th:nth-child(n+3){text-align:right}.r311-t tr.neg td{color:var(--stamp)}
 .rc-chart{cursor:pointer;border-radius:2px}.rc-chart.sel{box-shadow:0 0 0 2px var(--paper2),0 0 0 3px var(--stamp)}.rc-chart:focus-visible{outline:2px solid var(--stamp);outline-offset:3px}
 .rc-j{fill:none;stroke:var(--stamp);stroke-width:1.5;vector-effect:non-scaling-stroke}
 .rc-why{border:1px solid var(--rule);border-left:4px solid var(--stamp);background:var(--paper2);border-radius:2px;padding:10px 12px;font-size:14px}.rc-why p{margin:6px 0}
@@ -1829,7 +1834,7 @@ function moodParts(M,H,h,sc){const z=M.zones[H.z],q=sc&&sc.q||H.q,lev=sc&&sc.lev
   const cls=H.cls||{shift:1,res0:0.8},resShare=resShareOf(cls),own=!h.renter,ex=k=>k?(own?0.85:1.1):1,resEx=ex(H.opt&&H.opt.resex)/ex(H.resex0),cpa=(H.opt&&H.opt.cpa&&own?1.015:1)/(H.cpa0&&own?1.015:1);// owner-occupants feel the exemption; landlords (and their tenants) pay for it; what was already in place at the start is the baseline
   const levyReal=lev/W/(sc?1.03:1)/R.levy*(resShare/(R.res||resShare))*resEx*cpa,rentReal=z.rentU/W/R.rent;
   const kids=h.kids&&h.kids.length>0,renter=!!h.renter;
-  return{tax:-(levyReal-1)*(renter?1:5),schools:(q.schools-Q0.schools)/30*(kids?1.5:0.6),safety:(q.safety-Q0.safety)/40,roads:(q.works-Q0.works)/45*(h.car?1:0.5)-Math.min(0.15,(H.backlog||0)*0.012)-(H.parkP||0)*(h.car?1:0.3)-(H.trafP||0)*(h.car?1:0.4)+(H.lanes&&!h.car?0.04:0)-(H.lanes&&h.car?0.015:0),
+  return{tax:-(levyReal-1)*(renter?1:5),schools:(q.schools-Q0.schools)/30*(kids?1.5:0.6),safety:(q.safety-Q0.safety)/40,roads:(q.works-Q0.works)/45*(h.car?1:0.5)-(typeof c311Feel==='function'?c311Feel(H,h):Math.min(0.15,(H.backlog||0)*0.012))-(H.parkP||0)*(h.car?1:0.3)-(H.trafP||0)*(h.car?1:0.4)+(H.lanes&&!h.car?0.04:0)-(H.lanes&&h.car?0.015:0),
     housing:renter?-clampv(rentReal-1,-0.3,0.5)*0.8+(q.housing-Q0.housing)/40:(q.housing-Q0.housing)/90,jobs:h.emp===null&&!h.ret?-0.3:0,env:((H.env||50)-(R.env||50))/40*(kids?1.2:0.7)};}
 const approve=m=>1/(1+Math.exp(-m*3.5));// how likely a household is to approve, given how it feels
 const squash=v=>0.8*Math.tanh(v/0.8);// grievances pile up, but with diminishing effect: even a disastrous year leaves some supporters// how likely a household is to approve, given how it feels
@@ -2165,29 +2170,7 @@ function hallHearing(M,H){const z=M.zones[H.z],hh=M.hh.filter(h=>h.zone===H.z);c
   for(const o of H.orgs)if(o.ask&&hallRnd(H)<o.power*0.8){const d=orgDef(H,o.id);sp.push({who:'A speaker for '+d.name,txt:'“'+o.ask+'.”',k:d.role==='env'?'env':d.role==='biz'||d.role==='industry'?'tax':d.role==='unions'?'schools':'housing',org:o.id});}
   H.hearing={t:M.t,sp};H.sal={};for(const s of sp)H.sal[s.k]=(H.sal[s.k]||0)+0.25;}
 
-// ---- 311: complaints, and whose they are ----
-const C311={chelsea:{city:['Broadway','Washington Avenue','Shurtleff Street','Spencer Avenue','Hawthorn Street','Cottage Street','Bellingham Square'],
-  MassDOT:['the Route 1 viaduct','the Route 1 ramp at Fifth Street','under the Tobin Bridge'],DCR:['the Revere Beach Parkway (Route 16)'],MBTA:['the SL3 stop at Bellingham Square','the 111 bus','the Chelsea commuter-rail station']}};
-const C_KINDS={city:['A pothole','A broken sidewalk','A streetlight out','A traffic signal stuck on red','A flooded catch basin','Overflowing trash cans'],MassDOT:['Potholes','A crumbling guardrail','Graffiti and debris','Loose expansion joints, loud at night'],DCR:['A flooded underpass','Potholes','Overgrown medians'],MBTA:['A broken bus shelter','Buses bunching and late','A broken elevator']};
-function c311Spots(M,H){const z=M.zones[H.z];if(C311[z.id])return C311[z.id];const s={city:['Main Street','a side street near the school','the town center','a residential street']};
-  const N=netOf(M);if((N.road||[]).some(r=>r[0]===z.id||r[1]===z.id))s.MassDOT=['the state route through town'];if(M.transit&&typeof zoneLines==='function'&&zoneLines(M,H.z))s.MBTA=['a bus stop','the bus'];return s;}
-function c311New(M,H,t){const spots=c311Spots(M,H),own=Object.keys(spots);const n=(hallRnd(H)<0.7?1:0)+(hallRnd(H)<0.4?1:0)+(H.q.works<45?1:0);
-  for(let i=0;i<n;i++){const o=own[hallRnd(H)<0.6?0:Math.floor(hallRnd(H)*own.length)],w=spots[o][Math.floor(hallRnd(H)*spots[o].length)],k=C_KINDS[o][Math.floor(hallRnd(H)*C_KINDS[o].length)];
-    H.c311.unshift({id:H.cid++,t,txt:k+(/^under /.test(w)?' ':' on ')+w,owner:o,status:'open'});}
-  if(H.c311.length>30)H.c311.length=30;}
-function c311Act(M,H,id,act){const c=H.c311.find(x=>x.id===id);if(!c||c.status!=='open')return'';
-  if(act==='fix'){if(c.owner!=='city')return'That’s '+c.owner+'’s, not the city’s. City crews can’t work on it; forward it instead.';c.status='crew';c.due=M.t+1;return'Sent a crew.';}
-  if(act==='fwd'){if(c.owner==='city')return'That one is the city’s own street. Nobody else will fix it.';c.status='forwarded';c.due=M.t+2+Math.floor(hallRnd(H)*6);c.ok=hallRnd(H)<(c.owner==='MBTA'?0.55:0.7);return'Forwarded to '+c.owner+'.';}
-  return'';}
-function c311Month(M,H,t){if((H.yearOf||2026)<2005)return;// before 311 lines, complaints went to the aldermen
-  let crew=Math.max(1,Math.round(H.q.works/16));
-  for(const c of H.c311){if(c.status==='crew'&&t>=c.due){c.status='fixed';c.fixedAt=t;}
-    if(c.status==='forwarded'&&t>=c.due){c.status=c.ok?'fixed':'open';c.fixedAt=t;if(!c.ok){c.txt+=' (forwarded; still not fixed)';}}}
-  // crews work through the city's own backlog, oldest first
-  for(const c of H.c311.slice().reverse())if(c.status==='open'&&c.owner==='city'&&crew>0&&t-c.t>=2){c.status='fixed';c.fixedAt=t;crew--;}
-  const old=H.c311.filter(c=>(c.status==='open'||c.status==='forwarded')&&t-c.t>=3).length;H.backlog=old;
-  H.c311=H.c311.filter(c=>c.status!=='fixed'||t-c.fixedAt<3);
-  c311New(M,H,t);}
+// ---- 311: see c311.js ----
 
 // ---- events: things happen, and you choose ----
 function fxRes(H,amt){H.reserves-=amt;if(H.reserves<0){H.spend.works*=1+H.reserves/Math.max(1,H.spend.works);H.reserves=0;}}
@@ -2339,7 +2322,133 @@ function termReport(M,H){if(H.ideo&&H.fac&&typeof ideoTermReport==='function'){c
   const need=g.length;return{g,stars:n>=need?3:n>=need-2?2:n>=need-4?1:0,style:typeof hallStyle==='function'?hallStyle(M,H):[],end:typeof ERA_END!=='undefined'?ERA_END[H.era||'present']:'',score:Math.round(score),diff:H.diff,t:M.t,years:Math.round((M.t-H.t0)/12)};}
 function restRent(M,H){let s=0,n=0;M.zones.forEach((z,i)=>{if(i!==H.z){s+=z.rentU;n++;}});return n?s/n:1;}
 function termContinue(H){H.termEnd+=48;H.pending=null;H.report=null;H.terms=(H.terms||1)+1;}
-if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{CHELSEA_HISTORY,scenario1991,fiscalCheck,civicStart,civicMonth,hallDeals,acceptDeal,c311Act,eventChoose,termReport,EVENTS,ORGS_CHELSEA});
+if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{CHELSEA_HISTORY,scenario1991,fiscalCheck,civicStart,civicMonth,hallDeals,acceptDeal,eventChoose,termReport,EVENTS,ORGS_CHELSEA});
+
+// ===== 311: what residents report, who fixes it, and what happens when nobody does =====
+// Calibrated to Boston's public 311 records for 2024: about 282,000 requests, roughly one per household a year; parking
+// enforcement 22%, then street cleaning, trash barrels, code enforcement, needle pickup, potholes, missed trash, poor property
+// conditions, trees and dead animals; August the busiest month (students moving); 78% closed on time citywide, from 67% to 88%
+// by neighborhood (Boston Globe, WBUR, Dorchester Reporter analyses of the city's data). The game shows the requests that
+// matter most each month as tickets; each stands for many calls.
+const R311_RATE=0.995;// requests per household a year (Boston, 2024: ~282,000 for ~283,000 households)
+const R311_ONTIME=0.78;// Boston's citywide on-time rate, 2024
+// type: share of Boston's requests (2024), who handles it, the city's deadline in months (game time), how bad it is, what it turns into if ignored
+const T311=[
+  {k:'parking',share:0.22,dept:'Transportation',sla:1,sev:1,txt:['Cars parked in the bike lane','A car blocking a driveway','Double-parked delivery trucks'],esc:'council'},
+  {k:'clean',share:0.08,dept:'Public Works',sla:1,sev:1,txt:['Street cleaning missed','Litter piling up'],esc:'council'},
+  {k:'barrels',share:0.07,dept:'Code Enforcement',sla:1,sev:1,txt:['Trash barrels left on the sidewalk','Overflowing trash cans'],esc:'rats'},
+  {k:'code',share:0.06,dept:'Code Enforcement',sla:1,sev:1,txt:['Illegal dumping','A mattress and furniture dumped'],esc:'rats'},
+  {k:'needles',share:0.04,dept:'Public Health',sla:1,sev:3,txt:['Needles near a playground','Needles by a bus stop'],esc:'needles'},
+  {k:'pothole',share:0.04,dept:'Public Works',sla:1,sev:2,txt:['A pothole','Potholes along the block'],esc:'claim',state:0.3},
+  {k:'trash',share:0.04,dept:'Public Works',sla:1,sev:1,txt:['Missed trash pickup','Missed recycling pickup'],esc:'rats'},
+  {k:'housing',share:0.03,dept:'Inspectional Services',sla:2,sev:3,txt:['No heat in an apartment','A leaking ceiling the landlord won’t fix','Mold in a basement unit'],esc:'housing'},
+  {k:'tree',share:0.03,dept:'Parks',sla:2,sev:2,txt:['A dead tree over the sidewalk','A cracked limb over parked cars'],esc:'tree'},
+  {k:'animal',share:0.03,dept:'Public Works',sla:1,sev:1,txt:['A dead animal in the street'],esc:'council'},
+  {k:'rodents',share:0.02,dept:'Inspectional Services',sla:1,sev:2,txt:['Rats in the alley','Rats around the dumpsters'],esc:'rats'},
+  {k:'light',share:0.03,dept:'Public Works',sla:1,sev:2,txt:['A streetlight out','A dark corner: three lights out'],esc:'crash',state:0.2},
+  {k:'signal',share:0.02,dept:'Transportation',sla:1,sev:3,txt:['A traffic signal stuck on red','A walk signal that never changes'],esc:'crash',state:0.25},
+  {k:'sidewalk',share:0.03,dept:'Public Works',sla:2,sev:2,txt:['A heaved sidewalk','A broken curb ramp'],esc:'claim'},
+  {k:'drain',share:0.02,dept:'Public Works',sla:1,sev:2,txt:['A clogged storm drain','A flooded catch basin'],esc:'flood',state:0.2},
+  {k:'snow',share:0.03,dept:'Public Works',sla:1,sev:2,txt:['An unplowed side street','Unshoveled sidewalks near the school'],esc:'council'},
+  {k:'transit',share:0.02,dept:'MBTA',sla:2,sev:2,txt:['A broken bus shelter','Buses bunching and late','A broken station elevator'],owner:'MBTA',esc:'council'}];
+const RULES311={oldest:['Oldest first','The longest wait gets the next crew'],worst:['Worst first','Dangers first: signals, needles, no heat'],fair:['Fairest first','The district waiting longest goes first'],council:['Council politics','Districts of councillors you need, first']};
+// the streets (Chelsea's real ones; Boston's; anywhere else, generic)
+const ST311={chelsea:{city:['Broadway','Washington Avenue','Shurtleff Street','Spencer Avenue','Hawthorn Street','Cottage Street','Bellingham Square','Chestnut Street','Eastern Avenue','Everett Avenue','Marginal Street','Highland Street'],
+    MassDOT:['the Route 1 viaduct','the Route 1 ramp at Fifth Street','under the Tobin Bridge'],DCR:['the Revere Beach Parkway (Route 16)'],MBTA:['the SL3 stop at Bellingham Square','the 111 bus stop on Broadway','the Chelsea commuter-rail station']},
+  boston:{city:['Blue Hill Avenue','Dorchester Avenue','Washington Street','Centre Street','Massachusetts Avenue','Hyde Park Avenue','Bennington Street','Tremont Street','Columbia Road','Commonwealth Avenue'],
+    MassDOT:['an I-93 ramp','under the Southeast Expressway'],DCR:['Morrissey Boulevard','Storrow Drive','the VFW Parkway'],MBTA:['a Route 28 bus stop','Ashmont station','the Silver Line on Washington Street']}};
+function streets311(M,H){const z=M.zones[H.z];if(ST311[z.id])return ST311[z.id];const s={city:['Main Street','a side street near the school','the town center','a residential street']};
+  const N=netOf(M);if((N.road||[]).some(r=>r[0]===z.id||r[1]===z.id))s.MassDOT=['the state route through town'];if(M.transit&&typeof zoneLines==='function'&&zoneLines(M,H.z))s.MBTA=['a bus stop','the station'];return s;}
+const pick311=(H,a)=>a[Math.floor(hallRnd(H)*a.length)];
+const on311=w=>/^(under|at|near) /.test(w)?w:'on '+w,at311=w=>/^(under|at|near) /.test(w)?w:'at '+w;
+const dname311=(H,d)=>d>=0&&H.nd?'District '+(d+1):'citywide';
+const cllr311=(H,d)=>d>=0&&d<(H.nd||0)?H.board[d]:null;
+// how much of each kind of request this month: the season, and what the city is going through
+function mix311(M,H,t){const mo=(t-1)%12,z=M.zones[H.z],q=H.q||{works:55};let rs=0,rb=0;for(const h of M.hh)if(h.zone===H.z&&h.renter&&!h.sub){rs++;if(h.burden>0.3)rb++;}
+  const burden=rs?rb/rs*100:50,ev=(z.evR||0);
+  const f={parking:1+(H.parkP||0)*3,clean:mo>=3&&mo<=10?1.1:0.7,barrels:mo===7||mo===8?1.5:1,code:mo===7||mo===8?1.6:1,needles:1,pothole:(mo>=1&&mo<=3?2.2:0.8)*Math.pow(55/Math.max(25,q.works),1.5),trash:(mo===7||mo===8?1.5:1)*Math.pow(55/Math.max(25,q.works),0.7),
+    housing:(mo>=10||mo<=2?1.5:0.7)*(1+Math.max(0,burden-45)/40+ev*0.05),tree:mo>=5&&mo<=9?1.4:0.8,animal:1,rodents:mo>=4&&mo<=9?1.9:0.6,light:(mo>=9||mo<=1?1.3:0.9),signal:1,sidewalk:Math.pow(55/Math.max(25,q.works),1.2),drain:(mo>=7&&mo<=10?1.5:1)*(1+(z.flood||0)),snow:mo===11||mo<=2?(H.storm?5:2):0,transit:M.transit?1:0.2};
+  return T311.map(T=>T.share*(f[T.k]??1));}
+// ---- each month ----
+function c311Month(M,H,t){if((H.yearOf||2026)<2005)return;// before 311 lines, complaints went to the aldermen
+  const S=H.s311=Object.assign({rule:'oldest',ot:R311_ONTIME,eq:{},esc:0,claims:0,closed:0,late:0,lateNow:0,crewBonus:0,cf:0},H.s311||{});if(S.left===undefined)S.left=crews311(H);c311Decay(H);
+  const mo=(t-1)%12;H.storm=(mo===11||mo<=2)&&hallRnd(H)<0.35;// a winter storm this month
+  // finished work
+  let onTime=0,closed=0;
+  for(const c of H.c311){
+    if(c.status==='crew'&&t>=c.due)close311(M,H,c,t);
+    if(c.status==='forwarded'&&t>=c.due){if(c.ok)close311(M,H,c,t);else{c.status='stalled';hallNote(H,t,c.owner+' hasn’t fixed '+c.txt.toLowerCase()+' '+on311(c.where)+'. Residents are calling City Hall again.','warn');}}}
+  // what's overdue now, and what it turns into
+  const over=H.c311.filter(c=>(c.status==='open'||c.status==='stalled')&&t-c.t>c.sla);
+  for(const c of over){c.late=true;const b=cllr311(H,c.d);if(b&&c.owner==='city')b.trust=clampv(b.trust-0.0025*c.sev,0,1);
+    if(t-c.t===c.sla+1)S.lateNew=(S.lateNew||0)+1;if(!c.esc&&hallRnd(H)<0.22+0.08*c.sev)escalate311(M,H,c,t);}
+  // new requests: the real-scale volume, and the ones that reach your desk
+  const real=Math.round((H.realHH||1)*R311_RATE/12*(mo===7?1.13:mo===11||mo<=1?(H.storm?1.15:0.95):1)*(1+Math.min(0.4,over.length*0.03)));// repeat calls when things sit
+  const w=mix311(M,H,t),tw=w.reduce((a,b)=>a+b,0),n=Math.max(2,Math.min(9,Math.round(4.3*tw/0.99+(hallRnd(H)-0.5)*2)));
+  const st=streets311(M,H),hh=M.hh.filter(h=>h.zone===H.z);
+  for(let i=0;i<n;i++){let x=hallRnd(H)*tw,k=0;for(;k<T311.length-1;k++){x-=w[k];if(x<0)break;}const T=T311[k];
+    let owner=T.owner||'city';if(!T.owner&&T.state&&hallRnd(H)<T.state){const o=Object.keys(st).filter(s=>s!=='city'&&s!=='MBTA');if(o.length)owner=pick311(H,o);}
+    if(owner==='MBTA'&&!st.MBTA)owner='city';
+    const where=pick311(H,st[owner]||st.city),hz=hh.length?hh[Math.floor(hallRnd(H)*hh.length)]:null,d=hz&&H.nd?distOf(H,hz):-1;
+    const r=(H.res||[]).find(r=>r.here&&hz&&r.uid===hz.uid)||((H.res||[]).length&&hallRnd(H)<0.12?pick311(H,H.res.filter(r=>r.here)):null);
+    H.c311.unshift({id:H.cid++,t,k:T.k,txt:pick311(H,T.txt),where,owner,d:r&&H.nd?distOfUid(M,H,r.uid,d):d,res:r?r.uid:null,sla:T.sla,sev:T.sev,status:'open'});}
+  // crews: how many jobs public works can take on this month (the budget and the department's condition), and the standing rule for the rest
+  for(const c of H.c311)if(c.status==='open'&&c.owner!=='city'&&t>c.t){c.status='forwarded';c.due=t+2+Math.floor(hallRnd(H)*5);c.ok=hallRnd(H)<(c.owner==='MBTA'?0.55:0.65);}
+  const rank=order311(H,S.rule,t);for(const c of rank){if(S.left<=0)break;if(c.owner!=='city'||c.status!=='open')continue;c.status='crew';c.due=t+1;S.left--;}
+  S.crews=crews311(H);S.left=S.crews;// next month's crews start fresh
+  // the record: on time, by district
+  const lateNow=H.c311.filter(c=>(c.status==='open'||c.status==='stalled')&&t-c.t>c.sla).length;S.lateNow=lateNow;H.backlog=lateNow;
+  const m=S.mClosed||0,on=S.mOn||0,den=m+(S.lateNew||0);if(den>0)S.ot=clampv(0.7*S.ot+0.3*on/den,0.2,0.98);S.mClosed=0;S.mOn=0;S.lateNew=0;
+  S.real=real;S.realOnTime=Math.round(real*S.ot);
+  // a district that waits twice as long as the best one: the gap
+  S.gap=gap311(H);
+  H.c311=H.c311.filter(c=>c.status!=='fixed'||t-c.fixedAt<2);if(H.c311.length>40)H.c311.length=40;}
+function distOfUid(M,H,uid,d){const h=M.hh.find(x=>x.uid===uid);return h&&H.nd?distOf(H,h):d;}
+function crews311(H){const S=H.s311||{};const pace=3.85*Math.pow(clampv((H.q.works||55)/55,0.3,1.6),1.4)+(S.crewBonus||0);const n=Math.floor(pace+(S.cf||0));if(H.s311)S.cf=(S.cf||0)+pace-n;return Math.max(1,n);}
+function order311(H,rule,t){const open=H.c311.filter(c=>c.status==='open'&&c.owner==='city');const S=H.s311||{eq:{}};
+  const wait=d=>{const e=S.eq[d];return e&&e.n?e.days/e.n:15;};
+  const need=d=>{const b=cllr311(H,d);return b?1-Math.abs((b.trust||0.5)-0.5)*2:0;};// councillors on the fence count most
+  const key={oldest:c=>c.t,worst:c=>-c.sev*100+c.t,fair:c=>-wait(c.d)*10+c.t,council:c=>-need(c.d)*100+c.t}[rule]||(c=>c.t);
+  return open.sort((a,b)=>key(a)-key(b));}
+function close311(M,H,c,t){const S=H.s311;c.status='fixed';c.fixedAt=t;const days=Math.max(1,Math.round((t-c.t-1)*30.4+8+hallRnd(H)*10));// within the month it was dispatched, or a month for each one it waitedc.days=days;
+  const ok=t-c.t<=c.sla;S.mClosed=(S.mClosed||0)+1;if(ok)S.mOn=(S.mOn||0)+1;S.closed++;if(!ok)S.late++;
+  if(c.d>=0){const e=S.eq[c.d]=S.eq[c.d]||{n:0,days:0,on:0};e.n=e.n*0.94+1;e.days=e.days*0.94+days;e.on=e.on*0.94+(ok?1:0);}
+  const b=cllr311(H,c.d);if(b&&c.owner==='city')b.trust=clampv(b.trust+(ok?0.005:0.0015)*c.sev,0,1);
+  if(c.res){const r=(H.res||[]).find(x=>x.uid===c.res);if(r&&r.here)hallNote(H,t,resLabel(r)+' got '+c.txt.toLowerCase()+' '+on311(c.where)+' fixed'+(ok?', fast. They told their neighbors.':', eventually.'),ok?'good':'info');}}
+function gap311(H){const S=H.s311;if(!S||!H.nd)return null;const rows=Object.entries(S.eq).filter(([,e])=>e.n>=5).map(([d,e])=>[+d,e.days/e.n]);if(rows.length<3)return null;
+  rows.sort((a,b)=>a[1]-b[1]);const lo=rows[0],hi=rows[rows.length-1];return{ratio:hi[1]/Math.max(1,lo[1]),diff:hi[1]-lo[1],slow:hi[0],fast:lo[0],slowDays:hi[1],fastDays:lo[1]};}
+// left too long, a request becomes something worse
+function escalate311(M,H,c,t){const S=H.s311;c.esc=1;S.esc++;const T=T311.find(x=>x.k===c.k)||{esc:'council'},b=cllr311(H,c.d),dn=dname311(H,c.d),where=c.where;
+  if(c.owner!=='city'){// the state's problem; the city takes the blame anyway
+    hallNote(H,t,c.owner+' still hasn’t dealt with '+c.txt.toLowerCase()+' '+on311(where)+'. A neighbor’s video of it went around, and the comments blame City Hall as much as the state.','warn');fxBuzz(H,-0.01);(S.dHit=S.dHit||{})[c.d]=((S.dHit||{})[c.d]||0)+0.5;return;}
+  const claim=v=>{const amt=S$(H,v);H.reserves-=amt;S.claims+=amt;return fmtM(amt);};
+  const hit=(d,v)=>{(S.dHit=S.dHit||{})[d]=(S.dHit[d]||0)+v;};
+  switch(T.esc){
+    case'claim':hallNote(H,t,'A driver filed a damage claim over '+c.txt.toLowerCase()+' '+on311(where)+' that sat for months: the city paid '+claim(0.006+hallRnd(H)*0.01)+'.','warn');hit(c.d,0.5);break;
+    case'flood':if(H.storm||mo311(t)>=7&&mo311(t)<=10){hallNote(H,t,'Heavy rain and '+c.txt.toLowerCase()+' '+on311(where)+': basements flooded on the block. Claims cost '+claim(0.02+hallRnd(H)*0.02)+'.','bad');fxBuzz(H,-0.02);hit(c.d,1.5);if(typeof paper==='function')paper(H,t,'Basements flood '+on311(where),'Residents had reported the drain months ago');}else{c.esc=0;S.esc--;}break;
+    case'crash':hallNote(H,t,'A crash '+at311(where)+', where '+c.txt.toLowerCase()+' had been reported and left. No one was badly hurt.','bad');H.q.safety=Math.max(0,H.q.safety-0.8);fxBuzz(H,-0.02);hit(c.d,1);if(typeof paper==='function')paper(H,t,'Crash at a corner residents had flagged','311 records show the problem was reported');break;
+    case'rats':hallNote(H,t,'Rats are spreading '+on311(where)+'. The Board of Health cited the block, and photos are all over the neighborhood’s social media.','warn');H.env=Math.max(0,(H.env||50)-0.8);fxBuzz(H,-0.01);hit(c.d,0.8);break;
+    case'needles':hallNote(H,t,'Parents posted photos of needles near the playground '+on311(where)+', reported weeks ago. The story ran.','bad');fxBuzz(H,-0.03);hit(c.d,1);if(typeof paper==='function')paper(H,t,'Needles by a playground, weeks after the first call','');break;
+    case'housing':hallNote(H,t,'A family '+on311(where)+' went weeks without heat or repairs after calling 311. Tenant organizers brought them to City Hall.','bad');fxBuzz(H,-0.03);if(typeof facBump==='function'){facBump(H,'dsa',-4);facBump(H,'dem',-2);}hit(c.d,1);break;
+    case'tree':hallNote(H,t,'In a windstorm, the limb residents reported on '+where+' came down on a parked car. The city paid '+claim(0.004+hallRnd(H)*0.006)+'.','warn');hit(c.d,0.5);break;
+    default:if(b){b.trust=clampv(b.trust-0.03,0,1);hallNote(H,t,'Councillor '+b.name+' ('+dn+') stood up at the meeting with a stack of unanswered 311 requests from the district, '+c.txt.toLowerCase()+' '+on311(where)+' among them.','warn');}hit(c.d,0.5);}}
+const mo311=t=>(t-1)%12;
+// ---- what you do ----
+function c311Act(M,H,id,act){const c=H.c311.find(x=>x.id===id);if(!c)return'';const S=H.s311=H.s311||{rule:'oldest',eq:{}};
+  if(act==='fix'){if(c.status!=='open')return'';if(c.owner!=='city')return'That’s '+c.owner+'’s, not the city’s. City crews can’t work on it; forward it instead.';
+    const left=(S.left===undefined?(S.left=crews311(H)):S.left);if(left<=0)return'No crews left this month. The standing rule will take it up next month, or fund more public works.';
+    S.left=left-1;c.status='crew';c.due=M.t+1;return'Sent a crew: '+c.txt.toLowerCase()+' '+on311(c.where)+'.';}
+  if(act==='fwd'){if(c.status!=='open')return'';if(c.owner==='city')return'That one is the city’s own street. Nobody else will fix it.';c.status='forwarded';c.due=M.t+2+Math.floor(hallRnd(H)*5);c.ok=hallRnd(H)<(c.owner==='MBTA'?0.55:0.65);return'Forwarded to '+c.owner+'.';}
+  if(act==='press'){if(c.status!=='stalled'&&c.status!=='forwarded')return'';const cost=4;if((H.pc||0)<cost)return'Not enough political capital to lean on the state ('+cost+' needed).';
+    H.pc-=cost;c.status='forwarded';c.pressed=1;c.ok=hallRnd(H)<0.85;c.due=M.t+1+Math.floor(hallRnd(H)*2);return'Your state representative called '+c.owner+' about '+c.where+'. Expect action soon.';}
+  return'';}
+function c311Rule(H,rule){if(!RULES311[rule])return;const S=H.s311=H.s311||{eq:{}};S.rule=rule;}
+// how residents feel it: the citywide backlog, and much more in the district where things sit
+function c311Feel(H,h){const S=H.s311;if(!S)return Math.min(0.15,(H.backlog||0)*0.012);const d=H.nd?distOf(H,h):-1;
+  const local=S.dHit&&d>=0?(S.dHit[d]||0):0,lateD=d>=0?H.c311.filter(c=>c.d===d&&c.late&&c.status!=='fixed').length:0;
+  return Math.min(0.3,(H.backlog||0)*0.008+lateD*0.03+local*0.03);}
+function c311Decay(H){const S=H.s311;if(S&&S.dHit)for(const d in S.dHit)S.dHit[d]*=0.85;}
+if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{T311,RULES311,c311Month,c311Act,c311Rule,crews311,gap311,c311Feel});
 
 // ===== Stories: Chelsea through its turning points, played at today's scale =====
 // Each era puts you in the job that existed then, opens with what really happened, and sends people to your office.
@@ -2851,9 +2960,10 @@ const CHELSEA_SCENES=[
   {id:'i-logan',era:'present',when:(M,H)=>M.t-H.t0>=28,who:()=>'A homeowner under the flight path',txt:()=>'“When the wind is from the west, the planes come in low over our house every two minutes. Massport has a soundproofing program. We’re told we don’t qualify.”',
     ch:[{l:'Press Massport to expand soundproofing to Chelsea streets',n:'Massport decides; sometimes yes',fx:(M,H)=>{fl(M,H,'logan','press');if(hallRnd(H)<0.35)hallNote(H,M.t,'Massport agreed to add more Chelsea streets to its sound-insulation program.','good');}},
       {l:'“That’s Massport’s decision, not the city’s.”',n:'True; it sounds like a shrug',fx:(M,H)=>{fl(M,H,'logan','shrug');fxBuzz(H,-0.01);}}]},
-  {id:'i-311',era:'present',when:(M,H)=>(H.backlog||0)>=3&&M.t-H.t0>=6,who:H=>'The city’s 311 manager',txt:()=>'“I ran the numbers. Complaints from Admiral’s Hill get closed in about a week. From Prattville and the Box District it’s closer to three. People there have noticed.”',
-    ch:[{l:'Dispatch by wait time, not by who calls loudest',n:'Fairer; some quick fixes slow down',fx:(M,H)=>{fl(M,H,'c311','equity');H.q.works+=2;fxBuzz(H,0.02);}},
-      {l:'Hire two more crews',n:'Faster everywhere; costs money',fx:(M,H)=>{fl(M,H,'c311','crews');grow(H,'works',S$(H,0.25));H.q.works+=4;}}]},
+  {id:'i-311',era:'present',when:(M,H)=>M.t-H.t0>=6&&(((H.s311&&H.s311.gap&&H.s311.gap.ratio>=1.6&&H.s311.gap.diff>=10))||(H.backlog||0)>=5),who:H=>'The city’s 311 manager',txt:(M,H)=>{const g=H.s311&&H.s311.gap;return g&&g.ratio>=1.6&&g.diff>=10?'“I ran the numbers. Requests from District '+(g.fast+1)+' get closed in about '+Math.round(g.fastDays)+' days. From District '+(g.slow+1)+' it’s closer to '+Math.round(g.slowDays)+'. People there have noticed, and so has their councillor.”':'“We have '+H.backlog+' requests past their deadline. Crews are doing what they can; the calls keep coming. Something has to give.”';},
+    ch:[{l:'Dispatch by wait time, not by who calls loudest',n:'Fairer; some quick fixes slow down',fx:(M,H)=>{fl(M,H,'c311','equity');if(typeof c311Rule==='function')c311Rule(H,'fair');fxBuzz(H,0.02);}},
+      {l:'Hire two more crews',n:'Faster everywhere; costs money',fx:(M,H)=>{fl(M,H,'c311','crews');grow(H,'works',S$(H,0.25));H.s311=H.s311||{eq:{}};H.s311.crewBonus=(H.s311.crewBonus||0)+2;}},
+      {l:'Publish the numbers by district, every month',n:'Honest; the slow districts will hold you to it',fx:(M,H)=>{fl(M,H,'c311','open');fxBuzz(H,0.015);if(typeof facBump==='function'){facBump(H,'ind',5);facBump(H,'dsa',3);}}}]},
   // the people around you, with lives of their own
   {id:'c-rosa',era:'present',when:(M,H)=>M.t-H.t0>=20,who:H=>who(H,'fin'),txt:()=>'“I’ll be straight with you. Revere offered me their finance director job, with a raise. I like it here. But I have two kids in college.”',
     ch:[{l:'Match the offer',n:'She stays; the budget office stays steady',fx:(M,H)=>{fl(M,H,'rosa','stay');grow(H,'admin',S$(H,0.03));H.q.admin+=2;}},
@@ -3062,13 +3172,13 @@ function facSignals(M,H){const months=Math.max(6,M.t-H.t0),tot=DEPTS.reduce((s,d
   return{levy:clampv((levyG-0.025)/0.02,-1,1.5),svc:clampv(qa,-1,1),sch:clampv(q('schools'),-1,1),saf:clampv(q('safety'),-1,1),res:clampv((H.reserves/tot-0.05)/0.05,-1,1),
     aff:clampv(H.builtAff/Math.max(1,60*(H.gscale||1))-0.5,-1,1),ev:clampv(ev/Math.max(1,n*0.01)-1,-1,1.5),shift:H.cls?clampv((H.cls.shift-1.5)/0.25,-1,1):0,
     growth:clampv(((H.pulse&&H.pulse.added)||0)/3-0.3,-1,1),union:org('unions'),chamber:org('chamber'),appr:clampv((H.approval-0.5)*3,-1,1),prom,
-    backlog:clampv((H.backlog||0)/5,0,1),override:H.overridePassed?1:0,mkt:u.filter(x=>MARKET_TOOLS.includes(x)).length/2,left:u.filter(x=>LEFT_TOOLS.includes(x)).length/2,
+    backlog:clampv((H.backlog||0)/5,0,1),gap:H.s311&&H.s311.gap?clampv((H.s311.gap.ratio-1.3)/1.2,0,1):0,override:H.overridePassed?1:0,mkt:u.filter(x=>MARKET_TOOLS.includes(x)).length/2,left:u.filter(x=>LEFT_TOOLS.includes(x)).length/2,
     wage:u.includes('wage25')?1:0,rentcap:(H.req||[]).some(r=>r.id==='rentcap')?1:0,dereg:(u.includes('byright')||u.includes('parkmin')||f.growth==='fast')?1:0};}
 const FAC_W={dem:{sch:0.25,svc:0.15,aff:0.15,union:0.15,appr:0.2,ev:-0.1,levy:-0.05},
   rep:{levy:-0.35,saf:0.2,res:0.2,override:-0.3,mkt:0.12,left:-0.15,svc:0.05},
   ind:{appr:0.3,svc:0.2,res:0.15,prom:0.15,backlog:-0.12,levy:-0.1},
   lib:{levy:-0.4,mkt:0.3,left:-0.3,override:-0.3,dereg:0.15,rentcap:-0.2},
-  dsa:{aff:0.3,ev:-0.25,left:0.35,mkt:-0.3,shift:0.15,union:0.1,wage:0.15,rentcap:0.15},
+  dsa:{aff:0.3,ev:-0.25,left:0.35,mkt:-0.3,shift:0.15,union:0.1,wage:0.15,rentcap:0.15,gap:-0.12},
   biz:{shift:-0.35,growth:0.25,chamber:0.2,mkt:0.2,wage:-0.2,levy:-0.15}};
 function facInit(H){H.fac={};for(const F of FACTIONS)H.fac[F.k]={sup:F.k==='dem'?58:F.k==='ind'?52:F.k==='rep'?42:F.k==='lib'?38:F.k==='dsa'?46:50,rad:F.k==='lib'||F.k==='dsa'?15:5,low:0};H.pc=H.pc===undefined?45:H.pc;}
 function facMonth(M,H,t){if(!H.fac)facInit(H);const S=facSignals(M,H);
@@ -5805,12 +5915,12 @@ function factionTable(M,H){if(!H.fac||typeof FACTIONS==='undefined')return'';ret
   FACTIONS.map(F=>{const st=H.fac[F.k],[w,c]=facStatus(st);return'<div class="frow"><div class="fh"><b>'+esc(F.name)+'</b><span class="chal-meta">'+esc(F.kind)+((H.era==='boston'&&typeof BOS_SHARES!=='undefined'?BOS_SHARES[F.k]:F.voters)?' · '+Math.round((H.era==='boston'&&typeof BOS_SHARES!=='undefined'?BOS_SHARES[F.k]:F.voters)*1000)/10+'% of voters':'')+' · '+(F.clout>=0.8?'high':F.clout>=0.45?'medium':'low')+' clout</span><span class="svc '+c+'">'+esc(w)+'</span></div>'+
     '<div class="fbars"><span>Support</span><i class="fb"><i style="width:'+Math.round(st.sup)+'%"></i></i><b>'+Math.round(st.sup)+'</b><span>Radicalization</span><i class="fb rad"><i style="width:'+Math.round(st.rad)+'%"></i></i><b>'+Math.round(st.rad)+'</b></div><p class="note">Wants: '+esc(F.wants)+'. Councillors: '+(H.board.filter(b=>b.fac===F.k).length||'none')+'.</p></div>';}).join('')+'</div><p class="note">Political capital ('+Math.round(H.pc)+') grows with approval and the council’s trust. Spend it to adopt controversial measures and to win over holdouts on the budget ('+(typeof PC_PER_VOTE!=='undefined'?PC_PER_VOTE:8)+' a vote).</p>';}
 // what is waiting on each tab: a count for the badge
-function hallBadge(M,H,k){if(H.over)return 0;if(k==='c311')return(H.c311||[]).filter(c=>c.status==='open').length;
+function hallBadge(M,H,k){if(H.over)return 0;if(k==='c311')return(H.c311||[]).filter(c=>(c.status==='open'&&c.owner==='city'&&!(H.s311&&H.s311.left<=0))||c.status==='stalled').length;
   if(k==='asks')return(H.req||[]).filter(r=>r.status!=='waiting'&&M.t-r.due<=2&&M.t>=r.due).length||(!(H.req||[]).length&&M.t-H.t0>=3?1:0);
   if(k==='groups')return(H.orgs||[]).filter(o=>o.ask&&o.rel<0.4).length+((H.res||[]).filter(r=>r.last&&M.t-r.last.t<=1).length);
   if(k==='council')return(H.board||[]).filter(b=>(b.mem||[]).some(m=>m.kind==='grudge'&&M.t-m.t<=3)||b.newT&&M.t-b.newT<=2).length;return 0;}
 function todoStrip(M,H){if(H.over||H.pending)return'';const items=[];const n311=hallBadge(M,H,'c311'),na=hallBadge(M,H,'asks'),ng=hallBadge(M,H,'groups'),nc=hallBadge(M,H,'council');
-  if(n311)items.push(['c311',n311+' resident complaint'+(n311>1?'s':'')+' waiting in 311','Fix what’s the city’s; forward what belongs to the state.']);
+  if(n311)items.push(['c311',n311+' resident complaint'+(n311>1?'s':'')+' waiting in 311','Send crews where they matter; lean on the state when it stalls.']);
   if(na)items.push(['asks',(H.req||[]).length?'An answer came back from the state':'You haven’t asked the state for anything yet','The MBTA, MassDOT and the Legislature hold what you can’t do yourself.']);
   if(ng)items.push(['groups','Groups and neighbors need attention','Frustrated groups organize; neighbors in trouble come to you.']);
   if(nc)items.push(['council','A councillor wants a word','Grudges and new members shape the next vote.']);
@@ -5925,10 +6035,24 @@ function neighborsSection(M,H){if(!H.res||!H.res.length)return'';return'<h3>Five
 function orgsSection(M,H){return neighborsSection(M,H)+'<h3>Community groups, businesses and unions</h3><p class="note">Real organizations appear with their public missions; everything they ask for or do here is invented. They run programs residents rely on, and councillors who care about the same issues pay attention when a group is pleased or frustrated, as they do with businesses and unions.</p><div class="hall-orgs">'+
   H.orgs.map(o=>{const d=orgDef(H,o.id),ties=H.board.filter(b=>b.tie===o.id).length;return'<div class="ho"><div class="ho-h"><b>'+esc(d.name)+'</b> <span class="chal-meta">'+esc(d.kind)+(ties?' · '+ties+(ties>1?' councillors share':' councillor shares')+' its priorities':'')+'</span></div><span class="note">'+esc(d.what)+'</span>'+
     '<div class="ho-rel"><i><b style="width:'+Math.round(o.rel*100)+'%"></b></i><em>'+(o.rel>=0.65?'allies':o.rel>=0.45?'on speaking terms':o.rel>=0.3?'frustrated':'opposed')+'</em></div>'+(o.ask?'<span class="ho-ask">Wants: '+esc(o.ask)+'</span>':'')+'</div>';}).join('')+'</div>';}
-function c311Section(M,H){if((H.yearOf||2026)<2005)return'<h3>Complaints</h3><p class="note">No 311 line yet: in '+H.yearOf+' residents call their '+(H.era==='1908'?'Board member':'alderman')+' or come to City Hall in person.</p>';const open=H.c311.filter(c=>c.status!=='fixed');const fixed=H.c311.filter(c=>c.status==='fixed').length;
-  return'<h3>311 complaints</h3><p class="note">Residents call the city about everything. Fix what’s the city’s; forward what belongs to MassDOT, DCR or the MBTA. Either way, people blame City Hall for anything left open for months. '+(H.backlog?'<b class="neg">'+H.backlog+' have waited three months or more.</b>':'')+'</p>'+
-    (open.length?'<ul class="hall-311">'+open.slice(0,8).map(c=>'<li><span><b>'+esc(c.txt)+'</b> <span class="chal-meta">'+hwhen(H,c.t)+' · '+(c.status==='crew'?'crew sent':c.status==='forwarded'?'forwarded to '+esc(c.owner):'open')+'</span></span>'+(c.status==='open'&&!H.over?'<span class="row"><button data-c311="'+c.id+'" data-act="fix">Fix it</button><button data-c311="'+c.id+'" data-act="fwd">Forward</button></span>':'')+'</li>').join('')+'</ul>':'<p class="note">No open complaints.</p>')+
-    (fixed?'<p class="note">'+fixed+' fixed recently.</p>':'')+'<p class="note" id="c311-msg"></p>';}
+function c311Section(M,H){if((H.yearOf||2026)<2005)return'<h3>Complaints</h3><p class="note">No 311 line yet: in '+H.yearOf+' residents call their '+(H.era==='1908'?'Board member':'alderman')+' or come to City Hall in person.</p>';
+  const S=H.s311||{rule:'oldest',ot:0.78,eq:{}},crews=S.left===undefined?(typeof crews311==='function'?crews311(H):3):S.left,t=M.t;
+  const age=c=>t-c.t,overdue=c=>age(c)>c.sla,st=c=>c.status;
+  const live=H.c311.filter(c=>st(c)!=='fixed').sort((a,b)=>(overdue(b)-overdue(a))||(b.sev-a.sev)||(a.t-b.t));
+  const kpi=(k,v,d,bad)=>'<div class="kpi'+(bad?' bad':'')+'"><div class="kt">'+k+'</div><div class="kv">'+v+'</div><div class="kd">'+d+'</div></div>';
+  let h='<h3>311</h3><p class="note">What residents report, and who fixes it. Each request here stands for many calls. Your crews take a limited number of jobs a month, set by the public works budget; a standing rule handles the rest. Requests left past their deadline cost councillors’ trust in that district, and some turn into something worse: damage claims, flooded basements, a crash at a dark corner. What belongs to MassDOT, DCR or the MBTA gets forwarded; when they stall, you can lean on them.</p>'+
+    '<div class="kpis hall-kpis">'+kpi('Requests this month',(S.real||Math.round((H.realHH||0)*0.995/12)).toLocaleString('en-US'),'about one a household a year, as in Boston')+kpi('Closed on time',Math.round((S.ot||0.78)*100)+'%','Boston, 2024: 78%',(S.ot||0.78)<0.65)+
+    kpi('Past deadline',String(S.lateNow||0),(S.esc||0)+' turned into something worse this term',(S.lateNow||0)>=5)+kpi('Crews free this month',String(Math.max(0,crews)),'jobs public works can take on')+'</div>'+
+    '<div class="r311-rule"><span class="chal-meta">The standing rule for crews after your picks:</span><div class="seg">'+Object.entries(RULES311).map(([k,[n,d]])=>'<button data-c311-rule="'+k+'" class="'+(S.rule===k?'on':'')+'" title="'+esc(d)+'">'+esc(n)+'</button>').join('')+'</div><span class="chal-meta">'+esc(RULES311[S.rule||'oldest'][1])+'.</span></div>';
+  h+=live.length?'<ul class="r311">'+live.slice(0,10).map(c=>{const b=c.d>=0&&c.d<(H.nd||0)?H.board[c.d]:null,r=c.res&&(H.res||[]).find(x=>x.uid===c.res),od=overdue(c),left=c.sla-age(c);
+      const badge=st(c)==='crew'?'<span class="b311 ok">crew on it</span>':st(c)==='forwarded'?'<span class="b311">with '+esc(c.owner)+(c.pressed?', pressed':'')+'</span>':st(c)==='stalled'?'<span class="b311 bad">'+esc(c.owner)+' stalled</span>':od?'<span class="b311 bad">'+(age(c)-c.sla)+' mo past deadline</span>':'<span class="b311 warn">'+(left<=0?'due this month':'due in '+left+' mo')+'</span>';
+      const act=H.over?'':st(c)==='open'&&c.owner==='city'?'<button data-c311="'+c.id+'" data-act="fix"'+(crews<=0?' disabled':'')+'>Send a crew</button>':st(c)==='open'?'<button data-c311="'+c.id+'" data-act="fwd">Forward to '+esc(c.owner)+'</button>':(st(c)==='stalled'||(st(c)==='forwarded'&&!c.pressed))?'<button data-c311="'+c.id+'" data-act="press">Lean on '+esc(c.owner)+' <span class="pcc">4 PC</span></button>':'';
+      return'<li class="sev'+c.sev+'"><div><b>'+esc(c.txt)+' '+esc(typeof on311==='function'?on311(c.where):'on '+c.where)+'</b><span class="chal-meta">'+(c.d>=0&&H.nd?'District '+(c.d+1)+(b?' · Councillor '+esc(b.name):''):'')+(r?' · reported by '+esc(resLabel(r)):'')+' · '+esc(T311.find(x=>x.k===c.k).dept)+'</span></div>'+badge+act+'</li>';}).join('')+'</ul>':'<p class="note">Nothing open. Enjoy it.</p>';
+  if(H.nd){const rows=[];for(let d=0;d<H.nd;d++){const e=S.eq[d],b=H.board[d],late=H.c311.filter(c=>c.d===d&&st(c)!=='fixed'&&overdue(c)).length;rows.push([d,e&&e.n>=1?e.days/e.n:null,e&&e.n>=1?e.on/e.n:null,late,b]);}
+    const g=S.gap;h+='<h3>By district</h3><p class="note">Average days to close (the past year or so), the share closed on time, and what’s past deadline now. In Boston in 2024, on-time rates ranged from 67% to 88% by neighborhood.'+(g&&g.ratio>=1.6&&g.diff>=10?' <b class="neg">District '+(g.slow+1)+' waits '+g.ratio.toFixed(1)+' times as long as District '+(g.fast+1)+'.</b>':'')+'</p><table class="hall-tbl r311-t"><thead><tr><th>District</th><th>Councillor</th><th>Days</th><th>On time</th><th>Late</th></tr></thead><tbody>'+
+      rows.map(([d,days,on,late,b])=>'<tr'+(g&&g.slow===d&&g.ratio>=1.6?' class="neg"':'')+'><td>'+(d+1)+'</td><td>'+esc(b?b.name:'')+'<span class="chal-meta"> · trust '+Math.round((b?b.trust:0)*100)+'</span></td><td>'+(days==null?'–':Math.round(days))+'</td><td>'+(on==null?'–':Math.round(on*100)+'%')+'</td><td>'+(late||'')+'</td></tr>').join('')+'</tbody></table>';}
+  if(S.claims)h+='<p class="note">Damage claims paid this term: '+fmtM(S.claims)+'.</p>';
+  return h+'<p class="note" id="c311-msg"></p>';}
 function eventCard(M,H){const e=EVENTS.find(x=>x.id===H.pending.id);if(!e)return'';return'<div class="hall-budget hall-event"><h3>'+esc(e.title)+'</h3><p>'+gloss(esc(e.txt(M,H)))+'</p><div class="hall-choices">'+
   e.ch.map((c,i)=>'<button data-hall-ev="'+i+'"><b>'+esc(c.l)+'</b><span>'+esc(c.n)+'</span></button>').join('')+'</div></div>';}
 function termCard(M,H){const r=H.report;if(!r)return'';return'<div class="hall-budget"><h3>Your term in review '+stars(r.stars)+' <span class="hall-score">'+r.score+' points · '+esc(r.diff)+'</span></h3><p class="note">'+r.years+' years as '+esc(H.role.title)+' of '+esc(H.name)+'.</p>'+
@@ -5966,6 +6090,7 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
       const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);msg('Saved a 1200×630 image you can post.');},'image/png');return;}
   if(t.dataset.hallCopy!==undefined){const txt=termText(M,H);if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>{$('hall-share-msg').textContent='Copied.';},()=>{$('hall-share-msg').textContent=txt;});else $('hall-share-msg').textContent=txt;return;}
   if(t.dataset.c311){const msg=c311Act(M,H,+t.dataset.c311,t.dataset.act);renderHall();const m=$('c311-msg');if(m)m.textContent=msg;return;}});
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-c311-rule]');if(!t)return;const H=A.M.hall;if(!H)return;c311Rule(H,t.dataset.c311Rule);renderHall();});
 
 // dates in the story's own years
 function hwhen(H,t){return H&&H.era&&typeof hallDate==='function'?hallDate(H,t):when(t);}
@@ -6289,7 +6414,7 @@ const rcRegion=M=>({un:M.hist.unemp.length?M.hist.unemp[M.hist.unemp.length-1]:0
 // called by the model every month, after the offices have had their turn
 function roleTrack(M,t){const r=rcRole(M);if(!r)return;const X=r.X;if(X.over&&X.mh&&X.mh.length&&X.mh[X.mh.length-1].t>=X.over.t)return;const mh=X.mh=X.mh||[];if(mh.length&&mh[mh.length-1].t===t)return;
   const e={t},rg=rcRegion(M),ev=[];
-  if(r.k==='city'){const H=X,z=rcZone(M,[H.z],rg.un);Object.assign(e,{ap:H.approval*100,res:H.reserves,levy:H.rev.levy,lim:H.limit,q:DEPTS.reduce((s,d)=>s+H.q[d.k],0)/DEPTS.length,rent:z.rent,rentR:rg.rent,un:z.un,unR:rg.un,n:z.n*(H.scale||1)});const Zc=M.zones[H.z];e.cin=Zc.movedIn||0;e.cout=Zc.movedOut||0;if(Zc.awayNow)e.aw=Object.assign({},Zc.awayNow);
+  if(r.k==='city'){const H=X,z=rcZone(M,[H.z],rg.un);Object.assign(e,{ap:H.approval*100,res:H.reserves,levy:H.rev.levy,lim:H.limit,q:DEPTS.reduce((s,d)=>s+H.q[d.k],0)/DEPTS.length,rent:z.rent,rentR:rg.rent,un:z.un,unR:rg.un,n:z.n*(H.scale||1)});if(H.s311){const S3=H.s311;e.ot=(S3.ot||0.78)*100;e.late=S3.lateNow||0;e.cr=S3.crews||0;e.nt=(H.c311||[]).filter(c=>c.t===t).length;e.rule=S3.rule;const ld={};for(const c of H.c311||[])if(c.status!=='fixed'&&t-c.t>c.sla&&c.d>=0)ld[c.d]=(ld[c.d]||0)+1;e.ld=ld;}const Zc=M.zones[H.z];e.cin=Zc.movedIn||0;e.cout=Zc.movedOut||0;if(Zc.awayNow)e.aw=Object.assign({},Zc.awayNow);
     if(H.adoptedLast&&H.adoptedLast.t===t)ev.push('Budget passed');if((H.inbox||[]).some(n=>n.t===t&&/election/i.test(n.txt)))ev.push('Election');}
   else if(r.k==='school'){const S=X;Object.assign(e,{ap:S.approval*100,ach:S.ach,absent:S.absent,onTime:S.onTime,turn:S.turnover});
     if((S.inbox||[]).some(n=>n.t===t&&/^The committee adopted a /.test(n.txt)))ev.push('Budget passed');if((S.inbox||[]).some(n=>n.t===t&&/^Re-elected|^You lost/.test(n.txt)))ev.push('Election');}
@@ -6309,13 +6434,14 @@ const RC_SPECS={
     {jump:2,k:'q',t:'City services (average of five)',fmt:v=>Math.round(v)+' / 100',good:1},
     {jump:0.04,pct:1,k:'rent',t:'Typical rent in your city',fmt:rcRent,good:-1,cmp:'rentR',cmpL:'the region'},
     {jump:0.8,k:'un',t:'Unemployment in your city',fmt:rcPct1,good:-1,cmp:'unR',cmpL:'the region'},
-    {jump:0.02,pct:1,k:'n',t:'Households in your city',fmt:rcNum}],
+    {jump:0.02,pct:1,k:'n',t:'Households in your city',fmt:rcNum},
+    {jump:8,k:'ot',t:'311 requests closed on time',fmt:rcPct,good:1,ref:78,refL:'Boston, 2024'}],
   school:[{jump:4,k:'ap',t:'Families who approve',fmt:rcPct,good:1,ref:50,refL:'half'},{jump:1.5,k:'ach',t:'Students meeting expectations',fmt:rcPct,good:1},{jump:1.5,k:'absent',t:'Chronically absent',fmt:rcPct,good:-1},{jump:3,k:'onTime',t:'Buses on time',fmt:rcPct,good:1},{jump:1.5,k:'turn',t:'Teacher turnover',fmt:rcPct,good:-1}],
   gov:[{jump:4,k:'ap',t:'Voters who approve',fmt:rcPct,good:1,ref:50,refL:'half'},{jump:0.1,pct:1,k:'rainy',t:'Rainy-day fund',fmt:v=>typeof fmtB==='function'?fmtB(v):rcMoney(v),good:1},{jump:0.6,k:'un',t:'Unemployment, statewide',fmt:rcPct1,good:-1},{jump:0.03,pct:1,k:'rent',t:'Typical rent',fmt:rcRent,good:-1},{jump:0.4,k:'unin',t:'Uninsured',fmt:rcPct1,good:-1}],
   rep:[{jump:4,k:'ap',t:'Approval in your district',fmt:rcPct,good:1,ref:50,refL:'half'},{jump:6,k:'trust',t:'Leadership’s trust in you',fmt:rcPct,good:1},{jump:0.8,k:'un',t:'Unemployment in your district',fmt:rcPct1,good:-1,cmp:'unR',cmpL:'the state'},{jump:0.04,pct:1,k:'rent',t:'Typical rent in your district',fmt:rcRent,good:-1,cmp:'rentR',cmpL:'the state'}]};
 const RC_TITLE={city:'Your city, month by month',school:'Your schools, month by month',gov:'Your state, month by month',rep:'Your district, month by month'};
 let RC_HOVER=null,RC_SEL=null;// what the pointer is over; what was last tapped (the explanation follows either)
-const RC_MOOD={tax:'Tax bills',schools:'Schools',safety:'Police and fire',roads:'Streets, traffic and parking',housing:'Rent and housing',jobs:'Jobs',env:'Air, parks and flooding'};
+const RC_MOOD={tax:'Tax bills',schools:'Schools',safety:'Police and fire',roads:'Streets, parking, traffic and 311',housing:'Rent and housing',jobs:'Jobs',env:'Air, parks and flooding'};
 function rcDate(M,r,t){const X=r.X;try{if(r.k==='gov'&&typeof govDate==='function')return govDate(X,t);if(r.k==='rep'&&typeof repDate==='function')return repDate(X,t);const H=M.hall;if(H&&typeof hwhen==='function')return hwhen(H,t);}catch(e){}return typeof whenLong==='function'?whenLong(t):'Month '+t;}
 const rcPts=(mh,s)=>mh.filter(e=>e[s.k]!==undefined&&isFinite(e[s.k]));
 // change over a season (three months), as a share for money and counts, in points otherwise
@@ -6367,6 +6493,8 @@ function rcExplain(M,r,s,mh,i){const pts=rcPts(mh,s);if(pts.length<2)return'';i=
   if(s.k==='n'&&b.cin!==undefined&&a.cin!==undefined){const sc=r.X.scale||1,inn=(b.cin-a.cin)*sc,out=(b.cout-a.cout)*sc,aw={};for(let k=j+1;k<=i;k++)for(const[nm,c]of Object.entries(pts[k].aw||{}))aw[nm]=(aw[nm]||0)+c;
     const away=Object.entries(aw).sort((x,y)=>y[1]-x[1]),left=away.reduce((t,[,c])=>t+c,0)*sc;
     why.push('<p>'+esc('About '+rcNum(inn)+' households moved in and '+rcNum(out)+' moved out, in real numbers.')+(left?esc(' Of those leaving, about '+rcNum(left)+' were priced out of the area entirely, mostly to '+away.slice(0,3).map(([nm])=>nm).join(', ')+'.'):'')+'</p>');}
+  if(s.k==='ot'&&b.cr!==undefined){let cr=0,nt=0;for(let k=j+1;k<=i;k++){cr+=pts[k].cr||0;nt+=pts[k].nt||0;}const mths=Math.max(1,i-j),worst=Object.entries(b.ld||{}).sort((x,y)=>y[1]-x[1])[0];
+    why.push('<p>'+esc('Your crews could take about '+Math.round(cr/mths)+' jobs a month; about '+Math.round(nt/mths)+' requests a month reached your desk. ')+(cr<nt?esc('More came in than crews could handle, so the queue grew. More public works money, or two more crews, would close the gap.'):esc('Crews kept up with what came in.'))+(b.late?' '+esc(b.late+' past deadline now'+(worst?', most in District '+(+worst[0]+1):'')+'.'):'')+' '+esc('Standing rule: '+(RULES311[b.rule||'oldest']||['oldest first'])[0].toLowerCase()+'.')+'</p>');}
   if(s.k==='rent'&&r.k==='city'&&M.region)why.push('<p class="note">'+esc('Across the rest of Greater Boston, rents keep rising a little faster than prices. When your city gets dear relative to the region, more people are priced out to cheaper towns; when it stays affordable, more move in from elsewhere.')+'</p>');
   // what happened in between
   const notes=[];for(let k=i;k>j;k--)for(const[kd,tx]of(pts[k].notes||[])){if(/^(Councillor|City election|Re-elected)/.test(tx)&&!/(budget|elect)/i.test(s.t+' '+tx))continue;notes.push([pts[k].t,kd,tx]);}

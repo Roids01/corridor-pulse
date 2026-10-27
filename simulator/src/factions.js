@@ -21,13 +21,13 @@ function facSignals(M,H){const months=Math.max(6,M.t-H.t0),tot=DEPTS.reduce((s,d
   return{levy:clampv((levyG-0.025)/0.02,-1,1.5),svc:clampv(qa,-1,1),sch:clampv(q('schools'),-1,1),saf:clampv(q('safety'),-1,1),res:clampv((H.reserves/tot-0.05)/0.05,-1,1),
     aff:clampv(H.builtAff/Math.max(1,60*(H.gscale||1))-0.5,-1,1),ev:clampv(ev/Math.max(1,n*0.01)-1,-1,1.5),shift:H.cls?clampv((H.cls.shift-1.5)/0.25,-1,1):0,
     growth:clampv(((H.pulse&&H.pulse.added)||0)/3-0.3,-1,1),union:org('unions'),chamber:org('chamber'),appr:clampv((H.approval-0.5)*3,-1,1),prom,
-    backlog:clampv((H.backlog||0)/5,0,1),override:H.overridePassed?1:0,mkt:u.filter(x=>MARKET_TOOLS.includes(x)).length/2,left:u.filter(x=>LEFT_TOOLS.includes(x)).length/2,
+    backlog:clampv((H.backlog||0)/5,0,1),gap:H.s311&&H.s311.gap?clampv((H.s311.gap.ratio-1.3)/1.2,0,1):0,override:H.overridePassed?1:0,mkt:u.filter(x=>MARKET_TOOLS.includes(x)).length/2,left:u.filter(x=>LEFT_TOOLS.includes(x)).length/2,
     wage:u.includes('wage25')?1:0,rentcap:(H.req||[]).some(r=>r.id==='rentcap')?1:0,dereg:(u.includes('byright')||u.includes('parkmin')||f.growth==='fast')?1:0};}
 const FAC_W={dem:{sch:0.25,svc:0.15,aff:0.15,union:0.15,appr:0.2,ev:-0.1,levy:-0.05},
   rep:{levy:-0.35,saf:0.2,res:0.2,override:-0.3,mkt:0.12,left:-0.15,svc:0.05},
   ind:{appr:0.3,svc:0.2,res:0.15,prom:0.15,backlog:-0.12,levy:-0.1},
   lib:{levy:-0.4,mkt:0.3,left:-0.3,override:-0.3,dereg:0.15,rentcap:-0.2},
-  dsa:{aff:0.3,ev:-0.25,left:0.35,mkt:-0.3,shift:0.15,union:0.1,wage:0.15,rentcap:0.15},
+  dsa:{aff:0.3,ev:-0.25,left:0.35,mkt:-0.3,shift:0.15,union:0.1,wage:0.15,rentcap:0.15,gap:-0.12},
   biz:{shift:-0.35,growth:0.25,chamber:0.2,mkt:0.2,wage:-0.2,levy:-0.15}};
 function facInit(H){H.fac={};for(const F of FACTIONS)H.fac[F.k]={sup:F.k==='dem'?58:F.k==='ind'?52:F.k==='rep'?42:F.k==='lib'?38:F.k==='dsa'?46:50,rad:F.k==='lib'||F.k==='dsa'?15:5,low:0};H.pc=H.pc===undefined?45:H.pc;}
 function facMonth(M,H,t){if(!H.fac)facInit(H);const S=facSignals(M,H);

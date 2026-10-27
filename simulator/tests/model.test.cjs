@@ -610,3 +610,26 @@ test("Chelsea's neighbors and the region: whole neighboring cities on the map, a
   const rev = M.zones.findIndex((z) => z.id === "revere"), cam = M.zones.findIndex((z) => z.id === "cambridge");
   assert.ok(M.zones[cam].rentU > M.zones[rev].rentU, "Cambridge costs more than Revere");
 });
+
+test("311: limited crews, district stakes, escalation, state follow-ups, a standing rule, and Boston-sized volume", () => {
+  const share = S.T311.reduce((a, t) => a + t.share, 0); assert.ok(share > 0.8 && share < 1.05, "type shares follow Boston's 2024 mix");
+  assert.ok(S.T311.find((t) => t.k === "parking").share === 0.22, "parking enforcement is the biggest category, as in Boston");
+  const run = (cut, rule) => {
+    const M = S.newModel(Object.assign({ seed: 31 }, PLACES.corridor())), P = Object.assign({}, S.DEFAULTS);
+    for (let i = 0; i < 2; i++) S.step(M, P);
+    S.eraStart(M, M.zones.findIndex((z) => z.id === "chelsea"), "present", {}); const H = M.hall; H.pending = null; S.c311Rule(H, rule);
+    for (let i = 0; i < 40; i++) { S.step(M, P); const k = H.pending && H.pending.kind;
+      if (k === "scene") S.sceneChoose(M, H, 0); else if (k === "event") S.eventChoose(M, H, 0);
+      else if (k === "budget") { const p = JSON.parse(JSON.stringify(S.hallPlans(M, H)[0].p)); if (cut) p.d.works = -cut; const pr = S.hallProject(M, H, p); if (pr.gap > 0) p.draw = Math.min(pr.gap + 0.01, H.reserves * 0.3); S.hallSubmit(M, H, p); }
+      else if (k) H.pending = null; }
+    return { M, H };
+  };
+  const a = run(0, "worst"), b = run(12, "oldest"), Sa = a.H.s311, Sb = b.H.s311;
+  assert.ok(Math.abs(Sa.real / (a.H.realHH / 12) - 1) < 0.5, "about one request a household a year (" + Sa.real + " a month)");
+  assert.ok(Sa.rule === "worst" && Sa.closed > 30, "crews close requests under the standing rule");
+  assert.ok(a.H.c311.every((c) => !(c.d >= 8)), "requests come from Chelsea's eight districts");
+  assert.ok(S.crews311(b.H) <= S.crews311(a.H), "cutting public works leaves fewer crews");
+  assert.ok(Sb.lateNow + Sb.esc > Sa.lateNow + Sa.esc, "with fewer crews, more sits past deadline and turns into something worse");
+  const st = a.H.c311.find((c) => c.owner !== "city") || { id: -1 }; const msg = S.c311Act(a.M, a.H, st.id, "fix");
+  assert.ok(st.id < 0 || /forward|not the city/.test(msg) || msg === "", "city crews can't fix the state's roads");
+});

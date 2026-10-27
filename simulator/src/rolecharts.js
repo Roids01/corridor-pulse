@@ -8,7 +8,7 @@ const rcRegion=M=>({un:M.hist.unemp.length?M.hist.unemp[M.hist.unemp.length-1]:0
 // called by the model every month, after the offices have had their turn
 function roleTrack(M,t){const r=rcRole(M);if(!r)return;const X=r.X;if(X.over&&X.mh&&X.mh.length&&X.mh[X.mh.length-1].t>=X.over.t)return;const mh=X.mh=X.mh||[];if(mh.length&&mh[mh.length-1].t===t)return;
   const e={t},rg=rcRegion(M),ev=[];
-  if(r.k==='city'){const H=X,z=rcZone(M,[H.z],rg.un);Object.assign(e,{ap:H.approval*100,res:H.reserves,levy:H.rev.levy,lim:H.limit,q:DEPTS.reduce((s,d)=>s+H.q[d.k],0)/DEPTS.length,rent:z.rent,rentR:rg.rent,un:z.un,unR:rg.un,n:z.n*(H.scale||1)});const Zc=M.zones[H.z];e.cin=Zc.movedIn||0;e.cout=Zc.movedOut||0;if(Zc.awayNow)e.aw=Object.assign({},Zc.awayNow);
+  if(r.k==='city'){const H=X,z=rcZone(M,[H.z],rg.un);Object.assign(e,{ap:H.approval*100,res:H.reserves,levy:H.rev.levy,lim:H.limit,q:DEPTS.reduce((s,d)=>s+H.q[d.k],0)/DEPTS.length,rent:z.rent,rentR:rg.rent,un:z.un,unR:rg.un,n:z.n*(H.scale||1)});if(H.s311){const S3=H.s311;e.ot=(S3.ot||0.78)*100;e.late=S3.lateNow||0;e.cr=S3.crews||0;e.nt=(H.c311||[]).filter(c=>c.t===t).length;e.rule=S3.rule;const ld={};for(const c of H.c311||[])if(c.status!=='fixed'&&t-c.t>c.sla+1&&c.d>=0)ld[c.d]=(ld[c.d]||0)+1;e.ld=ld;}const Zc=M.zones[H.z];e.cin=Zc.movedIn||0;e.cout=Zc.movedOut||0;if(Zc.awayNow)e.aw=Object.assign({},Zc.awayNow);
     if(H.adoptedLast&&H.adoptedLast.t===t)ev.push('Budget passed');if((H.inbox||[]).some(n=>n.t===t&&/election/i.test(n.txt)))ev.push('Election');}
   else if(r.k==='school'){const S=X;Object.assign(e,{ap:S.approval*100,ach:S.ach,absent:S.absent,onTime:S.onTime,turn:S.turnover});
     if((S.inbox||[]).some(n=>n.t===t&&/^The committee adopted a /.test(n.txt)))ev.push('Budget passed');if((S.inbox||[]).some(n=>n.t===t&&/^Re-elected|^You lost/.test(n.txt)))ev.push('Election');}
@@ -28,13 +28,14 @@ const RC_SPECS={
     {jump:2,k:'q',t:'City services (average of five)',fmt:v=>Math.round(v)+' / 100',good:1},
     {jump:0.04,pct:1,k:'rent',t:'Typical rent in your city',fmt:rcRent,good:-1,cmp:'rentR',cmpL:'the region'},
     {jump:0.8,k:'un',t:'Unemployment in your city',fmt:rcPct1,good:-1,cmp:'unR',cmpL:'the region'},
-    {jump:0.02,pct:1,k:'n',t:'Households in your city',fmt:rcNum}],
+    {jump:0.02,pct:1,k:'n',t:'Households in your city',fmt:rcNum},
+    {jump:8,k:'ot',t:'311 requests closed on time',fmt:rcPct,good:1,ref:78,refL:'Boston, 2024'}],
   school:[{jump:4,k:'ap',t:'Families who approve',fmt:rcPct,good:1,ref:50,refL:'half'},{jump:1.5,k:'ach',t:'Students meeting expectations',fmt:rcPct,good:1},{jump:1.5,k:'absent',t:'Chronically absent',fmt:rcPct,good:-1},{jump:3,k:'onTime',t:'Buses on time',fmt:rcPct,good:1},{jump:1.5,k:'turn',t:'Teacher turnover',fmt:rcPct,good:-1}],
   gov:[{jump:4,k:'ap',t:'Voters who approve',fmt:rcPct,good:1,ref:50,refL:'half'},{jump:0.1,pct:1,k:'rainy',t:'Rainy-day fund',fmt:v=>typeof fmtB==='function'?fmtB(v):rcMoney(v),good:1},{jump:0.6,k:'un',t:'Unemployment, statewide',fmt:rcPct1,good:-1},{jump:0.03,pct:1,k:'rent',t:'Typical rent',fmt:rcRent,good:-1},{jump:0.4,k:'unin',t:'Uninsured',fmt:rcPct1,good:-1}],
   rep:[{jump:4,k:'ap',t:'Approval in your district',fmt:rcPct,good:1,ref:50,refL:'half'},{jump:6,k:'trust',t:'Leadership’s trust in you',fmt:rcPct,good:1},{jump:0.8,k:'un',t:'Unemployment in your district',fmt:rcPct1,good:-1,cmp:'unR',cmpL:'the state'},{jump:0.04,pct:1,k:'rent',t:'Typical rent in your district',fmt:rcRent,good:-1,cmp:'rentR',cmpL:'the state'}]};
 const RC_TITLE={city:'Your city, month by month',school:'Your schools, month by month',gov:'Your state, month by month',rep:'Your district, month by month'};
 let RC_HOVER=null,RC_SEL=null;// what the pointer is over; what was last tapped (the explanation follows either)
-const RC_MOOD={tax:'Tax bills',schools:'Schools',safety:'Police and fire',roads:'Streets, traffic and parking',housing:'Rent and housing',jobs:'Jobs',env:'Air, parks and flooding'};
+const RC_MOOD={tax:'Tax bills',schools:'Schools',safety:'Police and fire',roads:'Streets, parking, traffic and 311',housing:'Rent and housing',jobs:'Jobs',env:'Air, parks and flooding'};
 function rcDate(M,r,t){const X=r.X;try{if(r.k==='gov'&&typeof govDate==='function')return govDate(X,t);if(r.k==='rep'&&typeof repDate==='function')return repDate(X,t);const H=M.hall;if(H&&typeof hwhen==='function')return hwhen(H,t);}catch(e){}return typeof whenLong==='function'?whenLong(t):'Month '+t;}
 const rcPts=(mh,s)=>mh.filter(e=>e[s.k]!==undefined&&isFinite(e[s.k]));
 // change over a season (three months), as a share for money and counts, in points otherwise
@@ -86,6 +87,8 @@ function rcExplain(M,r,s,mh,i){const pts=rcPts(mh,s);if(pts.length<2)return'';i=
   if(s.k==='n'&&b.cin!==undefined&&a.cin!==undefined){const sc=r.X.scale||1,inn=(b.cin-a.cin)*sc,out=(b.cout-a.cout)*sc,aw={};for(let k=j+1;k<=i;k++)for(const[nm,c]of Object.entries(pts[k].aw||{}))aw[nm]=(aw[nm]||0)+c;
     const away=Object.entries(aw).sort((x,y)=>y[1]-x[1]),left=away.reduce((t,[,c])=>t+c,0)*sc;
     why.push('<p>'+esc('About '+rcNum(inn)+' households moved in and '+rcNum(out)+' moved out, in real numbers.')+(left?esc(' Of those leaving, about '+rcNum(left)+' were priced out of the area entirely, mostly to '+away.slice(0,3).map(([nm])=>nm).join(', ')+'.'):'')+'</p>');}
+  if(s.k==='ot'&&b.cr!==undefined){let cr=0,nt=0;for(let k=j+1;k<=i;k++){cr+=pts[k].cr||0;nt+=pts[k].nt||0;}const mths=Math.max(1,i-j),worst=Object.entries(b.ld||{}).sort((x,y)=>y[1]-x[1])[0];
+    why.push('<p>'+esc('Your crews could take about '+Math.round(cr/mths)+' jobs a month; about '+Math.round(nt/mths)+' requests a month reached your desk. ')+(cr<nt?esc('More came in than crews could handle, so the queue grew. More public works money, or two more crews, would close the gap.'):esc('Crews kept up with what came in.'))+(b.late?' '+esc(b.late+' past deadline now'+(worst?', most in District '+(+worst[0]+1):'')+'.'):'')+' '+esc('Standing rule: '+(RULES311[b.rule||'oldest']||['oldest first'])[0].toLowerCase()+'.')+'</p>');}
   if(s.k==='rent'&&r.k==='city'&&M.region)why.push('<p class="note">'+esc('Across the rest of Greater Boston, rents keep rising a little faster than prices. When your city gets dear relative to the region, more people are priced out to cheaper towns; when it stays affordable, more move in from elsewhere.')+'</p>');
   // what happened in between
   const notes=[];for(let k=i;k>j;k--)for(const[kd,tx]of(pts[k].notes||[])){if(/^(Councillor|City election|Re-elected)/.test(tx)&&!/(budget|elect)/i.test(s.t+' '+tx))continue;notes.push([pts[k].t,kd,tx]);}
