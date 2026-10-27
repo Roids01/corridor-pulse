@@ -17,7 +17,7 @@ const zoneOpts = (Z, extra) => {
 };
 const PLACES = {
   simple: () => ({ sigma: 0.45 }),
-  corridor: () => zoneOpts(S.CORRIDOR, { sigma: 0.25, skillExp: 0.8, nh: 3600 }),
+  corridor: () => zoneOpts(S.CORRIDOR, { sigma: 0.25, mwRef: 81777, nh: 3600 }),
   gb: () => zoneOpts(S.GB_ZONES, { sigma: 0.3, nh: 4000, net: "gb", renterSkew: true }),
   ma: () => zoneOpts(S.MA_ZONES, { sigma: 0.32, nh: 6000, net: "ma", renterSkew: true })
 };
