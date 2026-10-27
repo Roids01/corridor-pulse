@@ -1104,8 +1104,10 @@ function newModel(opts){opts=opts||{};const sigma=opts.sigma||0.45;const ZD=opts
     raw.map((v,i)=>[v-cnt[i],i]).sort((a,b)=>b[0]-a[0]).slice(0,left).forEach(([,i])=>cnt[i]++);
     zoneOf=[];cnt.forEach((c,i)=>{for(let k=0;k<c;k++)zoneOf.push(i);});
     const medAll=ZD.reduce((a,z)=>a+z.median*z.hh,0)/tot;M.realHH=tot;
+    // the state's minimum wage is the same everywhere: in a richer region it is a smaller share of the typical wage (mwRef: the income it was calibrated at)
+    if(opts.mwRef)M.mwScale=clampv(opts.mwRef/medAll,0.6,1.2);
     M.zones=ZD.map((z,i)=>({id:z.id,name:z.name,units:Math.max(cnt[i]+1,Math.round(cnt[i]*1.06)),v0:0,n0:cnt[i],cat:z.cat,mbta:z.mbta,added:0,factor:z.median/medAll,renter:z.renter,rent$:z.rent,jobs:z.jobs,rentU:0,rent0:0,demand:0,leaving:0,movedIn:0,movedOut:0,displacedOut:0,yrDisplaced:0}));}
-  for(let i=0;i<nh;i++){const zf=zoneOf?Math.pow(M.zones[zoneOf[i]].factor,opts.skillExp||(opts.net==='ma'?SKILL_EXP_MA:1)):1;const skill=Math.min(12,zf*Math.exp(gauss()*sigma-sigma*sigma/2));M.hh.push({id:i,skill,savings:0,emp:null,wage:0,unemp:0,owner:false,res:0,story:[],lastWage:0,div:0,zone:zoneOf?zoneOf[i]:-1,renter:false,size:1,burden:0,bm:0});}
+  for(let i=0;i<nh;i++){const fz=zoneOf?M.zones[zoneOf[i]].factor:1,zf=zoneOf?Math.pow(fz,fz<1&&opts.skillExpLow?opts.skillExpLow:opts.skillExp||(opts.net==='ma'?SKILL_EXP_MA:1)):1;/* below-average places: household income understates workers' pay (retirees, students, single adults), so the gap is dampened */const skill=Math.min(12,zf*Math.exp(gauss()*sigma-sigma*sigma/2));M.hh.push({id:i,skill,savings:0,emp:null,wage:0,unemp:0,owner:false,res:0,story:[],lastWage:0,div:0,zone:zoneOf?zoneOf[i]:-1,renter:false,size:1,burden:0,bm:0});}
   if(zoneOf){const mean=M.hh.reduce((a,h)=>a+h.skill,0)/nh;for(const h of M.hh){h.skill/=mean;h.size=clampv(Math.pow(h.skill,0.4),0.6,1.8);}}
   M.uid=0;M.nh0=nh;for(const h of M.hh){h.uid=M.uid++;h.age=drawAge();h.kids=startKids(h.age);h.ret=h.age>=67||(h.age>=62&&rnd()<0.35);h.size0=h.size;setSize(h);}
   const bySkill=M.hh.slice().sort((a,b)=>b.skill-a.skill);bySkill.slice(0,Math.round(nh*0.1)).forEach(h=>h.owner=true);
@@ -1144,6 +1146,9 @@ function newModel(opts){opts=opts||{};const sigma=opts.sigma||0.45;const ZD=opts
     if(opts.renterSkew){// renters tend to earn less than owners: weight renting toward lower earners in each place
       const wsum=M.zones.map(()=>[0,0]);for(const h of M.hh){wsum[h.zone][0]+=Math.pow(h.skill,-5);wsum[h.zone][1]++;}
       for(const h of M.hh){const z=M.zones[h.zone],mw=wsum[h.zone][0]/wsum[h.zone][1];h.renter=rnd()<Math.min(0.97,z.renter*Math.pow(h.skill,-5)/mw);}}
+    else if(opts.renterMix){// each place's real renter share, leaning moderately toward lower earners within the place (in Cambridge or Back Bay plenty of high earners rent too)
+      const ex=opts.renterMix,wsum=M.zones.map(()=>[0,0]);for(const h of M.hh){wsum[h.zone][0]+=Math.pow(h.skill,-ex);wsum[h.zone][1]++;}
+      for(const h of M.hh){const z=M.zones[h.zone],mw=wsum[h.zone][0]/wsum[h.zone][1];h.renter=rnd()<Math.min(0.97,z.renter*Math.pow(h.skill,-ex)/mw);}}
     else for(const h of M.hh){const z=M.zones[h.zone];h.renter=!h.owner&&rnd()<z.renter/(1-0.1);if(h.owner&&rnd()<z.renter*0.5)h.renter=true;}
     // about a quarter of renters (the lowest-paid in each neighborhood) live in subsidized housing and pay 30% of income
     M.zones.forEach((z,i)=>{const rs=M.hh.filter(h=>h.zone===i&&h.renter).sort((a,b)=>a.skill-b.skill);rs.slice(0,Math.round(rs.length*0.25)).forEach(h=>h.sub=true);});
@@ -1229,7 +1234,7 @@ function demography(M,P,t,aws){const Z=M.zones,occ=Z?Z.map(()=>0):null;if(Z)for(
   const gate=M.net==='corridor'?1.7:1,hv=Z?Math.max(0,1-M.hh.length/Z.reduce((a,z)=>a+z.units,0)):0;
   const intl=[0.002,0.007,0.016][P.arrivals===undefined?1:P.arrivals]*gate/12*M.nh0*pull,dom=(0.003+0.06*Math.max(0,hv-0.06))/12*M.nh0*pull;
   const RG=M.region&&M.net==='corridor'?M.region:null,push=RG?clampv(Math.pow(RG.rr||1,-3),0.4,2.5):0,reg=RG?dom*0.8*push:0;
-  for(const[kind,exp]of RG?[['intl',intl],['dom',dom*0.5],['reg',reg]]:[['intl',intl],['dom',dom]]){let n=Math.floor(exp+rnd());while(n-->0){
+  for(const[kind,exp]of RG?[['intl',intl],['dom',dom],['reg',reg]]:[['intl',intl],['dom',dom]]){let n=Math.floor(exp+rnd());while(n-->0){
       const z=pickHome(M,occ,kind==='intl'?(zz=>(GATEWAY[zz.id]||0.3)/Math.max(0.2,zz.rentU)):kind==='reg'?(zz=>(zz.jobs*10+0.3)/Math.max(0.2,zz.rentU*zz.rentU)):(zz=>(zz.jobs*30+0.2)));if(z===null)break;
       const skill=kind==='intl'?Math.max(0.2,0.85*Math.exp(gauss()*0.6-0.18)):kind==='reg'?Math.max(0.3,0.95*Math.exp(gauss()*0.45-0.1)):Math.max(0.3,1.25*Math.exp(gauss()*0.4-0.08));
       const noCar=Z&&M.zoneNoCar?M.zoneNoCar[z]:0.1;
@@ -1315,8 +1320,10 @@ function step(M,P){CUR=M;
   if(Math.abs(M.r-M.lastRateLogged)>=0.0075){logEv(M,(M.r>M.lastRateLogged?'Central bank raises':'Central bank cuts')+' rates to '+(M.r*100).toFixed(2)+'%','rate');M.lastRateLogged=M.r;}
   // expected inflation: anchored partly on the 2% target
   M.piE=(0.5*infl+0.5*0.02)/12;
-  const aws=avgWagePerSkill(M);M.mw=P.minWage/100*aws;
+  const aws=avgWagePerSkill(M);M.mw=P.minWage/100*aws*(M.mwScale||1);
   // ---- firms plan ----
+  // wages are set in the whole region's labor market, not just on Chelsea's map: there, local unemployment counts for a bit under half
+  const uW=M.region&&M.net==='corridor'?0.45*u+0.55*(uStar(M)+PH):u;
   for(const f of M.firms){f.age++;
     f.expD=0.55*f.expD+0.45*f.lastSales;
     const target=Math.max(0,f.expD*1.06-f.inv*0.5);
@@ -1326,7 +1333,7 @@ function step(M,P){CUR=M;
     else{f.vac=0;if(f.L>need*1.15){const ws=shuffle(f.workers.slice());const floor=Math.max(need*1.05,f.L*0.92);for(const h of ws){if(f.L<=floor)break;f.L-=h.skill;fire(M,h,'Laid off by '+firmLabel(f));}}}
     // wages
     // wage Phillips curve: expected inflation + productivity + labor-market slack, plus pressure from unfilled jobs
-    let g=M.piE+0.0012+0.005*(uStar(M)+PH-u)/0.05;if(f.unfilled>0.3)g+=0.0015;f.w*=1+clampv(g,-0.0025,0.012); // pay cuts are rare: wages fall slowly even in bad times
+    let g=M.piE+0.0012+0.005*(uStar(M)+PH-uW)/0.05;if(f.unfilled>0.3)g+=0.0015;f.w*=1+clampv(g,-0.0025,0.012); // pay cuts are rare: wages fall slowly even in bad times
     // prices
     const unitCost=(f.out>0.5&&f.wb>0?f.wb/f.out:f.w/M.A)+energyPrice;
     // normal-cost pricing: a markup over unit cost, nudged by how fast stock is moving
@@ -1345,7 +1352,7 @@ function step(M,P){CUR=M;
     if(h.emp!==null&&rnd()<0.015){fire(M,h,'Left '+firmLabel(h.firm)+' to look for something better');continue;}
     if(M.zones&&h.emp!==null){const c=commute(M,h);if(c>maxC(M)+15&&rnd()<0.1)fire(M,h,'Quit '+firmLabel(h.firm)+(isFinite(c)?': the commute from '+M.zones[h.zone].name+' took '+Math.round(c)+' minutes':': there was no way to get there from '+M.zones[h.zone].name));}}
   // ---- labor market ----
-  const benefitAmt=P.benefit/100*avgMonthlyWage(M);
+  const benefitAmt=P.benefit/100*avgMonthlyWage(M)*(M.mwScale||1);// anchored like the minimum wage: a richer region's average doesn't raise benefits
   const hiring=M.firms.filter(f=>f.vac>0);for(const f of M.firms)f.unfilled=f.vac;
   const seekers=shuffle(M.hh.filter(h=>h.emp===null&&!h.ret));const reach={};
   for(const h of seekers){if(!hiring.length)break;if(pand&&rnd()<0.5)continue;
@@ -1551,7 +1558,7 @@ function housing(M,P,t){regionMonth(M);if(M.zones)for(const z of M.zones)z.awayN
   for(const h of M.hh){if(!h.renter){h.burden=0;continue;}const z=Z[h.zone],rent=h.sub?0.3*Math.max(0,h.gross||0):h.rentL*h.size;
     const gross=Math.max(0.01,h.inc+rent*0+(P.incomeTax/100)*(h.wage||0));
     h.savings-=rent;h.inc-=rent;pool+=rent;h.burden=rent/Math.max(0.01,h.gross||0.01);
-    if(h.burden>0.5)h.bm++;else h.bm=Math.max(0,h.bm-1);}
+    if(h.burden>0.5&&!(h.savings>18*rent)&&(!h.ret||rnd()<0.2))h.bm++;else if(h.burden<=0.5)h.bm=Math.max(0,h.bm-1);}// savings that cover a year and a half of rent buy time; older renters on fixed incomes hang on far longer before they're forced out
   // rent goes to landlords: half to shareholders, half spread over homeowners
   const sh=M.hh.filter(h=>h.owner),ho=M.hh.filter(h=>!h.renter);for(const h of sh)h.div=(h.div||0)+pool*0.5/Math.max(1,sh.length);for(const h of ho)h.div=(h.div||0)+pool*0.5/Math.max(1,ho.length);
   const vac=i=>Z[i].units-occ[i];
@@ -1656,7 +1663,7 @@ function applyShock(M,kind){CUR=M;const t=M.t;
 const HH_KEYS=['rn','rentL','newb','arr','raft','pt','ccNeed','mbal','mrate','mpay','cc','uid','age','size0','skill','savings','wage','unemp','lastWage','perm','div','inc','res','zone','size','burden','bm','gross'];
 const F_KEYS3=['sec'];
 const F_KEYS=['zone','id','p','w','inv','cash','debt','L','expD','lastSales','vac','unfilled','age','rev','revAvg','out','sold','unmet','wb','energyCost','distress'];
-const M_KEYS=['region','hall','school','gov2','rep','stateAid','evictHelpAll','roadPen','healthInit','nstud','nurseGap','nursesWorking','nursesNeeded','rnAll','travelNurses','travelSpend','healthCap','newRN','nclexPass','nclexFail','nurseSpend','crowd','loads','driveShare','driveShare0','cordonPaid','realHH','mspread','live','cutBack','careSpend','careGov','evictedNow','evictions','raftSpend','mortInit','bought','boughtNow','soldNow','mortAvg','mortPaid','enrollMult','ccEnrolled','ccSpend','wsDev','converted','campuses','bid','payroll','nh0','uid','departures','arrivals','formed','medicare','remoteOn','lock','cpi0','sea','wallStart','wallDone','repairSpend','repairLeft','devSpend','builtAll','townSpend','trainSpend','trainees','nh','nf','expBase','exports','imports','built3a','net','transitRiders','transitSpend','fareCost','carry','seed','sigma','place','money','t','t0','A','fid','r','cpi','energy','piE','lastRateLogged','mw','ngdpTrend','lastNGDP','potential','inRec','hotInfl','hiU','bankrMonth'];
+const M_KEYS=['mwScale','region','hall','school','gov2','rep','stateAid','evictHelpAll','roadPen','healthInit','nstud','nurseGap','nursesWorking','nursesNeeded','rnAll','travelNurses','travelSpend','healthCap','newRN','nclexPass','nclexFail','nurseSpend','crowd','loads','driveShare','driveShare0','cordonPaid','realHH','mspread','live','cutBack','careSpend','careGov','evictedNow','evictions','raftSpend','mortInit','bought','boughtNow','soldNow','mortAvg','mortPaid','enrollMult','ccEnrolled','ccSpend','wsDev','converted','campuses','bid','payroll','nh0','uid','departures','arrivals','formed','medicare','remoteOn','lock','cpi0','sea','wallStart','wallDone','repairSpend','repairLeft','devSpend','builtAll','townSpend','trainSpend','trainees','nh','nf','expBase','exports','imports','built3a','net','transitRiders','transitSpend','fareCost','carry','seed','sigma','place','money','t','t0','A','fid','r','cpi','energy','piE','lastRateLogged','mw','ngdpTrend','lastNGDP','potential','inRec','hotInfl','hiU','bankrMonth'];
 function serialize(M,compact){const R=compact?(v=>v==null||!isFinite(v)?0:+(+v).toPrecision(6)):(v=>v==null?0:v);
   const o={v:3};const dc=v=>v!==null&&typeof v==='object'?JSON.parse(JSON.stringify(v)):v;for(const k of M_KEYS)o[k]=M[k]===undefined?null:dc(M[k]);
   o.cpiHist=M.cpiHist.slice(-13);o.shock=Object.assign({},M.shock);o.bank=Object.assign({},M.bank);o.gov=Object.assign({},M.gov);
@@ -6403,7 +6410,7 @@ const PLACES={
  boston:{name:'Boston',sigma:0.55,median:97344,realHH:283000,mix:BOS_MIX,facts:[['Median household income','$97,344 a year (2024)'],['Income inequality (Gini)','0.543, among the 10 highest of major US cities (2012–2017)'],['Poverty rate','16.6%'],['Homeownership','35.7%'],['Population','666,442']],
    src:[['Data USA: Boston, MA','https://datausa.io/profile/geo/boston-ma'],['Patch: Boston among top 10 cities for income inequality','https://patch.com/massachusetts/boston/boston-among-top-10-us-cities-income-inequality']],
    note:'Dollar amounts start at Boston’s median income, and Boston gets a wider skill spread than the US for its higher inequality. Housing and the regional economy are not modeled yet.'},
- corridor:{name:'Chelsea, its neighbors and central Boston',sigma:0.25,skillExp:0.8,zones:true,median:null,facts:null,nh:3600,realHH:CORRIDOR.reduce((a,z)=>a+z.hh,0)},
+ corridor:{name:'Chelsea, its neighbors and central Boston',sigma:0.25,mwRef:81777,zones:true,median:null,facts:null,nh:3600,realHH:CORRIDOR.reduce((a,z)=>a+z.hh,0)},
  ma:{name:'Massachusetts: all 351 cities and towns',sigma:0.32,zones:'ma',median:null,facts:null,nh:6000,realHH:MA_ZONES.reduce((a,z)=>a+z.hh,0)},
  gb:{name:'Greater Boston: the 177 MBTA Communities',sigma:0.3,zones:'gb',median:null,facts:null,nh:4000,realHH:GB_ZONES.reduce((a,z)=>a+z.hh,0)},
  chelsea:{name:'Chelsea, MA',sigma:0.5,median:72179,realHH:13716,mix:CHELSEA_MIX,facts:[['Median household income','$72,179 a year (2020–2024)'],['Poverty rate','20.7%'],['Homeownership','26.0%'],['Median gross rent','$1,956 a month'],['Population','40,130 (2025 estimate)'],['Largest industries','Health care, construction, food service']],
@@ -6419,7 +6426,7 @@ const cur=()=>editing==='B'&&B?B:A;
 function median(a){const s=a.slice().sort((x,y)=>x-y);return s[Math.floor(s.length/2)]||1;}
 function warm(){const pl=PLACES[place],P=Object.assign({},DEFAULTS);
   const seed=nextSeed!=null?nextSeed>>>0:(Math.random()*4294967296)>>>0;nextSeed=null;
-  let opts={sigma:pl.sigma,skillExp:pl.skillExp,place,money:pl.money||5000,nh:Math.round((pl.nh||NH)*sizeMult),mix:pl.mix,seed};
+  let opts={sigma:pl.sigma,skillExp:pl.skillExp,mwRef:pl.mwRef,place,money:pl.money||5000,nh:Math.round((pl.nh||NH)*sizeMult),mix:pl.mix,seed};
   if(pl.zones){const ZD=pl.zones==='ma'?MA_ZONES:pl.zones==='gb'?GB_ZONES:CORRIDOR;const tot=ZD.reduce((a,z)=>a+z.hh,0);opts.zones=ZD;opts.median=ZD.reduce((a,z)=>a+z.median*z.hh,0)/tot;if(pl.zones==='gb'||pl.zones==='ma'){opts.net=pl.zones;opts.renterSkew=true;}}
   const M=newModel(opts);
   // settle in before the clock starts: longer for the quick, map-less economies so they start from a normal year
