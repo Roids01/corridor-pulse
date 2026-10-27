@@ -239,7 +239,8 @@ function hallPlans(M,H){const base=()=>{const p=hallBase(H);p.eff=[];return p;},
     // schools never go below the state's required net school spending
     let f=0;while(pr.belowFloor&&f<60){p.d.schools=+(p.d.schools+0.25).toFixed(2);pr=hallProject(M,H,p);f++;}if(pr.gap>0&&maxDraw>0&&!H.overseer){p.draw=+Math.min(pr.gap+0.001,H.reserves*maxDraw).toFixed(3);pr=hallProject(M,H,p);}
     // no department loses more than 10% in one year while others can give; past that, everyone gives
-    let n=0;while(pr.gap>0.0005&&n<240){const ok=order.filter(k=>!(k==='schools'&&pr.spend.schools<=pr.floor+0.05));const open=ok.filter(k=>p.d[k]>-10);const go=open.length?open:ok.length?ok:order;for(const k of go)p.d[k]=+(p.d[k]-0.25).toFixed(2);pr=hallProject(M,H,p);n++;}return pr;};
+    let n=0;while(pr.gap>0.0005&&n<240){const ok=order.filter(k=>!(k==='schools'&&pr.spend.schools<=pr.floor+0.05));const open=ok.filter(k=>p.d[k]>(k==='works'?-4:-10));// public works is held near even: past that, crews fall behind and 311 piles up
+      const rest=['admin','housing','safety','schools'].filter(k=>!(k==='schools'&&pr.spend.schools<=pr.floor+0.05)&&p.d[k]>-12);const go=open.length?open:rest.length?rest:ok.length?ok:order;for(const k of go)p.d[k]=+(p.d[k]-0.25).toFixed(2);pr=hallProject(M,H,p);n++;}return pr;};
   const sum=(p,pr)=>{const slip=DEPTS.filter(d=>pr.spend[d.k]/pr.need[d.k]<0.985).map(d=>d.name.toLowerCase());const w=H.F.board==='council'?hallWhip(M,H,p):null;return{slip,yes:w?w.yes:null,n:w?w.n:null,resLeft:H.reserves-(p.draw||0),over:pr.over>0.0005};};
   // 1: protect schools and safety; the rest gives
   {const p=base();const pr=balance(p,['admin','works','housing'],0.25);plans.push({id:'protect',name:'Protect schools and safety',p,why:'Streets, City Hall and housing programs take the cuts; a quarter of the reserves fills part of the gap.',...sum(p,pr)});}
