@@ -112,7 +112,7 @@ const EVENTS=[
     ch:[{l:'Pay from reserves',n:'Reserves down; streets stay on schedule',fx:(M,H)=>fxRes(H,S$(H,1.2))},
       {l:'Cancel spring paving to cover it',n:'No new money; streets slip',fx:(M,H)=>{H.q.works-=5;fxBuzz(H,-0.02);}},
       {l:'Plow main streets only next time',n:'Half the cost; side streets wait days',fx:(M,H)=>{fxRes(H,S$(H,0.6));H.q.works-=2;fxBuzz(H,-0.05);}}]},
-  {id:'contract',when:(M,H,mo)=>mo>=6&&mo<=9,title:'Firefighters’ arbitration award',txt:(M,H)=>'A state arbitration panel awarded police and firefighters raises of 3% a year for three years, back-dated: '+fmtM(S$(H,1.4))+' this year, and more every year after.',
+  {id:'contract',when:(M,H,mo)=>mo>=6&&mo<=9,title:'Police and fire arbitration award',txt:(M,H)=>'A state arbitration panel awarded police and firefighters raises of 3% a year for three years, back-dated: '+fmtM(S$(H,1.4))+' this year, and more every year after.',
     ch:[{l:'Pay it',n:'Unions pleased; costs rise for good',fx:(M,H)=>{fxRes(H,S$(H,1.4));H.need.safety*=1.03;H.spend.safety*=1.03;fxOrg(H,'unions',0.15);}},
       {l:'Appeal in court',n:'Legal bills; likely to lose; unions angry',fx:(M,H)=>{fxRes(H,S$(H,0.15));fxOrg(H,'unions',-0.25);H.later.push({t:M.t+8,id:'appeal'});}}]},
   {id:'waterfront',when:(M,H)=>H.id==='chelsea'||/^(rapid|adjacent)$/.test(M.zones[H.z].cat||''),title:'A waterfront development',txt:(M,H)=>'A developer proposes 300 apartments on an industrial site by the water. The zoning board and council have a say; you set the city’s position. Some of the site floods in big storms.',
@@ -145,7 +145,7 @@ const EVENTS=[
     ch:[{l:'Put it in reserves',n:'For a rainy day',fx:(M,H)=>{H.reserves+=S$(H,1.0);}},
       {l:'Repave streets',n:'Streets improve now',fx:(M,H)=>{H.q.works+=6;}},
       {l:'Add it to the affordable-housing trust',n:'More homes',fx:(M,H)=>{H.builtAff+=Math.round(S$(H,1.0)*4e6/350000);fxOrg(H,H.id==='chelsea'?'tnd':'housingnp',0.1);}}]},
-  {id:'closing',when:(M,H)=>M.firms.some(f=>f.zone===H.z&&f.workers.length>=8),title:'An employer may leave',txt:(M,H)=>{const f=bigFirm(M,H);return(f?firmLabel(f):'A large employer')+', with '+(f?f.workers.length:'many')+' simulated workers, says it may move to a cheaper site. It asks for a 10-year property-tax break (a TIF).';},
+  {id:'closing',when:(M,H)=>M.firms.some(f=>f.zone===H.z&&f.workers.length>=8),title:'An employer may leave',txt:(M,H)=>{const f=bigFirm(M,H);return(f?firmLabel(f):'A large employer')+', with '+(f?'about '+Math.max(20,Math.round(f.workers.length*(H.scale||1)/10)*10)+' jobs':'many jobs')+', says it may move to a cheaper site. It asks for a 10-year property-tax break (a TIF).';},
     ch:[{l:'Grant the tax break',n:'Jobs stay; less tax revenue',fx:(M,H)=>{H.rev.local-=S$(H,0.3);fxOrg(H,'chamber',0.1);fxOrg(H,'port',0.1);}},
       {l:'Refuse',n:'Some jobs may go',fx:(M,H)=>{const f=bigFirm(M,H);if(f){const ws=f.workers.slice(0,Math.ceil(f.workers.length*0.5));for(const h of ws)fire(M,h,'Laid off when '+firmLabel(f)+' moved out of '+H.name);}fxOrg(H,'port',-0.1);fxBuzz(H,-0.03);}}]},
   {id:'lanes',when:(M,H)=>!!H.lanes,title:'Merchants against the bus lanes',txt:(M,H)=>'Business owners say the bus lanes took their parking and customers. Bus riders say their trips are faster.',
@@ -180,7 +180,7 @@ const EVENTS=[
 function bigFirm(M,H){return M.firms.filter(f=>f.zone===H.z&&!isHealth(f)).sort((a,b)=>b.workers.length-a.workers.length)[0];}
 function eventPick(M,H,t){const mo=(t-1)%12;const ok=EVENTS.filter(e=>(e.rep||!H.events.includes(e.id))&&(typeof eventAllowed!=='function'||eventAllowed(H,e.id))&&e.when(M,H,mo));if(!ok.length)return null;return ok[Math.floor(hallRnd(H)*ok.length)];}
 function eventChoose(M,H,i){const P=H.pending;if(!P||P.kind!=='event')return;const e=EVENTS.find(x=>x.id===P.id),c=e&&e.ch[i];if(!c)return;c.fx(M,H);
-  hallNote(H,M.t,e.title+': '+c.l.toLowerCase()+'.',  'info');if(typeof paper==='function'&&H.paper)paper(H,M.t,e.title+': City Hall chooses to '+c.l.replace(/^./,x=>x.toLowerCase()),c.n);H.pending=null;H.lastChoice={id:e.id,i};}
+  hallNote(H,M.t,e.title+': '+c.l.toLowerCase()+'.',  'info');if(typeof paper==='function'&&H.paper)paper(H,M.t,e.title,'City Hall’s choice: '+c.l.replace(/^“|”$/g,'').replace(/[.]$/,'')+'.');H.pending=null;H.lastChoice={id:e.id,i};}
 // things that come back months later
 function laterMonth(M,H,t){const z=M.zones[H.z];for(const L of H.later){if(L.done||t<L.t)continue;L.done=true;
   if(L.id==='units'){const u=Math.max(1,Math.round(L.n/H.scale));z.units+=u;z.added=(z.added||0)+u;if(L.aff)H.builtAff+=L.aff;hallNote(H,t,(L.n>=400?'The new buildings opened: ':'The waterfront building opened: ')+L.n+' apartments'+(L.aff?', '+L.aff+' of them affordable':'')+'.','good');}
@@ -237,7 +237,7 @@ function fiscalCheck(M,H,t){const tot=DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend
   if(H.distress>=3){H.over={t,why:'The Legislature placed '+H.name+' under a state control board '+((H.yearOf||2026)>=2004?'(as Springfield in 2004)':'')+' with power over the budget, contracts and hiring. In Chelsea in 1991 this was a receiver with near-total control. Your job ended with it.'};hallNote(H,t,H.over.why,'bad');}}
 // families kept in their homes: evictions in your last year, against your first
 function evGoal(M,H){const e=H.evHist||[];if(e.length<13)return{txt:'Families kept in their homes',val:'too early to tell',ok:true};const last=e[e.length-1]-e[e.length-13],n=M.hh.filter(h=>h.zone===H.z).length,cap=Math.max(4,Math.round(n*0.02));
-  return{txt:'Families kept in their homes: under 2 in 100 evicted last year',val:last+' of '+n+' simulated households',ok:last<cap};}
+  return{txt:'Families kept in their homes: under 2 in 100 evicted last year',val:(n?(last/n*100).toFixed(1):'0')+' in 100',ok:last<cap};}
 function termReport(M,H){if(H.ideo&&H.fac&&typeof ideoTermReport==='function'){const r=ideoTermReport(M,H);if(r)return r;}const z=M.zones[H.z],tot=DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend.fixed),qAvg=DEPTS.reduce((s,d)=>s+H.q[d.k],0)/DEPTS.length,q0=DEPTS.reduce((s,d)=>s+H.q0[d.k],0)/DEPTS.length;
   const rentG=(z.rentU/H.rent0)/(restRent(M,H)/H.rentRest0)-1,orgAvg=H.orgs.reduce((s,o)=>s+o.rel,0)/H.orgs.length;
   const g=[{txt:'Residents approve of the job you’re doing',val:Math.round(H.approval*100)+'%',ok:H.approval>=0.5},

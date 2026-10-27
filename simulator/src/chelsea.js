@@ -171,16 +171,19 @@ function chelseaMonth(M,H,t){if(H.id!=='chelsea'||!H.flags)return;
 
 // ---- what people are saying online (invented, from how the simulated city feels) ----
 function onlineFeed(M,H){if(H.id!=='chelsea'||!H.pulse)return[];const out=[],P=H.pulse,P0=H.pulse0||P,f=H.flags||{};
-  if(H.parkP>0.015)out.push(['parking',f.park==='permits'?'Got a permit ticket in front of my own mother’s house. Visitors can’t park anywhere.':'Circled for 25 minutes on Shurtleff tonight. Every new building, more cars, same streets.']);
-  if(H.trafP>0.01)out.push(['traffic','Everett Ave at 5pm is a parking lot. Who approved all these buildings without a traffic plan?']);
-  if(f.lanes||M.t%3===0)out.push(['bus lanes',f.lanes==='full'||f.lanes==='rush'?(M.t%2===0?'The 111 actually moves on Washington Ave now.':'Lost the parking in front of my shop on Washington Ave for a bus lane. Thanks, City Hall.'):(M.t%2===0?'The Broadway bus lane is the only part of my commute that moves.':'Why do buses get a whole lane on Broadway when I can’t find a single space?')]);
-  if(P.rent/P0.rent>1.05)out.push(['rent','Our landlord just raised us $250. Where are families supposed to go?']);
-  if(P.crowd>1.2)out.push(['the bus','Third full SL3 this morning. I can see the bus, I just can’t get on it.']);
-  if(H.backlog>=3)out.push(['311','Reported this pothole in March. It’s October.']);
-  if((H.rev.levy/H.rev0.levy-1)>0.05)out.push(['taxes','Property tax bill up again. On a fixed income this is getting impossible.']);
-  if(P.u-P0.u>0.02)out.push(['jobs','Anyone know who’s hiring? Lost my warehouse job last month.']);
-  if(f.lanes2==='removed')out.push(['bus lanes','They pulled the Washington Ave bus lane. Back to crawling.']);
-  if(!out.length)out.push(['general','Honestly the city seems to be doing okay lately. Streets got plowed fast at least.']);
+  // each topic has a few voices; they take turns every couple of months so the same post doesn't sit there all term
+  const MON=['January','February','March','April','May','June','July','August','September','October','November','December'],mon=k=>MON[((M.t-1+k)%12+12)%12];
+  let n=0;const say=(k,pool)=>{out.push([k,pool[(Math.floor(M.t/2)+n++)%pool.length]]);};
+  if(H.parkP>0.015)say('parking',f.park==='permits'?['Got a permit ticket in front of my own mother’s house. Visitors can’t park anywhere.','Permit zones are great until your cousin comes for dinner.','My visitor pass ran out on day two of a three-day visit. Who designed this?']:['Circled for 25 minutes on Shurtleff tonight. Every new building, more cars, same streets.','New building on my block: ninety apartments, forty spaces. Do the math.',((M.t-1)%12>=3&&(M.t-1)%12<=9?'Someone put a lawn chair in a parking space. In '+mon(0)+'. There’s no snow.':'Space savers are still out on my street. The snow melted a week ago.')]);
+  if(H.trafP>0.01)say('traffic',['Everett Ave at 5pm is a parking lot. Who approved all these buildings without a traffic plan?','Twenty minutes from Bellingham Square to the Tobin. It’s a mile.','Trucks idling on Second Street again this morning. My kid walks past that.','Ambulance stuck behind traffic on Broadway tonight. That should scare everyone.']);
+  if(f.lanes||M.t%3===0)say('bus lanes',f.lanes==='full'||f.lanes==='rush'?['The 111 actually moves on Washington Ave now.','Lost the parking in front of my shop on Washington Ave for a bus lane. Thanks, City Hall.','Bus lane cut my commute by ten minutes. My neighbor says it cost him his parking. We’re both right.']:['The Broadway bus lane is the only part of my commute that moves.','Why do buses get a whole lane on Broadway when I can’t find a single space?','Watched the bus fly by in its lane while I sat in traffic. Starting to think I should take the bus.']);
+  if(P.rent/P0.rent>1.05)say('rent',['Our landlord just raised us $250. Where are families supposed to go?','Twenty people at a showing for a two-bedroom on Cottage Hill. Twenty.','Three families from my kid’s class moved to Lynn this year.','Lease renewal came today. I’m afraid to open it.']);
+  if(P.crowd>1.2)say('the bus',['Third full SL3 this morning. I can see the bus, I just can’t get on it.','The 112 skipped my stop because it was full. Again.','Left twenty minutes early and was still late. The SL3 is packed by Eastern Ave.']);
+  if(H.backlog>=3)say('311',['Reported this pothole in '+mon(-7)+'. It’s '+mon(0)+'.','Streetlight on my corner has been out three weeks. The 311 ticket still says “open.”','Called 311 about the missed trash pickup. Got a case number. Still have the trash.']);
+  if((H.rev.levy/H.rev0.levy-1)>0.05)say('taxes',['Property tax bill up again. On a fixed income this is getting impossible.','My tax bill went up more than my Social Security did.','Landlord says the rent increase is because of the tax bill. Is that true?']);
+  if(P.u-P0.u>0.02)say('jobs',['Anyone know who’s hiring? Lost my warehouse job last month.','The market cut a shift. Anyone know a place hiring nights?','Thirty applications, two callbacks, both in Burlington. No car.']);
+  if(f.lanes2==='removed')say('bus lanes',['They pulled the Washington Ave bus lane. Back to crawling.']);
+  if(!out.length)say('general',['Honestly the city seems to be doing okay lately. Streets got plowed fast at least.','Saturday soccer at the park was packed this morning. Good day in Chelsea.','The new crosswalk signal on Broadway actually gives you time to cross. Small things.']);
   return out.slice(0,3);}
 
 // ---- your Chelsea, the rest of the epilogue ----
@@ -189,7 +192,7 @@ function chelseaEpilogue(M,H){const f=H.flags||{},L=[];if(H.id!=='chelsea')retur
   if(f.lanes==='full'||f.lanes==='rush')L.push(f.lanes2==='removed'?'Bus lanes spread from Broadway to Washington Avenue, then were pulled back.':'Bus lanes spread from Broadway to Washington Avenue and Everett Avenue'+(f.lanes==='rush'?', at rush hours':'')+'.');else if(f.lanes==='no')L.push('The bus lanes stayed on Broadway only.');
   if(f.traffic==='pause')L.push('You paused new development for a year after the traffic petition.');else if(f.traffic==='fees'||f.traffic==='study')L.push('You answered the traffic petition with '+(f.traffic==='fees'?'fees on new projects':'a study and new signals')+'.');
   if(f.crowd==='legalize')L.push('Basement and backyard apartments became legal, and safer.');if(f.crowd==='close')L.push('Illegal basement units were closed, and some families had nowhere to go.');
-  const helped=(H.res||[]).filter(r=>r.helped).length,gone=(H.res||[]).filter(r=>!r.here).length;if(H.res&&H.res.length)L.push('Of the five neighbors the story followed, '+(gone?gone+' left Chelsea':'none left Chelsea')+(helped?' and '+helped+' got help from City Hall when they needed it':'')+'.');
+  const helped=(H.res||[]).filter(r=>r.helped).length,gone=(H.res||[]).filter(r=>!r.here).length;if(H.res&&H.res.length){const w=n=>['none','one','two','three','four','five'][n]||String(n);L.push('Of the five neighbors the story followed, '+w(gone)+' left Chelsea'+(helped?', and '+w(helped)+' got help from City Hall when they needed it':'')+'.');}
   const kept=(H.promises||[]).filter(p=>p.checked&&p.kept).length,broke=(H.promises||[]).filter(p=>p.checked&&!p.kept).length;if(kept||broke)L.push('The Ledger checked your promises: '+kept+' kept, '+broke+' broken.');
   if(f.rosa==='left')L.push('Rosa Méndez went to Revere.');if(f.chief==='search')L.push('An outside chief took over the fire department.');
   if(f.legacy==='creek')L.push('People walk along the Chelsea Creek now, where the fuel tanks used to be the view.');if(f.legacy==='trust')L.push('The housing trust you created kept building after you left.');if(f.legacy==='debt')L.push('You left the next manager a clean balance sheet.');

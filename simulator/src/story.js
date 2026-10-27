@@ -296,8 +296,19 @@ function paperMonth(M,H,t){if(!H.paper||H.paper.some(p=>p.t===t))return;const no
   const stat='Unemployment '+u.toFixed(1)+'% · approval of City Hall '+Math.round(H.approval*100)+'%';
   const vote=notes.find(n=>/^Budget adopted/.test(n.txt));
   if(top&&/^You lost the mayoral election/.test(top.txt)){paper(H,t,'Voters oust the mayor',top.txt.replace(/^You lost the mayoral election to /,'The winner: '));return;}
-  const head=vote?(H.lastVote&&H.lastVote.amended?'Council cuts the manager’s budget, then passes it':'Council passes the budget as proposed'):top?top.txt.split(/(?<=[.!?])\s/)[0].replace(/^You /,'City Hall '):null;
-  if(head)paper(H,t,head,stat);else if((t-1)%3===0){const ren=H.rebuild&&H.rebuild.n>0?H.rebuild.n+' burned homes still to rebuild':'';paper(H,t,ren?'Rebuilding continues: '+ren:'At City Hall, a quiet month',stat);}}
+  const cand=notes.filter(n=>!/: you said, |; you decided: /.test(n.txt)).sort((a,b)=>(rank[a.kind]??4)-(rank[b.kind]??4)).map(n=>noteHead(n.txt)).filter(Boolean);
+  const recent=new Set(H.paper.slice(0,6).map(p=>p.head));const nh=cand.find(c=>!recent.has(c.head));
+  const head=vote?(H.lastVote&&H.lastVote.amended?(H.era&&ERA_GOV[H.era]?'The '+ERA_GOV[H.era].board.replace(/^Board of Control$/,'Board')+' trims the budget, then passes it':'Council cuts the budget, then passes it'):'Budget passes as proposed'):nh?nh.head:null;
+  if(head)paper(H,t,head,nh&&!vote&&nh.sub?nh.sub:stat);else if((t-1)%3===0){const ren=H.rebuild&&H.rebuild.n>0?H.rebuild.n+' burned homes still to rebuild':'';const Q=['At City Hall, a quiet month','Little news from City Hall this month','No big votes at City Hall this month','City Hall, between fights'];paper(H,t,ren?'Rebuilding continues: '+ren:Q[Math.floor(t/3)%Q.length],stat);}}
+// a log line, rewritten as a headline (and a line under it)
+function noteHead(txt){const nw=n=>['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten'][n]||String(n);let m;
+  if((m=txt.match(/^(\d+) 311 requests? went unanswered[^;]*;[^,.]*(?:, most in (District \d+))?/)))return{head:(+m[1]===1?'A 311 request':nw(+m[1])+' 311 requests')+' went unanswered for six months'+(m[2]?(+m[1]===1?' in ':', most in ')+m[2]:''),sub:'Residents stopped calling. They haven’t forgotten.'};
+  if((m=txt.match(/^City election: (.*)$/))){if(/every councillor kept/.test(m[1]))return{head:'Every councillor keeps their seat',sub:''};const n=m[1].split('; ').length;return{head:(n===1?'One councillor loses':nw(n)+' councillors lose')+' in the city election',sub:m[1].split('; ')[0].replace(/\.$/,'')+(n>1?'; and more':'')+'.'};}
+  if((m=txt.match(/^(\S+) \S+ of ([^:]+): laid off by (.+?)\.?$/)))return{head:'Layoffs at '+m[3]+' reach '+m[2],sub:''};
+  if((m=txt.match(/^.+? of ([^,]+?)(?:,[^,]*,)? got (.+?) fixed, (fast|eventually)\b/)))return{head:(m[3]==='fast'?'Fixed fast: ':'Fixed, eventually: ')+m[2],sub:'A '+m[1]+' resident’s 311 request'};
+  if((m=txt.match(/^(.+?) of ([^,]+), [^,]+, has left (\w+)/)))return{head:m[1]+' of '+m[2]+' has left '+m[3],sub:''};
+  let h=txt.split(/(?<=[.!?])\s/)[0].replace(/^You /,'City Hall ').replace(/[.]$/,'');const c=h.indexOf(': ');if(c>20&&c<h.length-6)h=h.slice(0,c);
+  if(h.length>95){const k=h.lastIndexOf(',',95);h=k>40?h.slice(0,k):h.slice(0,h.lastIndexOf(' ',92))+'…';}return{head:h,sub:''};}
 
 // ---- each month: scenes and the rebuilding ----
 function storyMonth(M,H,t){if(!H.flags)return;rebuildMonth(M,H);if(typeof chelseaMonth==='function')chelseaMonth(M,H,t);if((!H.era||H.era==='present'||H.era==='boston')&&typeof facMonth==='function'){if(!H.fac){facInit(H);facAssign(H,M);}facMonth(M,H,t);}
@@ -372,8 +383,8 @@ function eraGoals(M,H){const tot=DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend.fixe
   if(H.era==='1991')return[{txt:'No receiver, no control board',val:H.over?'taken over':'self-governing',ok:!H.over}];
   if(H.era==='1995')return[{txt:'The state never came back',val:H.overseer||H.over?'it did':'it didn’t',ok:!H.overseer&&!H.over}];
   if(!H.era||H.era==='present'){const built=(M.zones[H.z].added||0)-(H.added00===undefined?(H.added00=M.zones[H.z].added||0):H.added00);
-    return[{txt:'Reserves rebuilt to 8% of the budget',val:Math.round(H.reserves/tot*100)+'%',ok:H.reserves>=0.08*tot},{txt:'New growth: buildings added while you served',val:built+' in the simulation',ok:built>=3},{txt:'Never under state oversight',val:H.overseer||H.over?'you were':'never',ok:!H.overseer&&!H.over}];}
-  if(H.era==='2020'){const ev=(M.zones[H.z].evicted||0)-(H.ev0||0);return[{txt:'Families kept housed',val:ev+' simulated evictions',ok:ev<=Math.max(2,Math.round(0.01*M.hh.filter(h=>h.zone===H.z).length))}];}
+    return[{txt:'Reserves rebuilt to 8% of the budget',val:Math.round(H.reserves/tot*100)+'%',ok:H.reserves>=0.08*tot},{txt:'New growth: buildings added while you served',val:built+(built===1?' building':' buildings'),ok:built>=3},{txt:'Never under state oversight',val:H.overseer||H.over?'you were':'never',ok:!H.overseer&&!H.over}];}
+  if(H.era==='2020'){const ev=(M.zones[H.z].evicted||0)-(H.ev0||0);return[{txt:'Families kept housed',val:'about '+Math.round(ev*(H.scale||1)/10)*10+' evictions',ok:ev<=Math.max(2,Math.round(0.01*M.hh.filter(h=>h.zone===H.z).length))}];}
   return[];}
 if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{eraGoals});
 // how the city was governed in each era, for the card
