@@ -133,7 +133,7 @@ function moodParts(M,H,h,sc){const z=M.zones[H.z],q=sc&&sc.q||H.q,lev=sc&&sc.lev
   const levyReal=lev/W/(sc?1.03:1)/R.levy*(resShare/(R.res||resShare))*resEx*cpa,rentReal=z.rentU/W/R.rent;
   const kids=h.kids&&h.kids.length>0,renter=!!h.renter;
   return{tax:-(levyReal-1)*(renter?1:5),schools:(q.schools-Q0.schools)/30*(kids?1.5:0.6),safety:(q.safety-Q0.safety)/40,roads:(q.works-Q0.works)/45*(h.car?1:0.5)-(typeof c311Feel==='function'?c311Feel(H,h):Math.min(0.15,(H.backlog||0)*0.012))-(H.parkP||0)*(h.car?1:0.3)-(H.trafP||0)*(h.car?1:0.4)+(H.lanes&&!h.car?0.04:0)-(H.lanes&&h.car?0.015:0),
-    housing:renter?-clampv(rentReal-1,-0.3,0.5)*0.8+(q.housing-Q0.housing)/40:(q.housing-Q0.housing)/90,jobs:h.emp===null&&!h.ret?-0.3:0,env:((H.env||50)-(R.env||50))/40*(kids?1.2:0.7)};}
+    housing:renter?-clampv(rentReal-1,-0.3,0.5)*0.8+(q.housing-Q0.housing)/40:(q.housing-Q0.housing)/90,jobs:(h.emp===null&&!h.ret?-0.3:0)+(h.lep?(H.langAccess?0.03*H.langAccess:-0.02):0),env:((H.env||50)-(R.env||50))/40*(kids?1.2:0.7)};}
 const approve=m=>1/(1+Math.exp(-m*3.5));// how likely a household is to approve, given how it feels
 const squash=v=>0.8*Math.tanh(v/0.8);// grievances pile up, but with diminishing effect: even a disastrous year leaves some supporters// how likely a household is to approve, given how it feels
 function lean(h){return(((h.uid*2654435761)>>>0)%1000/1000-0.5)*0.6;}

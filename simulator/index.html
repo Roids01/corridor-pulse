@@ -500,7 +500,7 @@ body.mode-lobby .lede{display:none}
 .street-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:13.5px;margin-bottom:4px}.street-pick{font-size:12.5px;color:var(--muted)}.street-pick select{font:inherit;margin-left:4px;max-width:200px}
 .street-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}.street-svg{display:block;width:100%;max-width:880px;margin:0 auto;height:auto;color:var(--pink,var(--ink))}.street-svg .body{fill:var(--paper,var(--bg))}
 .street-svg .bg{stroke-width:1;opacity:.35}.street-svg .curb{stroke-width:1}.street-svg .lane{stroke-dasharray:14 10;stroke-width:1;opacity:.6}
-.street-svg .win rect{fill:var(--paper2,var(--surface));stroke-width:1.1}.street-svg .win rect.hit{fill:transparent!important;stroke:none!important}.street-svg .win[data-street-hh]{cursor:pointer}.street-svg .win[data-street-hh]:focus{outline:none}.street-svg .win[data-street-hh]:focus rect,.street-svg .w-sel rect{stroke:var(--stamp,var(--red));stroke-width:2.4}
+.street-svg .win rect{fill:var(--paper2,var(--surface));stroke-width:1.1}.street-svg .win rect.hit{fill:transparent!important;stroke:none!important}.street-svg .win[data-street-hh]{cursor:pointer}.street-svg .win[data-street-hh]:focus{outline:none}.street-svg .win[data-street-hh]:focus rect,.street-svg .w-sel rect{stroke:var(--accent);stroke-width:2.8}
 .street-svg .w-lit rect{fill:color-mix(in srgb,var(--mark) 62%,transparent)}.street-svg .w-idle rect{fill:color-mix(in srgb,var(--mark) 22%,transparent)}.street-svg .w-late rect{fill:color-mix(in srgb,var(--stamp,var(--red)) 30%,transparent);stroke:var(--stamp,var(--red))}.street-svg .w-empty rect{fill:transparent;stroke-dasharray:2 2}
 .street-svg .sign{fill:color-mix(in srgb,var(--stamp,var(--red)) 70%,transparent);stroke:var(--stamp,var(--red));stroke-width:.8}.street-svg .kid{fill:var(--accent);stroke:none}.street-svg .new{fill:var(--accent);stroke:none}
 .street-svg .zebra{fill:currentColor;stroke:none;opacity:.75}.street-svg .sig{fill:var(--accent);stroke:none}.street-svg .hole{fill:currentColor;stroke:none;opacity:.55}.street-svg .lamp{fill:var(--mark);stroke:var(--mark)}.street-svg .tree{fill:color-mix(in srgb,var(--accent) 22%,transparent)}
@@ -519,6 +519,9 @@ body.mode-lobby .lede{display:none}
 .diary{list-style:none;padding:0;margin:6px 0 0;font-size:12.5px}.diary li{padding:3px 0 3px 8px;border-left:2px solid var(--rule,var(--line));margin:3px 0}.diary li.good{border-color:var(--accent)}.diary li.bad,.diary li.warn{border-color:var(--stamp,var(--red))}
 .diary time{font-size:11px;color:var(--muted);margin-right:3px}.diary .why{display:block;font-size:11.5px;color:var(--muted);font-style:italic}.diary-more summary{font-size:12px;color:var(--muted);cursor:pointer;margin-top:4px}
 @media (max-width:560px){.street-svg{min-width:540px}.mood-grid .mt-full{display:none}.mood-grid .mt-short{display:inline}.mt{padding:5px}.mt-v{font-size:15px}.mt-s{display:none}.mt b{font-size:11px}.nb-list{grid-template-columns:minmax(0,1fr)}.street .lg{margin-right:6px}}
+.street-svg .crowd{stroke-width:.9}.street .sw-crowd{background:linear-gradient(transparent 45%,var(--pink,var(--ink)) 45%,var(--pink,var(--ink)) 55%,transparent 55%),color-mix(in srgb,var(--mark) 62%,transparent)}
+.hh-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.hh-tags i{font-style:normal;font-size:11.5px;padding:1px 6px;border:1px solid var(--rule,var(--line));border-radius:9px;background:var(--paper,var(--bg))}
+.hidden-n{margin:10px 0;padding:8px 10px;border:1px solid var(--rule,var(--line));background:var(--paper2,var(--surface))}.hidden-n h4{margin:0 0 6px;font-size:13px}.hn-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.hn-grid div{display:flex;flex-direction:column}.hn-grid b{font:600 20px var(--serif,Georgia,serif)}.hn-grid span{font-size:12px;color:var(--muted);line-height:1.3}
 </style>
 </head>
 <body>
@@ -531,7 +534,7 @@ body.mode-lobby .lede{display:none}
     </div>
     <div class="run">
       <select id="s-place" aria-label="Place"><option value="simple">A simple economy</option><option value="corridor">Chelsea, its neighbors and Boston, with map</option><option value="ma">Massachusetts: all 351 cities and towns, with map</option><option value="gb">Greater Boston: the 177 MBTA Communities, with map</option><option value="chelsea">Chelsea, MA</option><option value="boston">Boston</option><option value="us">United States</option></select>
-      <select id="s-size" aria-label="How many households"><option value="1">Standard size</option><option value="2.5">2.5× the households (slower)</option></select>
+      <select id="s-size" aria-label="How many households"><option value="1">Standard size</option><option value="1.5">1.5×</option><option value="2.5">2.5× the households (slower)</option><option value="4">4× (closer to real life; slower)</option><option value="6">6× (closest; for fast computers)</option></select>
       <select id="s-start" aria-label="Starting point"><option value="typical">Typical start</option><option value="live">Start from today’s numbers</option></select>
       <span class="clock" id="clock">Year 1 · Jan</span>
       <button class="primary" id="b-play">Play</button>
@@ -1334,11 +1337,23 @@ function drawAge(){const b=AGE_BANDS[pickW(AGE_BANDS.map(x=>x[2]))];return b[0]+
 function startKids(age){const k=[];if(age<24||age>58)return k;const n=pickW([0.42,0.22,0.26,0.10]);for(let i=0;i<n;i++){const a=rnd()*Math.min(18,age-23);if(a>=0)k.push(a);}return k;}
 function setSize(h){h.size=clampv((h.size0||1)*(1+0.15*(h.kids?h.kids.length:0)),0.6,2.4);}
 function laborForce(M){let n=0;for(const h of M.hh)if(!h.ret)n++;return Math.max(1,n);}
+// ---- newcomers, language, eligibility, cash work and doubling up ----
+// Shares of households born abroad (ACS 2020-2024, rounded; Chelsea 46%); elsewhere estimated from how much a place draws new arrivals.
+const FB_SHARE={chelsea:0.46,eastboston:0.5,everett:0.43,malden:0.43,revere:0.4,lynn:0.37,lawrence:0.37,randolph:0.37,brockton:0.33,quincy:0.32,framingham:0.28,boston:0.28,cambridge:0.29,waltham:0.27,somerville:0.25,lowell:0.27,worcester:0.23,newbedford:0.2,fallriver:0.17,springfield:0.1,
+  downtown:0.25,backbay:0.2,southend:0.25,roxbury:0.3,missionhill:0.3,fenway:0.25,longwood:0.25,northend:0.18,westend:0.25,beaconhill:0.15,charlestown:0.15};
+const hu=(n,k)=>{let x=((n*2654435761)^((k|0)*40503+0x9e37))>>>0;x^=x>>>15;x=Math.imul(x,2246822519)>>>0;x^=x>>>13;x=Math.imul(x,3266489917)>>>0;x^=x>>>16;return(x>>>0)/4294967296;};
+const CASH_SEC=[3,4,7,8];// restaurants and shops, construction, cleaning and other services, hotels
+function fbShare(z){return FB_SHARE[z.id]!==undefined?FB_SHARE[z.id]:clampv(0.07+0.09*(GATEWAY[z.id]||0.3),0.05,0.5);}
+function traitsFor(M,h,arrival){const z=M.zones[h.zone];if(!z)return;h.fb=hu(h.uid,1)<(arrival?0.85:fbShare(z))?1:0;
+  // federal programs (unemployment insurance, SNAP, federal housing aid) are closed to many recent and undocumented immigrants; the game tracks eligibility, never anyone's status
+  h.inel=h.fb&&hu(h.uid,2)<(arrival?0.5:0.33)?1:0;h.lep=(h.fb?hu(h.uid,3)<(h.inel?0.75:0.5):hu(h.uid,3)<0.03)?1:0;}
+function cashChance(h){return h.inel?0.7:h.lep?0.3:0.05;}
+function assignTraits(M){if(!M.zones)return;for(const h of M.hh){if(h.fb===undefined)traitsFor(M,h,false);if(h.emp!==null&&h.cash===undefined&&h.firm)h.cash=CASH_SEC.includes(h.firm.sec)&&hu(h.uid,4)<cashChance(h)?1:0;}M.traits=1;}
 function newHousehold(M,o){const h={id:M.hh.length,uid:M.uid++,skill:o.skill,savings:o.savings,emp:null,wage:0,unemp:0,owner:false,res:0,story:[],lastWage:0,div:0,zone:o.zone,renter:!!M.zones,size:1,burden:0,bm:0,
-    age:o.age,kids:[],ret:false,car:o.car,sub:false,gross:0,inc:0};h.size0=clampv(Math.pow(Math.max(0.2,h.skill),0.4),0.6,1.8);setSize(h);M.hh.push(h);return h;}
+    age:o.age,kids:[],ret:false,car:o.car,sub:false,gross:0,inc:0};h.size0=clampv(Math.pow(Math.max(0.2,h.skill),0.4),0.6,1.8);setSize(h);M.hh.push(h);if(M.zones&&M.traits)traitsFor(M,h,!!o.intl);return h;}
 // where a new household can live: somewhere with an empty home, weighted by what kind of household it is
 function pickHome(M,occ,w){const Z=M.zones;if(!Z)return-1;let tot=0;const ws=Z.map((z,i)=>{const v=z.units-occ[i];const x=v>0?w(z,i)*Math.min(3,v):0;tot+=x;return x;});if(tot<=0)return null;return pickW(ws,tot);}
-function demography(M,P,t,aws){const Z=M.zones,occ=Z?Z.map(()=>0):null;if(Z)for(const h of M.hh)occ[h.zone]++;
+function demography(M,P,t,aws){const Z=M.zones,occ=Z?Z.map(()=>0):null;if(Z)for(const h of M.hh)occ[h.zone]++;// a doubled-up family still counts here: its old apartment doesn't pull new arrivals into the region
   const out=[],grown=[];
   for(const h of M.hh){h.age+=1/12;const K=h.kids||(h.kids=[]);for(let j=0;j<K.length;j++)K[j]+=1/12;
     if(h.age>=24&&h.age<43&&K.length<3&&rnd()<0.0055){K.push(0);setSize(h);story(h,t,'A baby was born');}
@@ -1367,7 +1382,7 @@ function demography(M,P,t,aws){const Z=M.zones,occ=Z?Z.map(()=>0):null;if(Z)for(
       const noCar=Z&&M.zoneNoCar?M.zoneNoCar[z]:0.1;
       let why=kind==='intl'?'Arrived from abroad'+(Z?' and settled in '+Z[z].name:''):'Moved here from another state'+(Z?', to '+Z[z].name:'');
       if(kind==='reg'){const T=regionTowns(M),o=T.length?T[pickW(T.map(x=>x.hh*Math.exp(-x.km/14)))]:null;why='Moved from '+(o?o.name:'elsewhere in Greater Boston')+' to '+Z[z].name+(RG.rr<0.97?', where rent costs less than back home':'');RG.in++;}
-      add({age:24+rnd()*14,skill,savings:(kind==='intl'?1:3)*aws*skill,zone:z,car:rnd()>noCar*(kind==='intl'?1.6:1)},why);
+      add({intl:kind==='intl',age:24+rnd()*14,skill,savings:(kind==='intl'?1:3)*aws*skill,zone:z,car:rnd()>noCar*(kind==='intl'?1.6:1)},why);
       M.arrivals=(M.arrivals||0)+1;}}
   // a neighboring city is part of a far bigger market than the households simulated here: empty apartments there fill from that market within months
   if(Z&&M.net==='corridor')for(let i=0;i<Z.length;i++){const z=Z[i];if(!z.town)continue;const ex=(z.units-occ[i])/z.units-(z.v0||0.06);if(ex<=0.01)continue;
@@ -1415,8 +1430,8 @@ function storeys(M,z,P){const r=TALL[z.id]||(z.cat==='rapid'?[6,16]:z.cat==='rai
 function medianOf(a){const s=a.slice().sort((x,y)=>x-y);return s[Math.floor(s.length/2)]||1;}
 function newFirm(M,p,w){return{zone:-1,id:M.fid++,p:p*(0.97+rnd()*0.06),w:w*(0.97+rnd()*0.06),inv:0,cash:0,debt:0,workers:[],L:0,expD:0,lastSales:0,vac:0,unfilled:0,age:0,rev:0,revAvg:0,out:0,sold:0,unmet:0,wb:0,energyCost:0,story:[]};}
 function story(o,t,txt){o.story.push({t,txt});if(o.story.length>8)o.story.shift();}
-function hire(M,f,h,init){h.emp=f.id;h.firm=f;f.workers.push(h);h.hiredT=init?M.t-((h.id||0)*37%96):M.t;h.unemp=0;h.wage=Math.max(f.w*h.skill,M.mw||0)*(h.pt||1);if(!init){story(h,M.t,'Hired by '+firmLabel(f)+' at '+fmt$(h.wage)+' a month');}}
-function fire(M,h,why){const f=h.firm;if(f){f.workers=f.workers.filter(x=>x!==h);}h.lastWage=h.wage;h.emp=null;h.firm=null;h.wage=0;h.unemp=0;story(h,M.t,why);}
+function hire(M,f,h,init){h.emp=f.id;h.firm=f;f.workers.push(h);h.hiredT=init?M.t-((h.id||0)*37%96):M.t;h.unemp=0;h.wage=Math.max(f.w*h.skill,M.mw||0)*(h.pt||1);if(M.traits){h.cash=CASH_SEC.includes(f.sec)&&hu(h.uid,M.t*31+f.id)<cashChance(h)?1:0;if(h.cash)h.wage*=0.85;}if(!init){story(h,M.t,'Hired by '+firmLabel(f)+' at '+fmt$(h.wage)+' a month');}}
+function fire(M,h,why){const f=h.firm;if(f){f.workers=f.workers.filter(x=>x!==h);}h.lastCash=h.cash?1:0;h.cash=0;h.lastWage=h.wage;h.emp=null;h.firm=null;h.wage=0;h.unemp=0;story(h,M.t,why);}
 function avgWagePerSkill(M){let w=0,l=0;for(const f of M.firms){w+=f.w*f.L;l+=f.L;}return l?w/l:0.68;}
 function avgMonthlyWage(M){let s=0,n=0;for(const h of M.hh)if(h.emp!==null){s+=h.wage;n++;}return n?s/n:0.68;}
 // what a household is worth: its savings, the equity in its home (about 60% of the value, the rest owed on a mortgage), and, for the
@@ -1426,7 +1441,7 @@ function wealthAll(M){const own=M.hh.filter(h=>h.owner);const fv=M.firms.reduce(
 function gini(arr){const a=arr.map(v=>Math.max(0,v)).sort((x,y)=>x-y);const n=a.length;let cum=0,s=0;for(let i=0;i<n;i++){cum+=a[i];s+=cum;}if(!cum)return 0;return(n+1-2*s/cum)/n;}
 function logEv(M,txt,kind){M.events.unshift({t:M.t,txt,kind:kind||''});if(M.events.length>60)M.events.pop();}
 
-function step(M,P){CUR=M;
+function step(M,P){CUR=M;if(M.zones&&!M.traits)assignTraits(M);
   M.t++;const t=M.t;
   // ---- shocks ----
   const sh=M.shock;
@@ -1493,12 +1508,15 @@ function step(M,P){CUR=M;
     // quitting is mostly a new hire's move: people who stay a year or two tend to stay for years (median US job tenure is about four years)
     if(h.emp!==null){const ten=M.t-(h.hiredT===undefined?M.t-60:h.hiredT);if(rnd()<(ten<12?0.035:ten<48?0.013:0.006)){fire(M,h,'Left '+firmLabel(h.firm)+' to look for something better');continue;}}
     if(M.zones&&h.emp!==null){const c=commute(M,h);if(c>maxC(M)+15&&rnd()<0.1)fire(M,h,'Quit '+firmLabel(h.firm)+(isFinite(c)?': the commute from '+M.zones[h.zone].name+' took '+Math.round(c)+' minutes':': there was no way to get there from '+M.zones[h.zone].name));}}
+  // cash work: jobs that end without notice, and wages that sometimes never come (no pay stub, nobody to complain to)
+  if(M.traits)for(const h of M.hh){if(!h.cash||h.emp===null)continue;if(hu(h.uid,t*7+3)<0.012){fire(M,h,'The cash job at '+firmLabel(h.firm)+' ended without notice');continue;}
+    if(hu(h.uid,t*11+5)<0.005*(M.zones&&M.zones[h.zone]&&M.zones[h.zone].workerCtr?0.4:1)){const lost=h.wage*0.75;h.savings-=lost;M.wageTheft=(M.wageTheft||0)+lost;story(h,t,'A boss didn’t pay for three weeks of cash work: '+fmt$(lost)+' lost');}}
   // ---- labor market ----
   const benefitAmt=P.benefit/100*avgMonthlyWage(M)*(M.mwScale||1);// anchored like the minimum wage: a richer region's average doesn't raise benefits
   const hiring=M.firms.filter(f=>f.vac>0);for(const f of M.firms)f.unfilled=f.vac;
   const seekers=shuffle(M.hh.filter(h=>h.emp===null&&!h.ret));const reach={};
   // finding a job takes time: in a given month only some job seekers land an interview that turns into an offer (about a quarter to a third of unemployed Americans find work each month)
-  for(const h of seekers){if(!hiring.length)break;if(pand&&rnd()<0.5)continue;if(rnd()<(M.net==='corridor'?0.28:M.zones?0.45:0.5))continue;
+  for(const h of seekers){if(!hiring.length)break;if(pand&&rnd()<0.5)continue;if(h.lep&&hu(h.uid,t*13+7)<(M.zones&&M.zones[h.zone]&&(M.zones[h.zone].workerCtr||M.zones[h.zone].langAccess)?0.04:0.1))continue;if(rnd()<(M.net==='corridor'?0.28:M.zones?0.45:0.5))continue;
     h.res=Math.max(benefitAmt*0.9,(h.lastWage||aws*h.skill)*0.95*Math.pow(0.96,h.unemp));
     // people look at openings they can actually get to (a job board filtered by commute), not anywhere in the region
     let pool=hiring;if(M.zones&&h.zone>=0&&M.tt){const key=h.zone*2+(h.car?1:0);pool=reach[key]||(reach[key]=hiring.filter(f=>f.zone<0||ttFor(M,h.zone,f.zone,h.car)*remoteF(M,f.sec)<=maxC(M)));if(!pool.length)continue;}
@@ -1521,9 +1539,9 @@ function step(M,P){CUR=M;
   // ---- household income ----
   const ubiAmt=P.ubi/100*avgMonthlyWage(M);let taxes=0,transfers=0,ssTot=0;const depRate=Math.max(0,M.r-0.02)*0.6/12;let depInt=0;
   for(const h of M.hh){let gross=0;
-    if(h.emp!==null)gross+=h.wage;else if(h.ret){const ss=0.38*aws*Math.min(1.6,Math.max(0.6,h.skill));transfers+=ss;ssTot+=ss;h.savings+=ss;gross+=ss*0.85;h.savings-=ss*0.85;}else{h.unemp++;if(h.unemp<=12)transfers+=benefitAmt,h.savings+=benefitAmt;if(h.unemp===6)story(h,t,'Six months without work');}
+    if(h.emp!==null)gross+=h.wage;else if(h.ret){const ss=0.38*aws*Math.min(1.6,Math.max(0.6,h.skill));transfers+=ss;ssTot+=ss;h.savings+=ss;gross+=ss*0.85;h.savings-=ss*0.85;}else{h.unemp++;if(h.unemp<=12&&!h.inel&&!h.lastCash)transfers+=benefitAmt,h.savings+=benefitAmt;if(h.unemp===6)story(h,t,'Six months without work');}
     gross+=h.div||0;h.div=0;const di=h.savings>0?h.savings*depRate:0;depInt+=di;gross+=di;
-    const tax=gross*P.incomeTax/100;taxes+=tax;h.gross=gross+ubiAmt+(h.emp===null&&h.unemp<=12?benefitAmt:0);h.inc=gross-tax+ubiAmt+(h.emp===null&&h.unemp<=12?benefitAmt:0);h.savings+=gross-tax+ubiAmt;transfers+=ubiAmt;}
+    const ben=h.emp===null&&h.unemp<=12&&!h.inel&&!h.lastCash?benefitAmt:0,tax=(gross-(h.cash?h.wage:0))*P.incomeTax/100;taxes+=tax;h.gross=gross+ubiAmt+ben;h.inc=gross-tax+ubiAmt+ben;h.savings+=gross-tax+ubiAmt;transfers+=ubiAmt;}
   // Social Security and Medicare are pay-as-you-go: a payroll tax on today's workers covers today's retirees
   {let wb=0;for(const h of M.hh)if(h.emp!==null)wb+=h.wage;const need=ssTot+(M.medicare||0),rate=wb>0?Math.min(0.3,need/wb):0;M.payroll=rate;
     if(rate>0)for(const h of M.hh)if(h.emp!==null){const x=h.wage*rate;h.savings-=x;h.inc-=x;taxes+=x;}}
@@ -1718,17 +1736,24 @@ function housing(M,P,t){regionMonth(M);if(M.zones)for(const z of M.zones)z.awayN
   const ch0=M.cpiHist,c120=ch0.length>12?ch0[ch0.length-13]:ch0[0],capG=clampv(M.cpi/c120-1,0,0.05)/12;
   for(const h of M.hh){if(!h.renter)continue;const z=Z[h.zone];if(!(h.rentL>0)){h.rentL=z.rentU;h.newb=rnd()<Math.min(0.5,(z.added||0)/Math.max(1,z.units))?1:0;}
     h.rentL=(P.rentcap||z.rentcap)&&!h.newb?Math.min(z.rentU,h.rentL*(1+capG)):z.rentU;}
-  for(const h of M.hh){if(!h.renter){h.burden=0;continue;}const z=Z[h.zone],rent=h.sub?0.3*Math.max(0,h.gross||0):h.rentL*h.size;
+  // doubling up counts as one apartment in the market: the room they left is usually re-let, so it doesn't loosen rents or pull in movers
+  const hostOf=new Map();if(M.traits)for(const h of M.hh)if(h.guests>0)hostOf.set(h.uid,h);
+  for(const h of M.hh){if(!h.renter){h.burden=0;continue;}const z=Z[h.zone];
+    if(h.dbl){const host=hostOf.get(h.dbl);const share=0.45*h.rentL*h.size;h.savings-=share;h.inc-=share;if(host)host.savings+=share;h.burden=share/Math.max(0.01,h.gross||0.01);h.bm=0;continue;}
+    const rent=h.sub?0.3*Math.max(0,h.gross||0):h.rentL*h.size;
     const gross=Math.max(0.01,h.inc+rent*0+(P.incomeTax/100)*(h.wage||0));
     h.savings-=rent;h.inc-=rent;pool+=rent;h.burden=rent/Math.max(0.01,h.gross||0.01);
     if(h.burden>0.5&&!(h.savings>18*rent)&&(!h.ret||rnd()<0.2))h.bm++;else if(h.burden<=0.5)h.bm=Math.max(0,h.bm-1);}// savings that cover a year and a half of rent buy time; older renters on fixed incomes hang on far longer before they're forced out
   // rent goes to landlords: half to shareholders, half spread over homeowners
   const sh=M.hh.filter(h=>h.owner),ho=M.hh.filter(h=>!h.renter);for(const h of sh)h.div=(h.div||0)+pool*0.5/Math.max(1,sh.length);for(const h of ho)h.div=(h.div||0)+pool*0.5/Math.max(1,ho.length);
   const vac=i=>Z[i].units-occ[i];
-  const move=(h,to,why,displaced)=>{const from=h.zone;h.rentL=Z[to].rentU;h.newb=rnd()<Math.min(0.5,(Z[to].added||0)/Math.max(1,Z[to].units))?1:0;h.arr=0;occ[from]--;occ[to]++;Z[from].leaving++;Z[from].movedOut++;Z[to].movedIn++;if(displaced){Z[from].displacedOut++;Z[from].yrDisplaced++;}h.zone=to;h.bm=0;
+  const move=(h,to,why,displaced)=>{const from=h.zone;h.rentL=Z[to].rentU;h.newb=rnd()<Math.min(0.5,(Z[to].added||0)/Math.max(1,Z[to].units))?1:0;h.arr=0;h.dbl=0;occ[from]--;occ[to]++;Z[from].leaving++;Z[from].movedOut++;Z[to].movedIn++;if(displaced){Z[from].displacedOut++;Z[from].yrDisplaced++;}h.zone=to;h.bm=0;
     M.moves.push({h:h.uid,from,to,t,displaced:!!displaced});if(M.moves.length>80)M.moves.shift();story(h,t,why);};
   for(const h of shuffle(M.hh.filter(x=>x.renter))){const z=Z[h.zone],inc=Math.max(0.01,h.gross||0.01);
-    if(h.sub)continue;
+    if(h.sub||h.dbl)continue;
+    if(M.traits&&!(h.guests>0)&&(h.bm>=4&&hu(h.uid,t*17+1)<(h.fb?0.75:0.4)||h.burden>0.55&&hu(h.uid,t*17+9)<(h.fb?0.012:0.004))){// doubling up: two households in one apartment, the most common answer to rents that outrun pay
+      let host=null;for(let k=0;k<40;k++){const c=M.hh[Math.floor(hu(h.uid,t*19+k)*M.hh.length)];if(c&&c!==h&&c.renter&&!c.dbl&&!(c.guests>=2)&&c.zone===h.zone&&!c.sub&&(c.burden||1)<0.55&&(!h.fb||c.fb||k>25)){host=c;break;}}
+      if(host){h.dbl=host.uid;host.guests=(host.guests||0)+1;h.bm=0;h.arr=0;h.case=0;z.doubled=(z.doubled||0)+1;story(h,t,'Moved in with another family in '+z.name+' to split the rent: two households in one apartment');story(host,t,'Took in another family to share the rent');continue;}}
     if(h.bm>=4){// priced out: look for somewhere affordable with a vacancy
       let best=-1,bv=1e9;for(let i=0;i<Z.length;i++){if(i===h.zone||vac(i)<=0)continue;if(h.firm&&h.firm.zone>=0&&M.tt&&ttFor(M,i,h.firm.zone,h.car)*remoteF(M,h.firm.sec)>maxC(M))continue;const r=Z[i].rentU*h.size;if(r<bv){bv=r;best=i;}}
       const R=M.region,leave=R&&(best<0||bv>=h.rentL*h.size*0.97||rnd()<0.25*clampv(R.rr||1,0.5,2));
@@ -1745,9 +1770,14 @@ function housing(M,P,t){regionMonth(M);if(M.zones)for(const z of M.zones)z.awayN
         if(to>=0)move(h,to,'Moved up from '+z.name+' to '+Z[to].name,false);}}
     else if(r<0.009){const to=M.hh[Math.floor(rnd()*M.hh.length)].zone;// destinations in proportion to where people live
       if(to!==h.zone&&vac(to)>0&&Z[to].rentU*h.size/inc<0.4)move(h,to,'Moved from '+z.name+' to '+Z[to].name,false);}}
+  if(M.traits){const byU=new Map();for(const h of M.hh)if(h.guests>0)byU.set(h.uid,h);
+    for(const h of M.hh){if(!h.dbl)continue;const host=byU.get(h.dbl),z=Z[h.zone];
+      if(!host||host.zone!==h.zone){h.dbl=0;if(host)host.guests=Math.max(0,host.guests-1);h.rentL=z.rentU;story(h,t,'The family they lived with moved; they had to find their own place in '+z.name);continue;}
+      const own=h.rentL*h.size/Math.max(0.01,h.gross||0.01);if(own<0.4&&vac(h.zone)>0&&hu(h.uid,t*23+2)<0.05){h.dbl=0;host.guests=Math.max(0,host.guests-1);h.rentL=z.rentU;story(h,t,'Moved into an apartment of their own again in '+z.name);}}
+    const cnt=new Map();for(const h of M.hh)if(h.dbl)cnt.set(h.dbl,(cnt.get(h.dbl)||0)+1);for(const h of M.hh)if(h.guests||cnt.has(h.uid))h.guests=cnt.get(h.uid)||0;}
   // ---- evictions: renters three months behind on rent are taken to housing court ----
   {let ev=0;const cap7k=7000/M.money*(M.cpi/(M.cpi0||M.cpi));
-    for(const h of M.hh){if(!h.renter)continue;const owed=-h.savings/Math.max(1e-9,(h.sub?0.3*Math.max(0.01,h.gross||0):h.rentL*h.size));if(owed>=1)h.arr=(h.arr||0)+1;else{h.arr=0;h.case=0;continue;}if(h.arr<3)continue;
+    for(const h of M.hh){if(!h.renter||h.dbl)continue;const owed=-h.savings/Math.max(1e-9,(h.sub?0.3*Math.max(0.01,h.gross||0):h.rentL*h.size));if(owed>=1)h.arr=(h.arr||0)+1;else{h.arr=0;h.case=0;continue;}if(h.arr<3)continue;
       const z=Z[h.zone];
       if(P.counsel&&!(h.raft>0)){// emergency rental help clears up to $7,000 of back rent once, and a lawyer buys time
         const help=Math.min(-h.savings,cap7k);h.savings+=help;M.gov.debt+=help;M.raftSpend=(M.raftSpend||0)+help;h.raft=1;h.arr=0;story(h,t,'Emergency rental help paid '+fmt$(help)+' of back rent');continue;}
@@ -1828,10 +1858,10 @@ function applyShock(M,kind){CUR=M;const t=M.t;
   M.marks.push({t,kind});}
 
 // ---- save / restore ----
-const HH_KEYS=['rn','rentL','newb','arr','raft','pt','ccNeed','mbal','mrate','mpay','cc','uid','age','size0','skill','savings','wage','unemp','lastWage','perm','div','inc','res','zone','size','burden','bm','gross'];
+const HH_KEYS=['fb','lep','inel','cash','lastCash','dbl','guests','case','rn','rentL','newb','arr','raft','pt','ccNeed','mbal','mrate','mpay','cc','uid','age','size0','skill','savings','wage','unemp','lastWage','perm','div','inc','res','zone','size','burden','bm','gross'];
 const F_KEYS3=['sec'];
 const F_KEYS=['zone','id','p','w','inv','cash','debt','L','expD','lastSales','vac','unfilled','age','rev','revAvg','out','sold','unmet','wb','energyCost','distress'];
-const M_KEYS=['wary','dAdj','t0c','mwScale','region','hall','school','gov2','rep','stateAid','evictHelpAll','roadPen','healthInit','nstud','nurseGap','nursesWorking','nursesNeeded','rnAll','travelNurses','travelSpend','healthCap','newRN','nclexPass','nclexFail','nurseSpend','crowd','loads','driveShare','driveShare0','cordonPaid','realHH','mspread','live','cutBack','careSpend','careGov','evictedNow','evictions','raftSpend','mortInit','bought','boughtNow','soldNow','mortAvg','mortPaid','enrollMult','ccEnrolled','ccSpend','wsDev','converted','campuses','bid','payroll','nh0','uid','departures','arrivals','formed','medicare','remoteOn','lock','cpi0','sea','wallStart','wallDone','repairSpend','repairLeft','devSpend','builtAll','townSpend','trainSpend','trainees','nh','nf','expBase','exports','imports','built3a','net','transitRiders','transitSpend','fareCost','carry','seed','sigma','place','money','t','t0','A','fid','r','cpi','energy','piE','lastRateLogged','mw','ngdpTrend','lastNGDP','potential','inRec','hotInfl','hiU','bankrMonth'];
+const M_KEYS=['traits','wageTheft','wary','dAdj','t0c','mwScale','region','hall','school','gov2','rep','stateAid','evictHelpAll','roadPen','healthInit','nstud','nurseGap','nursesWorking','nursesNeeded','rnAll','travelNurses','travelSpend','healthCap','newRN','nclexPass','nclexFail','nurseSpend','crowd','loads','driveShare','driveShare0','cordonPaid','realHH','mspread','live','cutBack','careSpend','careGov','evictedNow','evictions','raftSpend','mortInit','bought','boughtNow','soldNow','mortAvg','mortPaid','enrollMult','ccEnrolled','ccSpend','wsDev','converted','campuses','bid','payroll','nh0','uid','departures','arrivals','formed','medicare','remoteOn','lock','cpi0','sea','wallStart','wallDone','repairSpend','repairLeft','devSpend','builtAll','townSpend','trainSpend','trainees','nh','nf','expBase','exports','imports','built3a','net','transitRiders','transitSpend','fareCost','carry','seed','sigma','place','money','t','t0','A','fid','r','cpi','energy','piE','lastRateLogged','mw','ngdpTrend','lastNGDP','potential','inRec','hotInfl','hiU','bankrMonth'];
 function serialize(M,compact){const R=compact?(v=>v==null||!isFinite(v)?0:+(+v).toPrecision(6)):(v=>v==null?0:v);
   const o={v:3};const dc=v=>v!==null&&typeof v==='object'?JSON.parse(JSON.stringify(v)):v;for(const k of M_KEYS)o[k]=M[k]===undefined?null:dc(M[k]);
   o.cpiHist=M.cpiHist.slice(-13);o.shock=Object.assign({},M.shock);o.bank=Object.assign({},M.bank);o.gov=Object.assign({},M.gov);
@@ -2001,7 +2031,7 @@ function moodParts(M,H,h,sc){const z=M.zones[H.z],q=sc&&sc.q||H.q,lev=sc&&sc.lev
   const levyReal=lev/W/(sc?1.03:1)/R.levy*(resShare/(R.res||resShare))*resEx*cpa,rentReal=z.rentU/W/R.rent;
   const kids=h.kids&&h.kids.length>0,renter=!!h.renter;
   return{tax:-(levyReal-1)*(renter?1:5),schools:(q.schools-Q0.schools)/30*(kids?1.5:0.6),safety:(q.safety-Q0.safety)/40,roads:(q.works-Q0.works)/45*(h.car?1:0.5)-(typeof c311Feel==='function'?c311Feel(H,h):Math.min(0.15,(H.backlog||0)*0.012))-(H.parkP||0)*(h.car?1:0.3)-(H.trafP||0)*(h.car?1:0.4)+(H.lanes&&!h.car?0.04:0)-(H.lanes&&h.car?0.015:0),
-    housing:renter?-clampv(rentReal-1,-0.3,0.5)*0.8+(q.housing-Q0.housing)/40:(q.housing-Q0.housing)/90,jobs:h.emp===null&&!h.ret?-0.3:0,env:((H.env||50)-(R.env||50))/40*(kids?1.2:0.7)};}
+    housing:renter?-clampv(rentReal-1,-0.3,0.5)*0.8+(q.housing-Q0.housing)/40:(q.housing-Q0.housing)/90,jobs:(h.emp===null&&!h.ret?-0.3:0)+(h.lep?(H.langAccess?0.03*H.langAccess:-0.02):0),env:((H.env||50)-(R.env||50))/40*(kids?1.2:0.7)};}
 const approve=m=>1/(1+Math.exp(-m*3.5));// how likely a household is to approve, given how it feels
 const squash=v=>0.8*Math.tanh(v/0.8);// grievances pile up, but with diminishing effect: even a disastrous year leaves some supporters// how likely a household is to approve, given how it feels
 function lean(h){return(((h.uid*2654435761)>>>0)%1000/1000-0.5)*0.6;}
@@ -5185,8 +5215,14 @@ function resDiary(H,uid,t,txt,why,kind){const r=(H&&H.res||[]).find(x=>x.uid===u
 // ---- what every neighbor's diary notices, whatever office you hold ----
 function diaryLife(M,X,r,h,t,place){const s=r.s||(r.s={emp:h.emp!==null,rent:rentOf(M,h),arr:h.arr||0,dn:(h.story||[]).length});
   const st=h.story||[];if(st.length>s.dn){for(const e of st.slice(s.dn)){const x=e.txt;
-    if(/^Laid off|lost .*job/i.test(x)){const u=M.hist.unemp.length?M.hist.unemp[M.hist.unemp.length-1]:0;diaryAdd(r,t,x+'.',/closed/i.test(x)?'The business closed.':'Unemployment in the region is '+u.toFixed(1)+'%.','bad');}
-    else if(/^Hired by/.test(x))diaryAdd(r,t,x.replace(/^Hired by/,'Started work at')+'.',r.helped?'The program the city funded helped.':'','good');
+    if(/^Laid off|lost .*job/i.test(x)){const u=M.hist.unemp.length?M.hist.unemp[M.hist.unemp.length-1]:0;diaryAdd(r,t,x+'.',h.inel?'They can’t get unemployment insurance; the food pantry and family help them get by.':/closed/i.test(x)?'The business closed.':'Unemployment in the region is '+u.toFixed(1)+'%.','bad');}
+    else if(/^The cash job/.test(x))diaryAdd(r,t,x+'.','Cash work: no notice, and no unemployment insurance when it ends.','bad');
+    else if(/^A boss didn’t pay/.test(x))diaryAdd(r,t,x+'.',(M.zones&&M.zones[h.zone]&&M.zones[h.zone].workerCtr)?'The worker center is helping them file a claim.':'No pay stub, and nobody to take it to.','bad');
+    else if(/^Moved in with another family/.test(x))diaryAdd(r,t,'Moved in with another family to split the rent: two households, one apartment.','Rents outran their pay; it was that or leave.','warn');
+    else if(/^Took in another family/.test(x))diaryAdd(r,t,'Took in another family to help with the rent.','Splitting the rent keeps both families in the neighborhood.','info');
+    else if(/apartment of their own again/.test(x))diaryAdd(r,t,'Moved into an apartment of their own again.','Their pay caught up with the rent.','good');
+    else if(/^The family they lived with moved/.test(x))diaryAdd(r,t,x+'.','','warn');
+    else if(/^Hired by/.test(x))diaryAdd(r,t,x.replace(/^Hired by/,'Started work at')+(h.cash?', paid in cash':'')+'.',h.cash?'No pay stub, no unemployment insurance if it ends.':r.helped?'The program the city funded helped.':'',h.cash?'info':'good');
     else if(/^Evicted/.test(x))diaryAdd(r,t,x+'.','They had fallen behind on rent.','bad');
     else if(/baby was born/.test(x))diaryAdd(r,t,x+'.','','good');
     else if(/^Bought a home/.test(x))diaryAdd(r,t,x+'.','','good');
@@ -5273,7 +5309,26 @@ function repNeighborsMonth(M,R,t){if(!R.res&&M.t-R.t0>=1){const hh=repHH(M,R),us
     diaryLife(M,R,r,h,t,M.zones[h.zone].name);if(a)govBudgetLines(M,G,r,h,t,a);
     const c=(R.cases||[]).find(x=>x.uid===r.uid&&x.done&&x.ok&&x.doneT===t);if(c)diaryAdd(r,t,'Your office helped: '+c.act.replace(/^./,x=>x.toLowerCase())+'.',c.txt,'good');}}
 
-if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{scNeighborsMonth,repNeighborsMonth,neighborsMonth,govNeighborsMonth,nbOf,diaryAdd});
+// ---- City Hall decisions about work off the books and language ----
+const zoneHH=(M,H)=>M.hh.filter(h=>h.zone===H.z);
+const servicesOrg=H=>{const o=(H.orgs||[]).find(x=>orgDef(H,x.id).role==='services');return o?o.id:null;};
+if(typeof EVENTS!=='undefined')EVENTS.push(
+  {id:'wagetheft',when:(M,H)=>!!M.traits&&!M.zones[H.z].workerCtr&&!H.flags.wc&&(!H.era||H.era==='present'||H.era==='boston'||H.era==='2020')&&(()=>{const w=zoneHH(M,H).filter(h=>h.emp!==null);return w.length&&w.filter(h=>h.cash).length/w.length>=0.04;})(),
+    title:'Unpaid wages',txt:(M,H)=>{const o=servicesOrg(H);return'Eleven workers from a cleaning contractor came to City Hall with '+(o?orgDef(H,o).name:'a community group')+': three weeks of cash work, never paid. Most can’t get unemployment insurance, and some are afraid to complain anywhere. About '+Math.round(hiddenNumbers(M,zoneHH(M,H)).cash*100)+'% of working residents here are paid in cash.';},
+    ch:[{l:'Fund a worker center with them',n:'About '+'$250,000 a year; fewer stolen wages, faster job searches',fx:(M,H)=>{const z=M.zones[H.z];z.workerCtr=1;H.flags.wc='center';fxRes(H,S$(H,0.25));H.spend.housing+=S$(H,0.25);H.need.housing+=S$(H,0.25);const o=servicesOrg(H);if(o)fxOrg(H,o,0.12);fxBuzz(H,0.015);}},
+      {l:'Refer it to the Attorney General’s Fair Labor Division',n:'No cost; slow; this crew may get paid',fx:(M,H)=>{H.flags.wc='ag';fxBuzz(H,0.005);hallNote(H,M.t,'The Attorney General’s Fair Labor Division opened an investigation of the contractor. Cases like this can take a year.','info');}},
+      {l:'“That’s a state matter”',n:'No cost; the groups won’t forget',fx:(M,H)=>{H.flags.wc='no';const o=servicesOrg(H);if(o)fxOrg(H,o,-0.1);fxBuzz(H,-0.01);}}]},
+  {id:'interpreters',when:(M,H)=>!!M.traits&&H.langAccess===undefined&&(!H.era||H.era==='present'||H.era==='boston'||H.era==='2020')&&M.t-H.t0>=4&&hiddenNumbers(M,zoneHH(M,H)).lep>=0.12,
+    title:'Who City Hall can understand',txt:(M,H)=>'At last week’s hearing, half the speakers needed someone to translate, and the 311 line has one Spanish-speaking operator for the whole day. About '+Math.round(hiddenNumbers(M,zoneHH(M,H)).lep*100)+'% of households here need an interpreter to deal with the city.',
+    ch:[{l:'Hire interpreters; translate 311 and city notices',n:'About $300,000 a year; residents who need it notice',fx:(M,H)=>{H.langAccess=1;M.zones[H.z].langAccess=1;H.spend.admin+=S$(H,0.3);H.need.admin+=S$(H,0.3);const o=servicesOrg(H);if(o)fxOrg(H,o,0.08);}},
+      {l:'Lean on volunteers from community groups',n:'No cost; patchy',fx:(M,H)=>{H.langAccess=0.5;const o=servicesOrg(H);if(o)fxOrg(H,o,0.02);}},
+      {l:'English only for now',n:'No cost; a lot of residents shut out',fx:(M,H)=>{H.langAccess=0;const o=servicesOrg(H);if(o)fxOrg(H,o,-0.1);fxBuzz(H,-0.01);}}]});
+
+// ---- what the official numbers miss ----
+function hiddenNumbers(M,hh){const n=hh.length||1,emp=hh.filter(h=>h.emp!==null),ren=hh.filter(h=>h.renter);
+  return{n:hh.length,shared:hh.filter(h=>h.dbl||h.guests>0).length/n,cash:emp.length?emp.filter(h=>h.cash).length/emp.length:0,inel:hh.filter(h=>h.inel).length/n,lep:hh.filter(h=>h.lep).length/n,fb:hh.filter(h=>h.fb).length/n,
+    inelOut:hh.filter(h=>h.inel&&h.emp===null&&!h.ret).length};}
+if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{hiddenNumbers,scNeighborsMonth,repNeighborsMonth,neighborsMonth,govNeighborsMonth,nbOf,diaryAdd});
 
 // households, median income (ACS), renter share, typical rent ($/mo), share of jobs located here, and the industry mix of those jobs
 // industry mix order: health, education, tech/finance/professional, shops & food, construction, manufacturing, maritime, government & other, airport & tourism.
@@ -6365,14 +6420,14 @@ function streetSVG(o){const M=o.M,look=streetLook(o.place,o.lookKey!==undefined?
   const cap=Math.ceil(o.pool.length*1.1)+1;let have=0;
   while(x<SW-60&&have<cap){const i=bl.length;if(park&&i===3){bl.push({park:true,x});x+=96;continue;}const k=look.kinds[Math.floor(stH(i+3,(o.key||'').length+7)*look.kinds.length)],b=BLD[k](x,i+(''+o.key).length);if(x+b.w>SW-(nb?70:6))break;bl.push(Object.assign(b,{x,k}));have+=b.slots.length;x+=b.w+(k==='cape'||k==='farm'||k==='colonial'?16:6);}
   const nSlots=bl.reduce((a,b)=>a+(b.slots?b.slots.length:0),0),slots=streetSlots(M,o.X,o.key,o.pool,nSlots);
-  let out='',wins='',props='',si=0,cnt={home:0,late:0,idle:0,empty:0,kids:0};const trucks=[];
+  let out='',wins='',props='',si=0,cnt={home:0,late:0,idle:0,empty:0,kids:0,crowd:0};const trucks=[];
   for(const b of bl){if(b.park){props+=stPark(b.x);continue;}out+=b.d;
     for(const win of b.slots){const s=slots[si++]||{uid:null,left:-99},h=s.uid!==null?idx.get(s.uid):null;let cls,lbl;
       if(!h){cls='w-empty';cnt.empty++;lbl='Empty apartment';if(M.t-(s.left||-99)<=2)trucks.push(win[0][0]);}
-      else{cnt.home++;const late=(h.arr||0)>=1,idle=h.emp===null&&!h.ret;if(late)cnt.late++;else if(idle)cnt.idle++;if(h.kids&&h.kids.length)cnt.kids++;
-        cls=late?'w-late':idle?'w-idle':'w-lit';lbl=resName(h.uid)+(late?', behind on rent':idle?', nobody working':'')+(M.t-(s.in||-99)<=3?', just moved in':'');}
-      const sel=o.sel===s.uid&&h;wins+='<g class="win '+cls+(sel?' w-sel':'')+'"'+(h?' data-street-hh="'+h.uid+'" tabindex="0" role="button" aria-label="'+esc(lbl)+'"':'')+'>'+(h?(()=>{const x0=Math.min(...win.map(r=>r[0]))-2,y0=Math.min(...win.map(r=>r[1]))-2,x1=Math.max(...win.map(r=>r[0]+r[2]))+2,y1=Math.max(...win.map(r=>r[1]+r[3]))+2;return'<rect class="hit" x="'+x0+'" y="'+y0+'" width="'+(x1-x0)+'" height="'+(y1-y0)+'"/>';})():'')+win.map(r=>'<rect x="'+r[0]+'" y="'+r[1]+'" width="'+r[2]+'" height="'+r[3]+'"/>').join('')+
-        (h&&h.kids&&h.kids.length?'<circle class="kid" cx="'+(win[0][0]+win[0][2]-3)+'" cy="'+(win[0][1]+4)+'" r="1.6"/>':'')+
+      else{cnt.home++;const late=(h.arr||0)>=1,idle=h.emp===null&&!h.ret;if(late)cnt.late++;else if(idle)cnt.idle++;if(h.kids&&h.kids.length)cnt.kids++;if(h.guests>0)cnt.crowd++;
+        cls=late?'w-late':idle?'w-idle':'w-lit';lbl=resName(h.uid)+(h.guests>0?', sharing with another family':'')+(late?', behind on rent':idle?', nobody working':'')+(M.t-(s.in||-99)<=3?', just moved in':'');}
+      const sel=o.sel===s.uid&&h;wins+='<g class="win '+cls+(h&&h.guests>0?' w-crowd':'')+(sel?' w-sel':'')+'"'+(h?' data-street-hh="'+h.uid+'" tabindex="0" role="button" aria-label="'+esc(lbl)+'"':'')+'>'+(h?(()=>{const x0=Math.min(...win.map(r=>r[0]))-2,y0=Math.min(...win.map(r=>r[1]))-2,x1=Math.max(...win.map(r=>r[0]+r[2]))+2,y1=Math.max(...win.map(r=>r[1]+r[3]))+2;return'<rect class="hit" x="'+x0+'" y="'+y0+'" width="'+(x1-x0)+'" height="'+(y1-y0)+'"/>';})():'')+win.map(r=>'<rect x="'+r[0]+'" y="'+r[1]+'" width="'+r[2]+'" height="'+r[3]+'"/>').join('')+
+        (h&&h.guests>0?win.map(r=>'<path class="crowd" d="M'+(r[0]+1.5)+' '+(r[1]+r[3]*0.5)+'h'+(r[2]-3)+'"/>').join(''):'')+(h&&h.kids&&h.kids.length?'<circle class="kid" cx="'+(win[0][0]+win[0][2]-3)+'" cy="'+(win[0][1]+4)+'" r="1.6"/>':'')+
         (!h?'<rect class="sign" x="'+(win[0][0]-2)+'" y="'+(win[0][1]+win[0][3]+1)+'" width="'+(win[0][2]+4)+'" height="6"/>':'')+
         (h&&M.t-(s.in||-99)<=3?'<path class="new" d="M'+(win[0][0]+win[0][2]/2)+' '+(win[0][1]-4)+'l1.5 3h-3z"/>':'')+'</g>';}}
   if(nb)props+=nb==='building'?stTower(SW-64):stCrane(SW-64);
@@ -6390,7 +6445,7 @@ function streetSVG(o){const M=o.M,look=streetLook(o.place,o.lookKey!==undefined?
   if(marks.protest)props+=[180,196,212,228].map((x,i)=>stFig(x,i)+'<rect class="placard" x="'+(x-6)+'" y="'+(SG-44)+'" width="14" height="9"/>').join('');
   if(marks.storefront)props+='<rect class="store" x="'+(bl[0]?bl[0].x+2:10)+'" y="'+(SG-16)+'" width="40" height="7"/><text class="store-t" x="'+(bl[0]?bl[0].x+22:30)+'" y="'+(SG-10.6)+'">'+esc(marks.storefront)+'</text>';
   if(marks.busStop)props+=stP('M560 '+SG+'v-30h14','pole')+'<rect class="sign" x="568" y="'+(SG-34)+'" width="12" height="8"/>'+(marks.busStop==='crowd'?[520,532,544].map((x,i)=>stFig(x,i)).join(''):'');
-  const sum=cnt.home+' household'+(cnt.home===1?'':'s')+(cnt.late?', '+cnt.late+' behind on rent':'')+(cnt.idle?', '+cnt.idle+' with nobody working':'')+(cnt.empty?', '+cnt.empty+' empty':'');
+  const sum=cnt.home+' household'+(cnt.home===1?'':'s')+(cnt.crowd?', '+cnt.crowd+' sharing with another family':'')+(cnt.late?', '+cnt.late+' behind on rent':'')+(cnt.idle?', '+cnt.idle+' with nobody working':'')+(cnt.empty?', '+cnt.empty+' empty':'');
   return{svg:'<svg class="street-svg" viewBox="0 -6 '+SW+' '+(SG+38)+'" role="img" aria-label="'+esc('A street of homes: '+sum)+'" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">'+(look.bg||'')+out+wins+street+props+'</svg>',cnt,sum};}
 function stFig(x,i){const y=SG;return'<circle cx="'+x+'" cy="'+(y-27)+'" r="3.4"/>'+stP('M'+x+' '+(y-23)+'v12M'+(x-5)+' '+(y-19)+'h10M'+x+' '+(y-11)+'l-4 11M'+x+' '+(y-11)+'l4 11');}
 function stTruck(x){return'<g class="truck">'+stP('M'+x+' '+(SG+4)+'v-20h30v20zM'+(x+30)+' '+(SG+4)+'v-13h9l5 6v7z')+'<circle cx="'+(x+8)+'" cy="'+(SG+5)+'" r="3"/><circle cx="'+(x+36)+'" cy="'+(SG+5)+'" r="3"/></g>';}
@@ -6427,19 +6482,25 @@ function streetPanel(M,X,role){let keys,key,pool,place,marks,label;
   else if(role==='rep'){const R=X;place='county';keys=R.parts.map(p=>[p.zi,M.zones[p.zi].name+(p.share<0.95?' (part)':'')]);key=STREET_KEY.rep!==null&&R.parts.some(p=>p.zi===STREET_KEY.rep)?STREET_KEY.rep:R.parts[0].zi;
     pool=repHH(M,R).filter(h=>h.zone===key);marks=M.gov2?govMarks(M,M.gov2,MA_GOV[M.zones[key].id]?MA_GOV[M.zones[key].id].county:''):{};label=M.zones[key].name;}
   else{const G=X;place='county';keys=MA_COUNTIES.map(c=>[c,c+' County']);key=STREET_KEY.gov||'Suffolk';pool=M.hh.filter(h=>govCounty(M,h)===key);marks=govMarks(M,G,key);label=key+' County';}
+  pool=pool.filter(h=>!h.dbl);// a doubled-up family lives behind its host's windows
   if(!pool.length)return'';
   const S=streetSVG({M,X,key:role==='gov'?key:role==='rep'?'z'+key:key+'',lookKey:role==='rep'?(MA_GOV[M.zones[key].id]||{}).county:undefined,place,pool,marks,sel:STREET_SEL&&STREET_SEL.role===role?STREET_SEL.uid:null});
   const sel=keys?'<label class="street-pick">Street in <select data-street-key="'+role+'">'+keys.map(k=>'<option value="'+esc(k[0])+'"'+(k[0]===key?' selected':'')+'>'+esc(k[1])+'</option>').join('')+'</select></label>':'';
   const why=[];if(marks.crosswalk)why.push('the crosswalk a councillor asked for');if(marks.park)why.push('a pocket park the city paid for');if(marks.storefront)why.push('a '+marks.storefront.toLowerCase()+' storefront');if(marks.potholes)why.push(role==='gov'?'potholes: local aid is short':'potholes: public works is underfunded');if(marks.trash)why.push('trash piling up while 311 falls behind');if(marks.busLane)why.push('the bus lane');if(marks.snow==='deep')why.push('snow left on the side street');if(marks.newBuilding)why.push(marks.newBuilding==='crane'?'a building going up':'a new building');if(marks.protest)why.push('a picket against the cuts');if(marks.busStop==='crowd')why.push(role==='school'?'kids waiting for a late school bus':'a crowd at the bus stop: the MBTA is underfunded');if(marks.storefront==='AFTER SCHOOL'&&role==='school')why.pop();
-  return'<figure class="street" data-role="'+role+'"><div class="street-h"><b>'+esc(label)+'</b>'+sel+'</div><div class="street-scroll">'+S.svg+'</div><figcaption><span class="lg"><i class="sw-lit"></i>home</span><span class="lg"><i class="sw-idle"></i>nobody working</span><span class="lg"><i class="sw-late"></i>behind on rent</span><span class="lg"><i class="sw-empty"></i>for rent</span><span class="lg"><i class="sw-kid"></i>kids</span> · '+esc(S.sum)+'.'+(why.length?' On the street: '+esc(why.join('; '))+'.':'')+' Tap a window.</figcaption>'+streetPick(M,X,role)+'</figure>';}
+  return'<figure class="street" data-role="'+role+'"><div class="street-h"><b>'+esc(label)+'</b>'+sel+'</div><div class="street-scroll">'+S.svg+'</div><figcaption><span class="lg"><i class="sw-lit"></i>home</span><span class="lg"><i class="sw-idle"></i>nobody working</span><span class="lg"><i class="sw-late"></i>behind on rent</span><span class="lg"><i class="sw-empty"></i>for rent</span><span class="lg"><i class="sw-kid"></i>kids</span><span class="lg"><i class="sw-crowd"></i>two families</span> · '+esc(S.sum)+'.'+(why.length?' On the street: '+esc(why.join('; '))+'.':'')+' Tap a window.</figcaption>'+streetPick(M,X,role)+'</figure>';}
 const COUNTY_SHORT={Berkshire:'Berk.',Franklin:'Frank.',Worcester:'Worc.',Middlesex:'Midd.',Essex:'Essex',Hampshire:'Hamp.',Norfolk:'Norf.',Suffolk:'Suff.',Hampden:'Hmpdn.',Bristol:'Brist.',Plymouth:'Plym.',Barnstable:'Barn.',Dukes:'Dukes',Nantucket:'Nant.'};
 const MA_COUNTIES=['Suffolk','Middlesex','Essex','Norfolk','Plymouth','Bristol','Barnstable','Dukes','Nantucket','Worcester','Hampden','Hampshire','Franklin','Berkshire'];
 function streetPick(M,X,role){if(!STREET_SEL||STREET_SEL.role!==role)return'';const h=M.hh.find(x=>x.uid===STREET_SEL.uid);if(!h)return'';
   const z=M.zones[h.zone],rent=h.renter?(h.sub?'a subsidized apartment':'rent '+usd(M,rentOf(M,h))+' a month'):'owns their home',job=h.emp!==null?(h.firm&&typeof firmLabel==='function'?'works at '+firmLabel(h.firm):'working'):h.ret?'retired':'looking for work';
   const fol=(X.res||[]).find(r=>r.uid===h.uid),st=(h.story||[]).slice(-3).reverse();
-  return'<div class="street-hh">'+portraitSVG(h)+'<div><b>'+esc(resName(h.uid))+'</b> <span class="chal-meta">'+esc(role==='hall'&&X.nd?nbOf(X,h):role==='school'?nbOf(M.hall,h):z.name+(role==='gov'?', '+govCounty(M,h)+' County':''))+'</span><br><span class="note">'+esc(hcapN(job))+' · '+esc(rent)+(h.kids&&h.kids.length?' · '+h.kids.length+' kid'+(h.kids.length>1?'s':''):'')+((h.arr||0)>=1?' · '+h.arr+' month'+(h.arr>1?'s':'')+' behind':'')+'</span>'+
+  return'<div class="street-hh">'+portraitSVG(h)+'<div><b>'+esc(resName(h.uid))+'</b> <span class="chal-meta">'+esc(role==='hall'&&X.nd?nbOf(X,h):role==='school'?nbOf(M.hall,h):z.name+(role==='gov'?', '+govCounty(M,h)+' County':''))+'</span><br><span class="note">'+esc(hcapN(job))+' · '+esc(rent)+(h.kids&&h.kids.length?' · '+h.kids.length+' kid'+(h.kids.length>1?'s':''):'')+((h.arr||0)>=1?' · '+h.arr+' month'+(h.arr>1?'s':'')+' behind':'')+'</span>'+(()=>{const tg=[];if(h.dbl)tg.push('Lives with another family, splitting their rent');if(h.guests>0)tg.push('Shares the apartment with '+(h.guests>1?h.guests+' other families':'another family'));if(h.cash)tg.push('Paid in cash: no pay stub');if(h.inel)tg.push('Can’t use federal programs like unemployment insurance');if(h.lep)tg.push('Needs an interpreter to deal with the city');return tg.length?'<span class="hh-tags">'+tg.map(x=>'<i>'+esc(x)+'</i>').join('')+'</span>':'';})()+
     (st.length?'<ul>'+st.map(s=>'<li>'+esc(s.txt)+'</li>').join('')+'</ul>':'')+(fol?'<span class="note">One of the five neighbors you follow; their diary is with the others.</span>':'')+'</div><button type="button" class="link" data-street-close aria-label="Close">×</button></div>';}
 
+// ---- what the official numbers miss ----
+function hiddenPanel(M,hh,where){if(!M.traits||!hh.length||typeof hiddenNumbers!=='function')return'';const x=hiddenNumbers(M,hh),p=v=>Math.round(v*100)+'%';
+  return'<div class="hidden-n"><h4>What the official numbers miss'+(where?' in '+esc(where):'')+'</h4><div class="hn-grid">'+
+    [[p(x.shared),'of households share an apartment with another family'],[p(x.cash),'of workers are paid in cash: no pay stub, no unemployment insurance'],[p(x.inel),'of households can’t use federal safety-net programs'],[p(x.lep),'of households need an interpreter to deal with the city']].map(([v,t])=>'<div><b>'+v+'</b><span>'+esc(t)+'</span></div>').join('')+
+    '</div><p class="note">From the simulation. Born-abroad shares follow the Census ('+p(x.fb)+' of households here); eligibility, overcrowding and cash work are estimates. The game tracks who can use which programs, never anyone’s immigration status.</p></div>';}
 // ---- the mood map: districts (or counties) as tiles, shaded by how residents feel ----
 const TILE_POS={chelsea:{1:[1,0],8:[0,1],2:[1,1],3:[2,1],7:[0,2],4:[1,2],5:[2,2],6:[1,3]},boston:{9:[0,0],8:[1,0],1:[2,0],6:[0,1],7:[1,1],2:[2,1],5:[0,2],4:[1,2],3:[2,2]},
   county:{Berkshire:[0,0],Franklin:[1,0],Worcester:[2,0],Middlesex:[3,0],Essex:[4,0],Hampshire:[1,1],Norfolk:[3,1],Suffolk:[4,1],Hampden:[1,2],Bristol:[3,2],Plymouth:[4,2],Barnstable:[5,2],Dukes:[4,3],Nantucket:[5,3]}};
@@ -6516,10 +6577,10 @@ function hallRun(zi,opts){const M=A.M;if(!hallCanRun(M,zi))return;opts=Object.as
 // slower phones get a smaller sample (each household stands for more real ones), so a term plays at a similar speed
 let DEV_SIZE=null;
 function deviceSize(){if(DEV_SIZE)return DEV_SIZE;let ms=10;try{const run=()=>{const t=performance.now();let x=0;const a=new Float64Array(4096);for(let k=0;k<1200;k++)for(let i=0;i<4096;i++){a[i]=Math.sqrt(i*k+x)+a[(i*7)&4095]*0.5;x+=a[i]>50?1:0;}return performance.now()-t;};run();const r=[run(),run(),run()].sort((a,b)=>a-b);ms=r[1];}catch(e){}
-  DEV_SIZE=ms<=22?2.5:ms<=55?1.9:1.5;return DEV_SIZE;}
+  DEV_SIZE=ms<=14?6:ms<=24?4:ms<=55?2.5:1.5;return DEV_SIZE;}// a fast computer gets Chelsea at about 1 simulated household per 13 real ones; a phone about 1 per 30 to 50
 // the shortcut: Chelsea, in the corridor economy (Chelsea and its Boston neighbors, with every bus and train)
-// 2.5 times the households, so Chelsea has about 600 simulated households to govern
-function hallRunChelsea(opts){opts=Object.assign({diff:($('hall-diff')||{}).value||'easy'},opts||{});if(CHAL){CHAL=null;renderChal();}if(CITY&&CITY.on)setCity(false);place='corridor';$('s-place').value=place;sizeMult=deviceSize();$('s-size').value='2.5';
+// as many households as the device can run smoothly: Chelsea gets 300 to 1,100 simulated households
+function hallRunChelsea(opts){opts=Object.assign({diff:($('hall-diff')||{}).value||'easy'},opts||{});if(CHAL){CHAL=null;renderChal();}if(CITY&&CITY.on)setCity(false);place='corridor';$('s-place').value=place;sizeMult=deviceSize();$('s-size').value=String(sizeMult);
   say('Building Chelsea and its neighbors with 5,000 households: this takes a few seconds…');setTimeout(()=>{reset();syncControls();const zi=A.M.zones.findIndex(z=>z.id==='chelsea');hallRun(zi,Object.assign({era:'present'},opts));},40);}
 function hallLeave(){const M=A.M;if(!M.hall)return;if(typeof autoClear==='function')autoClear();const z=M.zones[M.hall.z];z.governed=false;z.upzone=false;z.lanes=false;logEv(M,'You left office in '+M.hall.name,'info');M.hall=null;HDRAFT=null;dirty=true;renderHall();renderZoneCard();}
 // called after every month: budget season stops the clock
@@ -6566,6 +6627,7 @@ function renderHall(){const el=$('hall-card');if(!el)return;const M=A.M,H=M.hall
   h+=todoStrip(M,H);const gOpen=GLANCE!==null?GLANCE:(window.innerWidth>=761||(H.pending&&H.pending.kind==='budget'));h+='<details class="glance"'+(gOpen?' open':'')+'><summary>City at a glance <span>political capital, factions, the levy, services</span></summary>'+politicsStrip(M,H);
   if(!H.noLimit)h+=levyMeter({levy:H.rev.levy,limit:H.limit,ceiling:H.ceiling});
   h+='<div class="hall-q">'+DEPTS.map(d=>{const v=H.q[d.k],d0=v-H.q0[d.k];return'<div class="hq"><span>'+esc(d.name)+'</span><i><b style="width:'+Math.round(v)+'%"></b></i><em>'+Math.round(v)+' · '+qWord(v)+(Math.abs(d0)>=1?' ('+(d0>0?'+':'')+Math.round(d0)+')':'')+'</em></div>';}).join('')+'</div>';
+  if(typeof hiddenPanel==='function')h+=hiddenPanel(M,M.hh.filter(x=>x.zone===H.z),H.name);
   h+='</details>';
   if(H.pending&&!H.over)h+=H.pending.kind==='event'?eventCard(M,H):H.pending.kind==='term'?termCard(M,H):H.pending.kind==='intro'?introCard(M,H):H.pending.kind==='scene'?sceneCard(M,H):budgetPanel(M,H,yr);
   if(H.paper&&H.paper.length)h+=paperStrip(M,H);
@@ -6836,7 +6898,7 @@ let SDRAFT=null,STAB=null;
 const scWhen=(M,t)=>M.hall&&typeof hwhen==='function'?hwhen(M.hall,t):whenLong(t);
 const scPct=v=>(v>0?'+':'')+(+v).toFixed(1)+'%';
 const SC_SHARES={dem:0.347,rep:0.05,ind:0.593,lib:0.005,dsa:0,biz:0};
-function schoolRun(){if(CHAL){CHAL=null;renderChal();}if(CITY&&CITY.on)setCity(false);place='corridor';$('s-place').value=place;sizeMult=deviceSize();$('s-size').value='2.5';
+function schoolRun(){if(CHAL){CHAL=null;renderChal();}if(CITY&&CITY.on)setCity(false);place='corridor';$('s-place').value=place;sizeMult=deviceSize();$('s-size').value=String(sizeMult);
   say('Building Chelsea and its neighbors: this takes a few seconds…');setTimeout(()=>{reset();syncControls();const M=A.M;const zi=M.zones.findIndex(z=>z.id==='chelsea');if(zi<0)return;hallRun(zi,{era:'present',diff:'easy'});const H=M.hall;if(!H)return;H.pending=null;
     committeeStart(M);SDRAFT=null;STAB=null;logEv(M,'You became chair of the Chelsea School Committee','good');dirty=true;renderHall();if(playing)$('b-play').click();},40);}
 function schoolTick(){const SC=A.M.school;if(!SC)return;if(SC.pending&&playing){$('b-play').click();SDRAFT=null;renderHall();const k=SC.pending.kind;say(k==='budget'?'Budget season: the city has made its offer. Write the schools’ budget and get five votes.':k==='scene'?'Someone is waiting to see the chair.':k==='term'?'Your term in review.':'');$('hall-card').scrollIntoView({behavior:'smooth',block:'start'});}}
@@ -6859,7 +6921,7 @@ function renderSchool(el){const M=A.M,SC=M.school,tab=STAB||'now';el.dataset.des
   h+='<div class="hall-sec" data-tab="council">'+(typeof polTable==='function'?polTable(SC,SC_SHARES,'Six factions watch the schools: teachers and Democrats want class sizes and a fair contract; Republicans and Libertarians want results without new asks; the left wants newcomers and special education fully funded; business wants graduates ready for work; independents want things to work. Shares are Chelsea’s registration (October 2024).','Political capital ('+Math.round(SC.pc)+') grows with approval and the committee’s trust; contested choices spend it, and you can spend 8 a vote to bring a member along on the budget.'):'')+
     '<h3>The committee</h3><div class="hall-board">'+SC.board.map(b=>'<div class="hb"><b>'+esc(b.name)+'</b><span>'+esc(b.seat)+' · <b class="facl f-'+b.fac+'">'+esc(POL_SHORT[b.fac])+'</b> · '+Math.round(b.owners*100)+'% homeowners</span><span>Cares most about: '+esc(b.pref==='fiscal'?'the bottom line':SC_LINES.find(l=>l.k===b.pref).name)+'</span><span class="hb-trust">Trusts you '+Math.round(b.trust*100)+'%</span></div>').join('')+'</div></div>';
   // families
-  h+='<div class="hall-sec" data-tab="people">'+(typeof schoolMoodPanel==='function'?schoolMoodPanel(M,SC):'')+(typeof neighborCards==='function'?neighborCards(M,SC,SC.res,t=>scWhen(M,t),'Five Chelsea families with children in the schools, followed through your time as chair. Each diary line says why, when the committee’s budget, the buses or the market is behind it.'):'')+'</div>';
+  h+='<div class="hall-sec" data-tab="people">'+(typeof schoolMoodPanel==='function'?schoolMoodPanel(M,SC):'')+(typeof hiddenPanel==='function'&&M.hall?hiddenPanel(M,M.hh.filter(x=>x.zone===M.hall.z&&x.kids&&x.kids.length),'families with children'):'')+(typeof neighborCards==='function'?neighborCards(M,SC,SC.res,t=>scWhen(M,t),'Five Chelsea families with children in the schools, followed through your time as chair. Each diary line says why, when the committee’s budget, the buses or the market is behind it.'):'')+'</div>';
   // how it works
   h+='<div class="hall-sec" data-tab="about"><h3>How it really works</h3><ul class="hall-own"><li>The state’s Chapter 70 formula sets a foundation budget for each district and pays most of it in a city like Chelsea: about '+fmtM(SC.ch70)+' of a '+fmtM(SC.found)+' foundation budget. The city must add a required local contribution, about '+fmtM(SC.req)+' (DESE, FY2026).</li><li>The committee can’t raise taxes. It can ask the city for more; the city manager and council decide.</li><li>Special education, transportation and health insurance grow faster than anything else. Holding every line usually doesn’t balance.</li><li>Teachers’ strikes are illegal for public employees in Massachusetts. Several districts had them anyway in 2024.</li><li>Voters ended the MCAS graduation requirement in November 2024; districts now set their own standards.</li></ul><p class="note">How the budget splits across lines is approximate, typical of an urban Massachusetts district. Test results, attendance and turnover are simulated, starting near the levels of districts like Chelsea, not Chelsea’s published figures. The people are invented.</p></div>';
   if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h;}}
@@ -6923,7 +6985,7 @@ function renderGov(){const el=$('gov-card');if(!el)return;const M=A.M,G=M.gov2;e
   if(typeof streetPanel==='function')h+=streetPanel(M,G,'gov');
   h+='<h3>Inbox</h3><ol class="timeline hall-inbox">'+G.inbox.slice(0,8).map(n=>'<li class="'+n.kind+'"><time>'+esc(govDate(G,n.t))+'</time><span>'+esc(n.txt)+'</span></li>').join('')+'</ol></div>';
   // the counties and five households across the state
-  h+='<div class="hall-sec" data-tab="people">'+(typeof govMoodPanel==='function'?govMoodPanel(M,G):'')+(typeof neighborCards==='function'?neighborCards(M,G,G.res,t=>govDate(G,t),'Five real households from the simulation, one in each corner of the state, followed through your term. Each diary line says why, when your budget, a bill or the market is behind it.'):'')+'</div>';
+  h+='<div class="hall-sec" data-tab="people">'+(typeof govMoodPanel==='function'?govMoodPanel(M,G):'')+(typeof hiddenPanel==='function'?hiddenPanel(M,M.hh,'Massachusetts'):'')+(typeof neighborCards==='function'?neighborCards(M,G,G.res,t=>govDate(G,t),'Five real households from the simulation, one in each corner of the state, followed through your term. Each diary line says why, when your budget, a bill or the market is behind it.'):'')+'</div>';
   // the Legislature
   h+='<div class="hall-sec" data-tab="leg">'+(typeof polTable==='function'?polTable(G,MA_SHARES,'Six factions across the Commonwealth react to your taxes, budgets, vetoes and the bills you sign. The Democrats’ mood moves the Legislature’s trust in you. A faction that stays unhappy radicalizes: rallies on the State House steps, ballot questions, a company threatening to leave, a primary challenger.','Political capital ('+Math.round(G.pc||0)+') grows with approval, the Legislature’s trust and your honeymoon; going over the Legislature’s head, building coalitions and brokering deals spend it. Shares are statewide registration, October 2024.'):'')+'<h3>The Legislature</h3><div class="hall-board">'+['house','senate'].map(ch=>{const C=CHAMBERS[ch],L=G.leg[ch];return'<div class="hb"><b>'+esc(C.leader)+'</b><span>'+esc(C.name)+' · '+C.d+' of '+C.seats+' seats in the majority</span><span>Wants: '+esc(C.note)+'</span><span class="hb-m '+(L.trust>0.6?'ok':L.trust<0.45?'no':'')+'">trusts you '+Math.round(L.trust*100)+'%</span></div>';}).join('')+'</div>'+
     '<p class="note">How it really works: the governor files in January (House 1); House Ways and Means rewrites it in April; the Senate in May; a conference committee settles it in June or July; the governor has ten days to sign and veto lines; the Legislature overrides what its leaders care about, usually within weeks. With 132 of 160 House seats, the majority needs no one’s help to override.</p></div>';
@@ -7025,7 +7087,7 @@ function renderRep(){const el=$('rep-card');if(!el)return;const M=A.M,R=M.rep;el
     (open.length?'<div class="hall-asks">'+open.map(c=>'<div class="ha"><div><b>'+esc(c.txt)+'</b><br><span class="note">'+esc(c.act)+'</span></div>'+(R.over?'':'<button data-rep-help="'+c.id+'">Help</button>')+'</div>').join('')+'</div>':'<p class="note">No new cases.</p>')+
     '<p class="note" id="rep-case-msg"></p>'+R.cases.filter(c=>c.done).slice(0,4).map(c=>'<p class="note">'+(c.ok?'✓ ':'✗ ')+esc(c.txt)+'</p>').join('')+'</div>';
   // the district
-  h+='<div class="hall-sec" data-tab="people">'+(typeof repMoodPanel==='function'?repMoodPanel(M,R):'')+(typeof neighborCards==='function'?neighborCards(M,R,R.res,t=>repDate(R,t),'Five households from across your district, followed through your term. Each diary line says why, when the state budget, a bill, your office or the market is behind it.'):'')+'</div>';
+  h+='<div class="hall-sec" data-tab="people">'+(typeof repMoodPanel==='function'?repMoodPanel(M,R):'')+(typeof hiddenPanel==='function'?hiddenPanel(M,repHH(M,R),'your district'):'')+(typeof neighborCards==='function'?neighborCards(M,R,R.res,t=>repDate(R,t),'Five households from across your district, followed through your term. Each diary line says why, when the state budget, a bill, your office or the market is behind it.'):'')+'</div>';
   // bills
   h+='<div class="hall-sec" data-tab="bills"><h3>Your bills</h3><p class="note">Thousands of bills are filed each two-year session; a few hundred become law, most of them local. A bill’s chance depends on leadership’s position, your standing, co-sponsors and your committee. Formal sessions end July 31 of the second year; what isn’t passed dies.</p><div class="hall-asks">'+
     BILLS.filter(b=>b.id!=='taxcut').map(b=>{const r=R.bills.filter(x=>x.id===b.id).slice(-1)[0];const lp=LEAD_POS[R.chamber][b.id]||0;const st=r?(r.status==='committee'?'in committee'+(r.cos?' · '+r.cos+' co-sponsors':''):r.status==='law'?'law':'died in committee'):'';

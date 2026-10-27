@@ -14,8 +14,14 @@ function resDiary(H,uid,t,txt,why,kind){const r=(H&&H.res||[]).find(x=>x.uid===u
 // ---- what every neighbor's diary notices, whatever office you hold ----
 function diaryLife(M,X,r,h,t,place){const s=r.s||(r.s={emp:h.emp!==null,rent:rentOf(M,h),arr:h.arr||0,dn:(h.story||[]).length});
   const st=h.story||[];if(st.length>s.dn){for(const e of st.slice(s.dn)){const x=e.txt;
-    if(/^Laid off|lost .*job/i.test(x)){const u=M.hist.unemp.length?M.hist.unemp[M.hist.unemp.length-1]:0;diaryAdd(r,t,x+'.',/closed/i.test(x)?'The business closed.':'Unemployment in the region is '+u.toFixed(1)+'%.','bad');}
-    else if(/^Hired by/.test(x))diaryAdd(r,t,x.replace(/^Hired by/,'Started work at')+'.',r.helped?'The program the city funded helped.':'','good');
+    if(/^Laid off|lost .*job/i.test(x)){const u=M.hist.unemp.length?M.hist.unemp[M.hist.unemp.length-1]:0;diaryAdd(r,t,x+'.',h.inel?'They can’t get unemployment insurance; the food pantry and family help them get by.':/closed/i.test(x)?'The business closed.':'Unemployment in the region is '+u.toFixed(1)+'%.','bad');}
+    else if(/^The cash job/.test(x))diaryAdd(r,t,x+'.','Cash work: no notice, and no unemployment insurance when it ends.','bad');
+    else if(/^A boss didn’t pay/.test(x))diaryAdd(r,t,x+'.',(M.zones&&M.zones[h.zone]&&M.zones[h.zone].workerCtr)?'The worker center is helping them file a claim.':'No pay stub, and nobody to take it to.','bad');
+    else if(/^Moved in with another family/.test(x))diaryAdd(r,t,'Moved in with another family to split the rent: two households, one apartment.','Rents outran their pay; it was that or leave.','warn');
+    else if(/^Took in another family/.test(x))diaryAdd(r,t,'Took in another family to help with the rent.','Splitting the rent keeps both families in the neighborhood.','info');
+    else if(/apartment of their own again/.test(x))diaryAdd(r,t,'Moved into an apartment of their own again.','Their pay caught up with the rent.','good');
+    else if(/^The family they lived with moved/.test(x))diaryAdd(r,t,x+'.','','warn');
+    else if(/^Hired by/.test(x))diaryAdd(r,t,x.replace(/^Hired by/,'Started work at')+(h.cash?', paid in cash':'')+'.',h.cash?'No pay stub, no unemployment insurance if it ends.':r.helped?'The program the city funded helped.':'',h.cash?'info':'good');
     else if(/^Evicted/.test(x))diaryAdd(r,t,x+'.','They had fallen behind on rent.','bad');
     else if(/baby was born/.test(x))diaryAdd(r,t,x+'.','','good');
     else if(/^Bought a home/.test(x))diaryAdd(r,t,x+'.','','good');
@@ -102,4 +108,23 @@ function repNeighborsMonth(M,R,t){if(!R.res&&M.t-R.t0>=1){const hh=repHH(M,R),us
     diaryLife(M,R,r,h,t,M.zones[h.zone].name);if(a)govBudgetLines(M,G,r,h,t,a);
     const c=(R.cases||[]).find(x=>x.uid===r.uid&&x.done&&x.ok&&x.doneT===t);if(c)diaryAdd(r,t,'Your office helped: '+c.act.replace(/^./,x=>x.toLowerCase())+'.',c.txt,'good');}}
 
-if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{scNeighborsMonth,repNeighborsMonth,neighborsMonth,govNeighborsMonth,nbOf,diaryAdd});
+// ---- City Hall decisions about work off the books and language ----
+const zoneHH=(M,H)=>M.hh.filter(h=>h.zone===H.z);
+const servicesOrg=H=>{const o=(H.orgs||[]).find(x=>orgDef(H,x.id).role==='services');return o?o.id:null;};
+if(typeof EVENTS!=='undefined')EVENTS.push(
+  {id:'wagetheft',when:(M,H)=>!!M.traits&&!M.zones[H.z].workerCtr&&!H.flags.wc&&(!H.era||H.era==='present'||H.era==='boston'||H.era==='2020')&&(()=>{const w=zoneHH(M,H).filter(h=>h.emp!==null);return w.length&&w.filter(h=>h.cash).length/w.length>=0.04;})(),
+    title:'Unpaid wages',txt:(M,H)=>{const o=servicesOrg(H);return'Eleven workers from a cleaning contractor came to City Hall with '+(o?orgDef(H,o).name:'a community group')+': three weeks of cash work, never paid. Most can’t get unemployment insurance, and some are afraid to complain anywhere. About '+Math.round(hiddenNumbers(M,zoneHH(M,H)).cash*100)+'% of working residents here are paid in cash.';},
+    ch:[{l:'Fund a worker center with them',n:'About '+'$250,000 a year; fewer stolen wages, faster job searches',fx:(M,H)=>{const z=M.zones[H.z];z.workerCtr=1;H.flags.wc='center';fxRes(H,S$(H,0.25));H.spend.housing+=S$(H,0.25);H.need.housing+=S$(H,0.25);const o=servicesOrg(H);if(o)fxOrg(H,o,0.12);fxBuzz(H,0.015);}},
+      {l:'Refer it to the Attorney General’s Fair Labor Division',n:'No cost; slow; this crew may get paid',fx:(M,H)=>{H.flags.wc='ag';fxBuzz(H,0.005);hallNote(H,M.t,'The Attorney General’s Fair Labor Division opened an investigation of the contractor. Cases like this can take a year.','info');}},
+      {l:'“That’s a state matter”',n:'No cost; the groups won’t forget',fx:(M,H)=>{H.flags.wc='no';const o=servicesOrg(H);if(o)fxOrg(H,o,-0.1);fxBuzz(H,-0.01);}}]},
+  {id:'interpreters',when:(M,H)=>!!M.traits&&H.langAccess===undefined&&(!H.era||H.era==='present'||H.era==='boston'||H.era==='2020')&&M.t-H.t0>=4&&hiddenNumbers(M,zoneHH(M,H)).lep>=0.12,
+    title:'Who City Hall can understand',txt:(M,H)=>'At last week’s hearing, half the speakers needed someone to translate, and the 311 line has one Spanish-speaking operator for the whole day. About '+Math.round(hiddenNumbers(M,zoneHH(M,H)).lep*100)+'% of households here need an interpreter to deal with the city.',
+    ch:[{l:'Hire interpreters; translate 311 and city notices',n:'About $300,000 a year; residents who need it notice',fx:(M,H)=>{H.langAccess=1;M.zones[H.z].langAccess=1;H.spend.admin+=S$(H,0.3);H.need.admin+=S$(H,0.3);const o=servicesOrg(H);if(o)fxOrg(H,o,0.08);}},
+      {l:'Lean on volunteers from community groups',n:'No cost; patchy',fx:(M,H)=>{H.langAccess=0.5;const o=servicesOrg(H);if(o)fxOrg(H,o,0.02);}},
+      {l:'English only for now',n:'No cost; a lot of residents shut out',fx:(M,H)=>{H.langAccess=0;const o=servicesOrg(H);if(o)fxOrg(H,o,-0.1);fxBuzz(H,-0.01);}}]});
+
+// ---- what the official numbers miss ----
+function hiddenNumbers(M,hh){const n=hh.length||1,emp=hh.filter(h=>h.emp!==null),ren=hh.filter(h=>h.renter);
+  return{n:hh.length,shared:hh.filter(h=>h.dbl||h.guests>0).length/n,cash:emp.length?emp.filter(h=>h.cash).length/emp.length:0,inel:hh.filter(h=>h.inel).length/n,lep:hh.filter(h=>h.lep).length/n,fb:hh.filter(h=>h.fb).length/n,
+    inelOut:hh.filter(h=>h.inel&&h.emp===null&&!h.ret).length};}
+if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{hiddenNumbers,scNeighborsMonth,repNeighborsMonth,neighborsMonth,govNeighborsMonth,nbOf,diaryAdd});

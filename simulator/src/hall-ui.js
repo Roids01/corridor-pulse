@@ -8,10 +8,10 @@ function hallRun(zi,opts){const M=A.M;if(!hallCanRun(M,zi))return;opts=Object.as
 // slower phones get a smaller sample (each household stands for more real ones), so a term plays at a similar speed
 let DEV_SIZE=null;
 function deviceSize(){if(DEV_SIZE)return DEV_SIZE;let ms=10;try{const run=()=>{const t=performance.now();let x=0;const a=new Float64Array(4096);for(let k=0;k<1200;k++)for(let i=0;i<4096;i++){a[i]=Math.sqrt(i*k+x)+a[(i*7)&4095]*0.5;x+=a[i]>50?1:0;}return performance.now()-t;};run();const r=[run(),run(),run()].sort((a,b)=>a-b);ms=r[1];}catch(e){}
-  DEV_SIZE=ms<=22?2.5:ms<=55?1.9:1.5;return DEV_SIZE;}
+  DEV_SIZE=ms<=14?6:ms<=24?4:ms<=55?2.5:1.5;return DEV_SIZE;}// a fast computer gets Chelsea at about 1 simulated household per 13 real ones; a phone about 1 per 30 to 50
 // the shortcut: Chelsea, in the corridor economy (Chelsea and its Boston neighbors, with every bus and train)
-// 2.5 times the households, so Chelsea has about 600 simulated households to govern
-function hallRunChelsea(opts){opts=Object.assign({diff:($('hall-diff')||{}).value||'easy'},opts||{});if(CHAL){CHAL=null;renderChal();}if(CITY&&CITY.on)setCity(false);place='corridor';$('s-place').value=place;sizeMult=deviceSize();$('s-size').value='2.5';
+// as many households as the device can run smoothly: Chelsea gets 300 to 1,100 simulated households
+function hallRunChelsea(opts){opts=Object.assign({diff:($('hall-diff')||{}).value||'easy'},opts||{});if(CHAL){CHAL=null;renderChal();}if(CITY&&CITY.on)setCity(false);place='corridor';$('s-place').value=place;sizeMult=deviceSize();$('s-size').value=String(sizeMult);
   say('Building Chelsea and its neighbors with 5,000 households: this takes a few seconds…');setTimeout(()=>{reset();syncControls();const zi=A.M.zones.findIndex(z=>z.id==='chelsea');hallRun(zi,Object.assign({era:'present'},opts));},40);}
 function hallLeave(){const M=A.M;if(!M.hall)return;if(typeof autoClear==='function')autoClear();const z=M.zones[M.hall.z];z.governed=false;z.upzone=false;z.lanes=false;logEv(M,'You left office in '+M.hall.name,'info');M.hall=null;HDRAFT=null;dirty=true;renderHall();renderZoneCard();}
 // called after every month: budget season stops the clock
@@ -58,6 +58,7 @@ function renderHall(){const el=$('hall-card');if(!el)return;const M=A.M,H=M.hall
   h+=todoStrip(M,H);const gOpen=GLANCE!==null?GLANCE:(window.innerWidth>=761||(H.pending&&H.pending.kind==='budget'));h+='<details class="glance"'+(gOpen?' open':'')+'><summary>City at a glance <span>political capital, factions, the levy, services</span></summary>'+politicsStrip(M,H);
   if(!H.noLimit)h+=levyMeter({levy:H.rev.levy,limit:H.limit,ceiling:H.ceiling});
   h+='<div class="hall-q">'+DEPTS.map(d=>{const v=H.q[d.k],d0=v-H.q0[d.k];return'<div class="hq"><span>'+esc(d.name)+'</span><i><b style="width:'+Math.round(v)+'%"></b></i><em>'+Math.round(v)+' · '+qWord(v)+(Math.abs(d0)>=1?' ('+(d0>0?'+':'')+Math.round(d0)+')':'')+'</em></div>';}).join('')+'</div>';
+  if(typeof hiddenPanel==='function')h+=hiddenPanel(M,M.hh.filter(x=>x.zone===H.z),H.name);
   h+='</details>';
   if(H.pending&&!H.over)h+=H.pending.kind==='event'?eventCard(M,H):H.pending.kind==='term'?termCard(M,H):H.pending.kind==='intro'?introCard(M,H):H.pending.kind==='scene'?sceneCard(M,H):budgetPanel(M,H,yr);
   if(H.paper&&H.paper.length)h+=paperStrip(M,H);

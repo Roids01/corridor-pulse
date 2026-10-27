@@ -158,7 +158,9 @@ test("roads, a congestion charge and crowded trains", () => {
   assert.ok(base.driveShare > 0.1 && base.driveShare < 0.8, `some corridor commuters drive (${(base.driveShare * 100).toFixed(0)}%)`);
   const go = (P) => { const M = S.cloneModel(base), pol = Object.assign({}, S.DEFAULTS, P); for (let t = 0; t < 6; t++) S.step(M, pol); return M; };
   const plain = go({}), charged = go({ cordon: true });
-  assert.ok(charged.driveShare < plain.driveShare, `the charge means fewer drive (${(charged.driveShare * 100).toFixed(0)}% vs ${(plain.driveShare * 100).toFixed(0)}%)`);
+  const core = new Set(["downtown", "backbay", "northend", "westend", "beaconhill"]);
+  const intoCore = (M) => M.hh.filter((h) => h.emp !== null && h.firm && h.firm.zone >= 0 && h.firm.zone !== h.zone && core.has(M.zones[h.firm.zone].id) && h.car && M.ttc && M.ttc[h.zone][h.firm.zone] <= M.tt[h.zone][h.firm.zone]).length;
+  assert.ok(intoCore(charged) < intoCore(plain) * 0.9, `the charge means fewer drive into the core (${intoCore(charged)} vs ${intoCore(plain)}); faster roads can draw a few more drivers elsewhere`);
   assert.ok(charged.transit.jam < plain.transit.jam, "and the roads are less congested");
   assert.ok(Object.keys(base.loads || {}).length > 3 && Object.values(base.loads).every(Number.isFinite), "rush-hour loads are measured");
   // a crowded line makes boarding take longer
@@ -651,4 +653,18 @@ test("Councillors and neighbors: orders, the president's race, a roll call with 
   assert.ok(H.res.every((r) => (r.diary || []).every((d) => !/Their 311/.test(d.txt))), "diary lines read cleanly");
   const months = []; for (const h of M.hh) for (const s of h.story || []) { const m = /^Evicted .* after (\d+) months/.exec(s.txt); if (m) months.push(+m[1]); }
   months.sort((a, b) => a - b); if (months.length >= 5) assert.ok(months[months.length >> 1] <= 9, "evictions come within months, not years (median " + months[months.length >> 1] + ")");
+});
+
+test("Newcomers, eligibility, cash work and doubling up: Chelsea's shares, no unemployment insurance without eligibility, and shared apartments", () => {
+  const o = PLACES.corridor(); const M = S.newModel(Object.assign({ seed: 31 }, o)), P = Object.assign({}, S.DEFAULTS);
+  for (let t = 0; t < 36; t++) S.step(M, P);
+  const ch = M.zones.findIndex((z) => z.id === "chelsea"), hh = M.hh.filter((h) => h.zone === ch), x = S.hiddenNumbers(M, hh);
+  assert.ok(x.fb > 0.33 && x.fb < 0.58, "about 46% of Chelsea households were born abroad (" + Math.round(x.fb * 100) + "%)");
+  assert.ok(x.inel > 0.06 && x.inel < 0.26, "some households can't use federal programs (" + Math.round(x.inel * 100) + "%)");
+  assert.ok(x.lep > 0.15 && x.lep < 0.4, "many need an interpreter (" + Math.round(x.lep * 100) + "%)");
+  assert.ok(M.hh.some((h) => h.cash), "some work is paid in cash");
+  assert.ok(M.hh.some((h) => h.dbl) && M.hh.every((h) => !h.dbl || M.hh.some((g) => g.uid === h.dbl)), "families double up, always with a real host");
+  const out = M.hh.find((h) => h.inel && h.emp === null && !h.ret && h.unemp >= 1 && h.unemp <= 12);
+  if (out) { const before = out.savings; S.step(M, P); assert.ok(!(out.emp === null && out.inc > out.gross + 1e-9), "no unemployment insurance without eligibility"); }
+  const s = S.deserialize(JSON.parse(JSON.stringify(S.serialize(M, true)))); assert.equal(s.hh.filter((h) => h.dbl).length, M.hh.filter((h) => h.dbl).length, "saves keep who lives with whom");
 });

@@ -475,7 +475,7 @@ body.mode-lobby .lede{display:none}
 .street-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:13.5px;margin-bottom:4px}.street-pick{font-size:12.5px;color:var(--muted)}.street-pick select{font:inherit;margin-left:4px;max-width:200px}
 .street-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}.street-svg{display:block;width:100%;max-width:880px;margin:0 auto;height:auto;color:var(--pink,var(--ink))}.street-svg .body{fill:var(--paper,var(--bg))}
 .street-svg .bg{stroke-width:1;opacity:.35}.street-svg .curb{stroke-width:1}.street-svg .lane{stroke-dasharray:14 10;stroke-width:1;opacity:.6}
-.street-svg .win rect{fill:var(--paper2,var(--surface));stroke-width:1.1}.street-svg .win rect.hit{fill:transparent!important;stroke:none!important}.street-svg .win[data-street-hh]{cursor:pointer}.street-svg .win[data-street-hh]:focus{outline:none}.street-svg .win[data-street-hh]:focus rect,.street-svg .w-sel rect{stroke:var(--stamp,var(--red));stroke-width:2.4}
+.street-svg .win rect{fill:var(--paper2,var(--surface));stroke-width:1.1}.street-svg .win rect.hit{fill:transparent!important;stroke:none!important}.street-svg .win[data-street-hh]{cursor:pointer}.street-svg .win[data-street-hh]:focus{outline:none}.street-svg .win[data-street-hh]:focus rect,.street-svg .w-sel rect{stroke:var(--accent);stroke-width:2.8}
 .street-svg .w-lit rect{fill:color-mix(in srgb,var(--mark) 62%,transparent)}.street-svg .w-idle rect{fill:color-mix(in srgb,var(--mark) 22%,transparent)}.street-svg .w-late rect{fill:color-mix(in srgb,var(--stamp,var(--red)) 30%,transparent);stroke:var(--stamp,var(--red))}.street-svg .w-empty rect{fill:transparent;stroke-dasharray:2 2}
 .street-svg .sign{fill:color-mix(in srgb,var(--stamp,var(--red)) 70%,transparent);stroke:var(--stamp,var(--red));stroke-width:.8}.street-svg .kid{fill:var(--accent);stroke:none}.street-svg .new{fill:var(--accent);stroke:none}
 .street-svg .zebra{fill:currentColor;stroke:none;opacity:.75}.street-svg .sig{fill:var(--accent);stroke:none}.street-svg .hole{fill:currentColor;stroke:none;opacity:.55}.street-svg .lamp{fill:var(--mark);stroke:var(--mark)}.street-svg .tree{fill:color-mix(in srgb,var(--accent) 22%,transparent)}
@@ -494,6 +494,9 @@ body.mode-lobby .lede{display:none}
 .diary{list-style:none;padding:0;margin:6px 0 0;font-size:12.5px}.diary li{padding:3px 0 3px 8px;border-left:2px solid var(--rule,var(--line));margin:3px 0}.diary li.good{border-color:var(--accent)}.diary li.bad,.diary li.warn{border-color:var(--stamp,var(--red))}
 .diary time{font-size:11px;color:var(--muted);margin-right:3px}.diary .why{display:block;font-size:11.5px;color:var(--muted);font-style:italic}.diary-more summary{font-size:12px;color:var(--muted);cursor:pointer;margin-top:4px}
 @media (max-width:560px){.street-svg{min-width:540px}.mood-grid .mt-full{display:none}.mood-grid .mt-short{display:inline}.mt{padding:5px}.mt-v{font-size:15px}.mt-s{display:none}.mt b{font-size:11px}.nb-list{grid-template-columns:minmax(0,1fr)}.street .lg{margin-right:6px}}
+.street-svg .crowd{stroke-width:.9}.street .sw-crowd{background:linear-gradient(transparent 45%,var(--pink,var(--ink)) 45%,var(--pink,var(--ink)) 55%,transparent 55%),color-mix(in srgb,var(--mark) 62%,transparent)}
+.hh-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.hh-tags i{font-style:normal;font-size:11.5px;padding:1px 6px;border:1px solid var(--rule,var(--line));border-radius:9px;background:var(--paper,var(--bg))}
+.hidden-n{margin:10px 0;padding:8px 10px;border:1px solid var(--rule,var(--line));background:var(--paper2,var(--surface))}.hidden-n h4{margin:0 0 6px;font-size:13px}.hn-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.hn-grid div{display:flex;flex-direction:column}.hn-grid b{font:600 20px var(--serif,Georgia,serif)}.hn-grid span{font-size:12px;color:var(--muted);line-height:1.3}
 </style>
 
 <div class="app">
@@ -505,7 +508,7 @@ body.mode-lobby .lede{display:none}
     </div>
     <div class="run">
       <select id="s-place" aria-label="Place"><option value="simple">A simple economy</option><option value="corridor">Chelsea, its neighbors and Boston, with map</option><option value="ma">Massachusetts: all 351 cities and towns, with map</option><option value="gb">Greater Boston: the 177 MBTA Communities, with map</option><option value="chelsea">Chelsea, MA</option><option value="boston">Boston</option><option value="us">United States</option></select>
-      <select id="s-size" aria-label="How many households"><option value="1">Standard size</option><option value="2.5">2.5× the households (slower)</option></select>
+      <select id="s-size" aria-label="How many households"><option value="1">Standard size</option><option value="1.5">1.5×</option><option value="2.5">2.5× the households (slower)</option><option value="4">4× (closer to real life; slower)</option><option value="6">6× (closest; for fast computers)</option></select>
       <select id="s-start" aria-label="Starting point"><option value="typical">Typical start</option><option value="live">Start from today’s numbers</option></select>
       <span class="clock" id="clock">Year 1 · Jan</span>
       <button class="primary" id="b-play">Play</button>
