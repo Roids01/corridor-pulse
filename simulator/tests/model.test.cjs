@@ -668,3 +668,23 @@ test("Newcomers, eligibility, cash work and doubling up: Chelsea's shares, no un
   if (out) { const before = out.savings; S.step(M, P); assert.ok(!(out.emp === null && out.inc > out.gross + 1e-9), "no unemployment insurance without eligibility"); }
   const s = S.deserialize(JSON.parse(JSON.stringify(S.serialize(M, true)))); assert.equal(s.hh.filter((h) => h.dbl).length, M.hh.filter((h) => h.dbl).length, "saves keep who lives with whom");
 });
+
+test("The Ledger: a monthly issue written from the simulation, with households quoted, classifieds, opinion, the reporter and a commemorative issue", () => {
+  const M = S.newModel(Object.assign({ seed: 33 }, PLACES.corridor())), P = Object.assign({}, S.DEFAULTS);
+  for (let i = 0; i < 2; i++) S.step(M, P);
+  S.eraStart(M, M.zones.findIndex((z) => z.id === "chelsea"), "present", { diff: "normal" });
+  const H = M.hall; H.ideo = "ind"; H.pending = null; let press = 0;
+  for (let i = 0; i < 40; i++) { S.step(M, P); const k = H.pending && H.pending.kind;
+    if (k === "event") { if (H.pending.id === "press") press++; S.eventChoose(M, H, press % 3); }
+    else if (k === "budget") S.hallSubmit(M, H, S.hallAuto(M, H)); else if (k === "scene") S.sceneChoose(M, H, 0); else if (k === "term") break; else if (k) H.pending = null; }
+  const I = H.issues || [];
+  assert.ok(I.length >= 30, "an issue every month (" + I.length + ")");
+  const text = JSON.stringify(I);
+  assert.ok(!/undefined|NaN|\[object/.test(text), "no glitches in the copy");
+  assert.ok(I.every((x) => x.lead && x.lead.head && !/\b[Yy]ou(r)?\b/.test(x.lead.head)), "headlines speak about the office, not to the player");
+  assert.ok(I.filter((x) => x.feature).length >= I.length * 0.8, "The Thousand Households runs nearly every issue");
+  assert.ok(I.some((x) => x.lead.body.some((b) => /, ?” said |put it this way/.test(b))), "households are quoted");
+  assert.ok(I.every((x) => x.ads.some((a) => a.k === "For rent")), "classifieds list apartments from the simulation's rents");
+  assert.ok(new Set(I.slice(0, 6).map((x) => x.ed.head)).size >= 2, "editorials change from issue to issue");
+  const F = S.ledgerFinal(M, H, "hall"); assert.ok(F && F.heads.length >= 3 && F.then && F.now, "a commemorative issue at the end");
+});

@@ -70,6 +70,14 @@ for (const [name, w, h] of SIZES) {
     assert.ok(await page.$("#hall-card .street-hh"), "tapping a window says who lives there");
     await page.click("#hall-card [data-hall-tab='council']"); await page.waitForTimeout(200);
     assert.ok(await page.$("#hall-card .mood .mt"), "the districts' mood map");
+    await page.click("#hall-card [data-hall-tab='now']"); await page.waitForTimeout(200);
+    for (let i = 0; i < 2; i++) await page.evaluate(() => { const M = __eco.A.M; M.hall.pending = null; __eco.step(); });
+    await page.evaluate(() => { __eco.A.M.hall.pending = null; __eco.sel("chelsea"); }); await page.waitForTimeout(300);
+    assert.ok(await page.$("#hall-card .ld-front"), "the Ledger's front page is on the desk");
+    await page.evaluate(() => document.querySelector("[data-ledger-open]").click()); await page.waitForTimeout(300);
+    assert.ok(await page.$("#ledger-sheet .ld-lead h3"), "the full paper opens");
+    await noSideScroll(page, "the Ledger");
+    await page.click("[data-ledger-close]"); assert.ok(!(await page.$("#ledger-sheet")), "and closes");
     assert.ok(await page.$("#hall-card .hb .hb-want"), "each councillor says what they want for their district");
     await noSideScroll(page, "Council tab");
     assert.deepEqual(errors, []); await ctx.close();

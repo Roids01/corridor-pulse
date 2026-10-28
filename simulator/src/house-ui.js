@@ -8,7 +8,7 @@ function repLeave(){const M=A.M;if(!M.rep)return;if(typeof autoClear==='function
 function repTick(){const R=A.M.rep;if(!R)return;if(R.pending&&playing){$('b-play').click();RPICK=[];renderRep();const k=R.pending.kind;
   say(k==='speaker'?'The session opens with the vote for '+(R.chamber==='House'?'Speaker':'Senate President')+'.':k==='committee'?'Committee assignments are out.':k==='budget'?'Budget debate: file your amendments.':k==='vote'?'A roll call on the floor.':k==='term'?'Your term in review.':'');$('rep-card').scrollIntoView({behavior:'smooth',block:'start'});}}
 function districtOptions(ch){return MA_DISTRICTS.filter(d=>d.c===ch).map(d=>d.n).sort((a,b)=>{const k=s=>s.replace(/^(\d+)(st|nd|rd|th) /,'$2 ').replace(/^(.*)$/,'$1');const na=a.match(/^(\d+)/),nb=b.match(/^(\d+)/);const ra=a.replace(/^\d+\w\w /,''),rb=b.replace(/^\d+\w\w /,'');return ra===rb?(+(na||[0,0])[1])-(+(nb||[0,0])[1]):ra<rb?-1:1;});}
-function renderRep(){const el=$('rep-card');if(!el)return;const M=A.M,R=M.rep;el.hidden=false;
+function renderRep(){const el=$('rep-card');if(!el)return;const M=A.M,R=M.rep;if(typeof ldFinalize==='function')ldFinalize();el.hidden=false;
   el.dataset.desk='The State House · choose a district';
   if(!R){const hd=districtOptions('House'),sd=districtOptions('Senate');
     const html='<div class="rhead"><h2>The State House</h2></div><p class="note">Be one of 160 representatives or 40 senators. Your district’s simulated households are your voters; leadership decides your committee, your bills’ fate and whether your budget amendments survive. Bring things home without losing their trust, or buck them and pay for it. Districts are the real 2021 boundaries, in force since 2022; the people are invented; a computer-run governor files the budgets.</p>'+
@@ -27,7 +27,7 @@ function renderRep(){const el=$('rep-card');if(!el)return;const M=A.M,R=M.rep;el
   if(typeof polStrip==='function')h+=polStrip(R,'data-rep-tab','about',R.party?POL_SHORT[R.party]+(R.flags&&R.flags.switch&&R.flags.switch!=='no'?' (switched)':''):'');
   if(R.pending&&!R.over)h+=repPanel(M,R);
   if(typeof streetPanel==='function')h+=streetPanel(M,R,'rep');
-  if(R.paper.length)h+='<div class="hall-paper"><div class="hp-mast">The Beacon Hill Ledger</div>'+R.paper.slice(0,4).map((p,i)=>'<div class="hp-item'+(i===0?' lead':'')+'"><time>'+esc(repDate(R,p.t))+'</time><b>'+esc(p.head)+'</b>'+(p.sub?'<span>'+esc(p.sub)+'</span>':'')+'</div>').join('')+'</div>';
+  if(R.issues&&R.issues.length&&typeof ledgerFront==='function')h+=ledgerFront(M,R,'rep');else if(R.paper.length)h+='<div class="hall-paper"><div class="hp-mast">The Beacon Hill Ledger</div>'+R.paper.slice(0,4).map((p,i)=>'<div class="hp-item'+(i===0?' lead':'')+'"><time>'+esc(repDate(R,p.t))+'</time><b>'+esc(p.head)+'</b>'+(p.sub?'<span>'+esc(p.sub)+'</span>':'')+'</div>').join('')+'</div>';
   h+='<h3>Inbox</h3><ol class="timeline hall-inbox">'+R.inbox.slice(0,8).map(n=>'<li class="'+n.kind+'"><time>'+esc(repDate(R,n.t))+'</time>'+(typeof inboxIcon==='function'?inboxIcon(n.txt):'')+'<span>'+esc(n.txt)+'</span></li>').join('')+'</ol></div>';
   // constituents
   const open=R.cases.filter(c=>!c.done),used=R.cases.filter(c=>c.done&&c.doneT===M.t).length;

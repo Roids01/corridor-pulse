@@ -27,7 +27,7 @@ function hallOwners(M,H){const z=M.zones[H.z],N=netOf(M);if(H.era&&typeof ERA_OW
   return own;}
 // the political strip, levy meter and service bars fold away on a phone; the player's own open/close sticks
 let GLANCE=null;document.addEventListener('click',e=>{const sm=e.target.closest&&e.target.closest('.glance>summary');if(sm){const d=sm.parentElement;setTimeout(()=>{GLANCE=d.open;},0);}});
-function renderHall(){const el=$('hall-card');if(!el)return;const M=A.M,H=M.hall;
+function renderHall(){const el=$('hall-card');if(!el)return;const M=A.M,H=M.hall;if(typeof ldFinalize==='function')ldFinalize();
   el.hidden=false;if(M.school&&typeof renderSchool==='function'){renderSchool(el);return;}
   if(!H){const sel=M.zones&&MAPM.sel>=0&&hallCanRun(M,MAPM.sel)?MAPM.sel:-1;
     const html='<div class="rhead"><h2>City Hall</h2></div><p class="note">Run a city or town: write its budget under Proposition 2½, get it through the council, select board or town meeting, and live with what residents think. Much of what people want belongs to someone else, like the state’s roads, the MBTA’s buses and the Legislature’s laws, so you can only ask.</p>'+
@@ -62,7 +62,7 @@ function renderHall(){const el=$('hall-card');if(!el)return;const M=A.M,H=M.hall
   h+='</details>';
   if(H.pending&&!H.over)h+=H.pending.kind==='event'?eventCard(M,H):H.pending.kind==='term'?termCard(M,H):H.pending.kind==='intro'?introCard(M,H):H.pending.kind==='scene'?sceneCard(M,H):budgetPanel(M,H,yr);
   if(H.orgs&&typeof streetPanel==='function')h+=streetPanel(M,H,'hall');
-  if(H.paper&&H.paper.length)h+=paperStrip(M,H);
+  if(H.issues&&H.issues.length&&typeof ledgerFront==='function')h+=ledgerFront(M,H,'hall');else if(H.paper&&H.paper.length)h+=paperStrip(M,H);
   if(H.lastVote&&H.lastVote.roll&&H.lastVote.roll.length&&M.t-H.lastVote.t<=2&&!H.pending)h+='<details class="hall-roll" open><summary>Budget night: the roll call, '+H.lastVote.roll.filter(r=>r.yes).length+' to '+H.lastVote.roll.filter(r=>!r.yes).length+' <span>who voted how, and why</span></summary>'+rollList(H,H.lastVote.roll)+'</details>';
   if(!(H.paper&&H.paper.length)&&H.lastVote)h+='<div class="hall-vote"><b>Last budget</b> ('+hwhen(H,H.lastVote.t)+'): '+esc(H.lastVote.log.join(' '))+'</div>';
   if(!H.pending&&!H.over)h+='<p class="note">The next budget is due in April. '+(H.F.board==='council'&&H.F.city?'City elections are every other November.':H.F.board==='select'?'The annual town election is in May.':'')+'</p>';

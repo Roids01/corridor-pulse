@@ -329,7 +329,8 @@ function hallMonth(M,P,t){const H=M.hall;if(!H||H.over)return;const z=M.zones[H.
   if(typeof civicMonth==='function')civicMonth(M,H,t);
   if(typeof storyMonth==='function')storyMonth(M,H,t);
   if(typeof neighborsMonth==='function'&&!H.over)neighborsMonth(M,H,t);
-  if(typeof councilMonth==='function'&&!H.over){councilMonth(M,H,t);orderMonth(M,H,t);}// the council's own business, in months the story leaves free
+  if(typeof councilMonth==='function'&&!H.over){councilMonth(M,H,t);orderMonth(M,H,t);}
+  if(typeof ledgerMonth==='function'&&!H.over){ledgerMonth(M,H,'hall',t);if(!H.pending&&pressPick(M,H,t))H.pending={kind:'event',id:'press',t};else if(!H.pending&&H.nd&&M.t-H.t0>=8&&M.t-(H.petT||H.t0)>=9&&(t-1)%12>5&&ldH(t,91)<0.35&&petitionPrep(M,H)){H.petT=M.t;H.pending={kind:'event',id:'petition',t};}}// the council's own business, in months the story leaves free
   if(mo===0||mo===6)H.hist.push({t,ap:H.approval,conf:H.conf,res:H.reserves,levy:H.rev.levy,q:Object.assign({},H.q)});}
 function hallNewYear(M,H,t){H.year++;const a=H.adopted;
   // what was built last year adds to the levy limit ("new growth"), as in the real formula

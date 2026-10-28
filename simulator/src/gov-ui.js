@@ -23,7 +23,7 @@ function renderGov(){const el=$('gov-card');if(!el)return;const M=A.M,G=M.gov2;e
   if(G.pending&&!G.over){const k=G.pending.kind;h+=k==='intro'?govIntro(M,G):k==='budget'?govBudgetPanel(M,G):k==='event'?govEventCard(M,G):k==='scene'?govSceneCard(M,G):k==='ninec'?govNineC(M,G):k==='term'?govTermCard(M,G):'';}
   else if(G.lastBudget)h+='<div class="hall-vote"><b>Last budget</b> ('+esc(govDate(G,G.lastBudget.t))+'): '+esc(G.lastBudget.log.join(' '))+'</div>';
   if(typeof streetPanel==='function')h+=streetPanel(M,G,'gov');
-  if(G.paper.length)h+=govPaper(M,G);
+  if(G.issues&&G.issues.length&&typeof ledgerFront==='function')h+=ledgerFront(M,G,'gov');else if(G.paper.length)h+=govPaper(M,G);
   h+='<h3>Inbox</h3><ol class="timeline hall-inbox">'+G.inbox.slice(0,8).map(n=>'<li class="'+n.kind+'"><time>'+esc(govDate(G,n.t))+'</time>'+(typeof inboxIcon==='function'?inboxIcon(n.txt):'')+'<span>'+esc(n.txt)+'</span></li>').join('')+'</ol></div>';
   // the counties and five households across the state
   h+='<div class="hall-sec" data-tab="people">'+(typeof govMoodPanel==='function'?govMoodPanel(M,G):'')+(typeof hiddenPanel==='function'?hiddenPanel(M,M.hh,'Massachusetts'):'')+(typeof neighborCards==='function'?neighborCards(M,G,G.res,t=>govDate(G,t),'Five real households from the simulation, one in each corner of the state, followed through your term. Each diary line says why, when your budget, a bill or the market is behind it.'):'')+'</div>';
