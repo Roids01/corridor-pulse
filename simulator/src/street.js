@@ -152,11 +152,11 @@ function hallDistMap(M,H,u,mid){if(H.id!=='chelsea'||typeof DIST_POLY==='undefin
   const P=DIST_POLY.chelsea,all=city.polys.flat().concat(P.flat()),k=Math.cos(42.4*Math.PI/180);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const[lo,la]of all){x0=Math.min(x0,lo);x1=Math.max(x1,lo);y0=Math.min(y0,la);y1=Math.max(y1,la);}
   const W=320,sc=W/((x1-x0)*k),Hh=Math.round((y1-y0)*sc)+4,pr=([lo,la])=>[((lo-x0)*k*sc+2).toFixed(1),((y1-la)*sc+2).toFixed(1)],path=r=>'M'+r.map(q=>pr(q).join(',')).join('L')+'Z';
   const byK=Object.fromEntries(u.map(x=>[x.i,x]));const last=byK[P.length];
-  let svg='<svg class="dmap" viewBox="0 0 '+(W+4)+' '+(Hh+4)+'" role="img" aria-label="Map of Chelsea’s districts shaded by approval"><defs><clipPath id="dmclip">'+city.polys.map(r=>'<path d="'+path(r)+'"/>').join('')+'</clipPath></defs>';
+  let svg='<svg class="dmap" viewBox="0 0 '+(W+4)+' '+(Hh+4)+'" role="group" aria-label="Map of Chelsea’s districts shaded by approval"><defs><clipPath id="dmclip">'+city.polys.map(r=>'<path d="'+path(r)+'"/>').join('')+'</clipPath></defs>';
   // the rest of the city (District '+(P.length+1)+') is the city outline under the drawn districts
-  svg+='<g class="dm-d" data-mood-key="hall" data-k="'+(P.length+1)+'"><title>'+esc(last?last.name+': '+Math.round(last.v*100)+'% approve':'')+'</title>'+city.polys.map(r=>'<path d="'+path(r)+'" style="fill:'+(last?moodColor(last.v,mid):'var(--line)')+'"/>').join('')+'</g>';
+  svg+='<g class="dm-d" data-mood-key="hall" data-k="'+(P.length+1)+'" tabindex="0" role="button" aria-label="'+esc(last?last.name+', '+Math.round(last.v*100)+'% approve. Show its street':'District '+(P.length+1))+'"><title>'+esc(last?last.name+': '+Math.round(last.v*100)+'% approve':'')+'</title>'+city.polys.map(r=>'<path d="'+path(r)+'" style="fill:'+(last?moodColor(last.v,mid):'var(--line)')+'"/>').join('')+'</g>';
   const cen=r=>{let a=0,b=0;for(const q of r){a+=q[0];b+=q[1];}return[a/r.length,b/r.length];};
-  svg+='<g clip-path="url(#dmclip)">';P.forEach((r,i)=>{const x=byK[i];svg+='<g class="dm-d" data-mood-key="hall" data-k="'+(i+1)+'"><title>'+esc(x?x.name+': '+Math.round(x.v*100)+'% approve':'')+'</title><path d="'+path(r)+'" style="fill:'+(x?moodColor(x.v,mid):'var(--line)')+'"/></g>';});
+  svg+='<g clip-path="url(#dmclip)">';P.forEach((r,i)=>{const x=byK[i];svg+='<g class="dm-d" data-mood-key="hall" data-k="'+(i+1)+'" tabindex="0" role="button" aria-label="'+esc(x?x.name+', '+Math.round(x.v*100)+'% approve. Show its street':'District '+(i+1))+'"><title>'+esc(x?x.name+': '+Math.round(x.v*100)+'% approve':'')+'</title><path d="'+path(r)+'" style="fill:'+(x?moodColor(x.v,mid):'var(--line)')+'"/></g>';});
   svg+='</g>';
   P.forEach((r,i)=>{const [cx,cy]=pr(cen(r)),x=byK[i];if(x)svg+='<text x="'+cx+'" y="'+cy+'" class="dm-n">'+(i+1)+'</text>';});
   const res=(H.res||[]).filter(r=>r.here),idx=new Map();for(const h of M.hh)if(res.some(r=>r.uid===h.uid))idx.set(h.uid,h);const cnt={};
@@ -177,6 +177,9 @@ function portraitSVG(h){const u=h.uid,hair=Math.floor(stH(u,11)*6),gl=stH(u,12)<
   if(h.kids&&h.kids.length)d+='<circle cx="54" cy="44" r="5.5"/>'+stP('M46 62c1-7 4-10 8-10s7 3 8 10');
   return'<svg class="portrait" viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>';}
 // how a neighbor seems lately, from the latest good or bad turn in their diary
+// a small portrait for whoever is speaking in a scene; the same name always draws the same face
+function whoPic(w){w=String(w||'');if(!w||typeof portraitSVG!=='function')return'';let u=7;for(let i=0;i<w.length;i++)u=(u*31+w.charCodeAt(i))>>>0;
+  return'<span class="hs-pic" aria-hidden="true">'+portraitSVG({uid:u%100000,age:/retire|senior|grand|elder|veteran|older/i.test(w)?70:40})+'</span>';}
 function nbFace(m){const mouth=m==='good'?'M5.5 10.2q2.5 2.2 5 0':m==='bad'?'M5.5 11.4q2.5-2.2 5 0':m==='gone'?'M5.8 10.8h4.4':'M5.8 10.8h4.4',lab=m==='good'?'Things are looking up':m==='bad'?'A hard stretch':m==='gone'?'Moved away':'Getting by';
   return'<svg class="nb-face f-'+m+'" viewBox="0 0 16 16" role="img" aria-label="'+lab+'"><title>'+lab+'</title><circle cx="8" cy="8" r="7"/><circle cx="5.8" cy="6.6" r=".9" class="e"/><circle cx="10.2" cy="6.6" r=".9" class="e"/><path d="'+mouth+'"/></svg>';}
 function neighborCards(M,X,res,when,intro){if(!res||!res.length)return'';const idx=new Map();for(const h of M.hh)if(res.some(r=>r.uid===h.uid))idx.set(h.uid,h);
@@ -201,3 +204,6 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
   if(t.dataset.moodKey){const f=document.querySelector('.street[data-role="'+t.dataset.moodKey+'"]');if(f)f.scrollIntoView({behavior:'smooth',block:'center'});}});
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest&&e.target.closest('[data-street-hh]')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}));}});
 document.addEventListener('change',e=>{const t=e.target.closest&&e.target.closest('[data-street-key]');if(!t)return;const role=t.dataset.streetKey;STREET_KEY[role]=role==='gov'?t.value:+t.value;STREET_SEL=null;if(role==='gov')renderGov();else if(role==='rep')renderRep();else renderHall();});
+
+// districts on the small map work from the keyboard too
+if(typeof document!=='undefined')document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const g=e.target.closest&&e.target.closest('g.dm-d[data-mood-key]');if(!g)return;e.preventDefault();g.dispatchEvent(new MouseEvent('click',{bubbles:true}));});

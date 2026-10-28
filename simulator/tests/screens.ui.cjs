@@ -50,7 +50,7 @@ for (const [name, w, h] of SIZES) {
     assert.ok(await page.$(".lobby-feature"), "the Start here card is there");
     assert.equal(await page.$$eval(".lobby-tile", (t) => t.length), 5, "five other jobs");
     await noSideScroll(page, "main page");
-    await page.click(".lobby-foot [data-fb-open]"); assert.ok(await page.$("#fb-sheet"), "feedback opens");
+    await page.click(".lobby-about>summary"); await page.click(".lobby-foot [data-fb-open]"); assert.ok(await page.$("#fb-sheet"), "feedback opens");
     await page.click("[data-fb-close]"); assert.ok(!(await page.$("#fb-sheet")), "feedback closes");
     assert.deepEqual(errors, []); await ctx.close();
   });

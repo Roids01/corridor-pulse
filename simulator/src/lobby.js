@@ -9,6 +9,8 @@ const ROLES=[
   {k:'rep',title:'Serve in the Legislature',who:'Representative or senator',art:'rep',txt:'One vote in 160, a real district, and leaders who decide your bills’ fate.',time:'About 15 minutes',diff:'Depends on your party'},
   {k:'explore',title:'Explore the economy',who:'Economist',art:'',txt:'No job: take on challenges, pull the policy levers, and see what happens.',time:'As long as you like',diff:'Sandbox'}];
 const tag=(t,cls)=>'<span class="lt-tag'+(cls?' '+cls:'')+'">'+esc(t)+'</span>';
+let LOBBY_ABOUT=false;
+if(typeof document!=='undefined')document.addEventListener('toggle',e=>{if(e.target&&e.target.classList&&e.target.classList.contains('lobby-about'))LOBBY_ABOUT=e.target.open;},true);
 function renderLobby(){const el=$('lobby');if(!el)return;el.hidden=!LOBBY;if(!LOBBY)return;
   const am=typeof AUTO!=='undefined'&&AUTO.meta&&!(A&&A.M&&officeRole(A.M))?AUTO.meta:null;
   // a returning player's game comes first
@@ -25,7 +27,10 @@ function renderLobby(){const el=$('lobby');if(!el)return;el.hidden=!LOBBY;if(!LO
   const grid='<h3 class="lobby-more">Or choose another job</h3><div class="lobby-grid">'+ROLES.map(r=>'<button class="lobby-tile" data-mode="'+r.k+'"'+(r.go?' data-go="'+r.go+'"':'')+'>'+(r.art?art(r.art):'')+'<span class="lt-who">'+esc(r.who)+'</span><b>'+esc(r.title)+'</b><span class="lt-txt">'+esc(r.txt)+'</span><span class="lt-tags">'+tag(r.time)+tag(r.diff,r.diff==='Easier'||r.diff==='Normal'?'ok':r.diff==='Sandbox'?'':'warn')+'</span></button>').join('')+'</div>';
   const foot='<footer class="lobby-foot"><div class="row lobby-fb"><button data-fb-open>Send feedback</button><span class="chal-meta">Trying it out? Two minutes of feedback helps decide what to fix next.</span></div>'+
     '<p>The numbers come from public sources current as of 2026: city, school and state budgets, the Census, the Bureau of Labor Statistics, the MBTA and Boston’s 311 records. The people you meet are invented. Real organizations appear by name to reflect the city, not to speak for it. This game is not affiliated with the City of Chelsea, the City of Boston, the Commonwealth of Massachusetts or any organization it names.</p></footer>';
-  const html=resume+hero+grid+(typeof apToggleHTML==='function'?'<div class="lobby-opts">'+apToggleHTML()+'</div>':'')+'<div id="fb-inbox" hidden></div>'+shelf+foot;
+  const opts=typeof apToggleHTML==='function'?'<div class="lobby-opts">'+apToggleHTML()+'</div>':'';
+  // settings, feedback and the fine print fold away under the job tiles
+  const about='<details class="lobby-about"'+(LOBBY_ABOUT?' open':'')+'><summary>About and settings</summary>'+opts+'<div id="fb-inbox" hidden></div>'+foot+'</details>';
+  const html=resume+hero+grid+shelf+about;
   if(el.dataset.h!==html){el.dataset.h=html;el.innerHTML=html;if(typeof fbInbox==='function')fbInbox();}}
 function setMode(k){MODE=k;LOBBY=false;const M=A.M;
   if(k!=='explore'){if(M.hall&&k!=='city')hallLeave();if(M.gov2&&!M.gov2.ai&&k!=='gov')govLeave();if(M.rep&&k!=='rep')repLeave();}
@@ -53,6 +58,8 @@ function officeState(){const M=A.M;const H=M.hall,G=M.gov2&&!M.gov2.ai?M.gov2:nu
   if(G){const k=G.pending&&G.pending.kind;return{role:'Governor',date:govDate(G,M.t),stat:'approval '+Math.round(G.approval*100)+'% · rainy day '+fmtB(G.rainy),cta:k==='budget'?'January: file your budget':k==='event'?'A decision on your desk':k==='scene'?'Someone is in the corner office':k==='ninec'?'Revenue short: 9C cuts?':k==='term'?'Your term in review':k==='intro'?'Read the opening':G.over?'Out of office':'Governing · next budget in January',card:'gov-card',hot:!!k};}
   if(H){const k=H.pending&&H.pending.kind;return{role:hcap(H.role.title)+' of '+H.name,date:hwhen(H,M.t),stat:'approval '+Math.round(H.approval*100)+'% · reserves '+fmtM(H.reserves),cta:k==='budget'?'Budget season: write and send it':k==='event'?'A decision on your desk':k==='scene'?'Someone is in your office':k==='term'?'Your term in review':k==='intro'?'Read the opening':H.over?'Out of office':'Governing · budget due in April',card:'hall-card',hot:!!k};}
   return null;}
+// on a phone the office bar slims to one line once you scroll into the page
+if(typeof window!=='undefined'){let obs=false;window.addEventListener('scroll',()=>{const on=window.scrollY>160;if(on!==obs){obs=on;document.body.classList.toggle('ob-slim',on);}},{passive:true});}
 function renderOfficeBar(){if(typeof playRecordCheck==='function')try{playRecordCheck();}catch(e){}if(typeof renderRoleCharts==='function')try{renderRoleCharts();}catch(e){console.error(e);}const el=$('officebar');if(!el)return;const s=officeState();if(!s){el.hidden=true;document.body.classList.remove('has-office');return;}el.hidden=false;document.body.classList.add('has-office');
   const html='<div class="ob-role"><b>'+esc(s.role)+'</b><span>'+esc(s.date)+' · '+esc(s.stat)+'</span></div><button class="ob-cta'+(s.hot?' hot':'')+'" data-ob-go="'+s.card+'">'+esc(s.cta)+'</button><div class="ob-run"><button class="ob-play" data-ob-play>'+(playing?'Pause':'Play')+'</button><button data-ob-change>Change role</button><button class="ob-fb" data-fb-open aria-label="Send feedback">Feedback</button></div>';
   if(el.dataset.h!==html){el.dataset.h=html;el.innerHTML=html;}}
