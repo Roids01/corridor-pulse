@@ -109,7 +109,7 @@ function ecDiffStrip(){let el=$('econmap');const mc=$('mapcard');if(!mc)return;i
   mc.classList.toggle('ms-mode',ECON.diff);}
 
 // ---- each render ----
-function renderEcon(){const M=A&&A.M;if(!M)return;
+function renderEcon(){const M=A&&A.M;if(!M)return;if(typeof etabsApply==='function')etabsApply();
   for(const b of document.querySelectorAll('.shocks .maponly'))b.hidden=!M.zones;
   // the winners-and-losers count restarts with a new economy, a policy change or a shock
   const pk=JSON.stringify(A.P),mk=(M.marks||[]).length;

@@ -227,6 +227,8 @@ table.ind{width:100%;min-width:0;border-collapse:collapse;font-size:13px;table-l
 .chart canvas{width:100%;height:150px;display:block;cursor:crosshair;touch-action:pan-y}
 .legendline{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:8px}
 .legendline i{display:inline-block;width:14px;height:10px;vertical-align:-1px;margin-right:5px}
+.chal-fold{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.chal-fold button{margin-left:auto}
+.etabs{display:flex;gap:6px;overflow-x:auto;margin:4px 0 2px;padding:2px 0 6px;scrollbar-width:thin}.etabs button{flex:0 0 auto;font-size:13.5px;padding:7px 12px;border-radius:999px;white-space:nowrap}.etabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.etab-note{margin:0 0 10px}@media (min-width:700px){.etabs{flex-wrap:wrap;overflow:visible}}.etab-off{display:none!important}
 .section{columns:3 340px;column-gap:12px}.section>*{break-inside:avoid;margin:0 0 12px;display:block;width:100%}.section>[hidden]{display:none}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0;display:flex;flex-direction:column;gap:10px}
 .card .facts{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:14px}
@@ -378,7 +380,7 @@ body.mode-office .scenbar{display:none}
 }
 /* in office: your role's charts up top; the region's economy waits behind one button */
 #econ-toggle{display:block;width:100%;margin:2px 0}
-body.mode-office:not(.show-econ) :is(#kpis,#charts,.legendline,.section,.explain){display:none!important}
+body.mode-office:not(.show-econ) :is(#kpis,#charts,.legendline,.section,.explain,#etabs,#etab-note){display:none!important}
 body.mode-office:not(.show-econ) header .run{display:none}
 /* first launch: just the question, nothing running underneath */
 body.mode-lobby :is(.layout>.panel,header .run,.scenbar,#kpis,#chal-card,#hall-card,#gov-card,#rep-card,#role-charts,#reportbar,#report,#mapcard,#charts,.legendline,.section,.explain){display:none!important}

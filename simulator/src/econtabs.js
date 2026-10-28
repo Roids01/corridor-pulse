@@ -1,0 +1,23 @@
+// ===== Finding your way around the economy: one view at a time, each with a line on what it's for =====
+const ETABS=[
+  {k:'map',l:'Map',ids:['mapcard'],note:'Where things are happening. Color the places by any measure, follow the dots (one per household), and click a place for its numbers.',need:()=>!!(A.M&&A.M.zones)},
+  {k:'trends',l:'Trends',ids:['charts'],note:'The big numbers month by month: output, prices, jobs, interest rates, inequality, rents, home prices, people and debt. Hover a chart to read any month; “Why?” explains what moves it.'},
+  {k:'real',l:'Real life check',ids:['real-card'],note:'How this simulated economy compares with real figures for Chelsea, Boston and Massachusetts, with the source for each.'},
+  {k:'win',l:'Who’s better off',ids:['win-card'],note:'Which households gained or lost since the start, your last policy change or the last shock. The best place to see what a policy did.'},
+  {k:'money',l:'Where the money goes',ids:['flow-card','ind-card'],note:'This month’s money flows between households, businesses and government, and how jobs split across industries.'},
+  {k:'people',l:'People and businesses',ids:['fam-card','hh-card','firm-card'],note:'Follow one family through the years, or look up any household or business to see its pay, rent, savings and story.'},
+  {k:'places',l:'Places',ids:['place-card','zone-card','col-card'],note:'About the place you’re simulating: where the data comes from, the neighborhood you clicked on the map, and the colleges.'},
+  {k:'log',l:'History and saves',ids:['log-card','hist-card','saved-card'],note:'What happened and when, plus saved economies you can return to, share or reopen from a code.'},
+  {k:'all',l:'Everything',ids:[],note:'Every view at once, one after another.'}];
+let ETAB=(()=>{try{return localStorage.getItem('etab')||'map';}catch(e){return'map';}})();
+function etabsInit(){if($('etabs'))return;const k=$('kpis'),ch=$('charts');if(!k||!ch)return;
+  const lg=$('log');if(lg&&lg.parentElement&&!lg.parentElement.id)lg.parentElement.id='log-card';
+  const sec=document.querySelector('.section');if(sec)ch.insertAdjacentElement('afterend',sec);// the detail cards sit right under the tabs, not below the policy panel
+  const bar=document.createElement('nav');bar.id='etabs';bar.className='etabs';bar.setAttribute('aria-label','Views of the economy');k.insertAdjacentElement('afterend',bar);
+  const note=document.createElement('p');note.id='etab-note';note.className='note etab-note';bar.insertAdjacentElement('afterend',note);
+  bar.addEventListener('click',e=>{const b=e.target.closest('[data-etab]');if(!b)return;ETAB=b.dataset.etab;try{localStorage.setItem('etab',ETAB);}catch(e){}etabsApply();window.dispatchEvent(new Event('resize'));});}
+function etabsApply(){etabsInit();const bar=$('etabs');if(!bar)return;const T=ETABS.filter(t=>!t.need||t.need()),cur0=T.some(t=>t.k===ETAB)?ETAB:T[0].k;// the remembered view comes back when it applies again (the map, say)
+  const html=T.map(t=>'<button type="button" data-etab="'+t.k+'" class="'+(t.k===cur0?'on':'')+'" aria-pressed="'+(t.k===cur0)+'">'+esc(t.l)+'</button>').join('');if(bar.dataset.h!==html){bar.dataset.h=html;bar.innerHTML=html;}
+  const cur=ETABS.find(t=>t.k===cur0);$('etab-note').textContent=cur.note;
+  for(const el of document.querySelectorAll('.legendline'))el.classList.toggle('etab-off',cur0!=='all'&&cur0!=='trends');
+  for(const t of ETABS)for(const id of t.ids){const el=$(id);if(el)el.classList.toggle('etab-off',cur0!=='all'&&t.k!==cur0);}}

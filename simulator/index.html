@@ -252,6 +252,8 @@ table.ind{width:100%;min-width:0;border-collapse:collapse;font-size:13px;table-l
 .chart canvas{width:100%;height:150px;display:block;cursor:crosshair;touch-action:pan-y}
 .legendline{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:8px}
 .legendline i{display:inline-block;width:14px;height:10px;vertical-align:-1px;margin-right:5px}
+.chal-fold{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.chal-fold button{margin-left:auto}
+.etabs{display:flex;gap:6px;overflow-x:auto;margin:4px 0 2px;padding:2px 0 6px;scrollbar-width:thin}.etabs button{flex:0 0 auto;font-size:13.5px;padding:7px 12px;border-radius:999px;white-space:nowrap}.etabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.etab-note{margin:0 0 10px}@media (min-width:700px){.etabs{flex-wrap:wrap;overflow:visible}}.etab-off{display:none!important}
 .section{columns:3 340px;column-gap:12px}.section>*{break-inside:avoid;margin:0 0 12px;display:block;width:100%}.section>[hidden]{display:none}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0;display:flex;flex-direction:column;gap:10px}
 .card .facts{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:14px}
@@ -403,7 +405,7 @@ body.mode-office .scenbar{display:none}
 }
 /* in office: your role's charts up top; the region's economy waits behind one button */
 #econ-toggle{display:block;width:100%;margin:2px 0}
-body.mode-office:not(.show-econ) :is(#kpis,#charts,.legendline,.section,.explain){display:none!important}
+body.mode-office:not(.show-econ) :is(#kpis,#charts,.legendline,.section,.explain,#etabs,#etab-note){display:none!important}
 body.mode-office:not(.show-econ) header .run{display:none}
 /* first launch: just the question, nothing running underneath */
 body.mode-lobby :is(.layout>.panel,header .run,.scenbar,#kpis,#chal-card,#hall-card,#gov-card,#rep-card,#role-charts,#reportbar,#report,#mapcard,#charts,.legendline,.section,.explain){display:none!important}
@@ -6865,8 +6867,11 @@ function chalFinish(){const c=CHAL;c.done=true;c.result=chalEval();if(playing)$(
   const L={incomeTax:'income tax',corpTax:'corporate tax',gov:'government spending',benefit:'unemployment benefit',ubi:'basic income',minWage:'minimum wage',rate:'interest rate'};
   c.policy=Object.entries(A.P).filter(([k,v])=>DEFAULTS[k]!==v&&typeof v!=='object').map(([k,v])=>N[k]?(v?N[k]:'no '+N[k]):k==='auto'?(v?'automatic interest rate':'interest rate set by hand'):k==='arrivals'?'newcomers from abroad: '+['few','typical','many'][v]:L[k]?L[k]+' '+v+'%':k).join(', ');}
 const stars=n=>'★'.repeat(n)+'☆'.repeat(3-n);
+let CHAL_FOLD=false;// once you start the economy running, the challenge list folds to one line until you ask for it
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-chal-show],[data-free-play],#b-play');if(!t)return;if(t.dataset.chalShow!==undefined)CHAL_FOLD=t.dataset.chalShow!=='1';else if(!CHAL)CHAL_FOLD=true;renderChal();});
 function renderChal(){const el=$('chal-card');if(!el)return;const c=CHAL;
-  if(!c){const html='<div class="rhead"><h2>Start with a challenge</h2></div><p class="note">Reach a goal with the policy levers before time runs out. Each starts the same economy every time, so you can try different strategies and compare.</p><div class="chal-list">'+
+  if(!c&&CHAL_FOLD){const html='<div class="chal-fold"><b>Challenges</b> <span class="note">'+CHALLENGES.length+' goals to reach with the policy levers, each on a clock.</span><button data-chal-show="1">Show challenges</button></div>';if(el.dataset.h!==html){el.dataset.h=html;el.innerHTML=html;}return;}
+  if(!c){const html=(A.M&&A.M.t>=1&&MODE==='explore'?'<div class="row" style="justify-content:flex-end"><button data-chal-show="0">Hide challenges</button></div>':'')+'<div class="rhead"><h2>Start with a challenge</h2></div><p class="note">Reach a goal with the policy levers before time runs out. Each starts the same economy every time, so you can try different strategies and compare.</p><div class="chal-list">'+
       CHALLENGES.map(d=>'<div class="chal-item"><div><b>'+esc(d.title)+'</b> <span class="chal-meta">'+esc(d.level)+' · '+esc(PLACES[d.place].name)+' · '+(d.months/12)+' year'+(d.months===12?'':'s')+'</span><br><span class="note">'+esc(d.brief)+'</span></div><button data-chal="'+d.id+'">Start</button></div>').join('')+'</div><div class="chal-free"><b>Or just play.</b> <span class="note">Run Chelsea and its neighbors, pull the policy levers, and see what happens.</span><button class="primary" data-free-play>Run the economy</button></div>';
     if(el.dataset.h!==html){el.dataset.h=html;el.innerHTML=html;}return;}
   const m=A.M.t-c.t0,left=Math.max(0,c.d.months-m),r=c.done?c.result:chalEval();
@@ -7504,7 +7509,7 @@ function ecDiffStrip(){let el=$('econmap');const mc=$('mapcard');if(!mc)return;i
   mc.classList.toggle('ms-mode',ECON.diff);}
 
 // ---- each render ----
-function renderEcon(){const M=A&&A.M;if(!M)return;
+function renderEcon(){const M=A&&A.M;if(!M)return;if(typeof etabsApply==='function')etabsApply();
   for(const b of document.querySelectorAll('.shocks .maponly'))b.hidden=!M.zones;
   // the winners-and-losers count restarts with a new economy, a policy change or a shock
   const pk=JSON.stringify(A.P),mk=(M.marks||[]).length;
@@ -7517,6 +7522,30 @@ if(typeof document!=='undefined'){
   document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-ec-grp],[data-ec-rebase],[data-ec-diff],[data-ec-dm]');if(!t)return;
     if(t.dataset.ecGrp)ECON.grp=t.dataset.ecGrp;else if(t.dataset.ecRebase!==undefined)ecRebase('the month you chose');else if(t.dataset.ecDiff!==undefined){ECON.diff=!ECON.diff;MAPM.baseKey=null;}else if(t.dataset.ecDm)ECON.dm=t.dataset.ecDm;
     ecWinCard();ecDiffStrip();});}
+
+// ===== Finding your way around the economy: one view at a time, each with a line on what it's for =====
+const ETABS=[
+  {k:'map',l:'Map',ids:['mapcard'],note:'Where things are happening. Color the places by any measure, follow the dots (one per household), and click a place for its numbers.',need:()=>!!(A.M&&A.M.zones)},
+  {k:'trends',l:'Trends',ids:['charts'],note:'The big numbers month by month: output, prices, jobs, interest rates, inequality, rents, home prices, people and debt. Hover a chart to read any month; “Why?” explains what moves it.'},
+  {k:'real',l:'Real life check',ids:['real-card'],note:'How this simulated economy compares with real figures for Chelsea, Boston and Massachusetts, with the source for each.'},
+  {k:'win',l:'Who’s better off',ids:['win-card'],note:'Which households gained or lost since the start, your last policy change or the last shock. The best place to see what a policy did.'},
+  {k:'money',l:'Where the money goes',ids:['flow-card','ind-card'],note:'This month’s money flows between households, businesses and government, and how jobs split across industries.'},
+  {k:'people',l:'People and businesses',ids:['fam-card','hh-card','firm-card'],note:'Follow one family through the years, or look up any household or business to see its pay, rent, savings and story.'},
+  {k:'places',l:'Places',ids:['place-card','zone-card','col-card'],note:'About the place you’re simulating: where the data comes from, the neighborhood you clicked on the map, and the colleges.'},
+  {k:'log',l:'History and saves',ids:['log-card','hist-card','saved-card'],note:'What happened and when, plus saved economies you can return to, share or reopen from a code.'},
+  {k:'all',l:'Everything',ids:[],note:'Every view at once, one after another.'}];
+let ETAB=(()=>{try{return localStorage.getItem('etab')||'map';}catch(e){return'map';}})();
+function etabsInit(){if($('etabs'))return;const k=$('kpis'),ch=$('charts');if(!k||!ch)return;
+  const lg=$('log');if(lg&&lg.parentElement&&!lg.parentElement.id)lg.parentElement.id='log-card';
+  const sec=document.querySelector('.section');if(sec)ch.insertAdjacentElement('afterend',sec);// the detail cards sit right under the tabs, not below the policy panel
+  const bar=document.createElement('nav');bar.id='etabs';bar.className='etabs';bar.setAttribute('aria-label','Views of the economy');k.insertAdjacentElement('afterend',bar);
+  const note=document.createElement('p');note.id='etab-note';note.className='note etab-note';bar.insertAdjacentElement('afterend',note);
+  bar.addEventListener('click',e=>{const b=e.target.closest('[data-etab]');if(!b)return;ETAB=b.dataset.etab;try{localStorage.setItem('etab',ETAB);}catch(e){}etabsApply();window.dispatchEvent(new Event('resize'));});}
+function etabsApply(){etabsInit();const bar=$('etabs');if(!bar)return;const T=ETABS.filter(t=>!t.need||t.need()),cur0=T.some(t=>t.k===ETAB)?ETAB:T[0].k;// the remembered view comes back when it applies again (the map, say)
+  const html=T.map(t=>'<button type="button" data-etab="'+t.k+'" class="'+(t.k===cur0?'on':'')+'" aria-pressed="'+(t.k===cur0)+'">'+esc(t.l)+'</button>').join('');if(bar.dataset.h!==html){bar.dataset.h=html;bar.innerHTML=html;}
+  const cur=ETABS.find(t=>t.k===cur0);$('etab-note').textContent=cur.note;
+  for(const el of document.querySelectorAll('.legendline'))el.classList.toggle('etab-off',cur0!=='all'&&cur0!=='trends');
+  for(const t of ETABS)for(const id of t.ids){const el=$(id);if(el)el.classList.toggle('etab-off',cur0!=='all'&&t.k!==cur0);}}
 
 // ===== The Ledger, on paper: a front page on the desk, the full broadsheet in a reader, back issues, cartoons, print and save =====
 const LD_ROLE={hall:()=>A.M.hall,gov:()=>A.M.gov2,school:()=>A.M.school,rep:()=>A.M.rep};
