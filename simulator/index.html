@@ -1314,7 +1314,12 @@ function newModel(opts){opts=opts||{};const sigma=opts.sigma||0.45;const ZD=opts
     M.zones.forEach((z,i)=>{const rs=M.hh.filter(h=>h.zone===i&&h.renter).sort((a,b)=>a.skill-b.skill);rs.slice(0,Math.round(rs.length*0.25)).forEach(h=>h.sub=true);});
     const avg=M.zones.reduce((a,z)=>a+z.rentU,0)/M.zones.length;M.zones.forEach((z,i)=>{z.rel=z.rentU/avg;z.v0=Math.max(0.03,(z.units-z.n0)/z.units);});}
   M.moves=[];if(M.zones)initTowns(M);initCampuses(M,ZD);
+  if(M.zones)matchTenure(M);
   return M;}
+// each place starts at its real renter share (Census): the best-paid renters become owners, or the lowest-paid owners renters
+function matchTenure(M){M.zones.forEach((z,i)=>{if(!(z.renter>0))return;const hh=M.hh.filter(h=>h.zone===i);if(!hh.length)return;const want=Math.round(hh.length*z.renter);let have=hh.filter(h=>h.renter).length;
+  if(have>want){for(const h of hh.filter(h=>h.renter&&!h.sub).sort((a,b)=>b.skill-a.skill)){if(have<=want)break;h.renter=false;have--;}}
+  else if(have<want){for(const h of hh.filter(h=>!h.renter).sort((a,b)=>a.skill-b.skill)){if(have>=want)break;h.renter=true;have++;}}});}
 // industry shocks: each is a multiplier on one kind of demand for one industry, for some months (Infinity = lasting)
 function sectorShocks(M){const sx={exp:SECTORS.map(()=>1),gov:SECTORS.map(()=>1),hh:SECTORS.map(()=>1)};M.sshock=(M.sshock||[]).filter(x=>x.months>0);
   for(const x of M.sshock){for(const w of x.what)sx[w][x.k]*=x.mult;if(isFinite(x.months)){x.months--;if(x.months===0&&x.end)logEv(M,x.end,'good');}}
@@ -1383,7 +1388,9 @@ function newHousehold(M,o){const h={id:M.hh.length,uid:M.uid++,skill:o.skill,sav
     age:o.age,kids:[],ret:false,car:o.car,sub:false,gross:0,inc:0};h.size0=clampv(Math.pow(Math.max(0.2,h.skill),0.4),0.6,1.8);setSize(h);M.hh.push(h);if(M.zones&&M.traits)traitsFor(M,h,!!o.intl);return h;}
 // where a new household can live: somewhere with an empty home, weighted by what kind of household it is
 function pickHome(M,occ,w){const Z=M.zones;if(!Z)return-1;let tot=0;const ws=Z.map((z,i)=>{const v=z.units-occ[i];const x=v>0?w(z,i)*Math.min(3,v):0;tot+=x;return x;});if(tot<=0)return null;return pickW(ws,tot);}
-function demography(M,P,t,aws){const Z=M.zones,occ=Z?Z.map(()=>0):null;if(Z)for(const h of M.hh)occ[h.zone]++;// a doubled-up family still counts here: its old apartment doesn't pull new arrivals into the region
+function demography(M,P,t,aws){const Z=M.zones,occ=Z?Z.map(()=>0):null;if(Z)for(const h of M.hh)occ[h.zone]++;
+  // how far each place has fallen below its real share of owner-occupants (Census)
+  let ownGap=null;if(Z){const own=Z.map(()=>0);for(const h of M.hh)if(!h.renter)own[h.zone]++;ownGap=Z.map((z,i)=>z.renter>0&&occ[i]?(1-z.renter)-own[i]/occ[i]:0);}// a doubled-up family still counts here: its old apartment doesn't pull new arrivals into the region
   const out=[],grown=[];
   for(const h of M.hh){h.age+=1/12;const K=h.kids||(h.kids=[]);for(let j=0;j<K.length;j++)K[j]+=1/12;
     if(h.age>=24&&h.age<43&&K.length<3&&rnd()<0.0055){K.push(0);setSize(h);story(h,t,'A baby was born');}
@@ -1412,7 +1419,7 @@ function demography(M,P,t,aws){const Z=M.zones,occ=Z?Z.map(()=>0):null;if(Z)for(
       const noCar=Z&&M.zoneNoCar?M.zoneNoCar[z]:0.1;
       let why=kind==='intl'?'Arrived from abroad'+(Z?' and settled in '+Z[z].name:''):'Moved here from another state'+(Z?', to '+Z[z].name:'');
       if(kind==='reg'){const T=regionTowns(M),o=T.length?T[pickW(T.map(x=>x.hh*Math.exp(-x.km/14)))]:null;why='Moved from '+(o?o.name:'elsewhere in Greater Boston')+' to '+Z[z].name+(RG.rr<0.97?', where rent costs less than back home':'');RG.in++;}
-      add({intl:kind==='intl',age:24+rnd()*14,skill,savings:(kind==='intl'?1:3)*aws*skill,zone:z,car:rnd()>noCar*(kind==='intl'?1.6:1)},why);
+      {const nh=add({intl:kind==='intl',age:24+rnd()*14,skill,savings:(kind==='intl'?1:3)*aws*skill,zone:z,car:rnd()>noCar*(kind==='intl'?1.6:1)},why);if(Z&&ownGap&&ownGap[nh.zone]>0&&skill>(kind==='intl'?0.9:0.75)&&hu(nh.uid,5)<Math.min(0.85,ownGap[nh.zone]*14)&&Z[nh.zone].hp){/* homes that come up for sale mostly go to new owner-occupants, so a place keeps about its real share of owners */nh.renter=false;const pr=Z[nh.zone].hp*nh.size,mr=M.mortAvg||0.065;nh.mrate=mr;nh.mbal=pr*0.85;nh.mpay=annuity(nh.mbal,mr,MORT_YEARS*12);}}
       M.arrivals=(M.arrivals||0)+1;}}
   // a neighboring city is part of a far bigger market than the households simulated here: empty apartments there fill from that market within months
   if(Z&&M.net==='corridor')for(let i=0;i<Z.length;i++){const z=Z[i];if(!z.town)continue;const ex=(z.units-occ[i])/z.units-(z.v0||0.06);if(ex<=0.01)continue;
