@@ -1279,6 +1279,8 @@ function newModel(opts){opts=opts||{};const sigma=opts.sigma||0.45;const ZD=opts
   {const raw=M.mix.map(v=>v*nf),cnt=raw.map(v=>Math.max(v>0?1:0,Math.floor(v)));let left=nf-sumv(cnt);raw.map((v,i)=>[v-Math.floor(v),i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{if(left>0){cnt[i]++;left--;}});
     // start prices at the usual markup over cost, so the first months don't show a phantom price slump
     const p0=(0.68/M.A+M.energy)*1.18*1.01;M.cpi=p0;M.cpiHist=[p0];
+    // the map economies start with a normal year behind them (2% inflation), so a small dip in the first months doesn't read as deflation and send the central bank into a boom-and-bust
+    if(M.zones){const g=Math.pow(1.02,1/12);M.cpiHist=[];for(let k=12;k>=0;k--)M.cpiHist.push(p0/Math.pow(g,k));}
     for(let k=0;k<NS;k++)for(let j=0;j<cnt[k];j++){const f=newFirm(M,p0,0.68);f.sec=k;if(M.zones){const w=M.zones.map(z=>z.jobs*z.sj[k]),tw=sumv(w);let u=(j+0.5)/cnt[k]*tw;f.zone=w.length-1;for(let i=0;i<w.length;i++){u-=w[i];if(u<=0){f.zone=i;break;}}}M.firms.push(f);}}
     // places cut off by road (the islands) each keep a few of their own employers, so islanders aren't left with only a long ferry to work
     if(M.zones&&M.net==='ma'&&NETS.ma&&NETS.ma.road){const Z=M.zones,idx=Object.fromEntries(Z.map((z,i)=>[z.id,i])),par=Z.map((_,i)=>i),fd=i=>par[i]===i?i:(par[i]=fd(par[i]));
@@ -1478,6 +1480,9 @@ function wealthAll(M){const own=M.hh.filter(h=>h.owner);const fv=M.firms.reduce(
 function gini(arr){const a=arr.map(v=>Math.max(0,v)).sort((x,y)=>x-y);const n=a.length;let cum=0,s=0;for(let i=0;i<n;i++){cum+=a[i];s+=cum;}if(!cum)return 0;return(n+1-2*s/cum)/n;}
 function logEv(M,txt,kind){if(!M.events)M.events=[];M.events.unshift({t:M.t,txt,kind:kind||''});if(M.events.length>60)M.events.pop();}
 
+// labor-market calibration: how often a job seeker gets an offer each month, and how much more often low-wage jobs end
+// calibrated to the September 2026 unemployment rates: Massachusetts 4.3%, Chelsea about 4.5-6% over the past year
+const LM={skipCor:0.45,skipZ:0.5,lowSk:0.75,lowChurn:1.5};
 function step(M,P){CUR=M;if(M.zones&&!M.traits)assignTraits(M);if(typeof econCycle==='function')econCycle(M);
   M.t++;const t=M.t;
   // ---- shocks ----
@@ -1544,7 +1549,7 @@ function step(M,P){CUR=M;if(M.zones&&!M.traits)assignTraits(M);if(typeof econCyc
   // ---- separations (churn) ----
   for(const h of M.hh){if(h.rn&&h.emp!==null&&isHealth(h.firm)&&rnd()<0.025*(M.nurseGap||0)){fire(M,h,'Left '+firmLabel(h.firm)+', worn out by short-staffed shifts');continue;}
     // quitting is mostly a new hire's move: people who stay a year or two tend to stay for years (median US job tenure is about four years)
-    if(h.emp!==null){const ten=M.t-(h.hiredT===undefined?M.t-60:h.hiredT);if(rnd()<(ten<12?0.035:ten<48?0.013:0.006)){fire(M,h,'Left '+firmLabel(h.firm)+' to look for something better');continue;}}
+    if(h.emp!==null){const ten=M.t-(h.hiredT===undefined?M.t-60:h.hiredT);if(rnd()<(ten<12?0.035:ten<48?0.013:0.006)*(M.zones&&h.skill<LM.lowSk?LM.lowChurn:1)){fire(M,h,'Left '+firmLabel(h.firm)+' to look for something better');continue;}}
     if(M.zones&&h.emp!==null){const c=commute(M,h);if(c>maxC(M)+15&&rnd()<0.1)fire(M,h,'Quit '+firmLabel(h.firm)+(isFinite(c)?': the commute from '+M.zones[h.zone].name+' took '+Math.round(c)+' minutes':': there was no way to get there from '+M.zones[h.zone].name));}}
   // cash work: jobs that end without notice, and wages that sometimes never come (no pay stub, nobody to complain to)
   if(M.traits)for(const h of M.hh){if(!h.cash||h.emp===null)continue;if(hu(h.uid,t*7+3)<0.012){fire(M,h,'The cash job at '+firmLabel(h.firm)+' ended without notice');continue;}
@@ -1554,7 +1559,7 @@ function step(M,P){CUR=M;if(M.zones&&!M.traits)assignTraits(M);if(typeof econCyc
   const hiring=M.firms.filter(f=>f.vac>0);for(const f of M.firms)f.unfilled=f.vac;
   const seekers=shuffle(M.hh.filter(h=>h.emp===null&&!h.ret));const reach={};
   // finding a job takes time: in a given month only some job seekers land an interview that turns into an offer (about a quarter to a third of unemployed Americans find work each month)
-  for(const h of seekers){if(!hiring.length)break;if(pand&&rnd()<0.5)continue;if(h.lep&&hu(h.uid,t*13+7)<(M.zones&&M.zones[h.zone]&&(M.zones[h.zone].workerCtr||M.zones[h.zone].langAccess)?0.04:0.1))continue;if(rnd()<(M.net==='corridor'?0.28:M.zones?0.45:0.5))continue;
+  for(const h of seekers){if(!hiring.length)break;if(pand&&rnd()<0.5)continue;if(h.lep&&hu(h.uid,t*13+7)<(M.zones&&M.zones[h.zone]&&(M.zones[h.zone].workerCtr||M.zones[h.zone].langAccess)?0.04:0.1))continue;if(rnd()<(M.net==='corridor'?LM.skipCor:M.zones?LM.skipZ:0.5))continue;
     h.res=Math.max(benefitAmt*0.9,(h.lastWage||aws*h.skill)*0.95*Math.pow(0.96,h.unemp));
     // people look at openings they can actually get to (a job board filtered by commute), not anywhere in the region
     let pool=hiring;if(M.zones&&h.zone>=0&&M.tt){const key=h.zone*2+(h.car?1:0);pool=reach[key]||(reach[key]=hiring.filter(f=>f.zone<0||ttFor(M,h.zone,f.zone,h.car)*remoteF(M,f.sec)<=maxC(M)));if(!pool.length)continue;}
