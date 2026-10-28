@@ -3,11 +3,11 @@ if(typeof document!=='undefined'&&!document.documentElement.lang)document.docume
 // ===== The lobby and the office bar: pick a role, then keep your bearings =====
 let MODE=null,LOBBY=true;// MODE: 'city' | 'gov' | 'rep' | 'explore'; LOBBY: the picker is open
 const ROLES=[
-  {k:'city',go:'boston',title:'Run Boston',who:'Mayor',art:'boston',txt:'A $4.9 billion budget, a council that can rewrite it, and the voters in four years.',time:'About 25 minutes',diff:'Normal'},
-  {k:'city',go:'school',title:'Chair the School Committee',who:'Chelsea schools',art:'city',txt:'Split the schools’ budget, settle the teachers’ contract, and find five votes.',time:'About 15 minutes',diff:'Easier'},
-  {k:'gov',title:'Govern Massachusetts',who:'Governor',art:'gov',txt:'File a $61 billion budget and watch the House and Senate rewrite it.',time:'About 30 minutes',diff:'Depends on your party'},
-  {k:'rep',title:'Serve in the Legislature',who:'Representative or senator',art:'rep',txt:'One vote in 160, a real district, and leaders who decide your bills’ fate.',time:'About 15 minutes',diff:'Depends on your party'},
-  {k:'explore',title:'Explore the economy',who:'Economist',art:'',txt:'No job: take on challenges, pull the policy levers, and see what happens.',time:'As long as you like',diff:'Sandbox'}];
+  {k:'city',go:'boston',title:'Run Boston',who:'Mayor',art:'boston',txt:'A $4.9 billion budget, a council that can rewrite it, and the voters in four years.',time:'About 25 minutes',lv:'local',diff:'Normal'},
+  {k:'city',go:'school',title:'Chair the School Committee',who:'Chelsea schools',art:'city',txt:'Split the schools’ budget, settle the teachers’ contract, and find five votes.',time:'About 15 minutes',lv:'local',diff:'Easier'},
+  {k:'gov',title:'Govern Massachusetts',who:'Governor',art:'gov',txt:'File a $61 billion budget and watch the House and Senate rewrite it.',time:'About 30 minutes',lv:'state',diff:'Depends on your party'},
+  {k:'rep',title:'Serve in the Legislature',who:'Representative or senator',art:'rep',txt:'One vote in 160, a real district, and leaders who decide your bills’ fate.',time:'About 15 minutes',lv:'state',diff:'Depends on your party'},
+  {k:'explore',title:'Explore the economy',who:'Economist',art:'',txt:'No job: take on challenges, pull the policy levers, and see what happens.',time:'As long as you like',lv:'none',diff:'Sandbox'}];
 const tag=(t,cls)=>'<span class="lt-tag'+(cls?' '+cls:'')+'">'+esc(t)+'</span>';
 let LOBBY_ABOUT=false;
 if(typeof document!=='undefined')document.addEventListener('toggle',e=>{if(e.target&&e.target.classList&&e.target.classList.contains('lobby-about'))LOBBY_ABOUT=e.target.open;},true);
@@ -24,7 +24,10 @@ function renderLobby(){const el=$('lobby');if(!el)return;el.hidden=!LOBBY;if(!LO
     '<span class="lt-txt">Write a $272 million budget under Proposition 2½, keep an eleven-member council behind you, and help the city grow without pushing anyone out.</span>'+
     '<span class="lt-tags">'+tag('About 20 minutes')+tag('Normal','ok')+'</span><span class="lf-go">Start the term →</span></button></div>'+
     '<p class="lobby-replay">Or replay Chelsea’s turning points: <button class="linkish" data-mode="city">the 1908 fire, the 1973 fire, the 1991 receivership, 1995 and 2020</button></p>';
-  const grid='<h3 class="lobby-more">Or choose another job</h3><div class="lobby-grid">'+ROLES.map(r=>'<button class="lobby-tile" data-mode="'+r.k+'"'+(r.go?' data-go="'+r.go+'"':'')+'>'+(r.art?art(r.art):'')+'<span class="lt-who">'+esc(r.who)+'</span><b>'+esc(r.title)+'</b><span class="lt-txt">'+esc(r.txt)+'</span><span class="lt-tags">'+tag(r.time)+tag(r.diff,r.diff==='Easier'||r.diff==='Normal'?'ok':r.diff==='Sandbox'?'':'warn')+'</span></button>').join('')+'</div>';
+  // the other jobs, grouped by level of government: local, state, or no office at all
+  const LV=[['local','Run a city or town','City halls and school committees: budgets under Proposition 2½, councils, and the street outside.'],['state','Run the state','The governor and the Legislature: the formulas, the laws and the money every town depends on.'],['none','No office','The economy on its own, with every lever.']];
+  const tileF=r=>'<button class="lobby-tile" data-mode="'+r.k+'"'+(r.go?' data-go="'+r.go+'"':'')+'>'+(r.art?art(r.art):'')+'<span class="lt-who">'+esc(r.who)+'</span><b>'+esc(r.title)+'</b><span class="lt-txt">'+esc(r.txt)+'</span><span class="lt-tags">'+tag(r.time)+tag(r.diff,r.diff==='Easier'||r.diff==='Normal'?'ok':r.diff==='Sandbox'?'':'warn')+'</span></button>';
+  const grid='<h3 class="lobby-more">Or choose another job</h3>'+LV.map(([lv,h,d])=>{const rs=ROLES.filter(r=>r.lv===lv);return rs.length?'<section class="lobby-lv lv-'+lv+'" aria-label="'+esc(h)+'"><div class="lv-head"><span class="lv-k">'+esc(h)+'</span><span class="lv-d">'+esc(d)+'</span></div><div class="lobby-grid">'+rs.map(tileF).join('')+'</div></section>':'';}).join('');
   const foot='<footer class="lobby-foot"><div class="row lobby-fb"><button data-fb-open>Send feedback</button><span class="chal-meta">Trying it out? Two minutes of feedback helps decide what to fix next.</span></div>'+
     '<p>The numbers come from public sources current as of 2026: city, school and state budgets, the Census, the Bureau of Labor Statistics, the MBTA and Boston’s 311 records. The people you meet are invented. Real organizations appear by name to reflect the city, not to speak for it. This game is not affiliated with the City of Chelsea, the City of Boston, the Commonwealth of Massachusetts or any organization it names.</p></footer>';
   const opts=typeof apToggleHTML==='function'?'<div class="lobby-opts">'+apToggleHTML()+'</div>':'';
