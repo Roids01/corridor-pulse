@@ -41,7 +41,7 @@ function repDate(R,t){const mo=(t-1)%12,y=R.year0+Math.floor((t-1)/12)-Math.floo
 const rRnd=R=>hallRnd(R);
 // a lasting reputation in the district (scenes move it; the monthly mood includes it)
 // a scheduled or campaign scene that is due comes before a random roll call
-function repDueScene(M,R,t){const m=t-R.t0;return(R.seen?RSCENES.some(sc=>!R.seen.includes(sc.id)&&((sc.at!==undefined&&m>=sc.at&&m<=sc.at+9)||(sc.pri&&sc.when&&sc.when(M,R)))):false);}
+function repDueScene(M,R,t){const m=t-R.t0;return(R.seen?RSCENES.some(sc=>!R.seen.includes(sc.id)&&((sc.at!==undefined&&m>=sc.at&&m<=sc.at+9&&(!sc.when||sc.when(M,R)))||(sc.pri&&sc.when&&sc.when(M,R)))):false);}
 function rApp(R,d){R.repu=clampv((R.repu||0)+d,-0.35,0.35);}
 
 // how the district feels about you: the economy they live in, what you brought home, who you helped, how you voted
@@ -81,7 +81,7 @@ function repMonth(M,P,t){const R=M.rep;if(!R||R.over)return;if(typeof repNeighbo
     else if(!R.flags['veto'+yr]&&mo===7&&R.amend.some(a=>a.yr===yr&&a.in)){R.flags['veto'+yr]=1;repVetoes(M,R,t);}
     else if(mo>=3&&mo<=10&&!(mo===6&&yr%2===1)&&t-(R.lastVote||R.t0)>=3&&(!repDueScene(M,R,t)||t-(R.lastVote||R.t0)>=5)&&rRnd(R)<0.6){const v=repPickVote(M,R);if(v){R.pending={kind:'vote',id:v,t};R.lastVote=t;}}
     if(!R.pending&&t-R.t0<R.term&&typeof ldSchedule==='function')ldSchedule(M,R,'rep',t);
-    if(!R.pending&&t-R.t0<R.term){R.seen=R.seen||[];const m=t-R.t0;const paced=t-(R.lastSceneT||-9)>=2;const ok=RSCENES.filter(sc=>!R.seen.includes(sc.id)&&((sc.at!==undefined&&m>=sc.at&&m<=sc.at+9)||((paced||sc.pri)&&sc.when&&sc.at===undefined&&sc.when(M,R))));const np=ok.filter(x=>!x.pri),na=np.filter(x=>x.alt),regular=np.filter(x=>x.at!==undefined).sort((a,b)=>a.at-b.at)[0]||(na.length&&!R.lastAlt?na[0]:null)||np.find(x=>!x.alt)||np[0];// priority scenes and the session's own storylines take turns
+    if(!R.pending&&t-R.t0<R.term){R.seen=R.seen||[];const m=t-R.t0;const paced=t-(R.lastSceneT||-9)>=2;const ok=RSCENES.filter(sc=>!R.seen.includes(sc.id)&&((sc.at!==undefined&&m>=sc.at&&m<=sc.at+9&&(!sc.when||sc.when(M,R)))||((paced||sc.pri)&&sc.when&&sc.at===undefined&&sc.when(M,R))));const np=ok.filter(x=>!x.pri),na=np.filter(x=>x.alt),regular=np.filter(x=>x.at!==undefined).sort((a,b)=>a.at-b.at)[0]||(na.length&&!R.lastAlt?na[0]:null)||np.find(x=>!x.alt)||np[0];// priority scenes and the session's own storylines take turns
       const top=ok.filter(x=>x.pri).sort((a,b)=>(b.pri||0)-(a.pri||0))[0];const sc=top&&top.pri>=2?top:(R.lastPri&&regular)?regular:top||regular;if(sc){R.pending={kind:'scene',id:sc.id,t};R.seen.push(sc.id);R.lastSceneT=t;R.lastPri=!!sc.pri;if(!sc.pri)R.lastAlt=!!sc.alt;}}}
   else if(t-R.pending.t>=2&&R.pending.kind!=='term')repAuto(M,R);
   if(mo===6&&yr%2===1){const dead=R.bills.filter(b=>b.status==='committee');for(const b of dead){b.status='died';b.due=t;}if(dead.length)repNote(R,t,'Formal sessions ended July 31. '+dead.length+' of your bills died in committee, like most of the thousands filed each session.','warn');}

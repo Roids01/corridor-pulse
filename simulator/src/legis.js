@@ -120,3 +120,41 @@ function legisEpilogue(M,R){const f=R.flags||{},L=[];
   if(f.sen==='run')L.push(R.chamber==='Senate'?'You won the open Senate seat.':'You gave up your House seat to run for the Senate, and lost.');
   return L;}
 if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{LEGIS_SCENES,legisEpilogue,sigOdds});
+
+// ---- more of the job: district cases, the press, labor and business, town meetings; and the Senate's own scenes ----
+const rTn=(M,R,i)=>{const p=(R.parts||[])[i];return p?M.zones[p.zi].name:'';};
+const rSen=R=>R.chamber==='Senate';
+if(typeof RSCENES!=='undefined')RSCENES.push(
+  {id:'n-case1',at:9,when:(M,R)=>rMon(M,R)>=4&&!R.flags.ncase,who:(M,R)=>'Dolores Pineda, a tenant in '+rTn(M,R,0),txt:(M,R)=>'“Our building was sold in the spring. The new owner filed to evict twelve families in one week, mine included. I’ve lived there nineteen years. Everyone says you can’t stop it. Can you?”',
+    ch:[{l:'Call the new owner yourself',n:'No power to stop it; a call from you still counts',fx:(M,R)=>{rFl(M,R,'ncase','call');rApp(R,0.015);}},
+      {l:'Get the families lawyers and help with back rent',n:'Slower and quieter; the court decides',fx:(M,R)=>{rFl(M,R,'ncase','legal');rApp(R,0.008);}},
+      {l:'“It’s between you and the owner. My office can explain your rights.”',n:'Honest about the limits; it lands badly',fx:(M,R)=>{rFl(M,R,'ncase','none');rApp(R,-0.012);}}]},
+  {id:'n-case2',pri:1,when:(M,R)=>R.flags.ncase&&!R.flags.ncase2&&rSince(M,R,'ncase')>=8,who:()=>'Dolores Pineda',txt:(M,R)=>R.flags.ncase==='call'?'“The owner slowed down after you called. Nine of the twelve families are still in the building. The other three are gone. A tenants’ group wants to change the law so this can’t happen in one week again.”':R.flags.ncase==='legal'?'“The lawyers bought us time. Most of us got a year; two families settled and left. A tenants’ group wants to change the law so this can’t happen in one week again.”':'“Eight of the twelve families are gone. I wrote to the paper about what happened, and about your office. A tenants’ group wants to change the law now. They asked me to ask you.”',
+    ch:[{l:'File their bill and ask her to testify',n:'Leadership won’t move it this session; the district sees you try',fx:(M,R)=>{rFl(M,R,'ncase2','file');rApp(R,0.015);R.trust=clampv(R.trust-0.02,0,1);}},
+      {l:'Co-sponsor someone else’s bill',n:'Your name on it, without the fight',fx:(M,R)=>{rFl(M,R,'ncase2','cosp');rApp(R,0.006);}},
+      {l:'“I can’t carry this one.”',n:'She tells people what you said',fx:(M,R)=>{rFl(M,R,'ncase2','no');rApp(R,-0.01);}}]},
+  {id:'n-roll',at:13,when:(M,R)=>rMon(M,R)>=10&&(R.votes||[]).length>=3&&!R.flags.nroll,who:()=>'A reporter from your district’s weekly',txt:(M,R)=>'“The roll call shows you missed the vote on the transportation bond last Thursday. Your calendar shows a fundraiser across town that evening. Readers will want to know why.”',
+    ch:[{l:'“I made the wrong call. It won’t happen again.”',n:'A short story; it fades',fx:(M,R)=>{rFl(M,R,'nroll','own');rApp(R,-0.004);}},
+      {l:'“The vote was moved up without notice.”',n:'Partly true; the paper checks',fx:(M,R)=>{rFl(M,R,'nroll','blame');rApp(R,-0.014);}},
+      {l:'Post your attendance record online, every vote, from now on',n:'Voters like it; colleagues don’t',fx:(M,R)=>{rFl(M,R,'nroll','open');rApp(R,0.008);R.trust=clampv(R.trust-0.02,0,1);}}]},
+  {id:'n-labor',at:15,when:(M,R)=>rMon(M,R)>=14&&!R.flags.nlabor,who:()=>'Two visitors, one after the other',txt:(M,R)=>'First, the president of a nurses’ and service workers’ local: “Paid leave should cover small employers too. Our members at the nursing homes can’t take a day.” Then the head of the '+(rTn(M,R,0)||'local')+' business association: “Half our members have five employees. One person out for twelve weeks closes a shop.” The bill comes up next week.',
+    ch:[{l:'Vote with the workers',n:'Labor remembers at election time; the shops do too',fx:(M,R)=>{rFl(M,R,'nlabor','labor');rApp(R,0.008);}},
+      {l:'Vote with the small businesses',n:'Leadership’s position, as it happens',fx:(M,R)=>{rFl(M,R,'nlabor','biz');R.trust=clampv(R.trust+0.03,0,1);rApp(R,-0.004);}},
+      {l:'Offer an amendment: the state pays small shops for the temp',n:'Both sides call it a start; it costs the state money',fx:(M,R)=>{rFl(M,R,'nlabor','amend');rApp(R,0.004);R.trust=clampv(R.trust+0.01,0,1);}}]},
+  {id:'n-town',at:19,when:(M,R)=>!rSen(R)&&rMon(M,R)>=18&&!R.flags.ntown,who:(M,R)=>'A resident at '+((R.parts||[]).length>1?rTn(M,R,1):rTn(M,R,0))+'’s public meeting',txt:(M,R)=>'“We see you at election time and on the news from Boston. Most of us couldn’t tell you what you’ve done for us. When do you come here when you’re not asking for votes?”',
+    ch:[{l:'Promise office hours here every month',n:'One evening a month, for the rest of the term',fx:(M,R)=>{rFl(M,R,'ntown','monthly');rApp(R,0.014);}},
+      {l:'Send a staffer to every meeting',n:'Someone is there; it isn’t you',fx:(M,R)=>{rFl(M,R,'ntown','staff');rApp(R,0.004);}},
+      {l:'“I’m in Boston fighting for you. That’s the job.”',n:'Some agree; the room doesn’t',fx:(M,R)=>{rFl(M,R,'ntown','boston');R.trust=clampv(R.trust+0.01,0,1);rApp(R,-0.01);}}]},
+  // the Senate: bigger districts, conference committees, Ways and Means
+  {id:'s-conf',at:8,when:(M,R)=>rSen(R)&&rMon(M,R)>=8&&!R.flags.sconf,who:()=>'The Senate President’s chief of staff',txt:(M,R)=>'“The housing bond is going to conference: three senators, three representatives, behind closed doors. The President wants you in the room. The House version spends less and drops the tenant protections ours has. Can you hold our version, or get a deal?”',
+    ch:[{l:'Hold the Senate version',n:'It may stall until July 31; the President notices either way',fx:(M,R)=>{rFl(M,R,'sconf','hold');rApp(R,0.01);R.trust=clampv(R.trust-0.02,0,1);}},
+      {l:'Trade the tenant protections for more money',n:'A deal gets done; tenant groups feel sold out',fx:(M,R)=>{rFl(M,R,'sconf','deal');R.trust=clampv(R.trust+0.05,0,1);rApp(R,-0.006);}},
+      {l:'Split it: keep the protections, accept the House’s total',n:'Less money, the rules you wanted',fx:(M,R)=>{rFl(M,R,'sconf','split');R.trust=clampv(R.trust+0.02,0,1);rApp(R,0.004);}}]},
+  {id:'s-towns',at:12,when:(M,R)=>rSen(R)&&(R.parts||[]).length>=2&&rMon(M,R)>=12&&!R.flags.stowns,who:(M,R)=>'Two calls in one morning',txt:(M,R)=>'Leaders from '+rTn(M,R,0)+' and '+rTn(M,R,1)+' both called about the same state grant for a new health center. There’s money for one this year. Each says the other already got more than its share from you.',
+    ch:[{l:'Back the larger town',n:'More voters there; the other town keeps score',fx:(M,R)=>{rFl(M,R,'stowns','big');rApp(R,0.004);}},
+      {l:'Back the town that needs it more',n:'Harder to explain; easier to defend',fx:(M,R)=>{rFl(M,R,'stowns','need');rApp(R,0.008);}},
+      {l:'Push to split it into two smaller centers',n:'Both lukewarm; the agency says it may cost more',fx:(M,R)=>{rFl(M,R,'stowns','split');rApp(R,0.002);R.trust=clampv(R.trust-0.01,0,1);}}]},
+  {id:'s-wm',at:17,when:(M,R)=>rSen(R)&&rMon(M,R)>=16&&!R.flags.swm,who:()=>'A Ways and Means staffer',txt:(M,R)=>'“Budget debate starts Tuesday. Over a thousand amendments are filed. The chair can take one of yours into the bundle, if it’s modest. Pick the one you want to see in the budget.”',
+    ch:[{l:'Money for a youth jobs program in the district',n:'Summer jobs for a few hundred teenagers',fx:(M,R)=>{rFl(M,R,'swm','jobs');rApp(R,0.01);}},
+      {l:'Repairs at the district’s oldest school',n:'A ribbon-cutting in two years',fx:(M,R)=>{rFl(M,R,'swm','school');rApp(R,0.008);}},
+      {l:'Skip the earmark; push a statewide amendment instead',n:'Likely to fail; reformers notice',fx:(M,R)=>{rFl(M,R,'swm','statewide');R.trust=clampv(R.trust-0.03,0,1);R.rebel=(R.rebel||0)+1;}}]});
