@@ -2080,10 +2080,12 @@ function moodParts(M,H,h,sc){const z=M.zones[H.z],q=sc&&sc.q||H.q,lev=sc&&sc.lev
 const approve=m=>1/(1+Math.exp(-m*3.5));// how likely a household is to approve, given how it feels
 const squash=v=>0.8*Math.tanh(v/0.8);// grievances pile up, but with diminishing effect: even a disastrous year leaves some supporters// how likely a household is to approve, given how it feels
 function lean(h){return(((h.uid*2654435761)>>>0)%1000/1000-0.5)*0.6;}
+// how residents feel with nothing changed: set so a realistic economy (unemployment near 4-5%, pay rising about as fast as rents) leaves a steady city manager near half approval
+const MOOD0=0.09,MOOD0_BOS=0.05;// Boston’s economy barely moved in the calibration, so its residents keep the old baseline
 function hallMood(M,H){const zi=H.z;let w=0,yes=0;const hh=M.hh.filter(h=>h.zone===zi);
   const mp={};for(const k of MOOD_K)mp[k]=0;// what residents feel about each part of city life, averaged the way approval is (for "why did this move?")
   const DB=(H.dBoost||[]).filter(x=>M.t-x.t<24);H.dBoost=DB;const dB=h=>{let v=0;for(const x of DB){const f=1-(M.t-x.t)/24;v+=x.i<0?0.04*f:distOf(H,h)===x.i?0.15*f:0;}return v;};// a councillor's order delivered: the district notices for a couple of years
-  for(const h of hh){const p=moodParts(M,H,h);let s=0;for(const k of MOOD_K){const c=clampv(p[k],-0.5,0.5);s+=c;}const m=lean(h)+0.05+(H.honey>0?0.1:0)+(H.buzz||0)+squash(s)+(DB.length?dB(h):0);h.townMood=m;const wt=(h.renter?0.8:1.4)*((h.age||40)>55?1.3:1);w+=wt;yes+=wt*approve(m);const sl=wt*3.5*approve(m)*(1-approve(m))*(1-Math.pow(Math.tanh(s/0.8),2));for(const k of MOOD_K)mp[k]+=sl*clampv(p[k],-0.5,0.5);mp.hb=(mp.hb||0)+wt*3.5*approve(m)*(1-approve(m))*((H.honey>0?0.1:0)+(H.buzz||0));}
+  for(const h of hh){const p=moodParts(M,H,h);let s=0;for(const k of MOOD_K){const c=clampv(p[k],-0.5,0.5);s+=c;}const m=lean(h)+(H.era==='boston'?MOOD0_BOS:MOOD0)+(H.honey>0?0.1:0)+(H.buzz||0)+squash(s)+(DB.length?dB(h):0);h.townMood=m;const wt=(h.renter?0.8:1.4)*((h.age||40)>55?1.3:1);w+=wt;yes+=wt*approve(m);const sl=wt*3.5*approve(m)*(1-approve(m))*(1-Math.pow(Math.tanh(s/0.8),2));for(const k of MOOD_K)mp[k]+=sl*clampv(p[k],-0.5,0.5);mp.hb=(mp.hb||0)+wt*3.5*approve(m)*(1-approve(m))*((H.honey>0?0.1:0)+(H.buzz||0));}
   H.approval=w?yes/w:0.5;if(w){for(const k of MOOD_K)mp[k]/=w;mp.hb=(mp.hb||0)/w;}H.mp=mp;
   for(const b of H.board){const d=hallDistrict(M,H,b.i,b.seat);let s=0;for(const h of d){const p=moodParts(M,H,h);let m=lean(h)+(DB.length?dB(h):0);for(const k of MOOD_K)m+=p[k]*b.w[k]/1.2;s+=m;}b.mood=d.length?s/d.length:0;}
   H.conf=H.board.reduce((a,b)=>a+b.trust,0)/Math.max(1,H.board.length);}
