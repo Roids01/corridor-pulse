@@ -1,5 +1,7 @@
 // City Hall balance: each philosophy × strategy × seed, 4-year term in today's Chelsea
 const {S,PLACES}=require('../../tests/helpers.cjs');
+// start the way the page does: settle in for a few years, then restart the clock (dates stamped in the warm-up shift with it)
+const warm=(M,P,n)=>{n=process.env.WARM?+process.env.WARM:n;for(let i=0;i<n;i++)S.step(M,P);const T0=M.t;for(const h of M.hh)if(h.hiredT!==undefined)h.hiredT-=T0;for(const mv of M.moves||[])mv.t-=T0;for(const k in M.hist)M.hist[k]=[];M.events=[];M.marks=[];M.recession=[];M.inRec=false;M.t=0;M.cpiHist=M.cpiHist.slice(-13);};
 const ideos=(process.argv[2]||'dem,rep,ind,lib,dsa,biz').split(','),strats=(process.argv[3]||'believer,smart,centrist').split(','),seeds=(process.argv[4]||'31,32,33').split(',').map(Number);
 const PLAN={dem:/Protect the core/,rep:/Lean and flat/,lib:/Lean and flat/,dsa:/Invest in housing/,biz:/Grow the tax base/,ind:/Protect schools/};
 const snap=H=>{const o={pc:H.pc,ap:H.approval,conf:H.conf};for(const k in H.fac)o[k]=H.fac[k].sup+(H.fac[k].bump||0);return o;};
@@ -22,7 +24,7 @@ function budget(M,H,strat){const plans=S.hallPlans(M,H);const pl=strat==='centri
   const W2=S.hallWhip(M,H,p);const r=S.hallSubmit(M,H,p);if(process.env.DBG)console.log('  budget y'+H.year,pl.name.slice(0,20),'levy',p.levy,'d',JSON.stringify(p.d),'eff',p.eff.join('/'),'draw',p.draw,'whip',W2.yes+'/'+W2.n,'pcv',p.pcVotes||0,'ok',r.ok,(r.msg||'').slice(0,60),'pc',Math.round(H.pc),'ap',Math.round(H.approval*100),'q',S.DEPTS.map(d=>Math.round(H.q[d.k])).join(','));if(!r.ok)S.hallSubmit(M,H,p,true);}
 const rows=[];
 for(const ideo of ideos)for(const strat of strats)for(const seed of seeds){
-  const M=S.newModel(Object.assign({seed},PLACES.corridor())),P=Object.assign({},S.DEFAULTS);for(let i=0;i<2;i++)S.step(M,P);
+  const M=S.newModel(Object.assign({seed},PLACES.corridor())),P=Object.assign({},S.DEFAULTS);warm(M,P,36);
   S.eraStart(M,M.zones.findIndex(z=>z.id==='chelsea'),'present',{diff:'normal'});const H0=M.hall;
   H0.ideo=ideo;H0.tot0=S.DEPTS.reduce((s,d)=>s+H0.spend[d.k],0);H0.pop0=M.hh.filter(h=>h.zone===H0.z).length;H0.pending=null;const seen=[];
   try{for(let i=0;i<60;i++){S.step(M,P);const h=M.hall;if(!h||h.over)break;const k=h.pending&&h.pending.kind;

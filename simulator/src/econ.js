@@ -2,12 +2,24 @@
 // and (when comparing) where two futures part ways on the map =====
 const ECON={base:null,pKey:'',marks:0,forM:null,diff:false,dm:'unemp',grp:'tenure'};
 // latest real figures (checked October 2026): sources are linked on the card
-const REAL={ma:{u:4.3,when:'September 2026',src:['Mass.gov: September jobs report','https://www.mass.gov/news/massachusetts-gains-jobs-labor-force-continues-to-grow-in-september']},
+const REAL={ma:{u:4.3,when:'September 2026',src:['Mass.gov: September jobs report','https://www.mass.gov/news/massachusetts-gains-jobs-labor-force-continues-to-grow-in-september'],
+    pov:9.7,kidPov:11.1,povSrc:['USAFacts: poverty in Massachusetts','https://usafacts.org/answers/what-is-the-us-poverty-rate/state/massachusetts/'],
+    b30:52.4,b30Src:['USAFacts: housing costs in Massachusetts','https://usafacts.org/answers/how-many-households-in-the-united-states-spend-too-much-on-housing/state/massachusetts/'],
+    b50:25.6,b50Src:['Stacker: rent burden in Massachusetts (2023 Census data)','https://stacker.com/massachusetts/half-renters-pay-more-30-their-income-shelter-amid-worsening-affordable-housing-shortage-heres-how'],
+    // 17.4 filings per 1,000 renter households in April to September 2024: about 3.5 per 100 over a year
+    filed:3.5,filedSrc:['MHP Housing Stability Monitor, 4th edition','https://www.mhp.net/assets/resources/documents/Housing-Stability-Monitor-4th-Edition-February-2025.pdf']},
+  boston:{pov:16.6,when:'American Community Survey',src:['Data USA: Boston, MA','https://datausa.io/profile/geo/boston-ma']},
   chelsea:{u:4.6,uWhen:'August 2026',uSrc:['YCharts: Chelsea unemployment (BLS local area data)','https://ycharts.com/indicators/chelsea_ma_unemployment_rate'],
     rent:74,fb:46,inc:72179,pov:20.7,when:'2024 American Community Survey',src:['Data USA: Chelsea, MA','https://datausa.io/profile/geo/chelsea-ma/']}};
 const ec$=v=>'$'+Math.round(v).toLocaleString('en-US');
 function ecMedian(a){if(!a.length)return 0;a=a.slice().sort((x,y)=>x-y);return a[a.length>>1];}
 function ecPovLine(n){return 15060+5380*Math.max(0,(n||1)-1);}// HHS poverty guideline, 2024, 48 states
+// people, not households: a household is one or two adults plus its children
+const ecPeople=h=>((h.size0||h.size||1)>0.95?2:1)+(h.kids?h.kids.length:0);
+// the 2024 guideline, moved with the model's prices so it stays the same real line as the years go by
+const ecPoor=(M,h)=>(h.gross||0)*12*(M.money||1)<ecPovLine(ecPeople(h))*(M.cpi0?M.cpi/M.cpi0:1);
+function ecPovRate(M,H,kids){let n=0,p=0;for(const h of H){const k=kids?(h.kids?h.kids.length:0):ecPeople(h);if(!k)continue;n+=k;if(ecPoor(M,h))p+=k;}return n?p/n*100:0;}
+const WHY_POV={lo:'Why lower: the model has at most one earner and two adults per household and pays part-time and cash workers close to the minimum wage, so it misses some of the very lowest incomes.',hi:'Why higher: the model has one earner per household, so it can’t show a second parent’s or roommate’s paycheck, and its minimum wage follows average pay, so the part-time poor rise or fall with it.'};
 function ecChelsea(M){return M.zones?M.zones.findIndex(z=>z.id==='chelsea'):-1;}
 
 // ---- real life next to the model ----
@@ -21,7 +33,16 @@ function ecReality(M){const ci=ecChelsea(M),lf=M.hh.filter(h=>!h.ret),u=ecAvgU(M
     rows.push({k:'Homes rented, Chelsea',m:C.filter(h=>h.renter).length/C.length*100,r:R.rent,f:v=>Math.round(v)+'%',note:R.when,src:R.src});
     if(M.traits)rows.push({k:'Born abroad, Chelsea',m:C.filter(h=>h.fb).length/C.length*100,r:R.fb,f:v=>Math.round(v)+'%',note:R.when,src:R.src});
     rows.push({k:'Median household income, Chelsea',m:ecMedian(C.map(h=>(h.gross||0)*mo)),r:R.inc,f:v=>ec$(v),note:R.when,src:R.src,scale:1000});
-    rows.push({k:'Households in poverty, Chelsea',m:C.filter(h=>(h.gross||0)*mo<ecPovLine(h.size)).length/C.length*100,r:R.pov,f:v=>v.toFixed(1)+'%',note:R.when+' (the model uses the 2024 federal poverty guideline)',src:R.src,why:'Why so far off: the model’s incomes are more bunched together than real ones, with too few very low incomes, so it finds too few households below the poverty line.'});}}
+    rows.push({k:'People in poverty, Chelsea',m:ecPovRate(M,C),r:R.pov,f:v=>v.toFixed(1)+'%',note:R.when+'. The model uses the 2024 federal poverty guideline, moved with its prices'+(C.length<400?'; at this size Chelsea is only '+C.length+' simulated households':''),src:R.src,why:WHY_POV});}}
+  // housing and poverty statewide: only the Massachusetts economy covers the same ground as the published figures
+  if(M.net==='ma'&&M.traits){const R=REAL.ma,rent=M.hh.filter(h=>h.renter&&!h.sub&&!h.dbl),fm=M.filedM||[],nr=M.hh.filter(h=>h.renter).length;
+    rows.push({k:'People in poverty, Massachusetts',m:ecPovRate(M,M.hh),r:R.pov,f:v=>v.toFixed(1)+'%',note:'2024',src:R.povSrc,why:WHY_POV});
+    rows.push({k:'Children in poverty, Massachusetts',m:ecPovRate(M,M.hh,true),r:R.kidPov,f:v=>v.toFixed(1)+'%',note:'2024',src:R.povSrc,why:{hi:'Why higher: the model has one earner per household, and most poor children in it have a parent on disability or working part-time with no second paycheck; real two-parent families more often have one.',lo:WHY_POV.lo}});
+    if(rent.length)rows.push({k:'Renters paying 30% or more of income for rent',m:rent.filter(h=>h.burden>=0.3).length/rent.length*100,r:R.b30,f:v=>Math.round(v)+'%',note:'Massachusetts, 2024. The model counts renters at market rent',src:R.b30Src});
+    if(rent.length)rows.push({k:'Renters paying half their income or more',m:rent.filter(h=>h.burden>=0.5).length/rent.length*100,r:R.b50,f:v=>Math.round(v)+'%',note:'Massachusetts, 2023',src:R.b50Src});
+    if(fm.length>=6&&nr)rows.push({k:'Eviction filings a year, per 100 renter households',m:fm.reduce((a,x)=>a+x,0)*12/fm.length/nr*100,r:R.filed,f:v=>v.toFixed(1),note:'Massachusetts, April to September 2024 (17.4 per 1,000 renters in six months). The model’s figure is the last '+(fm.length===12?'year':fm.length+' months, scaled to a year'),src:R.filedSrc,why:{hi:'Why higher: early on, the model’s lowest-income renters are still sorting themselves into homes they can afford (moving, doubling up, leaving the state), so filings run high for the first couple of years and then settle closer to the real rate.',lo:'Why lower: the model’s landlords file only after three months of missed rent; many real landlords file sooner.'}});}
+  const bi=M.zones?M.zones.findIndex(z=>z.id==='boston'):-1;
+  if(bi>=0&&M.traits){const B=M.hh.filter(h=>h.zone===bi);if(B.length>=50)rows.push({k:'People in poverty, Boston',m:ecPovRate(M,B),r:REAL.boston.pov,f:v=>v.toFixed(1)+'%',note:REAL.boston.when,src:REAL.boston.src,why:WHY_POV});}
   return rows;}
 function ecRealCard(M){const el=$('real-card');if(!el)return;const rows=ecReality(M);
   const bar=(v,mx,cls)=>'<i class="'+cls+'" style="width:'+Math.max(1,Math.min(100,v/mx*100)).toFixed(1)+'%"></i>';
@@ -29,7 +50,7 @@ function ecRealCard(M){const el=$('real-card');if(!el)return;const rows=ecRealit
     '<div class="ec-real">'+rows.map(r=>{const mx=Math.max(r.m,r.r)*1.15||1,gap=r.r?Math.abs(r.m-r.r)/r.r:0,tag=gap<=0.12?'close':gap<=0.3?'near':'far';
       return'<div class="ecr"><div class="ecr-k">'+esc(r.k)+' <span class="ecr-t ecr-'+tag+'">'+(tag==='close'?'close':tag==='near'?'in range':'far off')+'</span></div>'+
         '<div class="ecr-b"><span>Model</span>'+bar(r.m,mx,'m')+'<b>'+esc(r.f(r.m))+'</b></div><div class="ecr-b"><span>Real</span>'+bar(r.r,mx,'r')+'<b>'+esc(r.f(r.r))+'</b></div>'+
-        '<div class="ecr-n">'+esc(r.note)+' · <a href="'+r.src[1]+'" target="_blank" rel="noopener">'+esc(r.src[0])+'</a></div>'+(tag==='far'&&r.why?'<div class="ecr-n">'+esc(r.why)+'</div>':'')+'</div>';}).join('')+'</div>';}
+        '<div class="ecr-n">'+esc(r.note)+' · <a href="'+r.src[1]+'" target="_blank" rel="noopener">'+esc(r.src[0])+'</a></div>'+(tag==='far'&&r.why?'<div class="ecr-n">'+esc(typeof r.why==='string'?r.why:r.m<r.r?r.why.lo:r.why.hi)+'</div>':'')+'</div>';}).join('')+'</div>';}
 
 // ---- who wins and who loses ----
 // each household's money left after taxes, housing, fares and childcare, in today's prices
@@ -37,7 +58,7 @@ const ecVal=(M,h)=>(h.inc||0)/(M.cpi||1);
 function ecGroups(M,snap,grp){const G=[];const ci=ecChelsea(M);
   if(grp==='tenure'){G.push(['Renters',h=>snap(h).renter],['Owners',h=>!snap(h).renter],['Renters in subsidized housing',h=>snap(h).sub]);}
   else if(grp==='income'){const q=['Lowest fifth','Second fifth','Middle fifth','Fourth fifth','Top fifth'];q.forEach((n,i)=>G.push([n+' by income',h=>snap(h).q===i]));}
-  else if(grp==='who'){G.push(['Out of work at the start',h=>snap(h).un],['Retired',h=>snap(h).ret],['Families with children',h=>snap(h).kids],['Paid in cash',h=>snap(h).cash],['Born abroad',h=>snap(h).fb]);}
+  else if(grp==='who'){G.push(['Out of work at the start',h=>snap(h).un],['Retired or on disability',h=>snap(h).ret],['Families with children',h=>snap(h).kids],['Paid in cash',h=>snap(h).cash],['Born abroad',h=>snap(h).fb]);}
   else{const Z=M.zones||[];const big=Z.map((z,i)=>[i,M.hh.filter(h=>h.zone===i).length]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);const pick=(ci>=0?[ci]:[]).concat(big.filter(i=>i!==ci)).slice(0,8);
     for(const i of pick)G.push([Z[i].name,h=>snap(h).zone===i]);}
   return G;}
@@ -92,7 +113,7 @@ function renderEcon(){const M=A&&A.M;if(!M)return;
   for(const b of document.querySelectorAll('.shocks .maponly'))b.hidden=!M.zones;
   // the winners-and-losers count restarts with a new economy, a policy change or a shock
   const pk=JSON.stringify(A.P),mk=(M.marks||[]).length;
-  if(ECON.forM!==M){ECON.forM=M;ECON.pKey=pk;ECON.marks=mk;ecRebase('the start');}
+  if(ECON.forM!==M){ECON.forM=M;ECON.u={};ECON.pKey=pk;ECON.marks=mk;ecRebase('the start');}
   else if(pk!==ECON.pKey){ECON.pKey=pk;ecRebase('your last policy change');}
   else if(mk!==ECON.marks){ECON.marks=mk;ecRebase('the last shock');}
   if(MODE&&MODE!=='explore'&&!document.body.classList.contains('show-econ'))return;

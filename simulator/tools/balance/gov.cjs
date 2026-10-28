@@ -1,5 +1,7 @@
 // Governor balance: each party × strategy × seed, one four-year term
 const {S,PLACES}=require('../../tests/helpers.cjs');
+// start the way the page does: settle in for a few years, then restart the clock (dates stamped in the warm-up shift with it)
+const warm=(M,P,n)=>{n=process.env.WARM?+process.env.WARM:n;for(let i=0;i<n;i++)S.step(M,P);const T0=M.t;for(const h of M.hh)if(h.hiredT!==undefined)h.hiredT-=T0;for(const mv of M.moves||[])mv.t-=T0;for(const k in M.hist)M.hist[k]=[];M.events=[];M.marks=[];M.recession=[];M.inRec=false;M.t=0;M.cpiHist=M.cpiHist.slice(-13);};
 const parties=(process.argv[2]||'dem,rep,ind,lib,dsa,biz').split(','),strats=(process.argv[3]||'believer,smart,centrist').split(','),seeds=(process.argv[4]||'4,5,6').split(',').map(Number);
 const BILLS={dem:['housing','childcare','nurses'],dsa:['rentcap','freebus','counsel','childcare','housing'],rep:['taxcut'],biz:['housing','remote','taxcut'],lib:['taxcut'],ind:['training','seawall','housing']};
 const snap=G=>{const o={pc:G.pc,ap:G.approval,buzz:G.buzz||0,tr:G.leg.house.trust+G.leg.senate.trust};for(const k in G.fac)o[k]=G.fac[k].sup+(G.fac[k].bump||0);return o;};
@@ -20,7 +22,7 @@ function budget(M,G,strat){const p=S.govBase(G),d=p.d,fixed=new Set(S.ST_SPEND.f
   if(strat!=='centrist'&&['rep','lib','biz'].includes(k)){const over=S.ST_SPEND.filter(s=>!s.fixed&&(bill.p.d[s.k]||0)>(p.d[s.k]||0)+0.4).sort((a,b)=>(bill.p.d[b.k]-p.d[b.k])-(bill.p.d[a.k]-p.d[a.k])).map(s=>s.k);vet=strat==='believer'?over:over.slice(0,k==='lib'?3:k==='rep'?2:1);}
   S.govSign(M,G,bill,vet);}
 for(const party of parties)for(const strat of strats)for(const seed of seeds){
-  const M=S.newModel(Object.assign({seed},PLACES.ma())),P=Object.assign({},S.DEFAULTS);for(let i=0;i<2;i++)S.step(M,P);
+  const M=S.newModel(Object.assign({seed},PLACES.ma())),P=Object.assign({},S.DEFAULTS);warm(M,P,24);
   const G0=S.govStart(M,{});S.polPickGov(M,G0,party);G0.pending=null;const seen=[];
   for(const b of (strat==='centrist'?['training','nurses']:BILLS[party]))S.govFile(M,G0,b);
   try{for(let i=0;i<50;i++){S.step(M,P);const G=M.gov2;if(!G||G.over)break;const k=G.pending&&G.pending.kind;

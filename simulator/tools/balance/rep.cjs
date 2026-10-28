@@ -1,5 +1,7 @@
 // State House balance: each party × strategy × seed in a district, one two-year term
 const {S,PLACES}=require('../../tests/helpers.cjs');
+// start the way the page does: settle in for a few years, then restart the clock (dates stamped in the warm-up shift with it)
+const warm=(M,P,n)=>{n=process.env.WARM?+process.env.WARM:n;for(let i=0;i<n;i++)S.step(M,P);const T0=M.t;for(const h of M.hh)if(h.hiredT!==undefined)h.hiredT-=T0;for(const mv of M.moves||[])mv.t-=T0;for(const k in M.hist)M.hist[k]=[];M.events=[];M.marks=[];M.recession=[];M.inRec=false;M.t=0;M.cpiHist=M.cpiHist.slice(-13);};
 const parties=(process.argv[2]||'dem,rep,ind,lib,dsa,biz').split(','),strats=(process.argv[3]||'believer,smart,centrist').split(','),seeds=(process.argv[4]||'4,5,6').split(',').map(Number),dist=process.argv[5]||'11th Suffolk';
 const CORE={dem:'dem',dsa:'dsa',biz:'biz',rep:'rep',ind:'ind',lib:'lib'};
 const snap=R=>{const o={pc:R.pc,cross:R.cross||0,ap:R.repu||0,tr:R.trust,del:R.delivered};for(const k in R.fac)o[k]=R.fac[k].sup+(R.fac[k].bump||0);return o;};
@@ -14,7 +16,7 @@ function vote(M,R,strat){const id=R.pending.id,L=S.BILL_FAC[id]||{},core=CORE[R.
   if(strat==='smart')return L[core]!==undefined&&Math.abs(L[core])>=0.4?L[core]>0:dv>0.5;
   return lp>0;}
 for(const party of parties)for(const strat of strats)for(const seed of seeds){
-  const M=S.newModel(Object.assign({seed},PLACES.ma())),P=Object.assign({},S.DEFAULTS);for(let i=0;i<2;i++)S.step(M,P);while((M.t-1)%12!==0)S.step(M,P);
+  const M=S.newModel(Object.assign({seed},PLACES.ma())),P=Object.assign({},S.DEFAULTS);warm(M,P,24);while((M.t-1)%12!==0)S.step(M,P);
   const R0=S.repStart(M,{chamber:'House',district:dist});S.polPickRep(M,R0,party);R0.pending=null;const seen=[];
   try{for(let i=0;i<27;i++){S.step(M,P);const R=M.rep;if(!R||R.over)break;const k=R.pending&&R.pending.kind;
     for(const c of R.cases.filter(c=>!c.done).slice(0,2))S.repHelp(M,R,c.id);

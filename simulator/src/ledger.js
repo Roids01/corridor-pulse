@@ -124,7 +124,7 @@ function ldFeature(M,C,X,t){const seen=X.ldFeat=X.ldFeat||[];const cand=C.pool.f
   const s=[];for(const e of h.story.slice().reverse()){if(!s.some(x=>x.txt===e.txt))s.unshift(e);if(s.length>=3)break;}const nm=resName(h.uid),first=nm.split(' ')[0],tags=[];
   if(h.dbl)tags.push('They live with another family and split the rent.');if(h.guests>0)tags.push('Another family lives with them now, to share the rent.');if(h.cash)tags.push('The work is paid in cash: no pay stub, no unemployment insurance if it ends.');
   if(h.inel)tags.push('They can’t use federal programs like unemployment insurance.');if(h.lep)tags.push('At City Hall, they need an interpreter.');if((h.arr||0)>=1)tags.push('They are '+ldNum(h.arr)+' month'+(h.arr>1?'s':'')+' behind on rent.');
-  const job=h.emp!==null?(h.firm?'works at '+firmLabel(h.firm):'works'):h.ret?'is retired':'is looking for work',home=h.renter?(h.sub?'rents a subsidized apartment':'rents, for about '+ldD(rentOf(M,h)*(M.money||1))+' a month'):'owns the home';
+  const job=h.emp!==null?(h.firm?'works at '+firmLabel(h.firm):'works'):h.ret?(h.dis?'lives on disability benefits':'is retired'):'is looking for work',home=h.renter?(h.sub?'rents a subsidized apartment':'rents, for about '+ldD(rentOf(M,h)*(M.money||1))+' a month'):'owns the home';
   const kids=h.kids&&h.kids.length?ldCap(ldNum(h.kids.length))+' kid'+(h.kids.length>1?'s':'')+' at home. ':'';
   return{uid:h.uid,name:nm,head:nm+', '+C.nb(h),body:[(first+' '+job+' and '+home+'. '+kids+tags.join(' ')).trim().replace(/'/g,'’'),('The last few things that happened to this household, from its own record: '+s.map(e=>e.txt.replace(/\.$/,'')).join('; ')+'.').replace(/'/g,'’')],
     close:'Of the thousand households this paper follows, '+first+'’s is one. Next issue, another.'};}
@@ -274,7 +274,10 @@ function repPetitionPrep(M,R){if(typeof repMoodUnits!=='function')return false;c
   const n=M.hh.filter(h=>h.zone===+u.k&&inDistrict(R,h)).length;const used=(R.petAsk||[]),ks=[u.worry].concat(Object.keys(REP_ASK)).filter(k=>REP_ASK[k]),ak=ks.find(k=>!used.includes(k))||ks[0];R.petAsk=used.concat([ak]).slice(-3);R.petition={where:M.zones[+u.k].name,zi:+u.k,ask:REP_ASK[ak],n:ldRound(n/Math.max(1,R.nhh||1)*17000*0.03,10)};return true;}
 const LD_IDS={school:['sc-press','sc-petition'],rep:['r-press','r-petition'],gov:['gpress','gpetition']};
 /* called where each office picks its business for the month: the reporter first, then (in the second half of the year, every nine months at most) a petition */
-function ldSchedule(M,X,role,t){if(X.pending||X.over||X.ai)return false;const ids=LD_IDS[role],kind=role==='gov'?'event':'scene',mo=(t-1)%12;
+// a reporter or a petition never takes the month of a story beat that can't wait (an election-year endorsement, say)
+function ldUrgent(M,X,role){const L=role==='rep'&&typeof RSCENES!=='undefined'?RSCENES:role==='school'&&typeof SC_SCENES!=='undefined'?SC_SCENES:null;if(!L)return false;
+  try{return L.some(sc=>(sc.pri||0)>=2&&sc.at===undefined&&!(X.seen||[]).includes(sc.id)&&sc.when&&sc.when(M,X));}catch(e){return false;}}
+function ldSchedule(M,X,role,t){if(X.pending||X.over||X.ai||ldUrgent(M,X,role))return false;const ids=LD_IDS[role],kind=role==='gov'?'event':'scene',mo=(t-1)%12;
   if(pressPick(M,X,t)){X.pending={kind,id:ids[0],t};return true;}
   const prep=role==='school'?scPetitionPrep:role==='gov'?govPetitionPrep:repPetitionPrep;
   if(M.t-X.t0>=8&&M.t-(X.petT||X.t0)>=9&&mo>=6&&mo<=10&&ldH(t+role.length*7+((M.seed||0)%89)*12,91)<0.35&&prep(M,X)){X.petT=M.t;X.petHist=(X.petHist||[]).concat([X.petition.where.replace(/ County$/,'')]).slice(-2);X.pending={kind,id:ids[1],t};return true;}return false;}

@@ -60,8 +60,10 @@ function govMoodParts(M,G,h){const W=G.W||1;const tax=-(G.tax.income-5)*0.12*(h.
   const z=M.zones[h.zone];const svc=((z.svc||1)-1)*0.3+((z.school||50)-(z.school0||50))/40;
   const health=-(G.uninsured-0.03)*2.5*(h.skill<0.9?1.5:0.7);
   return{tax,jobs,econ,rent,transit,svc,health};}
+// how the state feels with nothing changed: set so a steady governor sits near half approval
+const GMOOD0=-0.04;
 function govMood(M,G){let w=0,yes=0;const reg={gb:[0,0],rest:[0,0]};
-  for(const h of M.hh){const p=govMoodParts(M,G,h);let s=0;for(const k in p)s+=clampv(p[k],-0.5,0.5);const m=lean(h)+0.05+(G.honey>0?0.1:0)+(G.buzz||0)+squash(s);const wt=(h.renter?0.8:1.3)*((h.age||40)>55?1.3:1);
+  for(const h of M.hh){const p=govMoodParts(M,G,h);let s=0;for(const k in p)s+=clampv(p[k],-0.5,0.5);const m=lean(h)+GMOOD0+(G.honey>0?0.1:0)+(G.buzz||0)+squash(s);const wt=(h.renter?0.8:1.3)*((h.age||40)>55?1.3:1);
     w+=wt;const a=approve(m);yes+=wt*a;const z=M.zones[h.zone];const r=z.cat&&z.cat!=='outside'?reg.gb:reg.rest;r[0]+=wt;r[1]+=wt*a;}
   G.approval=w?yes/w:0.5;G.regions={gb:reg.gb[0]?reg.gb[1]/reg.gb[0]:0.5,rest:reg.rest[0]?reg.rest[1]/reg.rest[0]:0.5};}
 

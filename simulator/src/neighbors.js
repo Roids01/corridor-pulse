@@ -4,7 +4,7 @@
 // which neighborhood a household lives in: its council district's, where the city has districts
 function nbOf(H,h){if(H.nd&&typeof distWhere==='function'&&typeof distOf==='function'){const w=distWhere(H,{seat:'District '+(distOf(H,h)+1)});if(w)return w;}
   return H.id==='chelsea'&&typeof NEIGH_CHELSEA!=='undefined'?NEIGH_CHELSEA[(h.uid*7)%NEIGH_CHELSEA.length]:H.name;}
-function descOf(h){return h.renter?(h.kids&&h.kids.length?'a renter raising kids':h.emp===null&&!h.ret?'a renter between jobs':(h.age||40)<35?'a young renter':h.ret?'a retired renter':'a working renter'):(h.ret?'a retired homeowner':(h.age||40)>=55?'a longtime homeowner':'a homeowner'+(h.kids&&h.kids.length?' raising kids':''));}
+function descOf(h){return h.renter?(h.kids&&h.kids.length?'a renter raising kids':h.emp===null&&!h.ret?'a renter between jobs':(h.age||40)<35?'a young renter':h.ret?(h.dis?'a renter on disability':'a retired renter'):h.ptx?'a part-time worker who rents':'a working renter'):(h.ret?(h.dis?'a homeowner on disability':'a retired homeowner'):(h.age||40)>=55?'a longtime homeowner':'a homeowner'+(h.kids&&h.kids.length?' raising kids':''));}
 const usd=(M,v)=>'$'+Math.round(Math.abs(v)*(M.money||1)).toLocaleString('en-US');
 const usdR=v=>'$'+Math.round(Math.abs(v)/10)*10;
 function rentOf(M,h){if(!h.renter)return 0;const z=M.zones&&M.zones[h.zone];return h.sub?0:(h.rentL||(z?z.rentU:0))*h.size;}
@@ -64,7 +64,7 @@ const hcapN=s=>s?s[0].toUpperCase()+s.slice(1):s;
 
 // ---- the Governor: five households across the state ----
 const GOV_RES=[['Suffolk','a renter raising kids',h=>h.renter&&h.kids&&h.kids.length&&h.emp!==null],['Worcester','a worker who rides the commuter rail',h=>h.emp!==null&&h.rides],
-  ['Hampden','a renter between jobs',h=>h.renter&&h.emp===null&&!h.ret],['Barnstable','a retired homeowner',h=>h.owner&&h.ret],['Middlesex','a young worker',h=>(h.age||40)<35&&h.emp!==null],
+  ['Hampden','a renter between jobs',h=>h.renter&&h.emp===null&&!h.ret],['Barnstable','a retired homeowner',h=>h.owner&&h.ret&&!h.dis],['Middlesex','a young worker',h=>(h.age||40)<35&&h.emp!==null],
   ['Berkshire','a homeowner with a long drive to work',h=>h.owner&&h.car&&h.emp!==null]];
 function govCounty(M,h){const z=M.zones[h.zone];return z&&typeof MA_GOV!=='undefined'&&MA_GOV[z.id]?MA_GOV[z.id].county:'';}
 function govPickResidents(M,G){const used=new Set();G.res=[];const by={};for(const h of M.hh){const c=govCounty(M,h);(by[c]=by[c]||[]).push(h);}
@@ -100,7 +100,7 @@ function scNeighborsMonth(M,SC,t){const H=M.hall;if(!H)return;
 
 // ---- the State House: five households across your district ----
 function repNeighborsMonth(M,R,t){if(!R.res&&M.t-R.t0>=1){const hh=repHH(M,R),used=new Set();R.res=[];
-    const kinds=[[h=>h.renter&&h.kids&&h.kids.length,'a renter raising kids'],[h=>!h.renter&&h.ret,'a retired homeowner'],[h=>h.emp===null&&!h.ret,'someone between jobs'],[h=>h.rides,'a commuter on the T'],[h=>(h.age||40)<35&&h.emp!==null,'a young worker']];
+    const kinds=[[h=>h.renter&&h.kids&&h.kids.length,'a renter raising kids'],[h=>!h.renter&&h.ret&&!h.dis,'a retired homeowner'],[h=>h.emp===null&&!h.ret,'someone between jobs'],[h=>h.rides,'a commuter on the T'],[h=>(h.age||40)<35&&h.emp!==null,'a young worker']];
     const towns=R.parts.map(p=>p.zi);let k=0;for(const[test,d0]of kinds){const zi=towns[k++%towns.length];let h=hh.find(x=>!used.has(x.uid)&&x.zone===zi&&test(x))||hh.find(x=>!used.has(x.uid)&&test(x)),d=d0;if(!h){h=hh.find(x=>!used.has(x.uid));if(h)d=descOf(h);}if(!h)continue;used.add(h.uid);
       R.res.push({uid:h.uid,name:resName(h.uid),nb:M.zones[h.zone].name,desc:d,here:true});}}
   if(!R.res)return;const idx=new Map();for(const h of M.hh)idx.set(h.uid,h);const G=M.gov2,a=G&&G.adopted&&G.adopted.t!==R.resBud?G.adopted:null;if(a)R.resBud=a.t;

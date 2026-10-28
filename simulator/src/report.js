@@ -6,7 +6,7 @@ function groups(M){const real=h=>(h.inc||0)/M.cpi,hh=M.hh,by=hh.slice().sort((a,
   const put=(k,list)=>{let s=0,b=0;for(const h of list){s+=real(h);if(h.broke)b++;}G[k]={inc:list.length?s/list.length:0,broke:list.length?b/list.length*100:0,n:list.length};};
   put('low',by.slice(0,q));put('mid',by.slice(2*q,3*q));put('top',by.slice(by.length-q));
   if(M.zones){put('renters',hh.filter(h=>h.renter&&!h.sub));put('subsidized',hh.filter(h=>h.sub));put('owners',hh.filter(h=>!h.renter));}
-  put('parents',hh.filter(h=>h.kids&&h.kids.some(a=>a<5)));put('retired',hh.filter(h=>h.ret));put('nurses',hh.filter(h=>h.rn));return G;}
+  put('parents',hh.filter(h=>h.kids&&h.kids.some(a=>a<5)));put('retired',hh.filter(h=>h.ret&&!h.dis));put('nurses',hh.filter(h=>h.rn));return G;}
 const GROUP_NAMES={low:'Lowest-income fifth',mid:'Middle-income fifth',top:'Highest-income fifth',renters:'Renters (market rent)',subsidized:'Renters in subsidized housing',owners:'Homeowners',parents:'Parents of children under five',retired:'Retirees',nurses:'Registered nurses'};
 function rsum(M,t0){const H=M.hist,av=(a,k)=>{const s=(a||[]).slice(-k);return s.length?s.reduce((x,y)=>x+y,0)/s.length:0;};
   const win=t0!=null?Math.max(6,Math.min(36,M.t-t0)):6;const sec=SECTORS.map(s=>av(H['s_'+s.id],win));

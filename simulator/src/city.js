@@ -76,7 +76,7 @@ function buildAgents(){const M=A.M;if(!M.zones||!M.transit)return;if(!MAPM.dots|
     if(mode==='transit'){const s=transitTrip(M,from,g,h.zone,f.zone);if(s&&s.length)trip=finish(pre.concat(s));}
     if(!trip&&mode!=='walk'&&M.ttc){const tt=(M.ttcT||M.ttc)[h.zone][f.zone]*rushRoad(dep);trip=finish(pre.concat(carTrip(from,g,tt)));}
     if(!trip)trip=finish(pre.concat([{kind:'walk',P:polyPath([from,g]),dur:8+hash(h.uid,5)*10}]));
-    const hours=h.pt?4.5:sh?8:8.5+hash(h.uid,day+7)*1.2,back=reverseTrip(trip);
+    const hours=h.pt||h.ptx?4.5:sh?8:8.5+hash(h.uid,day+7)*1.2,back=reverseTrip(trip);
     if(back.segs[0]&&back.segs[0].kind==='car'){const tt=M.ttcT||M.ttc;if(tt)back.segs[0].dur=Math.max(4,tt[f.zone][h.zone]*rushRoad(dep+trip.T+hours*60));finish(back.segs);back.T=back.segs[back.segs.length-1].t1;}
     out.push({h,mode:trip.segs.some(s=>s.kind==='ride')?'transit':trip.segs.some(s=>s.kind==='car')?'car':'walk',dep,trip,back,ret:dep+trip.T+hours*60,home,work:g,kidCare,sh});}
   // people out of work or retired run errands in the middle of the day: a short walk to the shops and back

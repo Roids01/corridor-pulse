@@ -121,7 +121,8 @@ function hallDistrict(M,H,i,seat){const zi=H.z;const hh=M.hh.filter(h=>h.zone===
   return hh.filter(h=>((h.uid*2654435761+i*40503)>>>0)%1000<650);}
 // what share of the levy homes pay: commercial property can be made to pay up to 175% of its share of value, and homes pay the rest
 function resShareOf(cls){return clampv(1-cls.shift*(1-cls.res0),0.2,1);}
-function hallWage(M){let s=0,n=0;for(const h of M.hh)if(h.emp!==null){s+=h.wage||0;n++;}return n?s/n:1;}
+// typical full-time pay: part-timers count at what their hours would pay full-time, so a shift in who works part-time doesn't read as a raise or a pay cut
+function hallWage(M){let s=0,n=0;for(const h of M.hh)if(h.emp!==null){s+=(h.wage||0)/((h.pt||1)*(h.ptx||1));n++;}return n?s/n:1;}
 function hallNote(H,t,txt,kind){H.inbox.unshift({t,txt,kind:kind||'info'});if(H.inbox.length>40)H.inbox.length=40;}
 
 // how each household in town feels, from what it has lived through since you took office
@@ -138,7 +139,7 @@ const approve=m=>1/(1+Math.exp(-m*3.5));// how likely a household is to approve,
 const squash=v=>0.8*Math.tanh(v/0.8);// grievances pile up, but with diminishing effect: even a disastrous year leaves some supporters// how likely a household is to approve, given how it feels
 function lean(h){return(((h.uid*2654435761)>>>0)%1000/1000-0.5)*0.6;}
 // how residents feel with nothing changed: set so a realistic economy (unemployment near 4-5%, pay rising about as fast as rents) leaves a steady city manager near half approval
-const MOOD0=0.09,MOOD0_BOS=0.05;// Boston’s economy barely moved in the calibration, so its residents keep the old baseline
+const MOOD0=0.09,MOOD0_BOS=-0.06;// Boston: set so a steady mayor stays near half approval; its economy runs hot, and pay outpacing the levy would otherwise flatter any mayor
 function hallMood(M,H){const zi=H.z;let w=0,yes=0;const hh=M.hh.filter(h=>h.zone===zi);
   const mp={};for(const k of MOOD_K)mp[k]=0;// what residents feel about each part of city life, averaged the way approval is (for "why did this move?")
   const DB=(H.dBoost||[]).filter(x=>M.t-x.t<24);H.dBoost=DB;const dB=h=>{let v=0;for(const x of DB){const f=1-(M.t-x.t)/24;v+=x.i<0?0.04*f:distOf(H,h)===x.i?0.15*f:0;}return v;};// a councillor's order delivered: the district notices for a couple of years
