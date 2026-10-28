@@ -1,8 +1,8 @@
 // households, median income (ACS), renter share, typical rent ($/mo), share of jobs located here, and the industry mix of those jobs
 // industry mix order: health, education, tech/finance/professional, shops & food, construction, manufacturing, maritime, government & other, airport & tourism.
-// noCar: share of households without a car (approximate, from ACS neighbourhood figures).
+// noCar: share of households without a car (approximate, from ACS neighborhood figures).
 // flood: rough share of homes exposed to a severe coastal flood with about a foot of sea level rise (estimated from Climate Ready Boston maps).
-// Chelsea's mix is from 2017 state ES-202 data; the Boston neighbourhoods' mixes are estimates.
+// Chelsea's mix is from 2017 state ES-202 data; the Boston neighborhoods' mixes are estimates.
 const CORRIDOR=[
  {id:'chelsea',noCar:0.3,name:'Chelsea',hh:13716,median:72179,renter:0.74,rent:1956,jobs:0.08,sj:[0.1398, 0.0775, 0.169, 0.1602, 0.012, 0.0805, 0.0325, 0.2995, 0.0291],flood:0.25},
  {id:'eastboston',noCar:0.36,name:'East Boston',hh:16925,median:71520,renter:0.747,rent:2000,jobs:0.08,sj:[0.08, 0.03, 0.06, 0.15, 0.06, 0.03, 0.08, 0.16, 0.35],flood:0.3},

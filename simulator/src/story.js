@@ -305,7 +305,7 @@ function noteHead(txt){const nw=n=>['','One','Two','Three','Four','Five','Six','
   if((m=txt.match(/^(\d+) 311 requests? went unanswered[^;]*;[^,.]*(?:, most in (District \d+))?/)))return{head:(+m[1]===1?'A 311 request':nw(+m[1])+' 311 requests')+' went unanswered for six months'+(m[2]?(+m[1]===1?' in ':', most in ')+m[2]:''),sub:'Residents stopped calling. They haven’t forgotten.'};
   if((m=txt.match(/^City election: (.*)$/))){if(/every councillor kept/.test(m[1]))return{head:'Every councillor keeps their seat',sub:''};const n=m[1].split('; ').length;return{head:(n===1?'One councillor loses':nw(n)+' councillors lose')+' in the city election',sub:m[1].split('; ')[0].replace(/\.$/,'')+(n>1?'; and more':'')+'.'};}
   if((m=txt.match(/^(\S+) \S+ of ([^:]+): laid off by (.+?)\.?$/)))return{head:'Layoffs at '+m[3]+' reach '+m[2],sub:''};
-  if((m=txt.match(/^.+? of ([^,]+?)(?:,[^,]*,)? got (.+?) fixed, (fast|eventually)\b/)))return{head:(m[3]==='fast'?'Fixed fast: ':'Fixed, eventually: ')+m[2],sub:'A '+m[1]+' resident’s 311 request'};
+  if((m=txt.match(/^.+? of ([^,]+?)(?:,[^,]*,)? got (.+?) fixed, (fast|eventually)\b/)))return{head:(m[3]==='fast'?'Fixed fast: ':'Fixed, eventually: ')+m[2],sub:(/^[AEIOU]/.test(m[1])?'An ':'A ')+m[1]+' resident’s 311 request'};
   if((m=txt.match(/^(.+?) of ([^,]+), [^,]+, has left (\w+)/)))return{head:m[1]+' of '+m[2]+' has left '+m[3],sub:''};
   let h=txt.split(/(?<=[.!?])\s/)[0].replace(/^You /,'City Hall ').replace(/[.]$/,'');const c=h.indexOf(': ');if(c>20&&c<h.length-6)h=h.slice(0,c);
   if(h.length>95){const k=h.lastIndexOf(',',95);h=k>40?h.slice(0,k):h.slice(0,h.lastIndexOf(' ',92))+'…';}return{head:h,sub:''};}

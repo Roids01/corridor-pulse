@@ -45,7 +45,7 @@ const PT_SHARE=0.5;
 let SKILL_EXP_MA=0.6;
 // a firm's name: hospitals carry their real names; other employers are numbered
 // invented business names, steady for each firm (real hospitals keep their real names)
-const FIRM_PRE=['Harborview','Northgate','Seaview','Elm Street','Bellwether','Granite','Old Ferry','Copper Kettle','Bay State','Pine Hill','Union Square','Riverbend','Lantern','Keystone','Summit','Front Street','Two Bridges','Tidewater','Blue Door','Crescent','Ironside','Maple Row','Hilltop','Marina','Clearwater','Red Brick','Fairmount','Wharf Street','Saltbox','Oak & Anchor'];
+const FIRM_PRE=['Harborview','Northgate','Seaview','Elm Street','Bellwether','Granite','Old Ferry','Copper Kettle','Bay State','Pine Hill','Union Square','Riverbend','Lantern','Keystone','Saltmeadow','Front Street','Two Bridges','Tidewater','Blue Door','Crescent','Ironside','Maple Row','Hilltop','Marina','Clearwater','Red Brick','Fairmount','Wharf Street','Saltbox','Oak & Anchor'];
 const FIRM_NOUN={health:['Home Care','Family Clinic','Rehab','Dental','Pharmacy','Health Partners'],edu:['Learning Center','Academy','Tutoring','Early Learning','Language School'],prof:['Consulting','Analytics','Software','Accounting','Design Studio','Partners'],
   retail:['Market','Café','Bakery','Grill','Hardware','Variety','Taquería','Pizza'],build:['Builders','Construction','Roofing','Electric','Plumbing'],make:['Fabrication','Manufacturing','Foods','Printing','Metalworks'],
   sea:['Seafood','Fish Co.','Marine','Shipping','Docks'],other:['Logistics','Freight','Cleaning','Security','Services','Laundry'],air:['Hotel','Inn','Airport Parking','Catering','Travel']};
@@ -407,9 +407,9 @@ function avgMonthlyWage(M){let s=0,n=0;for(const h of M.hh)if(h.emp!==null){s+=h
 function wealthAll(M){const own=M.hh.filter(h=>h.owner);const fv=M.firms.reduce((a,f)=>a+Math.max(0,96*((f.revAvg||0)-(f.wb||0)-(f.energyCost||0))+f.cash-f.debt),0),each=own.length?fv/own.length:0;
   return M.hh.map(h=>{const z=M.zones&&M.zones[h.zone];return Math.max(0,h.savings)+(z&&!h.renter?(z.hp||0)*0.6:0)+(h.owner?each:0);});}
 function gini(arr){const a=arr.map(v=>Math.max(0,v)).sort((x,y)=>x-y);const n=a.length;let cum=0,s=0;for(let i=0;i<n;i++){cum+=a[i];s+=cum;}if(!cum)return 0;return(n+1-2*s/cum)/n;}
-function logEv(M,txt,kind){M.events.unshift({t:M.t,txt,kind:kind||''});if(M.events.length>60)M.events.pop();}
+function logEv(M,txt,kind){if(!M.events)M.events=[];M.events.unshift({t:M.t,txt,kind:kind||''});if(M.events.length>60)M.events.pop();}
 
-function step(M,P){CUR=M;if(M.zones&&!M.traits)assignTraits(M);
+function step(M,P){CUR=M;if(M.zones&&!M.traits)assignTraits(M);if(typeof econCycle==='function')econCycle(M);
   M.t++;const t=M.t;
   // ---- shocks ----
   const sh=M.shock;
@@ -419,6 +419,7 @@ function step(M,P){CUR=M;if(M.zones&&!M.traits)assignTraits(M);
   // after a pandemic, people stay cautious for a year: they hold on to more of their savings (as in 2020-21), so relief money is spent slowly
   if(pand)M.wary=12;else if(M.wary>0)M.wary--;
   if(sh.boom>0){M.A*=1.008;sh.boom--;}
+  if(sh.rentPush>0)sh.rentPush--;
   M.A*=1.0012;
   sectorShocks(M);M.remoteOn=!!P.remote;
   demography(M,P,t,avgWagePerSkill(M));if(M.lock)M.lock=M.lock.map(v=>Math.max(0,v-1));
@@ -783,7 +784,7 @@ function housing(M,P,t){regionMonth(M);if(M.zones)for(const z of M.zones)z.awayN
     // rents follow incomes, which grow with productivity as well as prices (recently about 1 point a year faster than inflation: Boston-area rents rose roughly 1.5–2.5% a year in 2025–26), plus local pressure
     // a whole neighboring city is a market far bigger than the slice simulated here: its rents follow the region more than its own few dozen moves
     const loc=z.town?0.4:1,anc=z.town?0.03:0.025;
-    let g=piR+0.0006+loc*wt*(0.0015*((z.v0||0.06)-v)/0.06+0.08*press)+anc*((z.rel||1)*avgR/z.rentU-1);z.rentU*=1+clampv(g,-0.01,0.012);z.occ=occ[i];z.vacancy=v;}
+    let g=piR+0.0006+loc*wt*(0.0015*((z.v0||0.06)-v)/0.06+0.08*press)+anc*((z.rel||1)*avgR/z.rentU-1)+(M.shock.rentPush>0?0.0055:0);z.rentU*=1+clampv(g,-0.01,M.shock.rentPush>0?0.016:0.012);z.occ=occ[i];z.vacancy=v;}
   if(t%12===0){const top=Z.slice().sort((a,b)=>b.yrDisplaced-a.yrDisplaced)[0];const tot=Z.reduce((a,z)=>a+z.yrDisplaced,0);
     if(tot>0)logEv(M,tot+' households were priced out of their neighborhood this year'+(top.yrDisplaced?', most from '+top.name:''),tot>=10*M.nh/NH?'bad':'');
     for(const z of Z)z.yrDisplaced=0;}}
@@ -801,6 +802,8 @@ function applyShock(M,kind){CUR=M;const t=M.t;
   if(kind==='pandemic'){M.shock.pandemic=8;logEv(M,'Pandemic: people stay home, many cannot work','shock');}
   if(kind==='bank'){M.bank.capital*=0.25;logEv(M,'Bank loses most of its capital','shock');}
   if(kind==='stimulus'){const amt=1.5*avgMonthlyWage(M);for(const h of M.hh){h.savings+=amt;}M.gov.debt+=amt*M.nh;logEv(M,'Stimulus checks sent to every household','shock');}
+  if(kind==='slump'){M.wary=12;addSectorShock(M,'prof',['exp','hh'],0.52,16,'Business services are recovering');addSectorShock(M,'build',['exp','hh'],0.4,18,'Construction is picking up again');addSectorShock(M,'make',['exp'],0.55,14,'Factory orders are back');addSectorShock(M,'retail',['hh','exp'],0.68,14,'Shoppers are back');addSectorShock(M,'air',['exp'],0.65,12,'Travel has recovered');addSectorShock(M,'other',['hh','exp'],0.8,14);addSectorShock(M,'sea',['exp'],0.8,12);logEv(M,'National recession: demand falls across the economy for about a year','shock');}
+  if(kind==='rentpush'){M.shock.rentPush=12;logEv(M,'Investors bid up rents across the region for a year','shock');}
   if(kind==='boom'){M.shock.boom=12;logEv(M,'New technology lifts productivity','shock');}
   if(kind==='techbust'){addSectorShock(M,'prof',['exp','hh'],0.6,18,'Tech and finance demand is back to normal');logEv(M,'Tech downturn: demand for the region’s tech, finance and professional services falls 40% for 18 months','shock');}
   if(kind==='research'){addSectorShock(M,'health',['exp','gov'],0.75,24,'Research funding restored');addSectorShock(M,'edu',['exp','gov'],0.75,24);logEv(M,'Federal research funding cut: hospitals and universities lose a quarter of their outside and public funding for two years','shock');}

@@ -5,7 +5,7 @@ const CATNAME={rapid:'Rapid transit community',rail:'Commuter rail community',ad
 const VIEW={k:1,x:0,y:0};
 const MAPM={metric:'unemp',sel:-1,hover:-1,dots:null,firmPts:null,proj:null,paths:null,seenMoves:0,trails:[],w:0,h:0,dprw:0,leaf:null,viewKey:null,extra:null};
 const METRICS={
-  unemp:{desc:"Share of each place's workforce without a job.",label:'Unemployment',fmt:v=>v.toFixed(1)+'%'},
+  unemp:{desc:"Share of each place’s workforce without a job.",label:'Unemployment',fmt:v=>v.toFixed(1)+'%'},
   income:{desc:'Median monthly income before tax.',label:'Income',fmt:v=>withScale(()=>fmt$(v))+'/mo'},
   rent:{desc:'Typical monthly rent.',label:'Rent',fmt:v=>withScale(()=>fmt$(v))+'/mo'},
   burden:{desc:'Share of renters paying more than 30% of income in rent.',label:'Rent burden',fmt:v=>Math.round(v)+'%'},
@@ -202,7 +202,7 @@ function drawHospitals(ctx,M){if(!M.zones)return;const many=GEOS().length>30,sc=
     const[x,y]=MAPM.proj(g);if(x<-20||y<-20||x>MAPM.w+20||y>MAPM.h+20)continue;const s=clampv((many?3.5:5)+Math.sqrt(f.beds||100)/(many?9:6),4,12)*Math.min(1.6,sc);
     ctx.fillStyle='#fff';ctx.strokeStyle='#c62828';ctx.lineWidth=1.2;ctx.beginPath();ctx.rect(x-s,y-s,2*s,2*s);ctx.fill();ctx.stroke();ctx.fillStyle='#c62828';ctx.fillRect(x-s*0.22,y-s*0.7,s*0.44,s*1.4);ctx.fillRect(x-s*0.7,y-s*0.22,s*1.4,s*0.44);
     if(!many||sc>=1.3){ctx.font='600 10px "IBM Plex Sans", sans-serif';ctx.textAlign='left';ctx.lineWidth=3;ctx.strokeStyle=TOK['--surface'];ctx.strokeText(f.short||f.name,x+s+3,y+3);ctx.fillStyle='#b71c1c';ctx.fillText(f.short||f.name,x+s+3,y+3);}
-    hitAdd(x-s,y-s,x+s,y+s,f.name+' · about '+(f.beds||0).toLocaleString('en-US')+' beds · '+f.workers.length+' simulated staff, '+f.workers.filter(h=>h.rn).length+' of them nurses · '+gap+'% of the region\'s hospital nursing posts unfilled');}}
+    hitAdd(x-s,y-s,x+s,y+s,f.name+' · about '+(f.beds||0).toLocaleString('en-US')+' beds · '+f.workers.length+' simulated staff, '+f.workers.filter(h=>h.rn).length+' of them nurses · '+gap+'% of the region’s hospital nursing posts unfilled');}}
 // everything standing or going up: the office district, new offices and labs, new homes and conversions (and, for the 3D view, the existing homes)
 function collectBuildings(M,showStock,homes){  const items=[];
   M.zones.forEach((z,zi)=>{const occ=1-(z.wvac||0);

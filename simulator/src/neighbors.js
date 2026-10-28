@@ -88,7 +88,7 @@ function govBudgetLines(M,G,r,h,t,a){const pr=a.pr,ratio=k=>pr.spend[k]/(G.need[
 
 // ---- the School Committee: five Chelsea families with kids in the schools ----
 function scNeighborsMonth(M,SC,t){const H=M.hall;if(!H)return;
-  if(!SC.res&&M.t-SC.t0>=1){const used=new Set();SC.res=[];const hh=M.hh.filter(h=>h.zone===H.z&&h.kids&&h.kids.length);const kinds=[[h=>h.renter&&h.emp!==null,'a renter raising kids'],[h=>h.renter&&h.emp===null&&!h.ret,'a parent between jobs'],[h=>!h.renter,'a homeowner with kids in school'],[h=>h.renter&&!h.car,'a family without a car'],[h=>h.kids.length>=3,'a big family']];
+  if(!SC.res&&M.t-SC.t0>=1){const used=new Set();SC.res=[];const hh=M.hh.filter(h=>h.zone===H.z&&h.kids&&h.kids.length);const kinds=[[h=>h.renter&&h.emp!==null,'a renter raising kids'],[h=>h.renter&&h.emp===null&&!h.ret,'a parent between jobs'],[h=>!h.renter,'a homeowner with kids in school'],[h=>h.renter&&!h.car,'a parent without a car'],[h=>h.kids.length>=3,'a parent in a big family']];
     for(const[test,d0]of kinds){let h=hh.find(x=>!used.has(x.uid)&&test(x)),d=d0;if(!h){h=hh.find(x=>!used.has(x.uid));if(h)d=descOf(h);}if(!h)continue;used.add(h.uid);SC.res.push({uid:h.uid,name:resName(h.uid),nb:nbOf(H,h),d:H.nd?distOf(H,h):undefined,desc:d,here:true});}}
   if(!SC.res)return;const idx=new Map();for(const h of M.hh)idx.set(h.uid,h);const bud=SC.budgets!==SC.resBud;SC.resBud=SC.budgets;
   for(const r of SC.res){if(!r.here)continue;const h=idx.get(r.uid);if(!h||h.zone!==H.z){r.here=false;diaryAdd(r,t,'Moved out of Chelsea; the kids changed schools.','','bad');continue;}
@@ -127,4 +127,36 @@ if(typeof EVENTS!=='undefined')EVENTS.push(
 function hiddenNumbers(M,hh){const n=hh.length||1,emp=hh.filter(h=>h.emp!==null),ren=hh.filter(h=>h.renter);
   return{n:hh.length,shared:hh.filter(h=>h.dbl||h.guests>0).length/n,cash:emp.length?emp.filter(h=>h.cash).length/emp.length:0,inel:hh.filter(h=>h.inel).length/n,lep:hh.filter(h=>h.lep).length/n,fb:hh.filter(h=>h.fb).length/n,
     inelOut:hh.filter(h=>h.inel&&h.emp===null&&!h.ret).length};}
+
+// ---- how each place feels about you, for the mood maps and for petitions (no drawing here) ----
+const COUNTY_SHORT={Berkshire:'Berk.',Franklin:'Frank.',Worcester:'Worc.',Middlesex:'Midd.',Essex:'Essex',Hampshire:'Hamp.',Norfolk:'Norf.',Suffolk:'Suff.',Hampden:'Hmpdn.',Bristol:'Brist.',Plymouth:'Plym.',Barnstable:'Barn.',Dukes:'Dukes',Nantucket:'Nant.'};
+const MA_COUNTIES=['Suffolk','Middlesex','Essex','Norfolk','Plymouth','Bristol','Barnstable','Dukes','Nantucket','Worcester','Hampden','Hampshire','Franklin','Berkshire'];
+const WORRY={tax:'taxes',schools:'schools',safety:'safety',roads:'streets',housing:'rents',jobs:'jobs',env:'air and parks',econ:'the economy',rent:'rents',transit:'the T',svc:'local services',health:'health coverage'};
+function hallMoodUnits(M,H){if(!H.nd)return null;const c=H._moodC;if(c&&c.t===M.t)return c.u;const sum=[],w=[],K=MOOD_K,pk=[];for(let i=0;i<H.nd;i++){sum.push(0);w.push(0);pk.push({});}
+  for(const h of M.hh){if(h.zone!==H.z||h.townMood===undefined)continue;const i=distOf(H,h),wt=(h.renter?0.8:1.4)*((h.age||40)>55?1.3:1);sum[i]+=wt*approve(h.townMood);w[i]+=wt;const pp=moodParts(M,H,h);for(const k of K)pk[i][k]=(pk[i][k]||0)+pp[k];}
+  H.dAp=H.dAp||{};const mo=(M.t-1)%12;if(!H.dAp.t0||M.t-H.dAp.t0>=6&&mo%6===0){H.dAp.prev=H.dAp.cur;H.dAp.cur=sum.map((s,i)=>w[i]?s/w[i]:0.5);H.dAp.t0=M.t;}
+  const u=[];for(let i=0;i<H.nd;i++){const b=H.board.find(x=>x.i===i&&/^District/.test(x.seat)),v=w[i]?sum[i]/w[i]:0.5;u.push({k:String(i+1),i,name:distWhere(H,{seat:'District '+(i+1)})||'District '+(i+1),sub:b?cTitle(H)+' '+b.name:'',v,d:H.dAp.prev?v-H.dAp.prev[i]:null,worry:WORRY[b?K.slice().sort((x,y)=>pk[i][x]*b.w[x]-pk[i][y]*b.w[y])[0]:'tax']});}
+  H._moodC={t:M.t,u};return u;}
+function govMoodUnits(M,G){const c=G._moodC;if(c&&c.t===M.t)return c.u;const A={};
+  for(const h of M.hh){const k=govCounty(M,h);if(!k)continue;const p=govMoodParts(M,G,h);let s=0;for(const q in p)s+=clampv(p[q],-0.5,0.5);const m=lean(h)+0.05+(G.honey>0?0.1:0)+(G.buzz||0)+squash(s),wt=(h.renter?0.8:1.3)*((h.age||40)>55?1.3:1);
+    const a=A[k]||(A[k]={w:0,y:0,p:{},n:0});a.w+=wt;a.y+=wt*approve(m);a.n++;for(const q in p)a.p[q]=(a.p[q]||0)+p[q];}
+  G.cAp=G.cAp||{};const mo=(M.t-1)%12;if(!G.cAp.t0||M.t-G.cAp.t0>=6&&mo%6===0){G.cAp.prev=G.cAp.cur;G.cAp.cur={};for(const k in A)G.cAp.cur[k]=A[k].y/A[k].w;G.cAp.t0=M.t;}
+  const u=MA_COUNTIES.filter(k=>A[k]).map(k=>{const a=A[k],v=a.y/a.w,wq=Object.keys(a.p).sort((x,y)=>a.p[x]-a.p[y])[0];return{k,name:k,short:COUNTY_SHORT[k]||k,sub:'',v,d:G.cAp.prev&&G.cAp.prev[k]!==undefined?v-G.cAp.prev[k]:null,worry:WORRY[wq]||wq};});
+  G._moodC={t:M.t,u};return u;}
+function schoolMoodUnits(M,SC){const H=M.hall;if(!H||!H.nd)return null;const c=SC._moodC;if(c&&c.t===M.t)return c.u;const dq=k=>(SC.q[k]-SC.q0[k])/30;
+  const D=[];for(let i=0;i<H.nd;i++)D.push({n:0,kids:0,noCar:0,rent:0,s:0});let all=0,alln=0;
+  for(const h of M.hh){if(h.zone!==H.z||!h.kids||!h.kids.length)continue;const i=distOf(H,h),d=D[i];const s=0.45*dq('teachers')+(h.car?0.08:0.35)*dq('bus')+0.2*dq('build')+(h.renter?0.2:0.05)*dq('ell')+0.15*dq('sped')+0.15*dq('support');
+    d.n++;d.s+=s;d.noCar+=h.car?0:1;d.rent+=h.renter?1:0;all+=s;alln++;}
+  const mean=alln?all/alln:0;SC.dAp=SC.dAp||{};const mo=(M.t-1)%12;const vals=D.map(d=>clampv(SC.approval+(d.n?d.s/d.n-mean:0)*3,0.03,0.97));if(!SC.dAp.t0||M.t-SC.dAp.t0>=6&&mo%6===0){SC.dAp.prev=SC.dAp.cur;SC.dAp.cur=vals;SC.dAp.t0=M.t;}
+  const L={teachers:'class sizes',bus:'late buses',build:'old buildings',ell:'English learner classes',sped:'special education',support:'counselors and aides'};
+  const u=D.map((d,i)=>{const b=SC.board[i],wt={teachers:1,bus:d.n?0.2+1.4*d.noCar/d.n:0.3,build:0.4,ell:d.n?0.2+d.rent/d.n*0.6:0.3,sped:0.5,support:0.5};const wk=Object.keys(wt).sort((x,y)=>(dq(x)-0.04)*wt[x]-(dq(y)-0.04)*wt[y])[0];
+    return{k:String(i+1),name:distWhere(H,{seat:'District '+(i+1)})||'District '+(i+1),sub:b?'Member '+b.name:'',v:vals[i],d:SC.dAp.prev?vals[i]-SC.dAp.prev[i]:null,worry:L[wk]};});
+  SC._moodC={t:M.t,u};return u;}
+function repMoodUnits(M,R){const c=R._moodC;if(c&&c.t===M.t)return c.u;const part=R.party&&typeof polPartisan==='function'?polPartisan(R):0,T={};
+  for(const h of repHH(M,R)){let s=(h.emp===null&&!h.ret?-0.3:0)+((M.stateAid||1)-1)*0.6+(R.boost||0)+(R.helpedSet&&R.helpedSet.includes(h.uid)?0.4:0)+(R.alignBuzz||0)+part;const z=M.zones[h.zone];s+=((z.svc||1)-1)*0.2;
+    const a=T[h.zone]||(T[h.zone]={n:0,y:0,jobs:0,rent:0,svc:0});a.n++;a.y+=approve(lean(h)+0.12+squash(s+(R.repu||0)));if(h.emp===null&&!h.ret)a.jobs++;if(h.renter&&(h.burden||0)>0.4)a.rent++;a.svc+=(z.svc||1)<0.98?1:0;}
+  R.dAp=R.dAp||{};const mo=(M.t-1)%12;const cur={};for(const k in T)cur[k]=T[k].y/T[k].n;if(!R.dAp.t0||M.t-R.dAp.t0>=6&&mo%6===0){R.dAp.prev=R.dAp.cur;R.dAp.cur=cur;R.dAp.t0=M.t;}
+  const u=R.parts.filter(p=>T[p.zi]).map(p=>{const a=T[p.zi],z=M.zones[p.zi],w=[['jobs',a.jobs/a.n*3],['rents',a.rent/a.n],['local services',a.svc/a.n*0.8],['state aid',(M.stateAid||1)<0.99?0.3:0]].sort((x,y)=>y[1]-x[1])[0][0];
+    return{k:String(p.zi),name:z.name+(p.share<0.95?' (part)':''),sub:a.n+' households',v:cur[p.zi],d:R.dAp.prev&&R.dAp.prev[p.zi]!==undefined?cur[p.zi]-R.dAp.prev[p.zi]:null,worry:w};});
+  R._moodC={t:M.t,u};return u;}
 if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{hiddenNumbers,scNeighborsMonth,repNeighborsMonth,neighborsMonth,govNeighborsMonth,nbOf,diaryAdd});

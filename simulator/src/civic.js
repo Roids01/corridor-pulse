@@ -182,7 +182,7 @@ function bigFirm(M,H){return M.firms.filter(f=>f.zone===H.z&&!isHealth(f)).sort(
 function eventPick(M,H,t){const mo=(t-1)%12;const ok=EVENTS.filter(e=>(e.rep||!H.events.includes(e.id))&&(typeof eventAllowed!=='function'||eventAllowed(H,e.id))&&e.when(M,H,mo));if(!ok.length)return null;return ok[Math.floor(hallRnd(H)*ok.length)];}
 const evS=(v,M,H)=>typeof v==='function'?v(M,H):v;// event text can depend on who is involved
 function eventChoose(M,H,i){const P=H.pending;if(!P||P.kind!=='event')return;const e=EVENTS.find(x=>x.id===P.id),c=e&&e.ch[i];if(!c)return;const title=evS(e.title,M,H),l=evS(c.l,M,H);c.fx(M,H);
-  hallNote(H,M.t,title+': '+l.replace(/^./,x=>x.toLowerCase())+'.',  'info');if(typeof paper==='function'&&H.paper)paper(H,M.t,title,'City Hall’s choice: '+l.replace(/^“|”$/g,'').replace(/[.]$/,'')+'.');H.pending=null;H.lastChoice={id:e.id,i,t:M.t,title,l};}
+  hallNote(H,M.t,title+': you chose “'+l.replace(/^“|”$/g,'').replace(/[.]$/,'')+'.”',  'info');if(typeof paper==='function'&&H.paper)paper(H,M.t,title,'City Hall’s choice: '+l.replace(/^“|”$/g,'').replace(/[.]$/,'')+'.');H.pending=null;H.lastChoice={id:e.id,i,t:M.t,title,l};}
 // things that come back months later
 function laterMonth(M,H,t){const z=M.zones[H.z];for(const L of H.later){if(L.done||t<L.t)continue;L.done=true;
   if(L.id==='units'){const u=Math.max(1,Math.round(L.n/H.scale));z.units+=u;z.added=(z.added||0)+u;if(L.aff)H.builtAff+=L.aff;hallNote(H,t,(L.n>=400?'The new buildings opened: ':'The waterfront building opened: ')+L.n+' apartments'+(L.aff?', '+L.aff+' of them affordable':'')+'.','good');}

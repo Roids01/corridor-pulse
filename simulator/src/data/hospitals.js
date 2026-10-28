@@ -1,6 +1,6 @@
 // ===== Hospitals =====
 // Acute-care and rehabilitation hospitals in the simulated places (Greater Boston, and more across the state for the Massachusetts map): name, approximate staffed beds (rounded; published figures vary by year
-// and count), the town (Greater Boston) and, inside the corridor, the neighbourhood. Positions are given for the corridor's hospitals.
+// and count), the town (Greater Boston) and, inside the corridor, the neighborhood. Positions are given for the corridor's hospitals.
 // The model gives these names to the health-care employers in each place, largest first; the rest are clinics, practices and care homes.
 const HOSPITALS=[
  {n:'Massachusetts General Hospital',s:'Mass General',beds:1050,town:'boston',cor:'westend',p:[-71.0694,42.3627]},

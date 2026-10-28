@@ -84,7 +84,8 @@ function schoolMonth(M,P,t){const SC=M.school,H=M.hall;if(!SC)return;if(typeof s
   if(SC.pending&&SC.pending.kind==='intro'&&t-SC.pending.t>=1)SC.pending=null;
   if(!SC.pending){
     if((t-1)%12===3&&!SC.flags['bud'+Math.floor(m/12)]){SC.flags['bud'+Math.floor(m/12)]=1;SC.offer=scOffer(M,SC);SC.pending={kind:'budget',t};scNote(SC,t,'Budget season. The city is offering '+fmtM(SC.offer)+' for next year, '+(((SC.offer/SC.budget)-1)*100).toFixed(1)+'% more than this year.','info');}
-    else{const left=SC_SCENES.filter(x=>!SC.seen.includes(x.id)&&x.id!=='sc-t2').length,monthsLeft=(SC.term||24)-m;// when more stories are waiting than a two-month pace allows, they come monthly
+    else if(typeof ldSchedule==='function'&&ldSchedule(M,SC,'school',t)){}
+    else{const left=SC_SCENES.filter(x=>!SC.seen.includes(x.id)&&x.id!=='sc-t2'&&!x.ld).length,monthsLeft=(SC.term||24)-m;// when more stories are waiting than a two-month pace allows, they come monthly
       const paced=t-(SC.lastSceneT||-9)>=(left*2>monthsLeft?1:2);const ok=SC_SCENES.filter(s=>!SC.seen.includes(s.id)&&(s.at!==undefined?m>=s.at&&m<=s.at+6:(paced||s.pri)&&s.when&&s.when(M,SC)));const sc=ok.filter(s=>s.at!==undefined).sort((a,b)=>a.at-b.at)[0]||ok.find(s=>s.pri)||ok[0];
       if(sc){SC.pending={kind:'scene',id:sc.id,t};SC.seen.push(sc.id);SC.lastSceneT=t;}}}
   else if(SC.pending.kind==='budget'&&t-SC.pending.t>=3){const p=scBase(SC);let pr=scProject(SC,p);let n=0;while(pr.gap>0.001&&n<200){for(const l of SC_LINES)p.d[l.k]-=0.1;pr=scProject(SC,p);n++;}const w=scWhip(M,SC,p);if(w.yes<5)scPcVotes(M,SC,p,5-w.yes);const r=scSubmit(M,SC,p);if(!r.ok){SC.pending=null;}scNote(SC,t,'You didn’t file a budget, so the superintendent’s level-funded budget went to a vote.','warn');}
@@ -156,7 +157,7 @@ const SC_SCENES=[
     ch:[{l:'Open a newcomer academy',n:'Costs money now; students get a real start',fx:(M,SC)=>{scFl(M,SC,'newcomer','academy');SC.newcomers+=1;SC.lines.ell+=0.6;SC.q.ell+=4;polBump(SC,'dsa',10);polBump(SC,'dem',4);polBump(SC,'rep',-4);}},
       {l:'Spread them across classrooms with extra aides',n:'Cheaper; harder on every teacher',fx:(M,SC)=>{scFl(M,SC,'newcomer','spread');SC.newcomers+=1;SC.lines.ell+=0.25;SC.q.teachers-=2;polBump(SC,'ind',2);}},
       {l:'Wait for the state to pay first',n:'Money safe; students wait',fx:(M,SC)=>{scFl(M,SC,'newcomer','wait');SC.newcomers+=2;SC.q.ell-=4;polBump(SC,'rep',4);polBump(SC,'dsa',-8);polRad(SC,'dsa',6);}}]},
-  {id:'sc-bus',when:(M,SC)=>scMon(M,SC)>=6&&(SC.q.bus<52||scMon(M,SC)>=9),who:()=>'The transportation director',txt:()=>'“Our bus contractor can’t hire drivers. They cancelled eleven routes this week and they want 18% more to keep the contract. Special-education vans are the worst: kids waiting an hour.”',
+  {id:'sc-bus',when:(M,SC)=>scMon(M,SC)>=6&&(SC.q.bus<52||scMon(M,SC)>=9),who:()=>'The transportation director',txt:()=>'“Our bus contractor can’t hire drivers. They canceled eleven routes this week and they want 18% more to keep the contract. Special-education vans are the worst: kids waiting an hour.”',
     ch:[{l:'Pay the 18%',n:'Buses come; the money comes from somewhere',fx:(M,SC)=>{scFl(M,SC,'bus','pay');SC.lines.bus*=1.18;SC.q.bus+=8;SC.lines.mat-=0.2;}},
       {l:'Buy our own buses and hire drivers',n:'Costs up front; control later',fx:(M,SC)=>{scFl(M,SC,'bus','own');SC.lines.bus*=1.08;SC.q.bus+=4;SC.pc=Math.max(0,SC.pc-8);polBump(SC,'dem',4);polBump(SC,'lib',-4);}},
       {l:'Give high schoolers MBTA passes and keep buses for the young and for special education',n:'Cheaper; some families object',fx:(M,SC)=>{scFl(M,SC,'bus','passes');SC.lines.bus*=1.04;SC.q.bus+=3;polBump(SC,'ind',3);}}]},

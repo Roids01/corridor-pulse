@@ -73,7 +73,7 @@
   let pulse=null;
   async function pollPulse(){try{const r=await fetch('/api/pulse?days=1');if(r.ok)pulse=await r.json();}catch(e){}}
   pollPulse();setInterval(pollPulse,600000);
-  // today's numbers for "Start from today's numbers": the collector's figures where it has them, otherwise the snapshot built into the page
+  // today's numbers for "Start from today’s numbers": the collector's figures where it has them, otherwise the snapshot built into the page
   window.__liveData=()=>{const E=pulse&&pulse.econ,L=JSON.parse(JSON.stringify(LIVE_SNAPSHOT));if(!E)return L;
     if(E.unemp)L.unemp={v:E.unemp.value,label:E.unemp.label};if(E.cpi&&E.cpi.change!=null)L.infl={v:E.cpi.change,label:E.cpi.label};
     if(E.rent&&E.rent.change!=null)L.rent={v:E.rent.change,label:E.rent.label};if(E.rate)L.rate={v:E.rate.value,label:E.rate.label};if(E.mort)L.mort={v:E.mort.value,label:E.mort.label};return L;};

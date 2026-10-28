@@ -179,7 +179,7 @@ const GEVENTS=[
     ch:[{l:'Send the rebates, as the law requires',n:'Popular; nothing left for programs',fx:(M,G)=>{G.buzz+=0.05;}},
       {l:'Ask the Legislature to suspend 62F and spend it',n:'The House says no; the Senate is tempted',fx:(M,G)=>{if(stRnd(G)<0.3){G.rainy+=G.lastMiss*0.5;G.spend.other+=G.lastMiss*0.3;}else G.buzz-=0.04;}}]}];
 function govEventPick(M,G,t){const mo=(t-1)%12;const ok=GEVENTS.filter(e=>!G.events.includes(e.id)&&e.when(M,G,mo));return ok.length?ok[Math.floor(stRnd(G)*ok.length)]:null;}
-function govEventChoose(M,G,i){const P=G.pending;if(!P||P.kind!=='event')return;const e=GEVENTS.find(x=>x.id===P.id),c=e&&e.ch[i];if(!c)return;c.fx(M,G);govNote(G,M.t,e.title+': '+c.l.toLowerCase()+'.','info');gpaper(G,M.t,e.title,'The Governor: '+c.l.toLowerCase());G.pending=null;}
+function govEventChoose(M,G,i){const P=G.pending;if(!P||P.kind!=='event')return;const e=GEVENTS.find(x=>x.id===P.id),c=e&&e.ch[i];if(!c)return;const ti=typeof e.title==='function'?e.title(M,G):e.title;c.fx(M,G);govNote(G,M.t,ti+': you chose “'+c.l.replace(/^“|”$/g,'').replace(/[.]$/,'')+'.”','info');gpaper(G,M.t,ti,'The Governor: '+c.l.toLowerCase());G.pending=null;}
 
 // ---- people in the corner office ----
 const GSCENES=[
@@ -257,7 +257,7 @@ function govMonth(M,P,t){const G=M.gov2;if(!G||G.over)return;const mo=(t-1)%12;i
   if(G.uninsured>0.04)M.healthCap=Math.min(M.healthCap||1,1-(G.uninsured-0.03)*0.5);
   if(G.later)for(const L of G.later){if(L.done||t<L.t)continue;L.done=true;if(L.id==='tfixed'){for(const l of ['Red','Orange','Blue'])if(M.transit.status[l]>1){M.transit.status[l]=1;delete M.transit.out[l];}M.transit.forceTT=true;govNote(G,t,'The MBTA lifted the last slow zones: the subway runs at full speed for the first time in years.','good');}}
   for(const bl of G.bills)if(bl.status==='pending'&&t>=bl.due)govBillVote(M,G,bl,P);
-  govMood(M,G);if(typeof polGovMonth==='function')polGovMonth(M,G,t);if(typeof govNeighborsMonth==='function')govNeighborsMonth(M,G,t);if(typeof ledgerMonth==='function'&&!G.ai){ledgerMonth(M,G,'gov',t);if(!G.pending&&pressPick(M,G,t))G.pending={kind:'event',id:'gpress',t};}
+  govMood(M,G);if(typeof polGovMonth==='function')polGovMonth(M,G,t);if(typeof govNeighborsMonth==='function')govNeighborsMonth(M,G,t);if(typeof ledgerMonth==='function'&&!G.ai){ledgerMonth(M,G,'gov',t);if(typeof ldSchedule==='function')ldSchedule(M,G,'gov',t);}
   // calendar
   if(mo===0&&!G.pending){G.pending={kind:'budget',t};}
   if(mo===3&&G.pending&&G.pending.kind==='budget'){const base=govBase(G);const bill=legislate(M,G,base);govSign(M,G,bill,[]);govNote(G,t,'You never filed a budget, so the Legislature wrote its own and you signed it.','warn');}

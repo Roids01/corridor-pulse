@@ -1,6 +1,6 @@
 // Universities, colleges and community colleges in Greater Boston and the corridor.
 // t: research university, college (four-year), cc (community college). s: approximate enrolment (students).
-// gb: the town it is in (Greater Boston map); cz: the corridor neighbourhood, when it is on the corridor map.
+// gb: the town it is in (Greater Boston map); cz: the corridor neighborhood, when it is on the corridor map.
 // Locations and enrolments are approximate, from the institutions' public figures.
 const COLLEGES=[
  {n:'Harvard University',t:'research',s:25000,lat:42.3770,lon:-71.1167,gb:'cambridge',cz:'cambridge'},
