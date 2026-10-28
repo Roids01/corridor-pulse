@@ -87,6 +87,89 @@ function hallDeals(M,H,p,w){if(!w||!w.members)return[];const out=[];
 function acceptDeal(H,p,d){p.deals=p.deals||[];p.deals.push(d);if(d.cond==='levy2')p.levy=Math.min(p.levy,2);}
 
 // ---- the public hearing: who shows up and what they say ----
+// ---- the hearing: what each speaker says comes from their own household in the simulation, worded a different way each time ----
+const hd$=(M,v)=>'$'+(Math.round(v*(M.money||1)/50)*50).toLocaleString('en-US');
+const hNum=n=>['no','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'][n]||String(n);
+const hMonths=n=>n>=24?'two years':n>=12?'over a year':hNum(Math.max(1,n))+' month'+(n===1?'':'s');
+function hLaid(h){const s=(h.story||[]).slice().reverse().find(x=>/^Laid off/.test(x.txt));if(!s)return'';
+  const m=/^Laid off when (.+) closed/.exec(s.txt);if(m)return'when '+m[1].replace(/^an? /,'the ')+' closed';const n=/^Laid off by (.+)$/.exec(s.txt);return n?'when '+n[1]+' cut staff':'';}
+// every option that fits this household; the hearing picks one it hasn't used yet
+function hearOpts(M,H,h,k,where){const O=[],kids=h.kids||[],nk=kids.length,young=kids.filter(a=>a<5).length,rent=typeof rentOf==='function'?rentOf(M,h):0,firm=h.firm&&typeof firmLabel==='function'?firmLabel(h.firm):'';
+  const add=(who,txt)=>O.push([who,txt]);
+  if(k==='jobs'){
+    if(h.emp===null&&!h.ret){const l=hLaid(h);
+      if(l)add('a worker','“I lost my job '+(h.unemp<=1?'last month, '+l:l+', '+hMonths(h.unemp)+' ago')+'. I’ve applied everywhere from Everett to the airport.”');
+      if(h.inel)add('a worker','“I don’t qualify for unemployment, so I take day work when it comes. Some weeks it doesn’t.”');
+      else if(h.unemp>12)add('a worker','“My unemployment ran out months ago. '+(nk?'My '+(nk>1?'kids':'kid')+' don’t know how close we are.':'I’m behind on everything.')+'”');
+      else add('a worker','“'+hMonths(h.unemp).replace(/^./,c=>c.toUpperCase())+' out of work. The unemployment check is about half what I used to make.”');}
+    if(h.emp!==null){
+      if(h.ptx)add('a part-time worker','“I get about twenty hours a week'+(firm?' at '+firm:'')+'. I ask for more every week, and every week it’s “next month.”'+(nk?' I have '+hNum(nk)+(nk>1?' kids':' kid')+' to feed.':'')+'”');
+      if(h.pt)add('a parent','“I cut back to part-time because full-time day care would cost more than I make.”');
+      if(h.cash)add('a worker','“I get paid in cash. When the boss is short, I’m short, and there’s no one to call.”');
+      if(h.renter&&h.burden>=0.4)add('a worker','“I work full-time'+(firm?' at '+firm:'')+' and the rent still takes '+Math.round(h.burden*100)+'% of my pay.”');
+      add('a worker','“I do two part-time jobs and still can’t make the rent.”');}
+    if(h.dis)add('a resident','“I can’t work anymore, and the disability check doesn’t cover rent and food both.”');}
+  if(k==='housing'){
+    if(h.dbl)add('a renter','“We share a two-bedroom with another family: '+(nk?hNum(nk+2)+' kids between us':'six adults')+', one bathroom. It’s that or leave Chelsea.”'.replace('leave Chelsea','leave '+(H.name||'the city')));
+    if(h.renter&&!h.sub&&rent>0&&h.burden>=0.5)add('a renter','“Our rent is '+hd$(M,rent)+' a month. That’s more than half of everything we bring in.”');
+    if(h.renter&&!h.sub&&rent>0&&nk)add('a parent','“The rent went up again: '+hd$(M,rent)+' now. We have '+hNum(nk)+(nk>1?' kids':' kid')+' and nowhere else to go.”');
+    if(h.renter&&!h.sub&&(h.age||40)>=60)add('a longtime renter','“I’ve lived here '+Math.max(15,Math.round(((h.age||60)-35)/5)*5)+' years. The new owner wants everyone out by June.”');
+    if(h.renter&&!h.sub&&(h.gross||0)*(M.money||1)*12<45000)add('a renter','“I’ve been on the waiting list for a housing voucher for six years. Six.”');
+    if(h.renter&&h.sub)add('a tenant in public housing','“The heat in our building went out twice this winter. The repairs list is two years long.”');
+    add('a renter','“My lease is up in the summer, and the landlord already told us it’s going up.”');}
+  if(k==='tax'){
+    if(!h.renter&&h.ret)add('a homeowner','“I’m '+Math.floor(h.age||70)+' and on a fixed income. My tax bill went up again. I can’t keep doing this.”');
+    if(!h.renter&&nk)add('a homeowner','“We bought here because it was the one place we could afford. The tax bill keeps climbing faster than our pay.”');
+    if(!h.renter)add('a landlord','“I own a triple-decker. Every increase on my bill ends up on my tenants’ rent. There’s nowhere else for it to go.”');
+    add('a homeowner','“Water, sewer, taxes: every bill from City Hall goes up, and the street looks the same.”');}
+  if(k==='schools'){
+    const sk=kids.filter(a=>a>=5&&a<18);if(sk.length)add('a parent','“My '+Math.floor(sk[0])+'-year-old’s class has 28 kids and no reading specialist.”');
+    if(nk&&h.lep)add('a parent','“The notices from school come home in English. I find out what happened from my son.”');
+    if(nk)add('a parent','“The after-school program has a waiting list. I leave work early three days a week.”');
+    if(h.firm&&SECTORS[h.firm.sec||0]&&/educ/i.test(SECTORS[h.firm.sec||0].name))add('a teacher','“We lost two aides last year. Tell me which kids don’t get help.”');
+    add('a grandparent','“My grandkids’ school still has the windows that don’t open. In June it’s ninety degrees in that classroom.”');}
+  if(k==='safety'){
+    add('a resident','“It took twenty minutes for an ambulance to come'+(where?where.replace(/^ from/,' to'):'')+'.”');
+    if(firm||h.owner)add('a shop owner','“Three break-ins on our block since the fall and nobody comes.”');
+    if(nk)add('a parent','“My kids can’t walk to the park after dark. That’s not how it was.”');
+    if(h.ret)add('a retiree','“I don’t go out after dark anymore. I used to walk every night.”');}
+  if(k==='roads'){
+    if(h.car)add('a driver','“The potholes on my street have been there since March.”');
+    if(nk)add('a parent','“The crosswalk by the school has no signal. Someone is going to get hit.”');
+    if(!h.car)add('a bus rider','“The sidewalks on my way to the bus are broken. With a stroller it’s impossible.”');
+    if(h.ret)add('a retiree','“I tripped on the sidewalk outside my building. I reported it twice.”');
+    add('a resident','“I called 311 about the streetlight in October. It’s still out.”');}
+  if(k==='env'){
+    if(nk)add('a parent','“My '+(kids.some(a=>a<12)?'son':'daughter')+'’s asthma is worse every summer, with the trucks and the heat.”');
+    add('a resident','“The trucks start at five in the morning. We can’t open the windows.”');
+    add('a resident','“When it rains hard, the water comes up through the storm drains on our street.”');
+    if(h.ret)add('a retiree','“There isn’t one tree on my block. In August I stay inside all day.”');}
+  return O;}
+function hearPick(M,H,h,k,where){const U=H.heard||(H.heard={});const O=hearOpts(M,H,h,k,where).filter(o=>!U[o[1]]);if(!O.length)return null;
+  const o=O[Math.floor(hu(((M.seed||1)%100003)+h.uid*31,M.t*7+k.length)*O.length)];U[o[1]]=M.t;return o;}
+// community groups: what they say depends on the year they're having
+function orgSpeech(M,H,o,d){const z=M.zones[H.z],hh=M.hh.filter(h=>h.zone===H.z),lf=hh.filter(h=>!h.ret),u=lf.length?lf.filter(h=>h.emp===null).length/lf.length:0,dbl=hh.filter(h=>h.dbl).length/Math.max(1,hh.length),r=hu(((M.seed||1)%100003)+o.id.length*977,M.t*13);
+  const lc=d.name.charAt(0).toLowerCase()+d.name.slice(1),W={devs:['A developer','A builder who works in '+(H.name||'the city')],biz:['A shop owner speaking for '+d.name,'A speaker for '+d.name],
+    industry:['A speaker for '+d.name,'A manager speaking for '+d.name],unions:['A teacher speaking for the '+lc.replace(/^the /,''),'A firefighter speaking for the '+lc.replace(/^the /,''),'A speaker for the '+lc.replace(/^the /,'')]}[d.role]||['A speaker for '+d.name,'The director of '+d.name,'An organizer with '+d.name,'A volunteer with '+d.name];
+  const who=W[Math.floor(hu(((M.seed||1)%100003)+o.id.length,M.t)*W.length)];
+  const P={services:['“More families came to our food pantry this year than last'+(u>0.06?', and more of them have someone out of work':'')+'. Keep our grant for food, rental help and language access.”',
+      '“'+(dbl>0.05?'We see more and more families doubled up, two to an apartment. ':'Every week we help someone who is one month from losing their apartment. ')+'Our grant pays for the rental help and the interpreters. Please keep it.”',
+      '“Half the people who call us need someone who speaks their language before they need anything else. Keep the grant that pays for that, and for food and rental help.”'],
+    env:['“Last summer the heat index passed 100 for a week, and our neighborhoods have the fewest trees in the city. Expand the grant for trees, the waterfront and climate work.”',
+      '“The creek floods a little higher every year. Expand our grant: trees, the waterfront and getting ready for the next storm.”',
+      '“Our young people planted trees on four blocks this year. Give us the money and they’ll do forty. Expand the grant for trees, the waterfront and climate work.”'],
+    housing:['“We have a site, a design and state money waiting on a city match. Put money into affordable housing and rezone near transit, and we can start next year.”',
+      '“Every affordable apartment we open gets hundreds of applications. Expand our grant and rezone near transit so we can build more.”'],
+    biz:['“Our members run on thin margins. Hold the tax increase to 2% or less, and don’t shift more of it onto commercial property.”',
+      '“Three storefronts on Broadway went dark this year. Hold the tax increase to 2% or less, and no higher shift onto businesses.”'],
+    devs:['“Projects pencil out near the Silver Line if we can build to the height the market supports. Rezone for more housing.”',
+      '“We have permits waiting on zoning that dates from the 1970s. Rezone for more housing.”'],
+    industry:['“The produce market feeds New England, and it runs on trucks. No tax increase above 2.5%, and keep the truck routes open.”',
+      '“Our jobs pay well without a college degree. Keep the truck routes open and the tax increase at 2.5% or under.”'],
+    unions:['“Our members answer the calls and teach the kids. Fund schools and public safety at least to level service.”',
+      '“We were short-staffed all year. Fund schools and public safety at least to level service, or the overtime eats the savings.”']}[d.role];
+  if(!P)return{who,txt:'“'+o.ask+'.”'};const last=(H.orgLast||(H.orgLast={}))[o.id];let i=Math.floor(r*P.length);if(P.length>1&&P[i]===last)i=(i+1)%P.length;H.orgLast[o.id]=P[i];
+  let t=P[i];if(H.id!=='chelsea')t=t.replace(/ on Broadway/,' downtown').replace('The produce market feeds New England, and it runs on trucks','Our warehouses and yards run on trucks').replace(' near the Silver Line',' near transit');return{who,txt:t};}
 function hallHearing(M,H){const z=M.zones[H.z],hh=M.hh.filter(h=>h.zone===H.z);const sp=[];const nb=H.id==='chelsea'?NEIGH_CHELSEA:null;
   const say={tax:[['a homeowner','“My tax bill went up again. I’m retired; I can’t keep doing this.”'],['a landlord','“Every increase on my bill ends up on my tenants’ rent. There’s nowhere else for it to go.”']],
     schools:[['a parent','“My daughter’s class has 28 kids and no reading specialist.”'],['a teacher','“We lost two aides last year. Tell me which kids don’t get help.”']],
@@ -97,8 +180,8 @@ function hallHearing(M,H){const z=M.zones[H.z],hh=M.hh.filter(h=>h.zone===H.z);c
     env:[['a parent','“My son’s asthma is worse every summer, with the trucks and the heat.”'],['a resident','“The trucks start at five in the morning. We can’t open the windows.”']]};
   const scored=hh.map(h=>{const p=moodParts(M,H,h);const k=MOOD_K.slice().sort((a,b)=>p[a]-p[b])[0];return{h,k,v:p[k]};}).filter(x=>x.v<-0.03).sort((a,b)=>a.v-b.v);
   if(H.res){const ru=new Set(H.res.filter(r=>r.here).map(r=>r.uid));scored.sort((a,b)=>(ru.has(b.h.uid)?1:0)-(ru.has(a.h.uid)?1:0)||a.v-b.v);}
-  const seen={};for(const x of scored){if((seen[x.k]=(seen[x.k]||0)+1)>2)continue;const s=say[x.k][seen[x.k]-1];const where=nb?' from '+(typeof nbOf==='function'?nbOf(H,x.h):nb[(x.h.uid*7)%nb.length]):'';const R=H.res&&H.res.find(r=>r.uid===x.h.uid);if(R)R.met=true;sp.push({who:(R?R.name:FIRST[(x.h.uid*13)%FIRST.length])+', '+s[0]+where,txt:s[1],k:x.k,res:!!R});if(sp.length>=4)break;}
-  for(const o of H.orgs)if(o.ask&&hallRnd(H)<o.power*0.8){const d=orgDef(H,o.id);sp.push({who:'A speaker for '+d.name,txt:'“'+o.ask+'.”',k:d.role==='env'?'env':d.role==='biz'||d.role==='industry'?'tax':d.role==='unions'?'schools':'housing',org:o.id});}
+  const seen={};for(const x of scored){if((seen[x.k]=(seen[x.k]||0)+1)>2)continue;const where=nb?' from '+(typeof nbOf==='function'?nbOf(H,x.h):nb[(x.h.uid*7)%nb.length]):'';const s=hearPick(M,H,x.h,x.k,where)||say[x.k][(seen[x.k]-1)%say[x.k].length];const R=H.res&&H.res.find(r=>r.uid===x.h.uid);if(R)R.met=true;sp.push({who:(R?R.name:FIRST[(x.h.uid*13)%FIRST.length])+', '+s[0]+where,txt:s[1],k:x.k,res:!!R});if(sp.length>=4)break;}
+  for(const o of H.orgs)if(o.ask&&hallRnd(H)<o.power*0.8){const d=orgDef(H,o.id);const os=orgSpeech(M,H,o,d);sp.push({who:os.who,txt:os.txt,k:d.role==='env'?'env':d.role==='biz'||d.role==='industry'?'tax':d.role==='unions'?'schools':'housing',org:o.id});}
   H.hearing={t:M.t,sp};H.sal={};for(const s of sp)H.sal[s.k]=(H.sal[s.k]||0)+0.25;}
 
 // ---- 311: see c311.js ----
