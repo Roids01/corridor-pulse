@@ -97,7 +97,7 @@ if(typeof RSCENES!=='undefined')for(const s of LEGIS_SCENES)RSCENES.push(s);
 
 function sigResolve(M,R){const s=R.sig,p=sigOdds(R),r=rRnd(R);s.result=r<p?'law':r<p+0.35?'study':'died';rFl(M,R,'sig','done');
   const name=SIG[s.k].name;
-  if(s.result==='law'){rApp(R,0.07);const b=SIG[s.k].bill;if(b&&M.gov2&&M.gov2.policy&&!M.gov2.policy[b]&&typeof BILLS!=='undefined'){const B=BILLS.find(x=>x.id===b);if(B){M.gov2.policy[b]=true;B.fx(M,M.gov2,{});}}
+  if(s.result==='law'){rApp(R,0.07);const b=SIG[s.k].bill;if(b&&M.gov2&&M.gov2.policy&&!M.gov2.policy[b]&&typeof BILLS!=='undefined'){const B=BILLS.find(x=>x.id===b);if(B){M.gov2.policy[b]=true;B.fx(M,M.gov2,M.lawP||(M.lawP={}));}}
     repNote(R,M.t,'Your bill on '+name+' passed both chambers and was signed'+(s.weak?', in a smaller form':'')+'.','good');rpaper(R,M.t,'Signed: '+name,'Carried by the '+R.dist+' member'+(s.weak?'; scaled back in committee':''));}
   else if(s.result==='study'){rApp(R,0.01);repNote(R,M.t,'Your bill on '+name+' was sent to a study order, the polite way bills die on Beacon Hill. You can refile next session.','warn');}
   else{repNote(R,M.t,'Your bill on '+name+' died when formal sessions ended.','warn');}}

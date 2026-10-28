@@ -14,8 +14,8 @@ const COMMITTEES=[
   {k:'labor',name:'Labor and Workforce Development',clout:1,note:'wages, unions, job training'},
   {k:'tourism',name:'Tourism, Arts and Cultural Development',clout:0,note:'where leadership sends members it doesn’t need'}];
 // leadership's stance on the agenda bills (House and Senate differ); the governor's bills come up for votes
-const LEAD_POS={House:{housing:-0.3,rentcap:-0.9,freebus:-0.2,training:0.8,childcare:0.3,nurses:0.8,taxcut:-0.5,cordon:-0.9,seawall:0.5,remote:0.3,counsel:0.1},
-  Senate:{housing:0.5,rentcap:-0.3,freebus:0.3,training:0.8,childcare:0.7,nurses:0.8,taxcut:-0.8,cordon:-0.2,seawall:0.7,remote:-0.2,counsel:0.6}};
+const LEAD_POS={House:{housing:-0.3,rentcap:-0.9,freebus:-0.2,training:0.8,childcare:0.3,nurses:0.8,taxcut:-0.5,cordon:-0.9,seawall:0.5,remote:0.3,counsel:0.1,eitc:0.6,snap:0.4,vouchers:0.1},
+  Senate:{housing:0.5,rentcap:-0.3,freebus:0.3,training:0.8,childcare:0.7,nurses:0.8,taxcut:-0.8,cordon:-0.2,seawall:0.7,remote:-0.2,counsel:0.6,eitc:0.7,snap:0.6,vouchers:0.5}};
 const PRIMARY_NAMES=['Jordan Alves','Priya Raman','Mike DeLuca','Sofia Carvalho','Kevin Tran','Aisha Bello','Tom Gallagher','Rosa Delgado','Dan Whitcomb','Mei Lin'];
 
 function repStart(M,opts){opts=opts||{};if(!M.zones||M.net!=='ma'||typeof MA_DISTRICTS==='undefined')return null;
@@ -167,19 +167,19 @@ function repVetoes(M,R,t){const yr=Math.floor((t-R.t0)/12);const mine=R.amend.fi
 function repPickVote(M,R){const ids=Object.keys(LEAD_POS[R.chamber]).filter(id=>!R.votes.some(v=>v.id===id));if(!ids.length)return null;const id=ids[Math.floor(rRnd(R)*ids.length)];
   if(LEAD_POS[R.chamber][id]<-0.6&&rRnd(R)<0.8){repNote(R,M.t,BILLS.find(b=>b.id===id).txt+': leadership kept it off the floor this session; no recorded vote. That is how most controversial bills die on Beacon Hill.','info');R.votes.push({id,skipped:true,t:M.t});return null;}return id;}
 function districtView(M,R,id){const hh=repHH(M,R);let yes=0;const ren=hh.filter(h=>h.renter).length/Math.max(1,hh.length),car=hh.filter(h=>h.car).length/Math.max(1,hh.length),rich=hh.filter(h=>h.skill>1.5).length/Math.max(1,hh.length);
-  const base={housing:0.45+0.3*ren-0.2*(1-ren),rentcap:0.3+0.5*ren,freebus:0.35+0.4*(1-car),training:0.7,childcare:0.65,nurses:0.75,taxcut:0.45+0.2*rich,cordon:0.2+0.4*(1-car),seawall:0.6,remote:0.5,counsel:0.35+0.4*ren}[id]||0.5;
+  const base={housing:0.45+0.3*ren-0.2*(1-ren),rentcap:0.3+0.5*ren,freebus:0.35+0.4*(1-car),training:0.7,childcare:0.65,nurses:0.75,taxcut:0.45+0.2*rich,cordon:0.2+0.4*(1-car),seawall:0.6,remote:0.5,counsel:0.35+0.4*ren,eitc:0.65,snap:0.4+0.3*ren,vouchers:0.3+0.45*ren}[id]||0.5;
   return clampv(base,0.05,0.95);}
 function repVote(M,R,yes){const id=R.pending.id,b=BILLS.find(x=>x.id===id),lp=LEAD_POS[R.chamber][id]||0,dv=districtView(M,R,id);const withLead=(lp>0)===yes,withDist=(dv>0.5)===yes;
   R.trust=clampv(R.trust+(withLead?0.03:-0.08*Math.abs(lp)*(typeof polLeadScale==='function'&&R.party?polLeadScale(R):1)),0,1);if(typeof polRepVote==='function')polRepVote(M,R,id,yes);if(withLead)R.loyal++;else R.rebel++;R.alignBuzz+=(withDist?0.03:-0.05)*Math.abs(dv-0.5)*4;
   const pass=lp>0;// roll calls on the floor pass when leadership wants them to
-  R.votes.push({id,yes,lp,dv,t:M.t,pass});if(pass&&M.gov2&&!M.gov2.policy[id]&&id!=='taxcut'){M.gov2.policy[id]=true;b.fx(M,M.gov2,{});}
+  R.votes.push({id,yes,lp,dv,t:M.t,pass});if(pass&&M.gov2&&!M.gov2.policy[id]&&id!=='taxcut'){M.gov2.policy[id]=true;b.fx(M,M.gov2,M.lawP||(M.lawP={}));}
   repNote(R,M.t,b.txt+': '+(pass?'passed':'failed')+' on the floor. You voted '+(yes?'yes':'no')+' — '+(withLead?'with':'against')+' leadership, '+(withDist?'with':'against')+' most of your district ('+Math.round(dv*100)+'% in favor).',withLead&&withDist?'good':'warn');
   rpaper(R,M.t,(pass?'Legislature passes ':'Legislature rejects ')+b.txt.split(':')[0].toLowerCase(),'The '+R.dist+' voted '+(yes?'yes':'no'));R.pending=null;}
 // your own bills: almost all die in committee
 function repFile(M,R,id){if(R.bills.some(b=>b.id===id&&b.status==='committee'))return;R.bills.push({id,status:'committee',t:M.t,due:M.t+6+Math.floor(rRnd(R)*8),cos:0});repNote(R,M.t,'You filed '+BILLS.find(b=>b.id===id).txt.toLowerCase()+'. It goes to committee.','info');}
 function repCosponsor(M,R,id){const b=R.bills.find(x=>x.id===id&&x.status==='committee');if(!b||R.trust<0.2)return;b.cos+=12;R.trust=clampv(R.trust-0.02,0,1);}
 function repBillFate(M,R,b){const lp=LEAD_POS[R.chamber][b.id]||0;const p=clampv(0.05+lp*0.25+R.trust*0.15+b.cos*0.004+(R.committee&&COMMITTEES.find(c=>c.k===R.committee).clout>=2?0.08:0),0.01,0.6)*(R.party&&typeof polBill==='function'?polBill(R):1);
-  const yes=rRnd(R)<p;b.status=yes?'law':'died';b.due=M.t;if(yes&&M.gov2&&!M.gov2.policy[b.id]){M.gov2.policy[b.id]=true;BILLS.find(x=>x.id===b.id).fx(M,M.gov2,{});R.alignBuzz+=0.06;}
+  const yes=rRnd(R)<p;b.status=yes?'law':'died';b.due=M.t;if(yes&&M.gov2&&!M.gov2.policy[b.id]){M.gov2.policy[b.id]=true;BILLS.find(x=>x.id===b.id).fx(M,M.gov2,M.lawP||(M.lawP={}));R.alignBuzz+=0.06;}
   repNote(R,M.t,(yes?'Your bill became law: ':'Your bill died in committee: ')+BILLS.find(x=>x.id===b.id).txt.toLowerCase()+(yes?'. A rare thing for a rank-and-file member.':'.'),yes?'good':'info');if(yes)rpaper(R,M.t,'A backbencher’s bill becomes law',BILLS.find(x=>x.id===b.id).txt);}
 // elections
 function repPrimary(M,R,t){if(R.fac&&typeof polRepPrimary==='function'){polRepPrimary(M,R,t);return;}const lp=R.lean,progGap=R.votes.filter(v=>!v.skipped&&v.dv>0.6&&!v.yes).length;const threat=clampv(0.55-R.approval+progGap*0.05+(R.rebel>3?-0.05:0)+(R.primaryAdj||0)-Math.min(0.1,(R.chest||0)*0.02),0,1);

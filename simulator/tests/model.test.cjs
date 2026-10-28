@@ -690,3 +690,15 @@ test("The Ledger: a monthly issue written from the simulation, with households q
   assert.ok(new Set(I.slice(0, 6).filter((x) => x.ed).map((x) => x.ed.head)).size >= 2, "editorials change from issue to issue (and a month with nothing new to say has none)");
   const F = S.ledgerFinal(M, H, "hall"); assert.ok(F && F.heads.length >= 3 && F.then && F.now, "a commemorative issue at the end");
 });
+
+test("help for low-income families: a bigger earned income credit, SNAP outreach, rental vouchers and a city rent fund", () => {
+  const base = run("corridor", { seed: 9, months: 24 });
+  const go = (P, n = 8) => { const M = S.cloneModel(base), pol = Object.assign({}, S.DEFAULTS, P); for (let t = 0; t < n; t++) S.step(M, pol); return M; };
+  const low = (M) => mean(M.hh.filter((h) => h.emp !== null && h.kids.length && h.wage * M.money * 12 < 40000).map((h) => h.gross));
+  const plain = go({}), eitc = go({ eitc: true }), snap = go({ snap: true }), vch = go({ vouchers: true });
+  assert.ok(low(eitc) > low(plain), "the bigger credit raises low-paid parents' income");
+  assert.ok(mean(snap.hh.map((h) => h.gross)) > mean(plain.hh.map((h) => h.gross)), "food aid reaches eligible households");
+  assert.ok(vch.hh.some((h) => h.vch) && vch.hh.filter((h) => h.vch).every((h) => h.sub), "vouchers go out and cap rent at 30% of income");
+  assert.ok(S.BILLS.some((b) => b.id === "eitc") && S.BILLS.some((b) => b.id === "vouchers"), "the governor can file them");
+  assert.ok(base.hh.some((h) => h.sp > 0), "some two-adult households on the low-income tail have a second income");
+});

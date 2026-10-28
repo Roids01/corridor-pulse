@@ -34,7 +34,7 @@ IDEO_EFFS.push(
   {id:'housingtrust',ideo:['dem'],name:'Grow the affordable housing trust with Community Preservation money',note:'Steady funding for TND and others to build',add:{housing:0.8},homes:20,flag:'housingtrust'},
   {id:'resbond',ideo:['dem','dsa','ind'],name:'A climate resilience bond with a state match',note:'Flood barriers and trees along the creek; debt service for twenty years',fixed:0.006,flag:'resbond'},
   {id:'police',ideo:['rep'],name:'Hire ten more police officers',note:'Faster response; every year’s budget carries them',add:{safety:1.0},flag:'police'},
-  {id:'seniorrelief',ideo:['rep','ind'],name:'Senior property-tax relief and a work-off program',note:'Older homeowners pay less; the levy collects a little less',local:-0.2,flag:'seniorrelief'},
+  {id:'seniorrelief',name:'Senior property-tax relief and a work-off program',note:'Older homeowners pay less; the levy collects a little less',local:-0.2,flag:'seniorrelief'},
   {id:'freeze',ideo:['rep','lib'],name:'A hiring freeze in City Hall',note:'Saves money now; permits and 311 slow down',add:{admin:-0.6},flag:'freeze'},
   {id:'opendata',ideo:['ind'],name:'An open budget and performance dashboard',note:'Every dollar and every 311 ticket online',add:{admin:0.1},flag:'opendata'},
   {id:'commission',ideo:['ind'],name:'A bipartisan budget review commission',note:'Outside eyes find waste; it takes a year',need:{admin:-0.03,works:-0.01},flag:'commission'},

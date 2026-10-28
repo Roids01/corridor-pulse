@@ -1,7 +1,7 @@
 // Governor balance: each party × strategy × seed, one four-year term
 const {S,PLACES}=require('../../tests/helpers.cjs');
 // start the way the page does: settle in for a few years, then restart the clock (dates stamped in the warm-up shift with it)
-const warm=(M,P,n)=>{n=process.env.WARM?+process.env.WARM:n;for(let i=0;i<n;i++)S.step(M,P);const T0=M.t;for(const h of M.hh)if(h.hiredT!==undefined)h.hiredT-=T0;for(const mv of M.moves||[])mv.t-=T0;for(const k in M.hist)M.hist[k]=[];M.events=[];M.marks=[];M.recession=[];M.inRec=false;M.t=0;M.cpiHist=M.cpiHist.slice(-13);};
+const warm=(M,P,n)=>{n=process.env.WARM?+process.env.WARM:n;for(let i=0;i<n;i++)S.step(M,P);const T0=M.t;for(const h of M.hh)if(h.hiredT!==undefined)h.hiredT-=T0;for(const mv of M.moves||[])mv.t-=T0;for(const k in M.hist)M.hist[k]=[];M.events=[];M.marks=[];M.recession=[];M.inRec=false;M.t=0;M.filedM=[];M.cpiHist=M.cpiHist.slice(-13);};
 const parties=(process.argv[2]||'dem,rep,ind,lib,dsa,biz').split(','),strats=(process.argv[3]||'believer,smart,centrist').split(','),seeds=(process.argv[4]||'4,5,6').split(',').map(Number);
 const BILLS={dem:['housing','childcare','nurses'],dsa:['rentcap','freebus','counsel','childcare','housing'],rep:['taxcut'],biz:['housing','remote','taxcut'],lib:['taxcut'],ind:['training','seawall','housing']};
 const snap=G=>{const o={pc:G.pc,ap:G.approval,buzz:G.buzz||0,tr:G.leg.house.trust+G.leg.senate.trust};for(const k in G.fac)o[k]=G.fac[k].sup+(G.fac[k].bump||0);return o;};

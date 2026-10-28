@@ -20,7 +20,11 @@ function resName(uid){return FIRST[(uid*13)%FIRST.length]+' '+LAST[(uid*17+5)%LA
 function resNb(uid){return NEIGH_CHELSEA[(uid*7)%NEIGH_CHELSEA.length];}
 function pickResidents(M,H){const hh=M.hh.filter(h=>h.zone===H.z),used=new Set();H.res=[];
   for(const[k,d0,test]of RES_KINDS){let h=hh.find(x=>!used.has(x.uid)&&test(x)),d=d0;if(!h){h=hh.find(x=>!used.has(x.uid));if(h&&typeof descOf==='function')d=descOf(h);}if(!h)continue;used.add(h.uid);
-    H.res.push({uid:h.uid,name:resName(h.uid),nb:typeof nbOf==='function'?nbOf(H,h):resNb(h.uid),kind:k,desc:d,n:(h.story||[]).length,here:true,met:false,helped:0,last:null});}}
+    H.res.push({uid:h.uid,name:resName(h.uid),nb:typeof nbOf==='function'?nbOf(H,h):resNb(h.uid),kind:k,desc:d,n:(h.story||[]).length,here:true,met:false,helped:0,last:null});}
+  // in Chelsea, one of the people you follow always lives in Prattville (District 1), where most homes are owned by the people who live in them
+  const mine=H.res.find(r=>r.nb==='Prattville');if(mine)mine.prat=1;
+  if(!mine&&H.id==='chelsea'&&H.nd&&typeof distOf==='function'){const pr=hh.filter(x=>!used.has(x.uid)&&distOf(H,x)===0);const h=pr.find(x=>!x.renter&&(x.age||40)>=50)||pr.find(x=>!x.renter)||pr[0];
+    if(h){used.add(h.uid);if(H.res.length>=5)H.res.pop();/* still five neighbors: the Prattville one takes the last place */H.res.push({uid:h.uid,name:resName(h.uid),nb:'Prattville',kind:'prattville',prat:1,desc:typeof descOf==='function'?descOf(h):'a neighbor',n:(h.story||[]).length,here:true,met:false,helped:0,last:null});}}}
 const resById=(H,uid)=>(H.res||[]).find(r=>r.uid===uid);
 function resLabel(r){return r.name+' of '+r.nb;}
 // each month: what happened to them, from their own life stories in the simulation
@@ -71,6 +75,22 @@ function castOverride(H,k,v){(H.castOv=H.castOv||{})[k]=v;}
 // the newest councillor (a scene can be answered a month or two late); takes the hall in either argument
 function elNew(a,b){const H=a&&a.board?a:b;return H.board.filter(x=>x.newT).sort((x,y)=>y.newT-x.newT)[0]||H.board[0];}
 const CHELSEA_SCENES=[
+  // ---- Prattville (District 1): the north end of the city, up the hill toward the Revere line; more homeowners than anywhere else in Chelsea ----
+  {id:'pr-traffic',era:'present',at:5,when:(M,H)=>!(H.terms>1)&&H.board&&H.board[0]&&/^District 1/.test(H.board[0].seat),who:H=>'Councillor '+H.board[0].name+' (District 1, Prattville)',
+    txt:()=>'“Drivers use Washington Avenue and the side streets in Prattville as a shortcut to Revere and Route 1. Two kids were nearly hit at a crossing this spring. People want speed humps and a crossing guard before school starts, and they asked me to bring it to you myself.”',
+    ch:[{l:'Speed humps, raised crosswalks and a crossing guard',n:'Costs reserves; slower streets; some drivers complain',fx:(M,H)=>{fl(M,H,'prt','calm');fxRes(H,S$(H,0.25));H.q.works+=2;H.q.safety+=1;H.board[0].trust=clampv(H.board[0].trust+0.1,0,1);facBump(H,'ind',3);facBump(H,'rep',2);}},
+      {l:'More traffic enforcement on Washington Avenue',n:'Cheap; more tickets, and more complaints about them',fx:(M,H)=>{fl(M,H,'prt','enforce');H.q.safety+=1;fxBuzz(H,-0.01);H.board[0].trust=clampv(H.board[0].trust+0.04,0,1);facBump(H,'rep',3);facBump(H,'dsa',-2);}},
+      {l:'Count the traffic first and decide next year',n:'No cost now; the neighborhood waits',fx:(M,H)=>{fl(M,H,'prt','study');fxBuzz(H,-0.015);H.board[0].trust=clampv(H.board[0].trust-0.08,0,1);}}]},
+  {id:'pr-adu',era:'present',at:12,when:(M,H)=>!(H.terms>1),who:(H,M)=>{const r=(H.res||[]).find(r=>r.prat&&r.here),h=r&&M.hh.find(x=>x.uid===r.uid);return h&&!h.renter?r.name+', a homeowner in Prattville you’ve been following':'A homeowner in Prattville';},
+    txt:()=>'“My daughter, her husband and the baby pay $2,400 for a one-bedroom in Revere. I have a garage and a backyard. Since 2025 the state lets me build a small apartment for them without a zoning fight, but the city’s permit line is months long and the fees are more than I can manage.”',
+    ch:[{l:'Fast-track backyard apartments and waive the city’s fees',n:'More small homes over time; a little less fee money',fx:(M,H)=>{fl(M,H,'adu','fast');M.zones[H.z].units+=1;H.rev.local-=S$(H,0.05);facBump(H,'ind',3);facBump(H,'dsa',2);facBump(H,'lib',2);}},
+      {l:'A small city loan fund for backyard apartments',n:'Costs reserves; owners who couldn’t afford it can build',fx:(M,H)=>{fl(M,H,'adu','loan');fxRes(H,S$(H,0.3));M.zones[H.z].units+=1;facBump(H,'dem',3);facBump(H,'dsa',2);facBump(H,'lib',-2);}},
+      {l:'The state law is enough; no special help',n:'Nothing changes; the line stays long',fx:(M,H)=>{fl(M,H,'adu','none');fxBuzz(H,-0.01);facBump(H,'lib',1);}}]},
+  {id:'pr-adu2',era:'present',when:(M,H)=>(H.flags.adu==='fast'||H.flags.adu==='loan')&&since(M,H,'adu')>=12,who:()=>'The city’s building commissioner',
+    txt:(M,H)=>'“'+(H.flags.adu==='loan'?'The loan fund has paid for its first dozen backyard apartments, most of them in Prattville and Cottage Hill. Almost every one went to a relative of the owner.':'Applications for backyard apartments tripled after we cut the fees. Most are in Prattville and Cottage Hill, and most are for family.')+' Neighbors on two streets are asking about parking. Do we keep going?”',
+    ch:[{l:'Keep going',n:'A few more small homes each year',fx:(M,H)=>{fl(M,H,'adu2','more');M.zones[H.z].units+=1;facBump(H,'ind',2);}},
+      {l:'Keep going, but require a parking space',n:'Fewer get built; the neighbors calm down',fx:(M,H)=>{fl(M,H,'adu2','park');facBump(H,'rep',2);facBump(H,'dsa',-2);}}]},
+
   {id:'n-jobs',era:'present',when:(M,H)=>H.pulse&&H.pulse0&&H.pulse.u-H.pulse0.u>=0.025&&M.t-H.t0>=4,who:()=>'The director of the city’s career center',txt:(M,H)=>'“Unemployment in Chelsea is up to '+(H.pulse.u*100).toFixed(1)+'% from '+(H.pulse0.u*100).toFixed(1)+'% when you started. The line at our door starts at eight. I can double the training slots with '+fmtM(S$(H,0.4))+', or we keep the waiting list.”',
     ch:[{l:'Double the training slots',n:'Costs reserves; people get skills',fx:(M,H)=>{fl(M,H,'njobs','train');fxRes(H,S$(H,0.4));for(const h of M.hh)if(h.zone===H.z&&h.emp===null&&!h.ret&&hallRnd(H)<0.25)h.skill*=1.05;fxBuzz(H,0.02);}},
       {l:'Bring the big employers in for a hiring fair',n:'Cheap; helps some',fx:(M,H)=>{fl(M,H,'njobs','fair');fxRes(H,S$(H,0.05));fxOrg(H,'chamber',0.05);}},

@@ -166,7 +166,8 @@ function budgetPanel(M,H,yr){if(!HDRAFT)HDRAFT=hallBase(H);const p=HDRAFT,pr=hal
   const opt=H.opt?'<div class="hall-opts"><b>Local options</b> <span class="chal-meta">real tools Massachusetts gives cities and towns</span>'+
     (H.opt.meals==='na'?'':H.opt.meals?'<span class="note">✓ Local meals tax (0.75%) adopted.</span>':'<label class="chk"><input type="checkbox" data-hl="meals" id="hl-meals"'+(p.meals?' checked':'')+'> Adopt the local meals tax (0.75% on restaurant bills; council vote; about '+fmtM(0.003*H.rev.levy*10)+' a year)</label>')+
     (H.opt.cpa==='na'?'':H.opt.cpa?'<span class="note">✓ Community Preservation Act surcharge (1.5%) in place'+(H.id==='chelsea'?' (Chelsea adopted it in 2016)':'')+'; the fund pays for housing, open space and historic sites.</span>':'<label class="chk"><input type="checkbox" data-hl="cpa" id="hl-cpa"'+(p.cpa?' checked':'')+'> Put the Community Preservation Act on the ballot (1.5% surcharge, partly matched by the state, for housing and open space)</label>')+
-    '<label class="chk"><input type="checkbox" data-hl="resex" id="hl-resex"'+((p.resex===undefined?H.opt.resex:p.resex)?' checked':'')+'> Residential exemption (owner-occupied homes pay less; landlords and second homes more; renters may feel it in rents)</label></div>':'';
+    '<label class="chk"><input type="checkbox" data-hl="resex" id="hl-resex"'+((p.resex===undefined?H.opt.resex:p.resex)?' checked':'')+'> Residential exemption (owner-occupied homes pay less; landlords and second homes more; renters may feel it in rents)</label>'+
+        '<label class="chk"><input type="checkbox" data-hl="rentfund" id="hl-rentfund"'+(p.rentfund?' checked':'')+'> Emergency rent fund with community groups: tenants who fall behind get up to $3,000 once a year (about '+fmtM(S$(H,0.35))+' a year)</label></div>':'';
   const gapTxt=pr.gap>0.0005?'<span class="neg">Short by '+fmtM(pr.gap)+'</span>: cut, raise the levy, or draw on reserves.':'<span class="pos">Balanced</span>'+(pr.gap<-0.05?' with '+fmtM(-pr.gap)+' to spare (it goes to reserves).':'.');
   const bars=stackBar('Where it goes next year',DEPTS.map(d=>[d.name,pr.spend[d.k],DEPT_COL[d.k]]).concat([['Fixed costs',pr.fixed,'cF']],pr.grants>0?[['Community grants',pr.grants,'cG']]:[]))+
     stackBar('Where it comes from',[['Property tax levy',pr.levy,'cA'],['State aid',pr.aid,'cB'],['Local receipts',pr.local+(H.grant||0),'cC'],['Reserves',pr.draw,'cD']])+'<p class="hall-sum">'+gapTxt+'</p>';
@@ -240,7 +241,7 @@ document.addEventListener('input',e=>{const t=e.target;if(!t.closest||!t.closest
   else if(t.dataset.hl==='levy'){HDRAFT.levy=+t.value;t.nextElementSibling.textContent=hpct(+t.value);}else if(t.dataset.hl==='draw'){HDRAFT.draw=+t.value;t.nextElementSibling.textContent=fmtM(+t.value);}else if(t.dataset.hl==='shift'){HDRAFT.shift=+t.value;t.nextElementSibling.textContent=Math.round(+t.value*100)+'%';}});
 document.addEventListener('change',e=>{const t=e.target;if(!t.closest||!t.closest('#hall-card')||!HDRAFT)return;
   if(t.dataset.hd)HDRAFT.d[t.dataset.hd]=+t.value;else if(t.dataset.hl==='levy')HDRAFT.levy=+t.value;else if(t.dataset.hl==='draw')HDRAFT.draw=+t.value;else if(t.dataset.hl==='shift')HDRAFT.shift=+t.value;
-  else if(t.dataset.hl==='upzone')HDRAFT.upzone=t.checked;else if(t.dataset.hl==='lanes')HDRAFT.lanes=t.checked;else if(['meals','cpa','resex'].includes(t.dataset.hl))HDRAFT[t.dataset.hl]=t.checked;renderHall();});
+  else if(t.dataset.hl==='upzone')HDRAFT.upzone=t.checked;else if(t.dataset.hl==='lanes')HDRAFT.lanes=t.checked;else if(['meals','cpa','resex','rentfund'].includes(t.dataset.hl))HDRAFT[t.dataset.hl]=t.checked;renderHall();});
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-hall-chelsea],[data-hall-replay],[data-hall-era],[data-hall-run],[data-hall-leave],[data-hall-ask],[data-hall-level],[data-hall-auto],[data-hall-submit]');if(!t)return;const M=A.M,H=M.hall;
   if(t.dataset.hallChelsea!==undefined)return hallRunChelsea();
   if(t.dataset.hallReplay!==undefined)return hallRunChelsea({era:'1991'});
@@ -249,8 +250,8 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
   if(t.dataset.hallLeave!==undefined)return hallLeave();
   if(!H)return;
   if(t.dataset.hallAsk){hallAsk(M,H,t.dataset.hallAsk);renderHall();return;}
-  if(t.dataset.hallLevel!==undefined){const keep=HDRAFT||{};HDRAFT=hallBase(H);for(const k of ['shift','resex','meals','cpa','upzone','lanes','grants','eff'])if(keep[k]!==undefined)HDRAFT[k]=keep[k];renderHall();return;}
-  if(t.dataset.hallAuto!==undefined){const keep=HDRAFT||{},prev=JSON.parse(JSON.stringify(HDRAFT||hallBase(H)));HDRAFT=hallAuto(M,H);for(const k of ['shift','resex','meals','cpa','upzone','lanes','grants','eff'])if(keep[k]!==undefined)HDRAFT[k]=keep[k];cutToFit(M,H,HDRAFT,null);HAUTO={key:JSON.stringify(HDRAFT),lines:autoExplain(M,H,prev,HDRAFT)};renderHall();return;}
+  if(t.dataset.hallLevel!==undefined){const keep=HDRAFT||{};HDRAFT=hallBase(H);for(const k of ['shift','resex','meals','cpa','upzone','lanes','grants','eff','rentfund'])if(keep[k]!==undefined)HDRAFT[k]=keep[k];renderHall();return;}
+  if(t.dataset.hallAuto!==undefined){const keep=HDRAFT||{},prev=JSON.parse(JSON.stringify(HDRAFT||hallBase(H)));HDRAFT=hallAuto(M,H);for(const k of ['shift','resex','meals','cpa','upzone','lanes','grants','eff','rentfund'])if(keep[k]!==undefined)HDRAFT[k]=keep[k];cutToFit(M,H,HDRAFT,null);HAUTO={key:JSON.stringify(HDRAFT),lines:autoExplain(M,H,prev,HDRAFT)};renderHall();return;}
   if(t.dataset.hallSubmit!==undefined){const r=hallSubmit(M,H,HDRAFT);if(!r.ok){$('hall-msg').textContent=r.msg;return;}H.coached=true;HDRAFT=null;renderHall();logEv(M,H.name+' budget: '+r.log.join(' '),r.amended?'bad':'good');say(r.log.join(' '));if(!playing)$('b-play').click();}});
 
 // ---- civic life: organizations, 311, events, the term ----

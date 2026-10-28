@@ -1,7 +1,7 @@
 // City Hall balance: each philosophy × strategy × seed, 4-year term in today's Chelsea
 const {S,PLACES}=require('../../tests/helpers.cjs');
 // start the way the page does: settle in for a few years, then restart the clock (dates stamped in the warm-up shift with it)
-const warm=(M,P,n)=>{n=process.env.WARM?+process.env.WARM:n;for(let i=0;i<n;i++)S.step(M,P);const T0=M.t;for(const h of M.hh)if(h.hiredT!==undefined)h.hiredT-=T0;for(const mv of M.moves||[])mv.t-=T0;for(const k in M.hist)M.hist[k]=[];M.events=[];M.marks=[];M.recession=[];M.inRec=false;M.t=0;M.cpiHist=M.cpiHist.slice(-13);};
+const warm=(M,P,n)=>{n=process.env.WARM?+process.env.WARM:n;for(let i=0;i<n;i++)S.step(M,P);const T0=M.t;for(const h of M.hh)if(h.hiredT!==undefined)h.hiredT-=T0;for(const mv of M.moves||[])mv.t-=T0;for(const k in M.hist)M.hist[k]=[];M.events=[];M.marks=[];M.recession=[];M.inRec=false;M.t=0;M.filedM=[];M.cpiHist=M.cpiHist.slice(-13);};
 const ideos=(process.argv[2]||'dem,rep,ind,lib,dsa,biz').split(','),strats=(process.argv[3]||'believer,smart,centrist').split(','),seeds=(process.argv[4]||'31,32,33').split(',').map(Number);
 const PLAN={dem:/Protect the core/,rep:/Lean and flat/,lib:/Lean and flat/,dsa:/Invest in housing/,biz:/Grow the tax base/,ind:/Protect schools/};
 const snap=H=>{const o={pc:H.pc,ap:H.approval,conf:H.conf};for(const k in H.fac)o[k]=H.fac[k].sup+(H.fac[k].bump||0);return o;};

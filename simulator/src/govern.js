@@ -135,13 +135,14 @@ function moodParts(M,H,h,sc){const z=M.zones[H.z],q=sc&&sc.q||H.q,lev=sc&&sc.lev
   const cls=H.cls||{shift:1,res0:0.8},resShare=resShareOf(cls),own=!h.renter,ex=k=>k?(own?0.85:1.1):1,resEx=ex(H.opt&&H.opt.resex)/ex(H.resex0),cpa=(H.opt&&H.opt.cpa&&own?1.015:1)/(H.cpa0&&own?1.015:1);// owner-occupants feel the exemption; landlords (and their tenants) pay for it; what was already in place at the start is the baseline
   const levyReal=lev/W/(sc?1.03:1)/R.levy*(resShare/(R.res||resShare))*resEx*cpa,rentReal=z.rentU/W/R.rent;
   const kids=h.kids&&h.kids.length>0,renter=!!h.renter;
-  return{tax:-(levyReal-1)*(renter?1:5),schools:(q.schools-Q0.schools)/30*(kids?1.5:0.6),safety:(q.safety-Q0.safety)/40,roads:(q.works-Q0.works)/45*(h.car?1:0.5)-(typeof c311Feel==='function'?c311Feel(H,h):Math.min(0.15,(H.backlog||0)*0.012))-(H.parkP||0)*(h.car?1:0.3)-(H.trafP||0)*(h.car?1:0.4)+(H.lanes&&!h.car?0.04:0)-(H.lanes&&h.car?0.015:0),
-    housing:renter?-clampv(rentReal-1,-0.3,0.5)*0.8+(q.housing-Q0.housing)/40:(q.housing-Q0.housing)/90,jobs:(h.emp===null&&!h.ret?-0.3:0)+(h.lep?(H.langAccess?0.03*H.langAccess:-0.02):0),env:((H.env||50)-(R.env||50))/40*(kids?1.2:0.7)};}
+  const sr=(H.effUsed||[]).includes('seniorrelief')&&own&&h.ret?0.12:0,rf=H.opt&&H.opt.rentfund&&renter&&!h.sub?0.03:0;// senior tax relief (a savings-and-revenue option) is felt by older owners; renters know there's help if they fall behind
+  return{tax:-(levyReal-1)*(renter?1:5)+sr,schools:(q.schools-Q0.schools)/30*(kids?1.5:0.6),safety:(q.safety-Q0.safety)/40,roads:(q.works-Q0.works)/45*(h.car?1:0.5)-(typeof c311Feel==='function'?c311Feel(H,h):Math.min(0.15,(H.backlog||0)*0.012))-(H.parkP||0)*(h.car?1:0.3)-(H.trafP||0)*(h.car?1:0.4)+(H.lanes&&!h.car?0.04:0)-(H.lanes&&h.car?0.015:0),
+    housing:renter?-clampv(rentReal-1,-0.3,0.5)*0.8+(q.housing-Q0.housing)/40+rf:(q.housing-Q0.housing)/90,jobs:(h.emp===null&&!h.ret?-0.3:0)+(h.lep?(H.langAccess?0.03*H.langAccess:-0.02):0),env:((H.env||50)-(R.env||50))/40*(kids?1.2:0.7)};}
 const approve=m=>1/(1+Math.exp(-m*3.5));// how likely a household is to approve, given how it feels
 const squash=v=>0.8*Math.tanh(v/0.8);// grievances pile up, but with diminishing effect: even a disastrous year leaves some supporters// how likely a household is to approve, given how it feels
 function lean(h){return(((h.uid*2654435761)>>>0)%1000/1000-0.5)*0.6;}
 // how residents feel with nothing changed: set so a realistic economy (unemployment near 4-5%, pay rising about as fast as rents) leaves a steady city manager near half approval
-const MOOD0=0.09,MOOD0_BOS=-0.06;// Boston: set so a steady mayor stays near half approval; its economy runs hot, and pay outpacing the levy would otherwise flatter any mayor
+const MOOD0=0.05,MOOD0_BOS=-0.01;// Boston: set so a steady mayor stays near half approval; its economy runs hot, and pay outpacing the levy would otherwise flatter any mayor
 function hallMood(M,H){const zi=H.z;let w=0,yes=0;const hh=M.hh.filter(h=>h.zone===zi);
   const mp={};for(const k of MOOD_K)mp[k]=0;// what residents feel about each part of city life, averaged the way approval is (for "why did this move?")
   const DB=(H.dBoost||[]).filter(x=>M.t-x.t<24);H.dBoost=DB;const dB=h=>{let v=0;for(const x of DB){const f=1-(M.t-x.t)/24;v+=x.i<0?0.04*f:distOf(H,h)===x.i?0.15*f:0;}return v;};// a councillor's order delivered: the district notices for a couple of years
@@ -153,7 +154,7 @@ function hallMood(M,H){const zi=H.z;let w=0,yes=0;const hh=M.hh.filter(h=>h.zone
 // ---- the budget ----
 function hallBase(H){// a starting proposal: keep every department where it is, raise the levy as far as the limit allows
   const lim=hallLimitNext(H),d={};for(const x of DEPTS)d[x.k]=+(x.g*100).toFixed(1);// each department keeps up with its costs
-  return{levy:+clampv((lim/H.rev.levy-1)*100,0,10).toFixed(2),d,draw:0,upzone:!!H.upzone,lanes:!!H.lanes,grants:Object.assign({},H.grants||{}),deals:[],shift:H.cls?H.cls.shift:undefined,resex:H.opt?!!H.opt.resex:undefined};}
+  return{levy:+clampv((lim/H.rev.levy-1)*100,0,10).toFixed(2),d,draw:0,upzone:!!H.upzone,lanes:!!H.lanes,grants:Object.assign({},H.grants||{}),deals:[],shift:H.cls?H.cls.shift:undefined,resex:H.opt?!!H.opt.resex:undefined,rentfund:!!(H.opt&&H.opt.rentfund)};}
 // level services if the money is there; otherwise reserves, then equal cuts: what happens when no one decides
 function hallAuto(M,H){const p=hallBase(H);let pr=hallProject(M,H,p);if(pr.gap>0&&!H.overseer)p.draw=+Math.min(pr.gap+0.001,H.reserves*0.5).toFixed(3);cutToFit(M,H,p,null);return p;}
 function hallLimitNext(H){return H.noLimit?Infinity:Math.min(H.limit*1.025+(H.newGrowth||0),H.ceiling||Infinity);}
@@ -173,7 +174,8 @@ function hallProject(M,H,p){const effs=effActive(H,p);const g=DEPTS.reduce((o,d)
   const grants=typeof grantCost==='function'?grantCost(H,p):0;tot+=grants+(H.carry||0);
   const levy=H.rev.levy*(1+p.levy/100),lim=hallLimitNext(H),over=Math.max(0,levy-lim);
   const aidG=H.aidG===undefined?(M.gov2?M.gov2.aidG:H.aidGuess===undefined?0.035:H.aidGuess):H.aidG;
-  const aid=H.rev.aid*(1+aidG),local=H.rev.local*1.025+(p.meals&&H.opt.meals===false?0.003*H.rev.levy*10:0)+effs.reduce((s,e)=>s+(e.local?S$(H,e.local):0),0);const rev=levy+aid+local+(H.grant||0);
+  const aid=H.rev.aid*(1+aidG),local=H.rev.local*1.025+(p.meals&&H.opt.meals===false?0.003*H.rev.levy*10:0)+effs.reduce((s,e)=>s+(e.local?S$(H,e.local):0),0);const relief=p.rentfund?S$(H,0.35):0;// the rent fund comes out of local receipts
+  const rev=levy+aid+local-relief+(H.grant||0);
   const floor=(H.nssFloor||0)*(1+0.025),belowFloor=floor>0&&spend.schools<floor-0.0005;
   const draw=Math.min(p.draw||0,H.reserves);const gap=tot-rev-draw;
   const q={};for(const d of DEPTS){const ratio=spend[d.k]/g[d.k];q[d.k]=clampv(H.q[d.k]+0.5*(qTarget(H,d.k,ratio)-H.q[d.k]),2,99);}
@@ -187,7 +189,7 @@ function hallDelta(M,H,hh,pr){const sc={q:pr.q,levy:pr.levy};const d={};for(cons
 function memberParts(M,H,b,pr,p,ref){const hh=hallDistrict(M,H,b.i,b.seat),d=hallDelta(M,H,hh,pr),d0=ref?hallDelta(M,H,hh,ref):null;const sal=H.sal||{},P={dist:{}};for(const k of MOOD_K)P.dist[k]=(d[k]-(d0?d0[k]:0))*b.w[k]*(1+(sal[k]||0));
   if(typeof civicParts==='function'&&H.orgs)Object.assign(P,civicParts(M,H,b,p));
   P.draw=-b.w.tax*0.15*(p.draw||0)/Math.max(1,H.reserves);// fiscal caution: draining reserves
-  let pol=0;if(p.upzone&&!H.upzone)pol+=0.06*(b.w.housing-b.w.tax);if(H.cls&&p.shift!==undefined){const dd=p.shift-H.cls.shift;pol+=dd*(0.12*b.w.tax-(b.tie==='chamber'||b.tie==='port'||b.tie==='devs'?0.35:0.05));}if(p.resex&&H.opt&&!H.opt.resex)pol+=0.05*(b.w.tax-b.w.housing*0.5);if(p.lanes&&!H.lanes)pol+=0.04*(b.w.roads<1?1:-1);P.policy=pol;
+  let pol=0;if(p.upzone&&!H.upzone)pol+=0.06*(b.w.housing-b.w.tax);if(H.cls&&p.shift!==undefined){const dd=p.shift-H.cls.shift;pol+=dd*(0.12*b.w.tax-(b.tie==='chamber'||b.tie==='port'||b.tie==='devs'?0.35:0.05));}if(p.resex&&H.opt&&!H.opt.resex)pol+=0.05*(b.w.tax-b.w.housing*0.5);if(p.rentfund&&H.opt&&!H.opt.rentfund)pol+=0.05*b.w.housing-0.02*b.w.tax;if(p.lanes&&!H.lanes)pol+=0.04*(b.w.roads<1?1:-1);P.policy=pol;
   P.fis=ref?(b.fis||0)*0.06*((ref.levy-pr.levy)/H.rev.levy*100/2.5+(ref.tot-pr.tot)/ref.tot*100/2):0;// hawks reward restraint, spenders the opposite
   P.elec=H.elecSoon&&b.mood<-0.02?-0.08:0;// worried about re-election, they bargain harder
   P.fac=typeof facVote==='function'?facVote(H,b):0;
@@ -242,6 +244,7 @@ function hallSubmit(M,H,p0,force){const p=JSON.parse(JSON.stringify(p0)),log=[];
   if(ballot&&ballot.pass){H.excl+=ballot.amt;}
   if(p.shift!==undefined&&H.cls){const old=H.cls.shift;H.cls.shift=clampv(p.shift,1,1.75);if(Math.abs(old-H.cls.shift)>0.01)log.push('Tax classification set: commercial property pays '+Math.round(H.cls.shift*100)+'% of its share.');}
   if(p.meals&&H.opt.meals===false){H.opt.meals=true;H.rev.local+=0.003*H.rev.levy*10;log.push('The local meals tax (0.75%) was adopted.');}
+  if(p.rentfund!==undefined&&!!H.opt.rentfund!==!!p.rentfund){H.opt.rentfund=!!p.rentfund;M.zones[H.z].rentFund=H.opt.rentfund?1:0;log.push(H.opt.rentfund?'An emergency rent fund opened with community groups: tenants who fall behind can get up to $3,000 once a year.':'The emergency rent fund was closed.');}
   if(p.resex!==undefined&&H.opt.resex!==!!p.resex){H.opt.resex=!!p.resex;log.push(H.opt.resex?'A residential exemption was adopted: owner-occupants pay less, landlords and second homes more.':'The residential exemption was repealed.');}
   if(p.cpa&&H.opt.cpa===false){const yes=hallBallot(M,H,pr,p)+0.12;if(yes>=0.5){H.opt.cpa=true;log.push('Voters adopted the Community Preservation Act surcharge ('+Math.round(yes*100)+'% yes): 1.5% on tax bills, matched in part by the state, for housing, open space and historic sites.');}else log.push('Voters rejected the Community Preservation Act surcharge ('+Math.round(yes*100)+'% yes).');}
   H.pending=null;H.upzone=!!p.upzone;H.lanes=!!p.lanes;if(typeof civicAdopted==='function')civicAdopted(M,H,p,log);if(typeof logBudget==='function')logBudget(H,p,pr,force);

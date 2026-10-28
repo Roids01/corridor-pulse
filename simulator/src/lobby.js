@@ -33,7 +33,7 @@ function setMode(k){MODE=k;LOBBY=false;const M=A.M;
   if(k==='gov'&&!M.gov2)govRun();
   if(k==='rep'&&!M.rep){$('rep-card').hidden=false;$('rep-card').scrollIntoView({behavior:'smooth',block:'start'});}
   if(k==='explore'){if(place==='simple'&&typeof reset==='function'){place='corridor';$('s-place').value='corridor';reset();syncControls();}
-    $('chal-card').scrollIntoView({behavior:'smooth',block:'start'});}
+    $('chal-card').scrollIntoView({behavior:'smooth',block:'start'});if(typeof tourFirst==='function')tourFirst();}
   applyMode();}
 // which cards show: the active role first; the others fold away until you change role
 function applyMode(){const M=A.M;const role=M.hall?'city':M.gov2&&!M.gov2.ai?'gov':M.rep?'rep':null;if(role&&!MODE){MODE=role;LOBBY=false;}

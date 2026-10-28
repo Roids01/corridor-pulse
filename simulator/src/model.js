@@ -80,7 +80,7 @@ function nurses(M,P,t,aws){if(!M.healthInit)initHealth(M);
 // each month a filed case is open: judgment and eviction, or a settlement with a payment plan
 let EVICT=0.07,FILE_P=0.22,SETTLE_P=0.4;
 const SPEND_K=0.94;
-const DEFAULTS={nursing:false,ratios:false,cordon:false,rentcap:false,counsel:false,childcare:false,dorms:false,freecc:false,convert:false,arrivals:1,remote:false,auto:true,rate:3,incomeTax:15,corpTax:21,gov:20,benefit:40,ubi:0,minWage:40,freeFares:false,busLanes:false,mbta3a:false,override:false,training:false,seas:false,seawall:false};
+const DEFAULTS={nursing:false,ratios:false,cordon:false,rentcap:false,counsel:false,childcare:false,eitc:false,snap:false,vouchers:false,dorms:false,freecc:false,convert:false,arrivals:1,remote:false,auto:true,rate:3,incomeTax:15,corpTax:21,gov:20,benefit:40,ubi:0,minWage:40,freeFares:false,busLanes:false,mbta3a:false,override:false,training:false,seas:false,seawall:false};
 // MBTA Communities Act (Section 3A): multifamily zoning capacity as a share of each town's housing stock, by community type
 const CAP3A={rapid:0.25,rail:0.15,adjacent:0.10,small:0.05};
 // ---- transit networks: every MBTA route from the MBTA's own schedule (data/routes.js), plus walking in the corridor and,
@@ -322,15 +322,26 @@ function traitsFor(M,h,arrival){const z=M.zones[h.zone];if(!z)return;h.fb=hu(h.u
 function tailK(M,h){const z=M.zones&&M.zones[h.zone];return z?LM.tail*clampv(Math.pow(z.factor||1,-1.6),0.35,2.6):0;}// poorer places (lower earning power) carry more of it
 // out of the workforce (disability, or caring for small children alone) and retirees near the Social Security minimum: drawn before the first jobs are handed out, so employers start the right size
 // in a two-parent family the other parent usually works, which this one-earner model can't show: such families are drawn into the tail far less often
-const tailFam=h=>(h.size0||1)>0.95&&h.kids&&h.kids.length?0.35:1;
+const tailFam=h=>h.kids&&h.kids.length?((h.size0||1)>0.95?0.35:0.5):1;
 function tailOut(M,h){if(h.tailE)return;h.tailE=1;const k=tailK(M,h)*tailFam(h);if(!k)return;const solo=(h.size0||1)<=0.95&&h.kids&&h.kids.length;
-  if(!h.ret&&(h.age||40)<62&&hu(h.uid,11)<Math.min(0.2,k*LM.kDis*0.06*(solo&&h.kids.some(a=>a<6)?1.2:1)*(h.skill<0.8?1.4:0.7))){h.dis=1;h.ret=true;h.tail=1;if(h.emp!==null){const f=h.firm;if(f)f.workers=f.workers.filter(x=>x!==h);h.emp=null;h.firm=null;h.wage=0;h.cash=0;}return;}
+  if(!h.ret&&(h.age||40)<62&&hu(h.uid,11)<Math.min(0.2,k*LM.kDis*0.06*1*(h.skill<0.8?1.4:0.7))){h.dis=1;h.ret=true;h.tail=1;if(h.emp!==null){const f=h.firm;if(f)f.workers=f.workers.filter(x=>x!==h);h.emp=null;h.firm=null;h.wage=0;h.cash=0;}return;}
   if(h.ret&&hu(h.uid,12)<Math.min(0.4,k*LM.kSS*0.12)){h.lowSS=1;h.tail=1;}}
 // workers who can only get part-time or part-year hours: single parents most of all, and workers without papers or English
-function tailFor(M,h){tailOut(M,h);if(h.tailP)return;h.tailP=1;if(h.ret||h.tail)return;const k=tailK(M,h)*tailFam(h),solo=(h.size0||1)<=0.95&&h.kids&&h.kids.length;
-  if(hu(h.uid,13)<Math.min(0.45,k*LM.kPt*0.15*(solo?1.4:1)*(h.skill<0.8?1.6:0.6)*(h.inel?1.6:h.lep?1.25:1))){h.ptx=LM.ptx;h.tail=1;if(h.emp!==null)h.wage*=LM.ptx;}}
+// the other adult: in a two-adult household on the tail, the second adult often brings in something (a part-time job, a spouse's Social Security check)
+function tailSpouse(h){if(h.sp!==undefined)return;h.sp=0;if((h.size0||1)>0.95&&h.tail&&hu(h.uid,16)<LM.spP)h.sp=+(0.3+0.4*hu(h.uid,17)).toFixed(3);}
+function tailFor(M,h){tailOut(M,h);if(h.tailP){tailSpouse(h);return;}h.tailP=1;if(h.ret||h.tail){tailSpouse(h);return;}const k=tailK(M,h)*(h.kids&&h.kids.length?0.3:1),solo=(h.size0||1)<=0.95&&h.kids&&h.kids.length;
+  if(hu(h.uid,13)<Math.min(0.45,k*LM.kPt*0.15*(h.skill<0.8?1.6:0.6)*(h.inel?1.6:h.lep?1.25:1))){h.ptx=LM.ptx;h.tail=1;if(h.emp!==null)h.wage*=LM.ptx;}tailSpouse(h);}
 // full-time monthly pay; the part-time hours this tail can get are in low-wage jobs (retail, food service, cleaning), paid near the minimum
 function payRate(M,f,h){const w=Math.max(f.w*h.skill,M.mw||0);return h.ptx?Math.max(M.mw||0,Math.min(w,1.25*(M.mw||w))):w;}
+// ---- help for low-income families (levers): a bigger state earned income credit, and SNAP outreach ----
+// federal earned income tax credit, 2024: [maximum, end of phase-in, start of phase-out (single), end of phase-out (single)]; married couples phase out $6,920 later
+const EITC_FED=[[632,7840,10330,18591],[4213,12390,22720,49084],[6960,17400,22720,55768],[7830,17400,22720,59899]];
+function fedEITC(earn,kids,married){const E=EITC_FED[Math.min(3,kids)],add=married?6920:0;if(earn<=0)return 0;const up=Math.min(1,earn/E[1]),down=earn<=E[2]+add?1:Math.max(0,(E[3]+add-earn)/(E[3]-E[2]));return E[0]*Math.min(up,down);}
+// per month, in model units: state EITC raised from 40% to 60% of the federal credit; SNAP outreach enrolls about a third of eligible families who weren't getting it ($190 a person a month)
+function antiPov(M,P,h,gross,cf$){let x=0;const kids=(h.kids||[]).length,married=(h.size0||1)>0.95,n=(married?2:1)+kids;
+  if(P.eitc){const earn=((h.emp!==null?h.wage:0)+(h.sp>0?h.sp*(M.mw||0):0))*cf$;x+=0.2*fedEITC(earn,kids,married)/cf$;}
+  if(P.snap&&hu(h.uid,21)<0.35){const inc=gross*cf$,line=15060+5380*(n-1);if(inc<1.3*line)x+=190*12*n/cf$;}
+  return x;}
 // income for the tail, in today's dollars: a mix of SSI (about $11,300 a year in 2024) and small SSDI or Social Security checks
 function tailSS(M,h){return (h.dis?11500:12500)/12/(M.money||1)*(M.cpi/(M.cpi0||M.cpi));}
 function cashChance(h){return h.inel?0.7:h.lep?0.3:0.05;}
@@ -438,8 +449,9 @@ function logEv(M,txt,kind){if(!M.events)M.events=[];M.events.unshift({t:M.t,txt,
 
 // labor-market calibration: how often a job seeker gets an offer each month, and how much more often low-wage jobs end
 // calibrated to the September 2026 unemployment rates: Massachusetts 4.3%, Chelsea about 4.5-6% over the past year
-const LM={skipCor:0.45,skipZ:0.5,lowSk:0.75,lowChurn:1.5,tail:1.5,ptx:0.45,kDis:1,kSS:1,kPt:1};
-function step(M,P){CUR=M;if(M.zones&&!M.traits)assignTraits(M);if(typeof econCycle==='function')econCycle(M);
+const LM={skipCor:0.45,skipZ:0.5,lowSk:0.75,lowChurn:1.5,tail:2.2,ptx:0.45,spP:0.6,kDis:1,kSS:1,kPt:1};
+function step(M,P){CUR=M;if(M.lawP)for(const k in M.lawP)P[k]=M.lawP[k];// laws passed in the Legislature game become policy
+if(M.zones&&!M.traits)assignTraits(M);if(typeof econCycle==='function')econCycle(M);
   M.t++;const t=M.t;
   // ---- shocks ----
   const sh=M.shock;
@@ -536,9 +548,12 @@ function step(M,P){CUR=M;if(M.zones&&!M.traits)assignTraits(M);if(typeof econCyc
   // energy is produced at home: half its revenue pays energy workers, half goes to owners
   {const en=M.firms.reduce((a,f)=>a+f.energyCost,0),own=M.hh.filter(h=>h.owner);for(const h of M.hh)h.div=(h.div||0)+en*0.5/M.nh;for(const h of own)h.div+=en*0.5/own.length;}
   // ---- household income ----
+  const cf$=12*(M.money||1)/(M.cpi/(M.cpi0||M.cpi));// model units a month → today's dollars a year, at the prices the game started with
   const ubiAmt=P.ubi/100*avgMonthlyWage(M);let taxes=0,transfers=0,ssTot=0;const depRate=Math.max(0,M.r-0.02)*0.6/12;let depInt=0;
   for(const h of M.hh){let gross=0;
     if(h.emp!==null)gross+=h.wage;else if(h.ret){const ss=h.dis||h.lowSS?tailSS(M,h):0.38*aws*Math.min(1.6,Math.max(0.6,h.skill));transfers+=ss;ssTot+=ss;h.savings+=ss;gross+=ss*0.85;h.savings-=ss*0.85;}else{h.unemp++;if(h.unemp<=12&&!h.inel&&!h.lastCash)transfers+=benefitAmt,h.savings+=benefitAmt;if(h.unemp===6)story(h,t,'Six months without work');}
+    if(h.sp>0)gross+=h.sp*(M.mw||0);// the second adult’s pay or check
+    if(P.eitc||P.snap){const x=antiPov(M,P,h,gross,cf$);if(x>0){gross+=x;transfers+=x;}}
     gross+=h.div||0;h.div=0;const di=h.savings>0?h.savings*depRate:0;depInt+=di;gross+=di;
     const ben=h.emp===null&&!h.ret&&h.unemp<=12&&!h.inel&&!h.lastCash?benefitAmt:0,tax=(gross-(h.cash?h.wage:0))*P.incomeTax/100;taxes+=tax;h.gross=gross+ubiAmt+ben;h.inc=gross-tax+ubiAmt+ben;h.savings+=gross-tax+ubiAmt;transfers+=ubiAmt;}
   // Social Security and Medicare are pay-as-you-go: a payroll tax on today's workers covers today's retirees
@@ -731,7 +746,11 @@ function regionMonth(M){const Z=M.zones;if(!Z||M.net!=='corridor')return;const R
 // a cheaper town in the region for someone priced out of zone z, weighted by how many people live there (real rents, scaled by the regional index)
 function regionDest(M,z,h){const T=regionTowns(M);if(!T.length)return null;const R=M.region||{idx:1};const now$=z.rent$*(z.rent0>0?z.rentU/z.rent0:1);
   const ok=T.filter(x=>x.rent*R.idx<now$*0.92);if(!ok.length)return null;const w=ok.map(x=>x.hh*Math.exp(-x.km/14)*(x.cat==='rapid'?1.6:x.cat==='rail'?1:0.7)*(GATEWAY[x.id]?1+GATEWAY[x.id]*0.25:1));return ok[pickW(w)];}// most moves are short: people keep their jobs, schools and family
-function housing(M,P,t){regionMonth(M);if(M.zones)for(const z of M.zones)z.awayNow=null;const Z=M.zones;let pool=0;const occ=Z.map(()=>0);for(const h of M.hh)occ[h.zone]++;
+function housing(M,P,t){regionMonth(M);if(M.zones)for(const z of M.zones)z.awayNow=null;const Z=M.zones;let pool=0,vchCost=0;const byRent=Z.map((_,i)=>i).sort((a,b)=>Z[a].rentU-Z[b].rentU||a-b);// places from cheapest: the first one that fits is the cheapest that fits
+  // state rental vouchers (lever): renters paying over half their income get one as funding allows, lowest incomes first; up to 4% more of renters
+  if(P.vouchers&&M.traits){const cap=Math.round(0.04*M.hh.filter(h=>h.renter).length);let have=0;for(const h of M.hh)if(h.vch)have++;
+    if(have<cap){const R=M.hh.filter(h=>h.renter&&!h.sub&&!h.dbl&&h.burden>0.5).sort((a,b)=>(a.gross||0)-(b.gross||0));
+      for(const h of R){if(have>=cap)break;if(hu(h.uid,t*29+3)<0.15){h.sub=true;h.vch=1;h.bm=0;have++;story(h,t,'Got a state rental voucher: rent is now 30% of income');}}}}const occ=Z.map(()=>0);for(const h of M.hh)occ[h.zone]++;
   owning(M,P,t);
   for(const z of Z){z.demand=0;z.leaving=0;}
   // what each tenant pays: the market rent when they moved in, raised each month; under the cap by no more than inflation (at most 5% a year), except in new buildings
@@ -744,10 +763,10 @@ function housing(M,P,t){regionMonth(M);if(M.zones)for(const z of M.zones)z.awayN
     if(h.dbl){const host=hostOf.get(h.dbl);const share=0.45*h.rentL*h.size;h.savings-=share;h.inc-=share;if(host)host.savings+=share;h.burden=share/Math.max(0.01,h.gross||0.01);h.bm=0;continue;}
     const rent=h.sub?0.3*Math.max(0,h.gross||0):h.rentL*h.size;
     const gross=Math.max(0.01,h.inc+rent*0+(P.incomeTax/100)*(h.wage||0));
-    h.savings-=rent;h.inc-=rent;pool+=rent;h.burden=rent/Math.max(0.01,h.gross||0.01);
+    h.savings-=rent;h.inc-=rent;pool+=rent;if(h.vch){const g=Math.max(0,h.rentL*h.size-rent);pool+=g;vchCost+=g;}h.burden=rent/Math.max(0.01,h.gross||0.01);
     if(h.burden>0.5&&!(h.savings>18*rent)&&(!h.ret||rnd()<0.2))h.bm++;else if(h.burden<=0.5)h.bm=Math.max(0,h.bm-1);}// savings that cover a year and a half of rent buy time; older renters on fixed incomes hang on far longer before they're forced out
   // rent goes to landlords: half to shareholders, half spread over homeowners
-  M.rentPool=pool;
+  M.rentPool=pool;M.vchCost=vchCost;if(vchCost>0)M.gov.debt+=vchCost;// the state pays the landlord the rest of the rent
   const sh=M.hh.filter(h=>h.owner),ho=M.hh.filter(h=>!h.renter);for(const h of sh)h.div=(h.div||0)+pool*0.5/Math.max(1,sh.length);for(const h of ho)h.div=(h.div||0)+pool*0.5/Math.max(1,ho.length);
   const vac=i=>Z[i].units-occ[i];
   const move=(h,to,why,displaced)=>{const from=h.zone;h.rentL=Z[to].rentU;h.newb=rnd()<Math.min(0.5,(Z[to].added||0)/Math.max(1,Z[to].units))?1:0;h.arr=0;h.dbl=0;occ[from]--;occ[to]++;Z[from].leaving++;Z[from].movedOut++;Z[to].movedIn++;if(displaced){Z[from].displacedOut++;Z[from].yrDisplaced++;}h.zone=to;h.bm=0;
@@ -758,7 +777,7 @@ function housing(M,P,t){regionMonth(M);if(M.zones)for(const z of M.zones)z.awayN
       let host=null;for(let k=0;k<40;k++){const c=M.hh[Math.floor(hu(h.uid,t*19+k)*M.hh.length)];if(c&&c!==h&&c.renter&&!c.dbl&&!(c.guests>=2)&&c.zone===h.zone&&!c.sub&&(c.burden||1)<0.55&&(!h.fb||c.fb||k>25)){host=c;break;}}
       if(host){h.dbl=host.uid;host.guests=(host.guests||0)+1;h.bm=0;h.arr=0;h.case=0;z.doubled=(z.doubled||0)+1;story(h,t,'Moved in with another family in '+z.name+' to split the rent: two households in one apartment');story(host,t,'Took in another family to share the rent');continue;}}
     if(h.bm>=4||h.arr>=2&&hu(h.uid,t*17+3)<0.3){// priced out, or falling behind: most families who can't pay leave before a landlord goes to court: look for somewhere affordable with a vacancy
-      let best=-1,bv=1e9;for(let i=0;i<Z.length;i++){if(i===h.zone||vac(i)<=0)continue;if(h.firm&&h.firm.zone>=0&&M.tt&&ttFor(M,i,h.firm.zone,h.car)*remoteF(M,h.firm.sec)>maxC(M))continue;const r=Z[i].rentU*h.size;if(r<bv){bv=r;best=i;}}
+      let best=-1,bv=1e9;for(const i of byRent){if(i===h.zone||vac(i)<=0)continue;if(h.firm&&h.firm.zone>=0&&M.tt&&ttFor(M,i,h.firm.zone,h.car)*remoteF(M,h.firm.sec)>maxC(M))continue;bv=Z[i].rentU*h.size;best=i;break;}
       const R=M.region,leave=R&&(best<0||bv>=h.rentL*h.size*0.97||rnd()<0.25*clampv(R.rr||1,0.5,2));
       if(leave){const d=regionDest(M,z,h);if(d){h.gone=1;z.leaving++;z.movedOut++;z.displacedOut++;z.yrDisplaced++;z.leftRegion=(z.leftRegion||0)+1;R.out++;R.where[d.name]=(R.where[d.name]||0)+1;(z.away=z.away||{})[d.name]=(z.away[d.name]||0)+1;(z.awayNow=z.awayNow||{})[d.name]=(z.awayNow[d.name]||0)+1;M.moves.push({h:h.uid,from:h.zone,to:-1,t,displaced:true,away:d.name,dc:d.c});if(M.moves.length>80)M.moves.shift();story(h,t,'Priced out of '+z.name+', where rent took '+Math.round(h.burden*100)+'% of income. Left for '+d.name+', where rents are lower');continue;}}
       if(best>=0&&bv<h.rentL*h.size*0.97){move(h,best,'Priced out of '+z.name+', where rent took '+Math.round(h.burden*100)+'% of income. Moved to '+Z[best].name,true);}
@@ -783,13 +802,14 @@ function housing(M,P,t){regionMonth(M);if(M.zones)for(const z of M.zones)z.awayN
   {let ev=0,nFiled=0;const cap7k=7000/M.money*(M.cpi/(M.cpi0||M.cpi));
     for(const h of M.hh){if(!h.renter||h.dbl)continue;const owed=-h.savings/Math.max(1e-9,(h.sub?0.3*Math.max(0.01,h.gross||0):h.rentL*h.size));if(owed>=1)h.arr=(h.arr||0)+1;else{h.arr=0;h.case=0;continue;}if(h.arr<3)continue;
       const z=Z[h.zone];
+      if(z.rentFund&&!(h.rfT>t-12)){const help=Math.min(-h.savings,cap7k*3/7);h.savings+=help;h.rfT=t;h.arr=0;z.rfSpent=(z.rfSpent||0)+help;story(h,t,'The city’s emergency rent fund paid '+fmt$(help)+' of back rent');continue;}// City Hall's rent fund (budget option): up to $3,000 once a year
       if(P.counsel&&!(h.raft>0)){// emergency rental help clears up to $7,000 of back rent once, and a lawyer buys time
         const help=Math.min(-h.savings,cap7k);h.savings+=help;M.gov.debt+=help;M.raftSpend=(M.raftSpend||0)+help;h.raft=1;h.arr=0;story(h,t,'Emergency rental help paid '+fmt$(help)+' of back rent');continue;}
       // the landlord files in housing court; most cases settle with a payment plan, and about one in five ends in an eviction, a few months after the filing
       if(!h.case){if(rnd()<FILE_P){h.case=t;z.filed=(z.filed||0)+1;nFiled++;}continue;}
       const pEv=EVICT*(P.counsel?0.35:1)*(z.evictHelp||1)*(M.evictHelpAll||1);// a lawyer, and a city's rental-help grants (City Hall), lower the odds
       const x=rnd();if(x>=pEv){if(x<pEv+SETTLE_P*(P.counsel?1.4:1)){h.case=0;h.arr=0;story(h,t,'Agreed to a payment plan in housing court');}continue;}
-      let best=-1,bv=1e9;for(let i=0;i<Z.length;i++){if(i===h.zone||vac(i)<=0)continue;const r=Z[i].rentU*h.size;if(r<bv){bv=r;best=i;}}
+      let best=-1,bv=1e9;for(const i of byRent){if(i===h.zone||vac(i)<=0)continue;bv=Z[i].rentU*h.size;best=i;break;}
       ev++;z.evicted=(z.evicted||0)+1;z.evR=(z.evR||0)+1;
       if(best>=0)move(h,best,'Evicted from '+z.name+' after '+h.arr+' months behind on rent. Moved to '+Z[best].name,true);else{h.gone=1;story(h,t,'Evicted from '+z.name+' after '+h.arr+' months behind on rent, with nowhere to go nearby');}}
     for(const z of Z)z.evR=(z.evR||0)*(11/12);(M.filedM=M.filedM||[]).push(nFiled);if(M.filedM.length>12)M.filedM.shift();M.evictedNow=ev;M.evictions=(M.evictions||0)+ev;}
@@ -865,10 +885,10 @@ function applyShock(M,kind){CUR=M;const t=M.t;
   M.marks.push({t,kind});}
 
 // ---- save / restore ----
-const HH_KEYS=['fb','lep','inel','dis','lowSS','ptx','tail','tailE','tailP','cash','lastCash','dbl','guests','case','rn','rentL','newb','arr','raft','pt','ccNeed','mbal','mrate','mpay','cc','uid','age','size0','skill','savings','wage','unemp','lastWage','perm','div','inc','res','zone','size','burden','bm','gross'];
+const HH_KEYS=['fb','lep','inel','dis','lowSS','ptx','tail','tailE','tailP','sp','vch','rfT','cash','lastCash','dbl','guests','case','rn','rentL','newb','arr','raft','pt','ccNeed','mbal','mrate','mpay','cc','uid','age','size0','skill','savings','wage','unemp','lastWage','perm','div','inc','res','zone','size','burden','bm','gross'];
 const F_KEYS3=['sec'];
 const F_KEYS=['zone','id','p','w','inv','cash','debt','L','expD','lastSales','vac','unfilled','age','rev','revAvg','out','sold','unmet','wb','energyCost','distress'];
-const M_KEYS=['traits','filedM','wageTheft','wary','dAdj','t0c','mwScale','region','hall','school','gov2','rep','stateAid','evictHelpAll','roadPen','healthInit','nstud','nurseGap','nursesWorking','nursesNeeded','rnAll','travelNurses','travelSpend','healthCap','newRN','nclexPass','nclexFail','nurseSpend','crowd','loads','driveShare','driveShare0','cordonPaid','realHH','mspread','live','cutBack','careSpend','careGov','evictedNow','evictions','raftSpend','mortInit','bought','boughtNow','soldNow','mortAvg','mortPaid','enrollMult','ccEnrolled','ccSpend','wsDev','converted','campuses','bid','payroll','nh0','uid','departures','arrivals','formed','medicare','remoteOn','lock','cpi0','sea','wallStart','wallDone','repairSpend','repairLeft','devSpend','builtAll','townSpend','trainSpend','trainees','nh','nf','expBase','exports','imports','built3a','net','transitRiders','transitSpend','fareCost','carry','seed','sigma','place','money','t','t0','A','fid','r','cpi','energy','piE','lastRateLogged','mw','ngdpTrend','lastNGDP','potential','inRec','hotInfl','hiU','bankrMonth'];
+const M_KEYS=['traits','filedM','lawP','wageTheft','wary','dAdj','t0c','mwScale','region','hall','school','gov2','rep','stateAid','evictHelpAll','roadPen','healthInit','nstud','nurseGap','nursesWorking','nursesNeeded','rnAll','travelNurses','travelSpend','healthCap','newRN','nclexPass','nclexFail','nurseSpend','crowd','loads','driveShare','driveShare0','cordonPaid','realHH','mspread','live','cutBack','careSpend','careGov','evictedNow','evictions','raftSpend','mortInit','bought','boughtNow','soldNow','mortAvg','mortPaid','enrollMult','ccEnrolled','ccSpend','wsDev','converted','campuses','bid','payroll','nh0','uid','departures','arrivals','formed','medicare','remoteOn','lock','cpi0','sea','wallStart','wallDone','repairSpend','repairLeft','devSpend','builtAll','townSpend','trainSpend','trainees','nh','nf','expBase','exports','imports','built3a','net','transitRiders','transitSpend','fareCost','carry','seed','sigma','place','money','t','t0','A','fid','r','cpi','energy','piE','lastRateLogged','mw','ngdpTrend','lastNGDP','potential','inRec','hotInfl','hiU','bankrMonth'];
 function serialize(M,compact){const R=compact?(v=>v==null||!isFinite(v)?0:+(+v).toPrecision(6)):(v=>v==null?0:v);
   const o={v:3};const dc=v=>v!==null&&typeof v==='object'?JSON.parse(JSON.stringify(v)):v;for(const k of M_KEYS)o[k]=M[k]===undefined?null:dc(M[k]);
   o.cpiHist=M.cpiHist.slice(-13);o.shock=Object.assign({},M.shock);o.bank=Object.assign({},M.bank);o.gov=Object.assign({},M.gov);

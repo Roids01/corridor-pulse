@@ -38,7 +38,10 @@ const BILL_FAC={
   cordon:{dsa:0.3,lib:0.2,dem:0.1,ind:-0.2,biz:-0.4,rep:-0.6},
   seawall:{dem:0.4,ind:0.4,biz:0.3,dsa:0.2,rep:0,lib:-0.4},
   remote:{biz:0.7,rep:0.2,ind:0,lib:-0.2,dem:-0.2,dsa:-0.5},
-  counsel:{dsa:0.9,dem:0.5,ind:0.1,lib:-0.4,rep:-0.5,biz:-0.6}};
+  counsel:{dsa:0.9,dem:0.5,ind:0.1,lib:-0.4,rep:-0.5,biz:-0.6},
+  eitc:{dem:0.6,dsa:0.5,ind:0.4,biz:0.2,rep:0.1,lib:-0.3},
+  snap:{dsa:0.6,dem:0.5,ind:0.3,biz:0,rep:-0.3,lib:-0.5},
+  vouchers:{dsa:0.7,dem:0.6,ind:0.2,biz:0.1,rep:-0.3,lib:-0.5}};
 
 // ---- shared machinery: support, radicalization, political capital ----
 function polInit(X,party,mine){X.party=party;X.fac={};for(const F of FACTIONS)X.fac[F.k]={sup:50+(F.k===mine?10:0)-(F.k==='dsa'||F.k==='lib'?6:0),rad:F.k==='dsa'||F.k==='lib'?12:4,low:0,bump:0};if(X.pc===undefined)X.pc=40;}

@@ -276,7 +276,8 @@ const LD_IDS={school:['sc-press','sc-petition'],rep:['r-press','r-petition'],gov
 /* called where each office picks its business for the month: the reporter first, then (in the second half of the year, every nine months at most) a petition */
 // a reporter or a petition never takes the month of a story beat that can't wait (an election-year endorsement, say)
 function ldUrgent(M,X,role){const L=role==='rep'&&typeof RSCENES!=='undefined'?RSCENES:role==='school'&&typeof SC_SCENES!=='undefined'?SC_SCENES:null;if(!L)return false;
-  try{return L.some(sc=>(sc.pri||0)>=2&&sc.at===undefined&&!(X.seen||[]).includes(sc.id)&&sc.when&&sc.when(M,X));}catch(e){return false;}}
+  const need=role==='rep'?1:2;// a member's month is short: any story beat that's due comes before the reporter
+  try{return L.some(sc=>(sc.pri||0)>=need&&sc.at===undefined&&!(X.seen||[]).includes(sc.id)&&sc.when&&sc.when(M,X));}catch(e){return false;}}
 function ldSchedule(M,X,role,t){if(X.pending||X.over||X.ai||ldUrgent(M,X,role))return false;const ids=LD_IDS[role],kind=role==='gov'?'event':'scene',mo=(t-1)%12;
   if(pressPick(M,X,t)){X.pending={kind,id:ids[0],t};return true;}
   const prep=role==='school'?scPetitionPrep:role==='gov'?govPetitionPrep:repPetitionPrep;
