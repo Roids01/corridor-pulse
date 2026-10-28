@@ -25,7 +25,7 @@ function renderLobby(){const el=$('lobby');if(!el)return;el.hidden=!LOBBY;if(!LO
   const grid='<h3 class="lobby-more">Or choose another job</h3><div class="lobby-grid">'+ROLES.map(r=>'<button class="lobby-tile" data-mode="'+r.k+'"'+(r.go?' data-go="'+r.go+'"':'')+'>'+(r.art?art(r.art):'')+'<span class="lt-who">'+esc(r.who)+'</span><b>'+esc(r.title)+'</b><span class="lt-txt">'+esc(r.txt)+'</span><span class="lt-tags">'+tag(r.time)+tag(r.diff,r.diff==='Easier'||r.diff==='Normal'?'ok':r.diff==='Sandbox'?'':'warn')+'</span></button>').join('')+'</div>';
   const foot='<footer class="lobby-foot"><div class="row lobby-fb"><button data-fb-open>Send feedback</button><span class="chal-meta">Trying it out? Two minutes of feedback helps decide what to fix next.</span></div>'+
     '<p>The numbers come from public sources current as of 2026: city, school and state budgets, the Census, the Bureau of Labor Statistics, the MBTA and Boston’s 311 records. The people you meet are invented. Real organizations appear by name to reflect the city, not to speak for it. This game is not affiliated with the City of Chelsea, the City of Boston, the Commonwealth of Massachusetts or any organization it names.</p></footer>';
-  const html=resume+hero+grid+'<div id="fb-inbox" hidden></div>'+shelf+foot;
+  const html=resume+hero+grid+(typeof apToggleHTML==='function'?'<div class="lobby-opts">'+apToggleHTML()+'</div>':'')+'<div id="fb-inbox" hidden></div>'+shelf+foot;
   if(el.dataset.h!==html){el.dataset.h=html;el.innerHTML=html;if(typeof fbInbox==='function')fbInbox();}}
 function setMode(k){MODE=k;LOBBY=false;const M=A.M;
   if(k!=='explore'){if(M.hall&&k!=='city')hallLeave();if(M.gov2&&!M.gov2.ai&&k!=='gov')govLeave();if(M.rep&&k!=='rep')repLeave();}

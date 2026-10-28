@@ -265,6 +265,10 @@ table.ind{width:100%;min-width:0;border-collapse:collapse;font-size:13px;table-l
 .hh-room{display:block;width:100%;max-width:420px;height:auto;margin:4px auto 8px}.hh-room .fl{stroke:var(--rule,var(--line));stroke-width:2}.hh-room .lec{fill:var(--paper2,var(--surface));stroke:var(--ink);stroke-width:1.5}.hh-room .mic{fill:var(--ink)}.hh-room .q{fill:var(--muted)}
 .hh-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px}.hh-sp{display:grid;grid-template-columns:44px 1fr;gap:10px;padding:8px 10px;border:1px solid var(--rule,var(--line));border-radius:8px;background:var(--paper2,var(--surface))}.hh-sp p{margin:4px 0;font-size:14px}.hh-sp.res{border-color:var(--accent)}.hh-pic svg{width:44px;height:44px}.hh-org path{fill:var(--accent-soft);stroke:var(--ink);stroke-width:2}.hh-k{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--muted)}.hh-k svg{width:14px;height:14px}
 @media (max-width:760px){body.mode-office .bmini{bottom:58px}}
+.ap-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13.5px;margin:10px 0 6px;color:var(--muted)}.ap-head b{color:var(--ink)}.ap-dots{display:inline-flex;gap:3px}.ap-dots i{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--ink);display:block}.ap-dots i.on{background:var(--ink)}
+.ap-c{display:inline-block;align-self:flex-start;font:600 11.5px var(--f-mono,monospace);letter-spacing:.02em;padding:1px 7px;border-radius:999px;border:1px solid currentColor;margin-bottom:4px;opacity:.85}.ap-c.free{opacity:.6}.ap-c.gain{color:var(--accent);opacity:1}
+.hall-choices button.ap-no{opacity:.45;cursor:not-allowed}.ap-shake{animation:apshake .35s}@keyframes apshake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}@media (prefers-reduced-motion:reduce){.ap-shake{animation:none}}
+.lobby-opts{margin:14px 0 4px}.ap-toggle{display:flex;gap:8px;align-items:flex-start;font-size:14px;max-width:720px}
 .polchg{border-left:3px solid var(--accent);background:var(--accent-soft);padding:8px 10px;border-radius:6px;font-size:13.5px;margin:4px 0 10px}.polchg ul{margin:6px 0;padding-left:0;list-style:none}.polchg li{display:flex;justify-content:space-between;gap:8px;padding:2px 0}.polchg .note{margin:4px 0 0}button.fold.chg{color:var(--accent);font-weight:700}
 .chal-fold{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.chal-fold button{margin-left:auto}
 .etabs{display:flex;gap:6px;overflow-x:auto;margin:4px 0 2px;padding:2px 0 6px;scrollbar-width:thin}.etabs button{flex:0 0 auto;font-size:13.5px;padding:7px 12px;border-radius:999px;white-space:nowrap}.etabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.etab-note{margin:0 0 10px}.etabs.more-r{-webkit-mask-image:linear-gradient(90deg,#000 80%,transparent);mask-image:linear-gradient(90deg,#000 80%,transparent)}.etabs.more-l.more-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 80%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 80%,transparent)}.etabs.more-l:not(.more-r){-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%);mask-image:linear-gradient(90deg,transparent,#000 12%)}@media (min-width:700px){.etabs{flex-wrap:wrap;overflow:visible}}.etab-off{display:none!important}
@@ -7666,6 +7670,42 @@ function polPanelRender(){const aside=document.querySelector('aside.panel');if(!
 document.addEventListener('click',e=>{const u=e.target.closest&&e.target.closest('[data-pol-undo]');if(u){const P=cur().P,k=u.dataset.polUndo;if(k==='rate'){P.auto=true;}else P[k]=DEFAULTS[k];if(typeof syncControls==='function')syncControls();if(typeof updateCompareUI==='function')updateCompareUI();dirty=true;polPanelRender();return;}
   const g=e.target.closest&&e.target.closest('[data-etab-go]');if(g){ETAB=g.dataset.etabGo;try{localStorage.setItem('etab',ETAB);}catch(x){}etabsApply();const bar=$('etabs');if(bar)bar.scrollIntoView({behavior:'smooth',block:'start'});}});
 
+// ===== Limited actions (optional, like Suzerain): each office gets a yearly budget of actions; most decisions cost one,
+// big spending costs two, saying no or waiting is free, and choices that bring in money or a deal give one back =====
+const AP_KEY='ath-actions';
+let AP_ON=(()=>{try{return localStorage.getItem(AP_KEY)==='1';}catch(e){return false;}})();
+const AP_SEL='[data-hall-scene],[data-hall-ev],[data-gov-scene],[data-gov-ev],[data-rep-scene],[data-sc-scene]';
+const AP_FREE=/\b(no|not|decline|refuse|wait|later|nothing|leave it|stay out|say no|pass on|ignore|don’t|do not|let (it|them)|keep quiet|stay quiet|hold off|skip|sit (it )?out|no comment|point people to)\b/i,AP_FREEN=/\b(free|no cost|nothing changes|costs nothing)\b/i;
+const AP_GAIN=/(for your campaign|money comes back|more revenue|new revenue|raises \$|saves|savings|cheaper|reserves up|one-time boost|brings in|grant money|federal money|state money|pays for itself)/i;
+const AP_BIG=/(reserves down|costs reserves|expensive|the treasury pays|costs money|spends money|million|costs a salary|big,|from reserves|out of reserves)/i;
+function apCost(btn){const l=(btn.querySelector('b')||btn).textContent,n=(btn.querySelector('span:not(.ap-c)')||{textContent:''}).textContent;
+  if(AP_GAIN.test(n))return -1;if(AP_FREEN.test(n)||AP_FREE.test(l))return 0;if(AP_BIG.test(l+' '+n))return 2;return 1;}
+function apOffice(btn){const M=A.M,d=btn.dataset;return d.hallScene!==undefined||d.hallEv!==undefined?M.hall:d.govScene!==undefined||d.govEv!==undefined?M.gov2:d.repScene!==undefined?M.rep:d.scScene!==undefined?M.school:null;}
+// a fiscal year starts in July: that's when the actions refill (up to two unused ones carry over)
+function apState(X){if(!X)return null;const M=A.M,fy=Math.floor((M.t-1-6)/12);if(!X.ap){const d=X.diff||'normal',mx=d==='easy'?6:d==='hard'?4:5;X.ap={max:mx,left:mx,fy};}
+  if(X.ap.fy!==fy){X.ap.left=Math.min(X.ap.max+2,X.ap.max+Math.min(2,Math.max(0,X.ap.left)));X.ap.fy=fy;}return X.ap;}
+const apWord=c=>c<0?'+1 action':c===0?'Free':c+' action'+(c>1?'s':'');
+function apDecorate(){if(!AP_ON||!A||!A.M)return;for(const box of document.querySelectorAll('.hall-choices')){const btns=[...box.querySelectorAll(AP_SEL)];if(!btns.length)continue;const X=apOffice(btns[0]),S=apState(X);if(!S)continue;
+    const costs=btns.map(apCost),any=costs.some(c=>c<=S.left);
+    btns.forEach((b,i)=>{const c=costs[i];let tag=b.querySelector('.ap-c');if(!tag){tag=document.createElement('span');tag.className='ap-c';b.prepend(tag);}const w=apWord(c),cl='ap-c'+(c<0?' gain':c===0?' free':'');if(tag.textContent!==w)tag.textContent=w;if(tag.className!==cl)tag.className=cl;
+      const no=any&&c>S.left;b.classList.toggle('ap-no',no);b.setAttribute('aria-disabled',String(no));const tt=no?'Not enough actions left this year':'';if(b.title!==tt)b.title=tt;});
+    const card=box.parentElement;let hd=card.querySelector('.ap-head');if(!hd){hd=document.createElement('div');hd.className='ap-head';box.insertAdjacentElement('beforebegin',hd);}
+    const dots=Array.from({length:Math.max(S.max,S.left)},(_,i)=>'<i class="'+(i<S.left?'on':'')+'"></i>').join('');
+    const mo=(A.M.t-1)%12,toJul=(6-mo+12)%12||12;
+    const html='<span class="ap-dots" aria-hidden="true">'+dots+'</span><b>'+S.left+' of '+S.max+' actions</b> left this year · refills in July'+(toJul<12?' ('+toJul+' month'+(toJul===1?'':'s')+')':'')+(!any?'. <span class="neg">You’re out of actions: whatever you choose costs 5 political capital for each action you don’t have.</span>':'')+' <button type="button" class="linkish" data-ap-off>Turn off</button>';
+    if(hd.dataset.h!==html){hd.dataset.h=html;hd.innerHTML=html;}}}
+// spend on click (in the capture phase, before the office's own handler runs)
+document.addEventListener('click',e=>{if(!AP_ON)return;const b=e.target.closest&&e.target.closest(AP_SEL);if(!b)return;const X=apOffice(b),S=apState(X);if(!S)return;const c=apCost(b);
+  const box=b.closest('.hall-choices'),any=box?[...box.querySelectorAll(AP_SEL)].some(x=>apCost(x)<=S.left):true;
+  if(c>S.left&&any){e.stopPropagation();e.preventDefault();b.classList.add('ap-shake');setTimeout(()=>b.classList.remove('ap-shake'),400);return;}
+  if(c<0)S.left=Math.min(S.max+2,S.left+1);else if(c<=S.left)S.left-=c;else{const miss=c-S.left;S.left=0;if(X.pc!==undefined)X.pc=Math.max(0,X.pc-5*miss);else X.buzz=(X.buzz||0)-0.02*miss;}},true);
+// redecorate whenever an office card redraws
+if(typeof MutationObserver!=='undefined'){let q=false;new MutationObserver(()=>{if(!AP_ON||q)return;q=true;requestAnimationFrame(()=>{q=false;apDecorate();});}).observe(document.body,{childList:true,subtree:true});}
+function apSet(on){AP_ON=!!on;try{localStorage.setItem(AP_KEY,on?'1':'0');}catch(e){}if(!on)for(const el of document.querySelectorAll('.ap-c,.ap-head'))el.remove();for(const b of document.querySelectorAll('.ap-no'))b.classList.remove('ap-no');apDecorate();if(typeof renderLobby==='function')try{renderLobby();}catch(e){}}
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='ap-toggle')apSet(e.target.checked);});
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-ap-off]'))apSet(false);});
+function apToggleHTML(){return'<label class="chk ap-toggle"><input type="checkbox" id="ap-toggle"'+(AP_ON?' checked':'')+'> <span><b>Limited actions</b>, like Suzerain: each office gets a small budget of actions a year (6 on easy, 5 on normal, 4 on hard). Most decisions cost one, big spending costs two, saying no is free, and choices that bring in money give one back.</span></label>';}
+
 // ===== The Ledger, on paper: a front page on the desk, the full broadsheet in a reader, back issues, cartoons, print and save =====
 const LD_ROLE={hall:()=>A.M.hall,gov:()=>A.M.gov2,school:()=>A.M.school,rep:()=>A.M.rep};
 function ldDate(role,X,t){return role==='hall'?hwhen(X,t):role==='gov'?govDate(X,t):role==='rep'?repDate(X,t):scWhen(A.M,t);}
@@ -8368,7 +8408,7 @@ function renderLobby(){const el=$('lobby');if(!el)return;el.hidden=!LOBBY;if(!LO
   const grid='<h3 class="lobby-more">Or choose another job</h3><div class="lobby-grid">'+ROLES.map(r=>'<button class="lobby-tile" data-mode="'+r.k+'"'+(r.go?' data-go="'+r.go+'"':'')+'>'+(r.art?art(r.art):'')+'<span class="lt-who">'+esc(r.who)+'</span><b>'+esc(r.title)+'</b><span class="lt-txt">'+esc(r.txt)+'</span><span class="lt-tags">'+tag(r.time)+tag(r.diff,r.diff==='Easier'||r.diff==='Normal'?'ok':r.diff==='Sandbox'?'':'warn')+'</span></button>').join('')+'</div>';
   const foot='<footer class="lobby-foot"><div class="row lobby-fb"><button data-fb-open>Send feedback</button><span class="chal-meta">Trying it out? Two minutes of feedback helps decide what to fix next.</span></div>'+
     '<p>The numbers come from public sources current as of 2026: city, school and state budgets, the Census, the Bureau of Labor Statistics, the MBTA and Boston’s 311 records. The people you meet are invented. Real organizations appear by name to reflect the city, not to speak for it. This game is not affiliated with the City of Chelsea, the City of Boston, the Commonwealth of Massachusetts or any organization it names.</p></footer>';
-  const html=resume+hero+grid+'<div id="fb-inbox" hidden></div>'+shelf+foot;
+  const html=resume+hero+grid+(typeof apToggleHTML==='function'?'<div class="lobby-opts">'+apToggleHTML()+'</div>':'')+'<div id="fb-inbox" hidden></div>'+shelf+foot;
   if(el.dataset.h!==html){el.dataset.h=html;el.innerHTML=html;if(typeof fbInbox==='function')fbInbox();}}
 function setMode(k){MODE=k;LOBBY=false;const M=A.M;
   if(k!=='explore'){if(M.hall&&k!=='city')hallLeave();if(M.gov2&&!M.gov2.ai&&k!=='gov')govLeave();if(M.rep&&k!=='rep')repLeave();}
