@@ -220,6 +220,7 @@ table.ind{width:100%;min-width:0;border-collapse:collapse;font-size:13px;table-l
 @media (max-width:640px){.he{grid-template-columns:44px 1fr}.he button{grid-column:2;justify-self:start}}
 .hall-tabs{display:none;gap:4px;flex-wrap:wrap;margin:8px 0}.hall-tabs button{font-size:12.5px;padding:4px 9px}.hall-tabs button.on{background:var(--accent);color:var(--surface);border-color:var(--accent)}
 .hall-coach{border-left:3px solid var(--accent);background:var(--accent-soft);padding:8px 10px;border-radius:6px;font-size:13.5px;margin:6px 0 10px}
+.hall-auto{border-left:3px solid var(--accent);background:var(--accent-soft);padding:8px 12px;border-radius:6px;font-size:13.5px;margin:8px 0}.hall-auto ul{margin:6px 0 0;padding-left:18px}.hall-auto li{margin:3px 0}
 .hall-cls,.hall-opts{border-top:1px solid var(--line);padding-top:8px;margin-top:8px;font-size:13.5px;display:flex;flex-direction:column;gap:4px}.hall-cls label{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.hall-cls input[type=range]{flex:1;min-width:120px}
 .hall-diff{font-size:13px;color:var(--muted);display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:100%}.hall-diff select{max-width:100%;min-width:0}.hall-score{font-size:14px;color:var(--muted);font-weight:500}
 .hall-tabs{display:flex}.hall .hall-sec{display:none}.hall[data-tab="now"] .hall-sec[data-tab="now"],.hall[data-tab="council"] .hall-sec[data-tab="council"],.hall[data-tab="groups"] .hall-sec[data-tab="groups"],.hall[data-tab="c311"] .hall-sec[data-tab="c311"],.hall[data-tab="asks"] .hall-sec[data-tab="asks"],.hall[data-tab="about"] .hall-sec[data-tab="about"],.hall[data-tab="cases"] .hall-sec[data-tab="cases"],.hall[data-tab="bills"] .hall-sec[data-tab="bills"],.hall[data-tab="leg"] .hall-sec[data-tab="leg"],.hall[data-tab="people"] .hall-sec[data-tab="people"]{display:block}
@@ -348,6 +349,7 @@ th:first-child,td:first-child{text-align:left}
 .card.hall .hp-mast{font-family:var(--f-display);font-size:26px;font-weight:400;letter-spacing:.02em;text-align:center;border-bottom:3px double var(--pink);padding-bottom:4px}.card.hall .hp-mast span{display:block;font-family:var(--f-mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;margin:2px 0 0}
 .card.hall .hp-item b{font-family:var(--f-display);font-weight:400;font-size:17px;line-height:1.2}.card.hall .hp-item.lead b{font-size:22px}
 .card.hall .hall-coach{border-left:3px solid var(--cC);background:var(--paper2);color:var(--pink)}
+.card.hall .hall-auto{border-left:3px solid var(--cC);background:var(--paper2)}
 .card.hall .hall-over{border:2px solid var(--stamp);color:var(--pink);background:var(--paper2)}
 .card.hall .hall-t th{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--pmut)}
 .card.hall .hb,.card.hall .ho{background:var(--paper2);border-color:var(--rule);border-radius:3px}
@@ -2133,6 +2135,8 @@ function hallDistrict(M,H,i,seat){const zi=H.z;const hh=M.hh.filter(h=>h.zone===
 function resShareOf(cls){return clampv(1-cls.shift*(1-cls.res0),0.2,1);}
 // typical full-time pay: part-timers count at what their hours would pay full-time, so a shift in who works part-time doesn't read as a raise or a pay cut
 function hallWage(M){let s=0,n=0;for(const h of M.hh)if(h.emp!==null){s+=(h.wage||0)/((h.pt||1)*(h.ptx||1));n++;}return n?s/n:1;}
+// who a councillor answers to: a district, or (at-large and select-board seats) the whole city or town
+function seatWhole(H,b){return /^District/.test((b&&b.seat)||'')?'':(H&&H.F&&H.F.city===false?'town':'city');}
 function hallNote(H,t,txt,kind){H.inbox.unshift({t,txt,kind:kind||'info'});if(H.inbox.length>40)H.inbox.length=40;}
 
 // how each household in town feels, from what it has lived through since you took office
@@ -2487,7 +2491,7 @@ const DEAL_BY={roads:['works','street and sidewalk repairs in their district',0.
   housing:['housing','rental help for families in their district',0.3],jobs:['admin','a small-business grant program',0.2],env:['works','trees and a playground in their district',0.25],tax:[null,'keeping the levy at or under 2%',0]};
 function hallDeals(M,H,p,w){if(!w||!w.members)return[];const out=[];
   for(const x of w.members){if(x.s>-0.05||x.s<-0.6||x.protest)continue;const b=x.b;if((p.deals||[]).some(d=>d.who===b.name))continue;
-    const k=worst(M,H,b),D=DEAL_BY[k]||DEAL_BY.roads;out.push({who:b.name,seat:b.seat,k:D[0],what:D[1],amt:+(D[2]*H.gscale).toFixed(3),cond:k==='tax'?'levy2':null});}
+    const k=worst(M,H,b),D=DEAL_BY[k]||DEAL_BY.roads;const W=seatWhole(H,b);out.push({who:b.name,seat:b.seat,k:D[0],what:W?D[1].replace(' at their district’s school',' at the schools that need it most').replace(/ in their district$/,' in the neighborhoods that need it most'):D[1],amt:+(D[2]*H.gscale).toFixed(3),cond:k==='tax'?'levy2':null});}
   return out.slice(0,4);}
 function acceptDeal(H,p,d){p.deals=p.deals||[];p.deals.push(d);if(d.cond==='levy2')p.levy=Math.min(p.levy,2);}
 
@@ -2695,7 +2699,7 @@ function cAllies(H,b){return H.board.filter(x=>x!==b&&(b.fac&&x.fac===b.fac||b.t
 
 // ---- the roll call: each councillor's vote and the biggest reason for it ----
 const VTOPIC={tax:'tax bills',schools:'schools',safety:'police and fire',roads:'streets',housing:'rents and housing',jobs:'jobs',env:'air and parks'};
-function cWhy(H,x){const b=x.b,P=x.P||{},yes=x.s>-0.05,sg=yes?1:-1;if(x.won)return'Won over with political capital';if(x.protest)return'A protest vote: '+(distWhere(H,b)||'their district')+' is unhappy, and the budget passes anyway'+(H.elecSoon?'; there’s an election in November':'');
+function cWhy(H,x){const b=x.b,P=x.P||{},yes=x.s>-0.05,sg=yes?1:-1;if(x.won)return'Won over with political capital';if(x.protest)return'A protest vote: '+(distWhere(H,b)||(seatWhole(H,b)?'the '+seatWhole(H,b):'their district'))+' is unhappy, and the budget passes anyway'+(H.elecSoon?'; there’s an election in November':'');
   const deal=(H._draft&&H._draft.deals||[]).find(d=>d.who===b.name);if(yes&&P.deal>0&&deal)return'You promised '+deal.what;
   const c=[];const w=distWhere(H,b)||(/^District/.test(b.seat)?'Their district':'The city');
   let bk=null,bv=0;for(const k in P.dist||{})if(P.dist[k]*sg>bv){bv=P.dist[k]*sg;bk=k;}
@@ -2717,7 +2721,7 @@ function cAfterVote(M,H,W,p){if(!councilOn(H)||!W||!W.members)return;const roll=
 function orderWho(H){return H.order&&H.board.find(b=>b.name===H.order.name)||H.board[0];}
 function orderPrep(M,H){let best=null,bs=-1e9;for(const b of H.board){const A=cAgenda(H,b);if(A.done||M.t-A.asked<18)continue;const s=(b.mood<-0.03?0.6:0)+(1-b.trust)+cRnd(H)*0.8;if(s>bs){bs=s;best=b;}}
   if(!best)return false;H.order={name:best.name};H.lastOrder=M.t;cAgenda(H,best).asked=M.t;return true;}
-function orderLine(M,H,b){const r=cRecord(b);const A0=cAgenda(H,b),again=A0.n>0;A0.n=(A0.n||0)+1;const L=again?'“I asked for this before. My district hasn’t stopped asking, so neither have I.”':b.mood<-0.05?'“People in my district feel forgotten. This is how you show them they aren’t.”':b.trust>0.65?'“You’ve been fair with my district. This is the one thing they keep asking me about.”':'“It isn’t a big ask. It’s the thing my neighbors bring up at every coffee hour.”';
+function orderLine(M,H,b){const r=cRecord(b);const A0=cAgenda(H,b),again=A0.n>0;A0.n=(A0.n||0)+1;const W=seatWhole(H,b),L=again?(W?'“I asked for this before. People all over the '+W+' haven’t stopped asking, so neither have I.”':'“I asked for this before. My district hasn’t stopped asking, so neither have I.”'):b.mood<-0.05?(W?'“I hear it in every neighborhood: people feel forgotten. This is how you show them they aren’t.”':'“People in my district feel forgotten. This is how you show them they aren’t.”'):b.trust>0.65?(W?'“You’ve been fair with me, and the whole '+W+' elected me. This is the one thing voters keep asking me about.”':'“You’ve been fair with my district. This is the one thing they keep asking me about.”'):(W?'“It isn’t a big ask. It comes up at every community meeting I go to, in every part of the '+W+'.”':'“It isn’t a big ask. It’s the thing my neighbors bring up at every coffee hour.”');
   return L+' '+cTitle(H)+' '+b.name+' ('+b.seat+') has filed an order asking the '+H.role.title+' for '+cAgenda(H,b).what+'. It would cost about '+fmtM(cAgenda(H,b).amt)+'.'+(r.n?' They voted '+(b.rec[b.rec.length-1]?'for':'against')+' your last budget.':'')+(b.trust<0.4?' They don’t trust you much.':'');}
 function cBoost(M,H,b){(H.dBoost=H.dBoost||[]).push({i:/^District/.test(b.seat)?b.i:-1,t:M.t,what:cAgenda(H,b).short,name:b.name});}
 function orderDo(M,H){const b=orderWho(H),A=cAgenda(H,b);fxRes(H,A.amt);cBoost(M,H,b);A.done=true;A.doneT=M.t;b.trust=clampv(b.trust+0.12,0,1);remember(b,M.t,'favor','You delivered '+A.short);H.q[A.k]=Math.min(98,H.q[A.k]+0.8);fxBuzz(H,0.01);if(typeof facBump==='function'&&b.fac)facBump(H,b.fac,1);
@@ -3007,7 +3011,7 @@ const SCENES=[
     ch:[{l:'“I was wrong about how fast costs would rise. Here’s the plan.”',n:'Owning it costs less than dodging',fx:(M,H)=>{H.flags.rep2=1;fxBuzz(H,-0.02);}},
       {l:'“The state and the MBTA are the reason. Ask them.”',n:'Partly true; readers notice the dodge',fx:(M,H)=>{H.flags.rep2=1;fxBuzz(H,-0.05);}}]},
   {id:'grudge',when:(M,H)=>H.board.some(b=>(b.mem||[]).some(m=>m.kind==='grudge'&&M.t-m.t<3))&&!H.flags['gr'+Math.floor(M.t/12)],who:(H,M)=>{const b=H.board.find(b=>(b.mem||[]).some(m=>m.kind==='grudge'&&M.t-m.t<3));return'Councillor '+b.name+' ('+b.seat+')';},
-    txt:(M,H)=>'“You made me a promise, and you broke it. People in my district saw me vote for your budget and got nothing. Why should I trust you on the next one?”',
+    txt:(M,H)=>{const b=H.board.find(b=>(b.mem||[]).some(m=>m.kind==='grudge'&&M.t-m.t<3)),W=seatWhole(H,b);return'“You made me a promise, and you broke it. '+(W?'Voters all over the '+W:'People in my district')+' saw me vote for your budget and got nothing. Why should I trust you on the next one?”';},
     ch:[{l:'“You’re right. It’s in next year’s budget, first line.”',n:'They’ll hold you to it',fx:(M,H)=>{H.flags['gr'+Math.floor(M.t/12)]=1;const b=H.board.find(b=>(b.mem||[]).some(m=>m.kind==='grudge'));if(b){b.trust=clampv(b.trust+0.1,0,1);remember(b,M.t,'promise','You promised to make it right next year');}}},
       {l:'“The money wasn’t there. I won’t pretend otherwise.”',n:'Honest; the grudge stays',fx:(M,H)=>{H.flags['gr'+Math.floor(M.t/12)]=1;}}]},
   {id:'reserves',when:(M,H)=>{const tot=DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend.fixed);return H.reserves<0.02*tot&&!H.flags.resWarn&&M.t-H.t0>4;},who:H=>who(H,'fin'),txt:(M,H)=>'“We’re nearly out of reserves. If anything goes wrong this year (a storm, an arbitration award, a state aid cut) we won’t be able to pay for it. The rating agencies will notice, and so will the Division of Local Services.”',
@@ -3392,7 +3396,7 @@ const CHELSEA_SCENES=[
     ch:[{l:'Fund a lawyer-for-tenants pilot with legal aid',n:'Fewer evictions; landlords grumble',fx:(M,H)=>{fl(M,H,'nevict','counsel');fxRes(H,S$(H,0.5));M.zones[H.z].evictHelp=Math.max(0.5,(M.zones[H.z].evictHelp||1)*0.75);fxOrg(H,'colab',0.1);}},
       {l:'An emergency rent fund with La Colaborativa',n:'Quicker help, smaller reach',fx:(M,H)=>{fl(M,H,'nevict','fund');fxRes(H,S$(H,0.35));M.zones[H.z].evictHelp=Math.max(0.6,(M.zones[H.z].evictHelp||1)*0.85);fxOrg(H,'colab',0.12);}},
       {l:'Point people to the state’s RAFT program',n:'Free; slow',fx:(M,H)=>{fl(M,H,'nevict','raft');}}]},
-  {id:'n-rent',era:'present',when:(M,H)=>H.pulse&&H.pulse0&&H.pulse.rent/H.pulse0.rent>=1.08,who:H=>'Councillor '+H.board.slice().sort((a,b)=>a.mood-b.mood)[0].name,txt:(M,H)=>'“Rents in my district are up '+Math.round((H.pulse.rent/H.pulse0.rent-1)*100)+'% since you started. People are doubling up. What can the city actually do?”',
+  {id:'n-rent',era:'present',when:(M,H)=>H.pulse&&H.pulse0&&H.pulse.rent/H.pulse0.rent>=1.08,who:H=>'Councillor '+H.board.slice().sort((a,b)=>a.mood-b.mood)[0].name,txt:(M,H)=>{const b=H.board.slice().sort((a,b)=>a.mood-b.mood)[0];return'“Rents in Chelsea are up '+Math.round((H.pulse.rent/H.pulse0.rent-1)*100)+'% since you started. '+(seatWhole(H,b)?'Everywhere I knock, people are doubling up.':'In my district people are doubling up.')+' What can the city actually do?”';},
     ch:[{l:'A rental registry and regular inspections',n:'Better conditions; landlords pass on some cost',fx:(M,H)=>{fl(M,H,'nrent','registry');grow(H,'admin',S$(H,0.3));H.q.housing+=3;}},
       {l:'A home-rule petition for rent stabilization',n:'Needs the Legislature; long odds',fx:(M,H)=>{fl(M,H,'nrent','petition');hallAsk(M,H,'rentcap');}},
       {l:'“More homes is the only real answer.”',n:'Points to rezoning',fx:(M,H)=>{fl(M,H,'nrent','build');fxOrg(H,'devs',0.05);}}]},
@@ -7512,7 +7516,19 @@ document.addEventListener('change',e=>{const t=e.target.closest&&e.target.closes
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&LEDGER){LEDGER=null;ledgerSheet();}});
 
 // ===== City Hall card: the budget, the council, requests to others, who owns what =====
-let HDRAFT=null;// the budget you are writing (not part of the economy until you submit it)
+let HDRAFT=null,HAUTO=null;// HAUTO: what "Balance it for me" just changed, shown until you change the draft yourself
+// "Balance it for me" in plain words: what it raised, drew and cut, against the draft you had
+function autoExplain(M,H,a,b){const A=hallProject(M,H,a),B=hallProject(M,H,b),L=[];
+  L.push(A.gap>0.0005?'Your draft was '+fmtM(A.gap)+' short.':'Your draft already balanced; this replaces it with the default plan.');
+  L.push('It starts from level services (every department funded to keep up with its costs) and the property tax raised as far as Proposition 2½ allows without an override, then fills any gap from reserves (up to half of them) and, if that isn’t enough, cuts every department by the same amount.');
+  if(Math.abs((b.levy||0)-(a.levy||0))>0.01)L.push('Property tax: '+hpct(a.levy||0)+' → '+hpct(b.levy||0)+' ('+fmtM(A.levy)+' → '+fmtM(B.levy)+').');
+  if(Math.abs((b.draw||0)-(a.draw||0))>0.0005)L.push('Reserves: '+(b.draw>0?'draws '+fmtM(b.draw):'no draw')+(a.draw>0?' (you had '+fmtM(a.draw)+')':'')+', leaving '+fmtM(Math.max(0,H.reserves-(b.draw||0)))+' in the bank.'+(b.draw>0?' Reserves are one-time money: next year’s budget starts with the same gap.':''));
+  const ch=DEPTS.filter(d=>Math.abs((b.d[d.k]||0)-(a.d[d.k]||0))>0.05).map(d=>{const hold=d.g*100,v=b.d[d.k],dl=B.spend[d.k]-A.spend[d.k];
+    return d.name+': '+hpct(a.d[d.k]||0)+' → '+hpct(v)+' ('+(dl>=0?'+':'−')+fmtM(Math.abs(dl))+' against your draft'+(v<hold-0.05?'; '+fmtM(hallProject(M,H,Object.assign({},b,{d:Object.assign({},b.d,{[d.k]:hold})})).spend[d.k]-B.spend[d.k])+' less than holding services would cost':'')+')';});
+  if(ch.length)L.push('Departments: '+ch.join('; ')+'.');else L.push('Departments: no change from your draft.');
+  const cut=DEPTS.filter(d=>b.d[d.k]<d.g*100-0.05);if(cut.length)L.push('Below “hold,” services slip: '+cut.map(d=>d.name.toLowerCase()).join(', ')+'.');
+  L.push(B.gap>0.0005?'Still short by '+fmtM(B.gap)+'.':'Result: balanced'+(B.gap<-0.05?', with '+fmtM(-B.gap)+' to spare':'')+'. Nothing is final until you send it; change anything you like first.');
+  return L;}// the budget you are writing (not part of the economy until you submit it)
 const GOVERNABLE=id=>typeof MA_GOV!=='undefined'&&!!MA_GOV[id];
 function hallCanRun(M,zi){return!!(M.zones&&M.zones[zi]&&GOVERNABLE(M.zones[zi].id)&&!M.hall);}
 function hallRun(zi,opts){const M=A.M;if(!hallCanRun(M,zi))return;opts=Object.assign({diff:($('hall-diff')||{}).value||'easy'},opts||{});const H=opts.era&&typeof eraStart==='function'?eraStart(M,zi,opts.era,opts):hallStart(M,zi,opts);if(H&&H.pending&&playing)$('b-play').click();if(!H)return;HDRAFT=null;
@@ -7687,6 +7703,7 @@ function budgetPanel(M,H,yr){if(!HDRAFT)HDRAFT=hallBase(H);const p=HDRAFT,pr=hal
     '<label class="chk"><input type="checkbox" data-hl="lanes" id="hl-lanes"'+(p.lanes?' checked':'')+'> '+(H.id==='chelsea'&&(!H.era||H.era==='present')?'Keep the Broadway bus and bike lane <span class="chal-meta">permanent since 2023 · the city’s to keep or remove</span>':'Bus lanes on '+(H.F.city?'city':'town')+' streets <span class="chal-meta">yours · not on state roads</span>')+'</label></div>'+
     cls+opt+(H.orgs?grantsPanel(M,H,p)+asksPanel(H,p):'')+
     (H.guide?'</details>':'')+'<p class="hall-sum">Revenue '+fmtM(pr.rev)+' · spending '+fmtM(pr.tot)+(p.draw?' · reserves '+fmtM(p.draw):'')+' · '+gapTxt+'</p><p class="note">'+vote+'</p>'+rollPanel(M,H,W,p)+(function(){if(!W||!H.fac)return'';const need=Math.floor(W.n/2)+1-W.yes,per=typeof PC_PER_VOTE!=='undefined'?PC_PER_VOTE:8;if(p.pcVotes>0)return'<p class="note">You’ll spend '+p.pcVotes*per+' political capital to bring '+p.pcVotes+' holdout'+(p.pcVotes>1?'s':'')+' along. <button type="button" class="linkish" data-pcv="0">Undo</button></p>';if(need<=0)return'';const cost=need*per;return'<p class="note">'+need+' short of a majority. '+(H.pc>=cost?'<button type="button" data-pcv="'+need+'">Spend '+cost+' political capital to win them over</button>':'Winning them over would take '+cost+' political capital; you have '+Math.round(H.pc)+'.')+'</p>';})()+(H.orgs&&W?dealsPanel(M,H,p,W):'')+
+    (HAUTO&&HAUTO.key===JSON.stringify(p)?'<div class="hall-auto" role="status"><b>What “Balance it for me” changed</b><ul>'+HAUTO.lines.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>':'')+
     '<div class="row"><button data-hall-level>Level services</button><button data-hall-auto>Balance it for me</button><button class="primary" data-hall-submit'+(pr.gap>0.0005?' disabled':'')+'>Send to the '+esc(body)+'</button></div><p class="note" id="hall-msg"></p></div></div>';}
 
 // ---- your first budget, one decision at a time ----
@@ -7750,7 +7767,7 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
   if(!H)return;
   if(t.dataset.hallAsk){hallAsk(M,H,t.dataset.hallAsk);renderHall();return;}
   if(t.dataset.hallLevel!==undefined){const keep=HDRAFT||{};HDRAFT=hallBase(H);for(const k of ['shift','resex','meals','cpa','upzone','lanes','grants','eff'])if(keep[k]!==undefined)HDRAFT[k]=keep[k];renderHall();return;}
-  if(t.dataset.hallAuto!==undefined){const keep=HDRAFT||{};HDRAFT=hallAuto(M,H);for(const k of ['shift','resex','meals','cpa','upzone','lanes','grants','eff'])if(keep[k]!==undefined)HDRAFT[k]=keep[k];cutToFit(M,H,HDRAFT,null);renderHall();return;}
+  if(t.dataset.hallAuto!==undefined){const keep=HDRAFT||{},prev=JSON.parse(JSON.stringify(HDRAFT||hallBase(H)));HDRAFT=hallAuto(M,H);for(const k of ['shift','resex','meals','cpa','upzone','lanes','grants','eff'])if(keep[k]!==undefined)HDRAFT[k]=keep[k];cutToFit(M,H,HDRAFT,null);HAUTO={key:JSON.stringify(HDRAFT),lines:autoExplain(M,H,prev,HDRAFT)};renderHall();return;}
   if(t.dataset.hallSubmit!==undefined){const r=hallSubmit(M,H,HDRAFT);if(!r.ok){$('hall-msg').textContent=r.msg;return;}H.coached=true;HDRAFT=null;renderHall();logEv(M,H.name+' budget: '+r.log.join(' '),r.amended?'bad':'good');say(r.log.join(' '));if(!playing)$('b-play').click();}});
 
 // ---- civic life: organizations, 311, events, the term ----

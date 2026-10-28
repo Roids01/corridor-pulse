@@ -1,5 +1,17 @@
 // ===== City Hall card: the budget, the council, requests to others, who owns what =====
-let HDRAFT=null;// the budget you are writing (not part of the economy until you submit it)
+let HDRAFT=null,HAUTO=null;// HAUTO: what "Balance it for me" just changed, shown until you change the draft yourself
+// "Balance it for me" in plain words: what it raised, drew and cut, against the draft you had
+function autoExplain(M,H,a,b){const A=hallProject(M,H,a),B=hallProject(M,H,b),L=[];
+  L.push(A.gap>0.0005?'Your draft was '+fmtM(A.gap)+' short.':'Your draft already balanced; this replaces it with the default plan.');
+  L.push('It starts from level services (every department funded to keep up with its costs) and the property tax raised as far as Proposition 2½ allows without an override, then fills any gap from reserves (up to half of them) and, if that isn’t enough, cuts every department by the same amount.');
+  if(Math.abs((b.levy||0)-(a.levy||0))>0.01)L.push('Property tax: '+hpct(a.levy||0)+' → '+hpct(b.levy||0)+' ('+fmtM(A.levy)+' → '+fmtM(B.levy)+').');
+  if(Math.abs((b.draw||0)-(a.draw||0))>0.0005)L.push('Reserves: '+(b.draw>0?'draws '+fmtM(b.draw):'no draw')+(a.draw>0?' (you had '+fmtM(a.draw)+')':'')+', leaving '+fmtM(Math.max(0,H.reserves-(b.draw||0)))+' in the bank.'+(b.draw>0?' Reserves are one-time money: next year’s budget starts with the same gap.':''));
+  const ch=DEPTS.filter(d=>Math.abs((b.d[d.k]||0)-(a.d[d.k]||0))>0.05).map(d=>{const hold=d.g*100,v=b.d[d.k],dl=B.spend[d.k]-A.spend[d.k];
+    return d.name+': '+hpct(a.d[d.k]||0)+' → '+hpct(v)+' ('+(dl>=0?'+':'−')+fmtM(Math.abs(dl))+' against your draft'+(v<hold-0.05?'; '+fmtM(hallProject(M,H,Object.assign({},b,{d:Object.assign({},b.d,{[d.k]:hold})})).spend[d.k]-B.spend[d.k])+' less than holding services would cost':'')+')';});
+  if(ch.length)L.push('Departments: '+ch.join('; ')+'.');else L.push('Departments: no change from your draft.');
+  const cut=DEPTS.filter(d=>b.d[d.k]<d.g*100-0.05);if(cut.length)L.push('Below “hold,” services slip: '+cut.map(d=>d.name.toLowerCase()).join(', ')+'.');
+  L.push(B.gap>0.0005?'Still short by '+fmtM(B.gap)+'.':'Result: balanced'+(B.gap<-0.05?', with '+fmtM(-B.gap)+' to spare':'')+'. Nothing is final until you send it; change anything you like first.');
+  return L;}// the budget you are writing (not part of the economy until you submit it)
 const GOVERNABLE=id=>typeof MA_GOV!=='undefined'&&!!MA_GOV[id];
 function hallCanRun(M,zi){return!!(M.zones&&M.zones[zi]&&GOVERNABLE(M.zones[zi].id)&&!M.hall);}
 function hallRun(zi,opts){const M=A.M;if(!hallCanRun(M,zi))return;opts=Object.assign({diff:($('hall-diff')||{}).value||'easy'},opts||{});const H=opts.era&&typeof eraStart==='function'?eraStart(M,zi,opts.era,opts):hallStart(M,zi,opts);if(H&&H.pending&&playing)$('b-play').click();if(!H)return;HDRAFT=null;
@@ -174,6 +186,7 @@ function budgetPanel(M,H,yr){if(!HDRAFT)HDRAFT=hallBase(H);const p=HDRAFT,pr=hal
     '<label class="chk"><input type="checkbox" data-hl="lanes" id="hl-lanes"'+(p.lanes?' checked':'')+'> '+(H.id==='chelsea'&&(!H.era||H.era==='present')?'Keep the Broadway bus and bike lane <span class="chal-meta">permanent since 2023 · the city’s to keep or remove</span>':'Bus lanes on '+(H.F.city?'city':'town')+' streets <span class="chal-meta">yours · not on state roads</span>')+'</label></div>'+
     cls+opt+(H.orgs?grantsPanel(M,H,p)+asksPanel(H,p):'')+
     (H.guide?'</details>':'')+'<p class="hall-sum">Revenue '+fmtM(pr.rev)+' · spending '+fmtM(pr.tot)+(p.draw?' · reserves '+fmtM(p.draw):'')+' · '+gapTxt+'</p><p class="note">'+vote+'</p>'+rollPanel(M,H,W,p)+(function(){if(!W||!H.fac)return'';const need=Math.floor(W.n/2)+1-W.yes,per=typeof PC_PER_VOTE!=='undefined'?PC_PER_VOTE:8;if(p.pcVotes>0)return'<p class="note">You’ll spend '+p.pcVotes*per+' political capital to bring '+p.pcVotes+' holdout'+(p.pcVotes>1?'s':'')+' along. <button type="button" class="linkish" data-pcv="0">Undo</button></p>';if(need<=0)return'';const cost=need*per;return'<p class="note">'+need+' short of a majority. '+(H.pc>=cost?'<button type="button" data-pcv="'+need+'">Spend '+cost+' political capital to win them over</button>':'Winning them over would take '+cost+' political capital; you have '+Math.round(H.pc)+'.')+'</p>';})()+(H.orgs&&W?dealsPanel(M,H,p,W):'')+
+    (HAUTO&&HAUTO.key===JSON.stringify(p)?'<div class="hall-auto" role="status"><b>What “Balance it for me” changed</b><ul>'+HAUTO.lines.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>':'')+
     '<div class="row"><button data-hall-level>Level services</button><button data-hall-auto>Balance it for me</button><button class="primary" data-hall-submit'+(pr.gap>0.0005?' disabled':'')+'>Send to the '+esc(body)+'</button></div><p class="note" id="hall-msg"></p></div></div>';}
 
 // ---- your first budget, one decision at a time ----
@@ -237,7 +250,7 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
   if(!H)return;
   if(t.dataset.hallAsk){hallAsk(M,H,t.dataset.hallAsk);renderHall();return;}
   if(t.dataset.hallLevel!==undefined){const keep=HDRAFT||{};HDRAFT=hallBase(H);for(const k of ['shift','resex','meals','cpa','upzone','lanes','grants','eff'])if(keep[k]!==undefined)HDRAFT[k]=keep[k];renderHall();return;}
-  if(t.dataset.hallAuto!==undefined){const keep=HDRAFT||{};HDRAFT=hallAuto(M,H);for(const k of ['shift','resex','meals','cpa','upzone','lanes','grants','eff'])if(keep[k]!==undefined)HDRAFT[k]=keep[k];cutToFit(M,H,HDRAFT,null);renderHall();return;}
+  if(t.dataset.hallAuto!==undefined){const keep=HDRAFT||{},prev=JSON.parse(JSON.stringify(HDRAFT||hallBase(H)));HDRAFT=hallAuto(M,H);for(const k of ['shift','resex','meals','cpa','upzone','lanes','grants','eff'])if(keep[k]!==undefined)HDRAFT[k]=keep[k];cutToFit(M,H,HDRAFT,null);HAUTO={key:JSON.stringify(HDRAFT),lines:autoExplain(M,H,prev,HDRAFT)};renderHall();return;}
   if(t.dataset.hallSubmit!==undefined){const r=hallSubmit(M,H,HDRAFT);if(!r.ok){$('hall-msg').textContent=r.msg;return;}H.coached=true;HDRAFT=null;renderHall();logEv(M,H.name+' budget: '+r.log.join(' '),r.amended?'bad':'good');say(r.log.join(' '));if(!playing)$('b-play').click();}});
 
 // ---- civic life: organizations, 311, events, the term ----

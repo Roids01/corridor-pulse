@@ -123,6 +123,8 @@ function hallDistrict(M,H,i,seat){const zi=H.z;const hh=M.hh.filter(h=>h.zone===
 function resShareOf(cls){return clampv(1-cls.shift*(1-cls.res0),0.2,1);}
 // typical full-time pay: part-timers count at what their hours would pay full-time, so a shift in who works part-time doesn't read as a raise or a pay cut
 function hallWage(M){let s=0,n=0;for(const h of M.hh)if(h.emp!==null){s+=(h.wage||0)/((h.pt||1)*(h.ptx||1));n++;}return n?s/n:1;}
+// who a councillor answers to: a district, or (at-large and select-board seats) the whole city or town
+function seatWhole(H,b){return /^District/.test((b&&b.seat)||'')?'':(H&&H.F&&H.F.city===false?'town':'city');}
 function hallNote(H,t,txt,kind){H.inbox.unshift({t,txt,kind:kind||'info'});if(H.inbox.length>40)H.inbox.length=40;}
 
 // how each household in town feels, from what it has lived through since you took office

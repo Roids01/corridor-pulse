@@ -82,7 +82,7 @@ const DEAL_BY={roads:['works','street and sidewalk repairs in their district',0.
   housing:['housing','rental help for families in their district',0.3],jobs:['admin','a small-business grant program',0.2],env:['works','trees and a playground in their district',0.25],tax:[null,'keeping the levy at or under 2%',0]};
 function hallDeals(M,H,p,w){if(!w||!w.members)return[];const out=[];
   for(const x of w.members){if(x.s>-0.05||x.s<-0.6||x.protest)continue;const b=x.b;if((p.deals||[]).some(d=>d.who===b.name))continue;
-    const k=worst(M,H,b),D=DEAL_BY[k]||DEAL_BY.roads;out.push({who:b.name,seat:b.seat,k:D[0],what:D[1],amt:+(D[2]*H.gscale).toFixed(3),cond:k==='tax'?'levy2':null});}
+    const k=worst(M,H,b),D=DEAL_BY[k]||DEAL_BY.roads;const W=seatWhole(H,b);out.push({who:b.name,seat:b.seat,k:D[0],what:W?D[1].replace(' at their district’s school',' at the schools that need it most').replace(/ in their district$/,' in the neighborhoods that need it most'):D[1],amt:+(D[2]*H.gscale).toFixed(3),cond:k==='tax'?'levy2':null});}
   return out.slice(0,4);}
 function acceptDeal(H,p,d){p.deals=p.deals||[];p.deals.push(d);if(d.cond==='levy2')p.levy=Math.min(p.levy,2);}
 
