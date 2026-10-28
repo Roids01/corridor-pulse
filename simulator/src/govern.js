@@ -302,8 +302,13 @@ const ASKS=[
   {id:'rentcap',owner:'Legislature',txt:'A home-rule petition for rent stabilization',wait:12,p:0.12,why:'Rent control has been banned statewide since a 1994 ballot question; a city can only ask the Legislature to let it act.'}];
 function hallAsk(M,H,id){const a=ASKS.find(x=>x.id===id);if(!a||H.req.some(r=>r.id===id&&r.status==='waiting'))return;if(id==='rentcap'&&H.rentcap)return;
   H.req.push({id,status:'waiting',due:M.t+a.wait,t:M.t});hallNote(H,M.t,'You asked '+a.owner+': '+a.txt.toLowerCase()+'. An answer is expected in about '+a.wait+' months.','info');}
-function hallAnswer(M,H,r){const a=ASKS.find(x=>x.id===r.id),z=M.zones[H.z];let p=a.p;if(r.id==='busfreq'&&H.lanes)p+=0.15;if(r.id==='statelane'&&H.lanes)p+=0.15;
-  if(r.id==='loan'){const tot=DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend.fixed);p=H.reserves<0.02*tot?0.7:0.1;}
+// the odds an ask comes back yes (shown on the card, used for the answer)
+function askOdds(M,H,a){let p=a.p;if((a.id==='busfreq'||a.id==='statelane')&&H.lanes)p+=0.15;
+  if(a.id==='loan'){const tot=DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend.fixed);p=H.reserves<0.02*tot?0.7:0.1;}return p;}
+const ASK_GET={busfreq:'Buses through town come more often.',statelane:'Buses on the state highway through town run faster.',ch90:'Extra road money this budget year, about 15% of public works.',ch70:'School aid grows about 6% more this budget year.',
+  loan:'Reserves grow by about 6% of the budget. A state overseer must approve your budgets, and repayments add to fixed costs.',rentcap:'The city may cap rent increases for tenants who stay.'};
+function askTip(M,H,a){if(a.id==='busfreq'||a.id==='statelane')return H.lanes?'Your bus lanes already improve the odds.':'Bus lanes on your own streets improve the odds.';return'';}
+function hallAnswer(M,H,r){const a=ASKS.find(x=>x.id===r.id),z=M.zones[H.z];let p=askOdds(M,H,a);
   const yes=hallRnd(H)<p;r.status=yes?'yes':'no';
   if(yes){if(r.id==='busfreq'){z.busBoost=0.75;M.transit.forceTT=true;}if(r.id==='statelane'){z.stateLanes=true;M.transit.forceTT=true;}
     if(r.id==='loan'){const tot=DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend.fixed);H.reserves+=0.06*tot;H.spend.fixed+=0.006*tot;H.overseer=true;H.overseerT=M.t;H.distress=Math.min(H.distress||0,1);}
