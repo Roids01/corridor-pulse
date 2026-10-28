@@ -121,7 +121,9 @@ const IDEO_WEAK={
   dsa:['The money held: reserves at least 3% and no major employer driven out',(M,H,tot)=>H.reserves>=0.03*tot&&!H.flight],
   biz:['Residents not pushed out: under 2 in 100 evicted last year',(M,H)=>{const e=H.evHist||[];if(e.length<13)return true;const n=M.hh.filter(h=>h.zone===H.z).length;return e[e.length-1]-e[e.length-13]<Math.max(3,Math.round(n*0.02));}]};
 function ideoTermReport(M,H){const I=IDEOS[H.ideo];if(!I||!IDEO_WEAK[H.ideo])return null;const tot=DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend.fixed),own=H.fac[H.ideo],F=FACTIONS.find(f=>f.k===H.ideo);
-  const surv=[{sec:'Keep your job',txt:'The council still backs you',val:Math.round(H.conf*100)+'%',ok:H.conf>=0.5},{sec:'Keep your job',txt:'Approval of at least 35%: low enough and the council can’t defend you',val:Math.round(H.approval*100)+'%',ok:H.approval>=0.35}];
+  /* a recession isn't all your fault: the approval bar drops 1.5 points for each point unemployment rose on your watch, never below 25% */
+  const UH=M.hist&&M.hist.unemp||[],avg=(a,b)=>{const x=UH.slice(Math.max(0,a),Math.max(0,b));return x.length?x.reduce((p,q)=>p+q,0)/x.length:0;},uRise=Math.max(0,avg(UH.length-6,UH.length)-avg(H.t0-6,H.t0)),apBar=Math.max(0.25,0.35-0.015*uRise);
+  const surv=[{sec:'Keep your job',txt:'The council still backs you',val:Math.round(H.conf*100)+'%',ok:H.conf>=0.5},{sec:'Keep your job',txt:apBar>0.3449?'Approval of at least 35%: low enough and the council can’t defend you':'Approval of at least '+Math.round(apBar*100)+'%: voters forgive some of a bad economy (unemployment rose '+uRise.toFixed(1)+' points during your term), but not all of it',val:Math.round(H.approval*100)+'%',ok:H.approval>=apBar}];
   const plat=I.goals.map(([txt,f])=>({sec:'Your platform',txt,val:'',ok:!!f(M,H)}));
   const base={sec:'Your base',txt:F.name+' still with you (support 50+, not organizing against you)',val:String(Math.round(own.sup)),ok:own.sup>=50&&own.rad<40};
   const W=IDEO_WEAK[H.ideo],weak={sec:'Your weak spot',txt:W[0],val:'',ok:!!W[1](M,H,tot)};
