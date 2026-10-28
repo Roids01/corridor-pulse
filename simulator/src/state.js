@@ -265,7 +265,8 @@ function govMonth(M,P,t){const G=M.gov2;if(!G||G.over)return;const mo=(t-1)%12;i
   if(G.flags.shortfall&&G.flags.shortfall<-0.4&&!G.pending&&mo>=7)G.pending={kind:'ninec',t,amt:-G.flags.shortfall};
   if(!G.pending&&!(mo===0||mo===1)&&t-G.lastEvent>=4&&stRnd(G)<0.4){const e=govEventPick(M,G,t);if(e){G.pending={kind:'event',id:e.id,t};G.lastEvent=t;G.events.push(e.id);}}
   else if(G.pending&&G.pending.kind==='event'&&t-G.pending.t>=1)govEventChoose(M,G,0);
-  if(!G.pending){const m=t-G.t0;const ok=GSCENES.filter(s=>!G.seen.includes(s.id)&&((s.at!==undefined&&m>=s.at&&m<=s.at+6)||(s.when&&s.at===undefined&&s.when(M,G))));const alt=ok.filter(s=>s.alt);const sc=ok.find(s=>s.first)||ok.filter(s=>s.at!==undefined).sort((a,b)=>a.at-b.at)[0]||(alt.length&&!G.lastAlt?alt[0]:null)||ok.find(s=>!s.alt)||ok[0];if(sc){G.pending={kind:'scene',id:sc.id,t};G.seen.push(sc.id);G.lastAlt=!!sc.alt;}}
+  if(!G.pending){const m=t-G.t0;const ok=GSCENES.filter(s=>!G.seen.includes(s.id)&&((s.at!==undefined&&m>=s.at&&m<=s.at+6)||(s.when&&s.at===undefined&&s.when(M,G))));const alt=ok.filter(s=>s.alt);/* your own party and the factions aren't crowded out: after eight months without one, they come first */const pol=ok.filter(s=>/^g[pf]-/.test(s.id)),polDue=pol.length&&t-(G.lastPolSc||G.t0)>=8?pol[0]:null;
+    const sc=ok.find(s=>s.first)||ok.filter(s=>s.at!==undefined).sort((a,b)=>a.at-b.at)[0]||polDue||(alt.length&&!G.lastAlt?alt[0]:null)||ok.find(s=>!s.alt)||ok[0];if(sc){G.pending={kind:'scene',id:sc.id,t};G.seen.push(sc.id);G.lastAlt=!!sc.alt;if(/^g[pf]-/.test(sc.id))G.lastPolSc=t;}}
   else if(G.pending.kind==='scene'&&t-G.pending.t>=1)govSceneChoose(M,G,0);
   else if(G.pending.kind==='intro'&&t-G.pending.t>=1)G.pending=null;
   else if(G.pending.kind==='ninec'&&t-G.pending.t>=1){G.pending=null;G.flags.shortfall=0;}

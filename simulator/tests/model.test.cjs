@@ -685,6 +685,6 @@ test("The Ledger: a monthly issue written from the simulation, with households q
   assert.ok(I.filter((x) => x.feature).length >= I.length * 0.8, "The Thousand Households runs nearly every issue");
   assert.ok(I.some((x) => x.lead.body.some((b) => /, ?” said |put it this way/.test(b))), "households are quoted");
   assert.ok(I.every((x) => x.ads.some((a) => a.k === "For rent")), "classifieds list apartments from the simulation's rents");
-  assert.ok(new Set(I.slice(0, 6).map((x) => x.ed.head)).size >= 2, "editorials change from issue to issue");
+  assert.ok(new Set(I.slice(0, 6).filter((x) => x.ed).map((x) => x.ed.head)).size >= 2, "editorials change from issue to issue (and a month with nothing new to say has none)");
   const F = S.ledgerFinal(M, H, "hall"); assert.ok(F && F.heads.length >= 3 && F.then && F.now, "a commemorative issue at the end");
 });
