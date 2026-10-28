@@ -114,10 +114,11 @@ function drawMap(now){const card=$('mapcard');if(card.hidden||!A.M.zones)return;
   if(LAYERS.moves)for(const tr of MAPM.trails){const k=(now-tr.t0)/2600;const[ax,ay]=MAPM.proj(tr.a),[bx,by]=MAPM.proj(tr.b);const mx=(ax+bx)/2,my=(ay+by)/2-Math.hypot(bx-ax,by-ay)*0.25;
     ctx.strokeStyle=tr.displaced?TOK['--red']:TOK['--mark'];ctx.globalAlpha=(1-k)*(GEOS().length>30?0.45:0.9);ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(ax,ay);ctx.quadraticCurveTo(mx,my,bx,by);ctx.stroke();
     const e=Math.min(1,k*1.6),px=(1-e)*(1-e)*ax+2*(1-e)*e*mx+e*e*bx,py=(1-e)*(1-e)*ay+2*(1-e)*e*my+e*e*by;ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.arc(px,py,2.6,0,7);ctx.fill();ctx.globalAlpha=1;}
-  cityShade(ctx);MAPM.hits=[];if(LAYERS.buildings)drawBuildings(ctx,M,now);if(LAYERS.colleges)drawCampuses(ctx,M,bldScale());if(LAYERS.hospitals)drawHospitals(ctx,M);drawCity(ctx,M);
+  cityShade(ctx);MAPM.hits=[];MAPM.lbl=[];MAPM.lplan=LAYERS.labels?labelPlan(ctx,M):null;if(LAYERS.buildings)drawBuildings(ctx,M,now);if(LAYERS.colleges)drawCampuses(ctx,M,bldScale());if(LAYERS.hospitals)drawHospitals(ctx,M);drawCity(ctx,M);
   if(LAYERS.owners)drawOwners(ctx,M);
   if(LAYERS.labels)drawLabels(ctx,M);
   if(typeof msOver==='function')msOver(ctx,M,now);
+  if(typeof econOver==='function')econOver(ctx,M,now);
   if(MAPM.extra&&MAPM.extra.over)MAPM.extra.over(ctx,now);
   renderMapLegend(lo,hi);}
 function drawBase(ctx,M,stats,m,lo,hi,now){
@@ -137,14 +138,18 @@ function drawBase(ctx,M,stats,m,lo,hi,now){
     for(const h of M.hh){if(h.emp!==null||h.ret)continue;const[x,y]=MAPM.proj(dotFor(h).p);ctx.beginPath();ctx.arc(x,y,2.1*dz,0,7);ctx.fill();}}
   if(typeof msFade==='function')msFade(ctx,M);}
 // place names: biggest places first, skipping any that would collide with one already placed
-function drawLabels(ctx,M){const many=GEOS().length>30;ctx.font='600 '+(many?10:11)+'px "IBM Plex Sans", sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+function labelPlan(ctx,M){const many=GEOS().length>30;ctx.font='600 '+(many?10:11)+'px "IBM Plex Sans", sans-serif';
   const order=GEOS().map((g,gi)=>gi).sort((a,b)=>{const za=zoneIndexOfGeo(a),zb=zoneIndexOfGeo(b);const pa=(za===MAPM.sel||za===MAPM.hover)?1e9:(M.zones[za].n0||0),pb=(zb===MAPM.sel||zb===MAPM.hover)?1e9:(M.zones[zb].n0||0);return pb-pa;});
-  const placed=[];
+  const placed=[],out=[];
   for(const gi of order){const zi=zoneIndexOfGeo(gi);const[cx,cy]=MAPM.cent[gi];if(cx<-40||cy<-20||cx>MAPM.w+40||cy>MAPM.h+20)continue;const name=M.zones[zi].name,w=ctx.measureText(name).width+6,h=14;
     const box=[cx-w/2,cy-h/2,cx+w/2,cy+h/2],force=zi===MAPM.sel||zi===MAPM.hover;
     if(!force&&many&&(MAPM.bw[gi]||0)<w*0.9)continue;
-    if(!force&&placed.some(p=>!(box[2]<p[0]||box[0]>p[2]||box[3]<p[1]||box[1]>p[3])))continue;placed.push(box);
-    ctx.lineWidth=3;ctx.strokeStyle=TOK['--surface'];ctx.globalAlpha=.9;ctx.strokeText(name,cx,cy);ctx.globalAlpha=1;ctx.fillStyle=TOK['--ink'];ctx.fillText(name,cx,cy);}}
+    if(!force&&placed.some(p=>!(box[2]<p[0]||box[0]>p[2]||box[3]<p[1]||box[1]>p[3])))continue;placed.push(box);out.push([name,cx,cy]);}
+  MAPM.lbl=placed.slice();return out;}
+// a smaller label (a hospital, a campus) only goes where nothing else is written
+function lblOk(x0,y0,x1,y1){const L=MAPM.lbl||(MAPM.lbl=[]);if(L.some(p=>!(x1<p[0]||x0>p[2]||y1<p[1]||y0>p[3])))return false;L.push([x0,y0,x1,y1]);return true;}
+function drawLabels(ctx,M){const many=GEOS().length>30,plan=MAPM.lplan||labelPlan(ctx,M);ctx.font='600 '+(many?10:11)+'px "IBM Plex Sans", sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  for(const[name,cx,cy]of plan){ctx.lineWidth=3;ctx.strokeStyle=TOK['--surface'];ctx.globalAlpha=.9;ctx.strokeText(name,cx,cy);ctx.globalAlpha=1;ctx.fillStyle=TOK['--ink'];ctx.fillText(name,cx,cy);}}
 // schematic transit lines between neighborhood centers (used when there is no street map)
 // every MBTA route along its real path, from the MBTA's schedule: buses underneath, then ferries, commuter rail and the subway on top
 function drawRoutes(ctx,M){if(typeof TRANSIT_ROUTES==='undefined')return;const near=GEOS().length<30,N=netOf(M);ctx.lineCap='round';ctx.lineJoin='round';
@@ -204,7 +209,7 @@ function drawHospitals(ctx,M){if(!M.zones)return;const many=GEOS().length>30,sc=
     let g=H&&H.p?H.p:MAPM.firmPts&&MAPM.firmPts[f.id];if(!g){g=randomIn(f.zone,f.id*2654435761+3);if(MAPM.firmPts)MAPM.firmPts[f.id]=g;}
     const[x,y]=MAPM.proj(g);if(x<-20||y<-20||x>MAPM.w+20||y>MAPM.h+20)continue;const s=clampv((many?3.5:5)+Math.sqrt(f.beds||100)/(many?9:6),4,12)*Math.min(1.6,sc);
     ctx.fillStyle='#fff';ctx.strokeStyle='#c62828';ctx.lineWidth=1.2;ctx.beginPath();ctx.rect(x-s,y-s,2*s,2*s);ctx.fill();ctx.stroke();ctx.fillStyle='#c62828';ctx.fillRect(x-s*0.22,y-s*0.7,s*0.44,s*1.4);ctx.fillRect(x-s*0.7,y-s*0.22,s*1.4,s*0.44);
-    if(!many||sc>=1.3){ctx.font='600 10px "IBM Plex Sans", sans-serif';ctx.textAlign='left';ctx.lineWidth=3;ctx.strokeStyle=TOK['--surface'];ctx.strokeText(f.short||f.name,x+s+3,y+3);ctx.fillStyle='#b71c1c';ctx.fillText(f.short||f.name,x+s+3,y+3);}
+    if((!many||sc>=1.3)&&(()=>{ctx.font='600 10px "IBM Plex Sans", sans-serif';const w=ctx.measureText(f.short||f.name).width;return lblOk(x+s+3,y-3,x+s+5+w,y+9);})()){ctx.font='600 10px "IBM Plex Sans", sans-serif';ctx.textAlign='left';ctx.lineWidth=3;ctx.strokeStyle=TOK['--surface'];ctx.strokeText(f.short||f.name,x+s+3,y+3);ctx.fillStyle='#b71c1c';ctx.fillText(f.short||f.name,x+s+3,y+3);}
     hitAdd(x-s,y-s,x+s,y+s,f.name+' · about '+(f.beds||0).toLocaleString('en-US')+' beds · '+f.workers.length+' simulated staff, '+f.workers.filter(h=>h.rn).length+' of them nurses · '+gap+'% of the region’s hospital nursing posts unfilled');}}
 // everything standing or going up: the office district, new offices and labs, new homes and conversions (and, for the 3D view, the existing homes)
 function collectBuildings(M,showStock,homes){  const items=[];
@@ -255,7 +260,7 @@ function drawCampuses(ctx,M,sc){const C=M.campuses||[];if(!C.length)return;const
     for(let k=0;k<3;k++)ctx.fillRect(x-r*0.8+k*r*0.65,y-r*0.25,Math.max(1.2,r*0.22),r*0.95);ctx.fillRect(x-r,y+r*0.75,2*r,Math.max(1.5,r*0.22));
     const stu=Math.round(c.s/100)*100,txt=d.n+' · '+(c.t==='research'?'research university':c.t==='cc'?'community college':'college')+' · about '+stu.toLocaleString('en-US')+' students'+(c.t!=='cc'?', '+Math.round(c.dorm*100)+'% in dorms':'')+(c.enr?' · '+c.enr+' people from the simulation studying here':'');
     hitAdd(x-r-2,y-r-2,x+r+2,y+r+2,txt);
-    if(zoomed&&(c.s>=5000||(MAPM.leaf?MAPM.leaf.getZoom()>=15:VIEW.k>=5)||GEOS().length<=30)){ctx.lineWidth=3;ctx.strokeStyle=TOK['--surface'];ctx.strokeText(d.n,x,y+r+3);ctx.fillStyle=col;ctx.fillText(d.n,x,y+r+3);}}}
+    if(zoomed&&(c.s>=5000||(MAPM.leaf?MAPM.leaf.getZoom()>=15:VIEW.k>=5)||GEOS().length<=30)&&(()=>{const w=ctx.measureText(d.n).width;return lblOk(x-w/2,y+r+3,x+w/2,y+r+15);})()){ctx.lineWidth=3;ctx.strokeStyle=TOK['--surface'];ctx.strokeText(d.n,x,y+r+3);ctx.fillStyle=col;ctx.fillText(d.n,x,y+r+3);}}}
 // the symbol key folds away (closed on a phone); a viewer's own open or close sticks
 let LGKEY=null;if(typeof document!=='undefined')document.addEventListener('click',e=>{const sm=e.target.closest&&e.target.closest('.lg-key>summary');if(sm){const d=sm.parentElement;setTimeout(()=>{LGKEY=d.open;},0);}});
 function renderMapLegend(lo,hi){const m=MAPM.metric,mt=METRICS[m],f=mt.fmt;const el=$('maplegend');const tl=MAPM.extra?'':(LAYERS.transit?transitLegend():'');const key=m+lo.toFixed(2)+hi.toFixed(2)+(TOK.isDark?1:0)+tl+JSON.stringify(LAYERS)+(A.M.campuses||[]).length;if(el.dataset.key===key)return;el.dataset.key=key;

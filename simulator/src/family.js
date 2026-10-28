@@ -24,13 +24,14 @@ function renderFam(force){const el=$('fam-card');if(!el||!A)return;if(!fam||(!fa
   drawSpark();}
 function drawSpark(){const cv=$('fam-spark');if(!cv||!fam)return;const r=cv.getBoundingClientRect();if(!r.width)return;const dpr=Math.min(2,window.devicePixelRatio||1);cv.width=r.width*dpr;cv.height=r.height*dpr;
   const ctx=cv.getContext&&cv.getContext('2d');if(!ctx)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,r.width,r.height);const L=fam.log;if(L.length<2)return;
-  const money=A.M.money,W=r.width-64,H=r.height-18,mx=Math.max(...L.map(p=>p.inc),...L.map(p=>p.rent),0.01);
+  const money=A.M.money;ctx.font='600 11px "IBM Plex Sans", sans-serif';const lab=k=>(k==='inc'?'Income ':(famHH()&&!famHH().renter?'Mortgage ':'Rent '))+'$'+Math.round(L[L.length-1][k]*money).toLocaleString('en-US');/* room for the end labels, measured */
+  const W=r.width-Math.max(64,Math.max(ctx.measureText(lab('inc')).width,ctx.measureText(lab('rent')).width)+14),H=r.height-18,mx=Math.max(...L.map(p=>p.inc),...L.map(p=>p.rent),0.01);
   const X=i=>4+i/(L.length-1)*W,Y=v=>6+H-(v/mx)*H;
   ctx.strokeStyle=TOK['--grid']||'#ddd';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(4,Y(0)+0.5);ctx.lineTo(4+W,Y(0)+0.5);ctx.stroke();
   // months out of work, shaded
   ctx.fillStyle=TOK['--band']||'rgba(0,0,0,.06)';for(let i=0;i<L.length;i++)if(!L[i].emp)ctx.fillRect(X(i)-W/(L.length-1)/2,6,Math.max(1,W/(L.length-1)),H);
   const line=(k,col)=>{ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();L.forEach((p,i)=>{const y=Y(p[k]);i?ctx.lineTo(X(i),y):ctx.moveTo(X(i),y);});ctx.stroke();
-    ctx.fillStyle=col;ctx.font='600 11px "IBM Plex Sans", sans-serif';ctx.textBaseline='middle';const last=L[L.length-1][k];ctx.fillText((k==='inc'?'Income ':(famHH()&&!famHH().renter?'Mortgage ':'Rent '))+'$'+Math.round(last*money).toLocaleString('en-US'),8+W,Math.max(10,Math.min(H,Y(last))));};
+    ctx.fillStyle=col;ctx.font='600 11px "IBM Plex Sans", sans-serif';ctx.textBaseline='middle';const last=L[L.length-1][k];ctx.fillText(lab(k),8+W,Math.max(10,Math.min(H,Y(last))));};
   line('inc',TOK['--serA']||'#13805f');if(L.some(p=>p.rent>0))line('rent',TOK['--serB']||'#7a4fc9');}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-fam]');if(!b)return;if(b.dataset.fam==='all'){fam.expanded='all';renderFam('all');}else famPick(b.dataset.fam);});
 

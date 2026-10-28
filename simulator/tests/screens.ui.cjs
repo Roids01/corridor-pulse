@@ -134,6 +134,14 @@ for (const [name, w, h] of SIZES) {
     await page.evaluate(() => { const b = document.getElementById("b-play"); if (b.textContent !== "Play") b.click(); });
     await page.evaluate(() => document.querySelector("[data-ewhy='unemp']").click()); await page.waitForTimeout(300);
     assert.ok(await page.$("#econ-why:not([hidden])"), "Why? explains a chart");
+    for (let i = 0; i < 3; i++) await page.evaluate(() => __eco.step()); await page.waitForTimeout(400);
+    assert.ok(await page.$("#real-card .ecr"), "the model next to real life");
+    assert.ok(await page.$("#win-card h2"), "who wins and who loses");
+    assert.ok(await page.$("#flow-card .ecm"), "where the money went");
+    await page.evaluate(() => document.getElementById("b-compare").click()); await page.waitForTimeout(400);
+    await page.evaluate(() => { __eco.step(); __eco.step(); }); await page.waitForTimeout(400);
+    await page.evaluate(() => document.querySelector("[data-ec-diff]").click()); await page.waitForTimeout(300);
+    assert.ok(await page.$("#econmap [data-ec-dm]"), "where A and B differ, on the map");
     if (name === "phone") { await page.click("#pol-fab"); await page.waitForTimeout(400); assert.ok(await page.evaluate(() => document.body.classList.contains("policy-open")), "the policy sheet opens"); await page.click(".pol-close"); }
     await noSideScroll(page, "economist");
     assert.deepEqual(errors, []); await ctx.close();

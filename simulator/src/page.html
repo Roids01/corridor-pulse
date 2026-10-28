@@ -77,6 +77,21 @@ table.ind{width:100%;min-width:0;border-collapse:collapse;font-size:13px;table-l
 .maplegend{display:flex;flex-direction:column;gap:6px;font-size:13px}
 /* the map tells the story: your ground, this month, the households followed, replay, before and after */
 .mapcard.ms-mode :is(.maplegend,.maprank){display:none}
+/* the economist's desk */
+.ec-real{display:flex;flex-direction:column;gap:12px}.ecr-k{font-weight:600;font-size:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ecr-t{font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;border:1px solid var(--line)}.ecr-close{color:var(--accent);border-color:var(--accent)}.ecr-far{color:var(--red);border-color:var(--red)}
+.ecr-b{display:grid;grid-template-columns:44px 1fr auto;gap:8px;align-items:center;font-size:12.5px;margin-top:3px}.ecr-b span{color:var(--muted)}.ecr-b i{display:block;height:9px;border-radius:0 4px 4px 0}
+.ecr-b i.m{background:var(--accent)}.ecr-b i.r{background:var(--muted);opacity:.55}.ecr-b b{font-family:"IBM Plex Mono",monospace;font-weight:500;font-size:12.5px}.ecr-n{font-size:11.5px;color:var(--muted);margin-top:3px}
+.ec-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.ec-win{display:flex;flex-direction:column;gap:6px}.ecw{display:grid;grid-template-columns:minmax(110px,40%) 1fr 58px;gap:8px;align-items:center;font-size:13px}
+.ecw-bar{position:relative;height:12px}.ecw-bar em{position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--line)}.ecw-bar i{position:absolute;top:0;height:12px;border-radius:3px}
+.ecw-bar i.up,b.up{background:var(--accent)}.ecw-bar i.dn{background:var(--red)}.ecw b{font-family:"IBM Plex Mono",monospace;font-weight:500;text-align:right;background:none!important}.ecw b.up{color:var(--accent)}.ecw b.dn{color:var(--red)}
+.ecm{margin:10px 0 4px}.ecm h4{margin:0 0 4px;font-size:13.5px}.ecm-row{display:grid;grid-template-columns:30px 1fr auto;gap:8px;align-items:center;font-size:12.5px;margin:3px 0}.ecm-l{color:var(--muted)}
+.ecm-bar{display:flex;height:14px;border-radius:3px;overflow:hidden;gap:1px;min-width:4px}.ecm-bar i{display:block;height:100%}.ecm-row b{font-family:"IBM Plex Mono",monospace;font-weight:500;font-size:12px;white-space:nowrap}
+.ecm-k{list-style:none;margin:2px 0 6px 38px;padding:0;display:flex;flex-wrap:wrap;gap:2px 12px;font-size:11.5px;color:var(--muted)}.ecm-k i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px}.ecm-k span{font-family:"IBM Plex Mono",monospace}
+.ec-flow{width:100%;height:auto;display:block;margin-top:6px}.ecf-p{fill:none;stroke-linecap:round;opacity:.55}.ecf-hh{stroke:var(--accent)}.ecf-firms{stroke:var(--ink)}.ecf-gov{stroke:var(--mark)}
+.ecf-a{fill:var(--muted)}.ecf-l{font:600 9.5px "IBM Plex Sans",sans-serif;fill:var(--ink);text-anchor:middle;paint-order:stroke;stroke:var(--surface);stroke-width:3px}.ecf-v{font-family:"IBM Plex Mono",monospace;font-weight:500;fill:var(--muted)}
+.ecf-n rect{fill:var(--surface);stroke:var(--ink);stroke-width:1.2}.ecf-n text{font:600 11px "IBM Plex Sans",sans-serif;fill:var(--ink);text-anchor:middle}
 .mapstory{display:flex;flex-direction:column;gap:8px;font-size:13px;border-top:1px solid var(--line);padding-top:8px}.mapstory[hidden]{display:none}
 .ms-top,.ms-ctl,.ms-ppl{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.ms-sp{flex:1}
 .ms-chip{font:inherit;font-size:12.5px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;line-height:1.2}
@@ -197,7 +212,7 @@ table.ind{width:100%;min-width:0;border-collapse:collapse;font-size:13px;table-l
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg button{border:0;border-radius:0;padding:4px 8px;font-size:12.5px;background:transparent}.seg button.on{background:var(--accent);color:var(--surface)}
 .hall-wants ul{list-style:none;padding:0;margin:4px 0}.hall-wants li span{display:inline-block;width:1.2em;font-weight:700}.hall-wants li.ok span{color:var(--accent)}.hall-wants li.no span{color:var(--red)}.hall-deals ul{margin:4px 0;padding-left:18px}
 @media (max-width:640px){.hall-t th:nth-child(2),.hall-t td:nth-child(2){display:none}.hq{grid-template-columns:120px 1fr}}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
 .kpi{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
 .kpi .kt{font-size:12.5px;color:var(--muted)}.kpi .kv{font-family:var(--f-mono);font-size:22px;font-variant-numeric:tabular-nums;line-height:1.25;color:var(--ink)}.kpi .kd{font-size:12px;color:var(--muted)}
 .kpi.bad .kv{color:var(--red)}
@@ -211,7 +226,7 @@ table.ind{width:100%;min-width:0;border-collapse:collapse;font-size:13px;table-l
 .chart canvas{width:100%;height:150px;display:block;cursor:crosshair;touch-action:pan-y}
 .legendline{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:8px}
 .legendline i{display:inline-block;width:14px;height:10px;vertical-align:-1px;margin-right:5px}
-.section{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px;align-items:start}
+.section{columns:3 340px;column-gap:12px}.section>*{break-inside:avoid;margin:0 0 12px;display:block;width:100%}.section>[hidden]{display:none}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0;display:flex;flex-direction:column;gap:10px}
 .card .facts{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:14px}
 .card .facts dt{color:var(--muted)} .card .facts dd{margin:0;font-family:var(--f-mono);font-size:13.5px;font-variant-numeric:tabular-nums}
@@ -264,7 +279,7 @@ th:first-child,td:first-child{text-align:left}
 .maphead{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
 .maphead h2,.report h2{font-family:var(--f-display);font-weight:400;font-size:24px;margin:0}
 #map{width:100%;height:clamp(320px,52vh,520px);display:block;cursor:pointer;touch-action:pan-y}
-.mapbox{position:relative}.zoomctl{position:absolute;top:8px;left:8px;display:flex;flex-direction:column;gap:4px;z-index:2}.zoomctl[hidden]{display:none}
+.mapbox{position:relative}.zoomctl{position:absolute;bottom:10px;left:8px;display:flex;flex-direction:column;gap:4px;z-index:2}.mapcard.ms-mode .zoomctl{display:none}.zoomctl[hidden]{display:none}
 .zoomctl button{width:32px;height:32px;padding:0;font-size:17px;line-height:1;background:var(--surface);border:1px solid var(--line);border-radius:6px;color:var(--ink)}
 .mapbox.gb #map{height:clamp(380px,70vh,720px);cursor:grab}
 .mapbox.ma #map{height:auto;aspect-ratio:1.5;min-height:260px;max-height:720px}
@@ -410,7 +425,7 @@ body:is(.mode-explore,.show-econ) :is(.section .card,main .card:not(.hall):not(.
 body:is(.mode-explore,.show-econ) .kpis>.kpi{background:transparent;box-shadow:none;border:0;border-top:2px solid var(--pink);border-radius:0}
 body:is(.mode-explore,.show-econ) .kpis>.kpi .kv,body:is(.mode-explore,.show-econ) .chart .hd .v{font-family:var(--f-display);color:var(--pink)}
 body:is(.mode-explore,.show-econ) :is(.kpis>.kpi .kt,.chart .hd .t,aside.panel .lbl,aside.panel .fold){font-family:var(--f-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--pmut)}
-body:is(.mode-explore,.show-econ) :is(main .card:not(.hall):not(.lobby),.section .card,aside.panel,.scenbar,.mapcard,.compare,.reportbar) button:not(.why-b):not(.fold){background:transparent;border:1px solid var(--pink);color:var(--pink);border-radius:3px}
+body:is(.mode-explore,.show-econ) :is(main .card:not(.hall):not(.lobby),.section .card,aside.panel,.scenbar,.mapcard,.compare,.reportbar) button:not(.why-b):not(.fold):not(.linkish):not(.ms-chip){background:transparent;border:1px solid var(--pink);color:var(--pink);border-radius:3px}
 body:is(.mode-explore,.show-econ) aside.panel button.fold{background:transparent;border:0;border-bottom:1px solid var(--rule);border-radius:0;color:var(--pmut);width:100%;text-align:left;padding:8px 0}
 body:is(.mode-explore,.show-econ) aside.panel .seg button[aria-pressed="true"]:not(.fold){background:var(--pink);color:var(--paper)}
 body:is(.mode-explore,.show-econ) :is(main .card:not(.hall):not(.lobby),.section .card,aside.panel,.scenbar,.reportbar) button.primary{background:var(--pink);color:var(--paper)}
@@ -589,7 +604,11 @@ body.ledger-open{overflow:hidden}.ledger-sheet{position:fixed;inset:0;z-index:70
           <button data-shock="tourboom">Tourism boom<span>Half again as many visitors</span></button>
           <button data-shock="cliff">Enrollment cliff<span>Colleges lose 15% of students</span></button>
           <button data-shock="labboom">Biotech boom<span>Labs expand for two years</span></button>
-          <button data-shock="research">Research funding cut<span>Hospitals and universities lose 25%</span></button>
+          <button data-shock="research">Research funding cut<span>Hospitals and universities lose a tenth</span></button>
+          <button data-shock="slump">National recession<span>Demand falls across the economy for a year</span></button>
+          <button data-shock="plant" class="maponly">A plant closes<span>One of the biggest employers shuts</span></button>
+          <button data-shock="rentpush">Investors bid up rents<span>Rents climb fast for a year</span></button>
+          <button data-shock="energy:0.7">Heating spike<span>Heating bills up 70% for a winter</span></button>
         </div>
         <div class="shocks" id="transit-shocks" hidden style="margin-top:6px">
         </div></div>
@@ -665,6 +684,9 @@ body.ledger-open{overflow:hidden}.ledger-sheet{position:fixed;inset:0;z-index:70
   </div>
 
   <div class="section">
+    <div class="card" id="real-card"></div>
+    <div class="card" id="win-card"></div>
+    <div class="card" id="flow-card"></div>
     <div class="card" id="zone-card" hidden></div>
     <div class="card" id="place-card"></div>
     <div class="card" id="ind-card"></div>

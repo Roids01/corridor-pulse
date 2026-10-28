@@ -625,6 +625,8 @@ function step(M,P){CUR=M;if(M.zones&&!M.traits)assignTraits(M);if(typeof econCyc
   const govInt=Math.max(0,M.gov.debt)*M.r/12;
   if(govInt>0){let tot=0;for(const h of M.hh)tot+=Math.max(0,h.savings);for(const h of M.hh)if(h.savings>0)h.div=(h.div||0)+govInt*h.savings/tot;}
   const surplus=taxes+corp-(gSpent+transfers+govInt);M.gov.debt-=surplus;
+  // the month's money, for the flows picture (per simulated household; rent is added when it's paid)
+  {let w=0;for(const h of M.hh)if(h.emp!==null)w+=h.wage;M.flow={t,wages:w,spend:spentAll,imports,taxes,corp,transfers,gov:gSpent,govInt,bank:bankIncome,mort:M.mortPaid||0,rent:M.rentPool||0};}
   {const ng=M.hist.ngdp.length?M.hist.ngdp.slice(-12).reduce((a,b)=>a+b,0)*12/Math.min(12,M.hist.ngdp.length):1;M.carry=(surplus>0&&M.gov.debt/ng<0.6)?surplus*0.8:0;}
   // ---- statistics ----
   let rev=0,q=0;for(const f of M.firms){rev+=f.rev;q+=f.sold;}
@@ -719,6 +721,7 @@ function housing(M,P,t){regionMonth(M);if(M.zones)for(const z of M.zones)z.awayN
     h.savings-=rent;h.inc-=rent;pool+=rent;h.burden=rent/Math.max(0.01,h.gross||0.01);
     if(h.burden>0.5&&!(h.savings>18*rent)&&(!h.ret||rnd()<0.2))h.bm++;else if(h.burden<=0.5)h.bm=Math.max(0,h.bm-1);}// savings that cover a year and a half of rent buy time; older renters on fixed incomes hang on far longer before they're forced out
   // rent goes to landlords: half to shareholders, half spread over homeowners
+  M.rentPool=pool;
   const sh=M.hh.filter(h=>h.owner),ho=M.hh.filter(h=>!h.renter);for(const h of sh)h.div=(h.div||0)+pool*0.5/Math.max(1,sh.length);for(const h of ho)h.div=(h.div||0)+pool*0.5/Math.max(1,ho.length);
   const vac=i=>Z[i].units-occ[i];
   const move=(h,to,why,displaced)=>{const from=h.zone;h.rentL=Z[to].rentU;h.newb=rnd()<Math.min(0.5,(Z[to].added||0)/Math.max(1,Z[to].units))?1:0;h.arr=0;h.dbl=0;occ[from]--;occ[to]++;Z[from].leaving++;Z[from].movedOut++;Z[to].movedIn++;if(displaced){Z[from].displacedOut++;Z[from].yrDisplaced++;}h.zone=to;h.bm=0;
@@ -808,6 +811,7 @@ function applyShock(M,kind){CUR=M;const t=M.t;
   if(kind==='bank'){M.bank.capital*=0.25;logEv(M,'Bank loses most of its capital','shock');}
   if(kind==='stimulus'){const amt=1.5*avgMonthlyWage(M);for(const h of M.hh){h.savings+=amt;}M.gov.debt+=amt*M.nh;logEv(M,'Stimulus checks sent to every household','shock');}
   if(kind==='slump'){M.wary=6;addSectorShock(M,'prof',['exp','hh'],0.76,16,'Business services are recovering');addSectorShock(M,'build',['exp','hh'],0.6,18,'Construction is picking up again');addSectorShock(M,'make',['exp'],0.72,14,'Factory orders are back');addSectorShock(M,'retail',['hh','exp'],0.82,14,'Shoppers are back');addSectorShock(M,'air',['exp'],0.75,12,'Travel has recovered');addSectorShock(M,'other',['hh','exp'],0.9,14);addSectorShock(M,'sea',['exp'],0.85,12);logEv(M,'National recession: demand falls across the economy for about a year','shock');}
+  if(kind==='plant'){if(typeof cycPlant!=='function'||!cycPlant(M))logEv(M,'No plant here is big enough to close','info');}
   if(kind==='rentpush'){M.shock.rentPush=12;logEv(M,'Investors bid up rents across the region for a year','shock');}
   if(kind==='boom'){M.shock.boom=12;logEv(M,'New technology lifts productivity','shock');}
   if(kind==='techbust'){addSectorShock(M,'prof',['exp','hh'],0.6,18,'Tech and finance demand is back to normal');logEv(M,'Tech downturn: demand for the region’s tech, finance and professional services falls 40% for 18 months','shock');}

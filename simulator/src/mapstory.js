@@ -1,9 +1,21 @@
 // ===== The map tells the story: your office's ground, what happened there this month, the households the Ledger follows,
 // a replay of the term, and the map on your first day beside the map today =====
 
-// Chelsea's eight council districts (2021 map): one point inside each; every spot in the city belongs to the nearest point.
-// The shapes are approximate; households of each district live inside their district on the map.
-const DIST_LL={chelsea:[[-71.0400,42.4050],[-71.0310,42.3990],[-71.0220,42.4010],[-71.0335,42.3925],[-71.0290,42.3890],[-71.0200,42.3880],[-71.0400,42.3890],[-71.0490,42.3960]]};
+// Council districts. Chelsea: traced from the city's 2022 wards, precincts and districts map (the districts are its wards),
+// matched to Chelsea's outline on this map. Boston: one point inside each of the nine districts; every spot belongs to the nearest.
+// DIST_LL is where each district's label sits.
+const DIST_LL={chelsea:[[-71.0339,42.4073],[-71.0303,42.4003],[-71.0211,42.3998],[-71.0323,42.3964],[-71.0305,42.3923],[-71.0306,42.3885],[-71.0387,42.3902],[-71.0447,42.3931]],
+  boston:[[-71.035,42.374],[-71.045,42.345],[-71.055,42.305],[-71.090,42.282],[-71.120,42.265],[-71.145,42.290],[-71.085,42.320],[-71.090,42.346],[-71.150,42.352]]};
+const DIST_POLY={chelsea:[
+  /*1*/[[-71.03431,42.41632],[-71.02588,42.40719],[-71.02753,42.40641],[-71.02863,42.40511],[-71.02954,42.40419],[-71.03413,42.4038],[-71.03871,42.40367],[-71.04146,42.40341],[-71.04604,42.40263],[-71.04146,42.41632]],
+  /*2*/[[-71.04146,42.40341],[-71.03871,42.40367],[-71.03413,42.4038],[-71.02954,42.40419],[-71.02863,42.40341],[-71.02679,42.4023],[-71.02514,42.40133],[-71.02698,42.4012],[-71.02679,42.40054],[-71.02533,42.39989],[-71.02405,42.39924],[-71.02285,42.39859],[-71.02313,42.39794],[-71.02267,42.39755],[-71.02285,42.39676],[-71.02313,42.39644],[-71.02496,42.39605],[-71.02588,42.39585],[-71.02698,42.39663],[-71.02808,42.39742],[-71.02936,42.3982],[-71.02863,42.39885],[-71.02973,42.39963],[-71.03046,42.39989],[-71.03156,42.40015],[-71.03275,42.39989],[-71.03394,42.39937],[-71.03504,42.39989],[-71.03642,42.39963],[-71.03734,42.40002],[-71.03963,42.4012],[-71.04183,42.40211],[-71.04604,42.40198]],
+  /*3*/[[-71.02753,42.40641],[-71.02863,42.40511],[-71.02954,42.40419],[-71.02863,42.40341],[-71.02679,42.4023],[-71.02514,42.40133],[-71.02698,42.4012],[-71.02679,42.40054],[-71.02533,42.39989],[-71.02405,42.39924],[-71.02285,42.39859],[-71.02313,42.39794],[-71.02267,42.39755],[-71.02285,42.39676],[-71.02313,42.39644],[-71.02496,42.39605],[-71.02588,42.39585],[-71.02771,42.39553],[-71.02954,42.39533],[-71.03119,42.39507],[-71.02954,42.39494],[-71.02789,42.39455],[-71.02679,42.39383],[-71.02634,42.39285],[-71.02624,42.39207],[-71.02496,42.39155],[-71.02267,42.3909],[-71.02038,42.38986],[-71.01396,42.38764],[-70.99563,42.38764],[-70.99563,42.4111],[-71.02496,42.40784]],
+  /*4*/[[-71.03642,42.39963],[-71.03504,42.39989],[-71.03394,42.39937],[-71.03275,42.39989],[-71.03156,42.40015],[-71.03046,42.39989],[-71.02973,42.39963],[-71.02863,42.39885],[-71.02936,42.3982],[-71.02808,42.39742],[-71.02698,42.39663],[-71.02588,42.39585],[-71.02771,42.39553],[-71.02954,42.39533],[-71.03119,42.39507],[-71.03321,42.39507],[-71.03413,42.39481],[-71.03486,42.39546],[-71.03413,42.39611],[-71.03504,42.3969],[-71.03642,42.39794],[-71.03752,42.39885]],
+  /*5*/[[-71.03119,42.39507],[-71.02954,42.39494],[-71.02789,42.39455],[-71.02679,42.39383],[-71.02634,42.39285],[-71.02624,42.39207],[-71.02634,42.39142],[-71.02652,42.38908],[-71.03046,42.3894],[-71.03037,42.39044],[-71.03459,42.39142],[-71.0344,42.39253],[-71.03459,42.39403],[-71.03367,42.39494],[-71.03321,42.39507]],
+  /*6*/[[-71.02624,42.39207],[-71.02496,42.39155],[-71.02267,42.3909],[-71.02038,42.38986],[-71.01396,42.38764],[-71.01763,42.37852],[-71.04146,42.37852],[-71.04146,42.38699],[-71.03734,42.38751],[-71.03688,42.38784],[-71.03578,42.38881],[-71.03486,42.38973],[-71.03459,42.39142],[-71.03037,42.39044],[-71.03046,42.3894],[-71.02652,42.38908],[-71.02634,42.39142]],
+  /*7*/[[-71.03578,42.39546],[-71.03486,42.39546],[-71.03413,42.39481],[-71.03367,42.39494],[-71.03459,42.39403],[-71.0344,42.39253],[-71.03459,42.39142],[-71.03486,42.38973],[-71.03578,42.38881],[-71.03688,42.38784],[-71.03734,42.38751],[-71.04283,42.38732],[-71.04375,42.38927],[-71.041,42.39175],[-71.03871,42.39285],[-71.03688,42.39429]],
+]};// District 8 (Admiral’s Hill and Carter Street, the west) is everything else
+
 const MS={focus:true,feel:true,mt:-1,ev:[],evT0:0,flash:-1,flashT0:0,sel:null,follow:new Set(),fitKey:null,replay:null,ba:null,cells:null,pins:[],msg:''};
 try{const s=JSON.parse(localStorage.getItem('ath-ms')||'{}');if(s.focus===false)MS.focus=false;if(s.feel===false)MS.feel=false;}catch(e){}
 function msSave(){try{localStorage.setItem('ath-ms',JSON.stringify({focus:MS.focus,feel:MS.feel}));}catch(e){}}
@@ -22,13 +34,15 @@ function msNearest(L,ll){let b=0,bd=1e9;for(let i=0;i<L.length;i++){const dx=(ll
 function msDate(o,t){try{return typeof ldDate==='function'?ldDate(o.role,o.X,t):'';}catch(e){return'';}}
 
 // ---- households live in their own district ----
+function msDistAt(ll){const H=A.M.hall,P=H&&DIST_POLY[H.id];if(P){for(let i=0;i<P.length;i++)if(inPoly(ll[0],ll[1],P[i]))return i;return P.length;}return msNearest(msDistL(),ll);}
 function msDistFor(h){const M=A.M,H=M.hall;if(!H||h.zone!==H.z||!msDistL())return -1;return distOf(H,h);}
 function msRandomInDist(zi,di,seed){const L=msDistL(),g=GEOS().find(x=>x.id===A.M.zones[zi].id);if(!g||!L)return null;
   let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const p of g.polys)for(const[x,y]of p){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
   let s=seed>>>0||1;const r=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};
-  for(let k=0;k<1500;k++){const x=x0+r()*(x1-x0),y=y0+r()*(y1-y0);if(msNearest(L,[x,y])===di&&g.polys.some(p=>inPoly(x,y,p)))return[x,y];}return L[di].slice();}
+  for(let k=0;k<1500;k++){const x=x0+r()*(x1-x0),y=y0+r()*(y1-y0);if(msDistAt([x,y])===di&&g.polys.some(p=>inPoly(x,y,p)))return[x,y];}return L[di].slice();}
 // the district shapes: each anchor's share of the city, clipped from a box around it
 function msCells(){const L=msDistL();if(!L)return null;const key=A.M.hall.id;if(MS.cells&&MS.cells.key===key)return MS.cells.v;
+  if(DIST_POLY[key]){const v=DIST_POLY[key].slice();v.push([[-72,41],[-70,41],[-70,43],[-72,43]]);MS.cells={key,v};return v;}
   const g=GEOS().find(x=>x.id===A.M.zones[A.M.hall.z].id);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const p of g.polys)for(const[x,y]of p){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
   const P=L.map(p=>[p[0]*msK0,p[1]]),bb=[(x0-0.01)*msK0,y0-0.01,(x1+0.01)*msK0,y1+0.01];
   const v=P.map((pi,i)=>{let poly=[[bb[0],bb[1]],[bb[2],bb[1]],[bb[2],bb[3]],[bb[0],bb[3]]];
@@ -36,6 +50,8 @@ function msCells(){const L=msDistL();if(!L)return null;const key=A.M.hall.id;if(
       for(let k=0;k<poly.length;k++){const a=poly[k],b=poly[(k+1)%poly.length],fa=f(a),fb=f(b);if(fa<=0)out.push(a);if((fa<=0)!==(fb<=0)){const u=fa/(fa-fb);out.push([a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u]);}}poly=out;}
     return poly.map(q=>[q[0]/msK0,q[1]]);});
   MS.cells={key,v};return v;}
+// traced districts: the last one is the rest of the city, so it's drawn first
+function msOrd(cells){const o=cells.map((_,i)=>i);return A.M.hall&&DIST_POLY[A.M.hall.id]?[o.length-1].concat(o.slice(0,-1)):o;}
 function msPolyPath(polys){const p=new Path2D();for(const poly of polys){poly.forEach((q,i)=>{const[x,y]=MAPM.proj(q);i?p.lineTo(x,y):p.moveTo(x,y);});p.closePath();}return p;}
 
 // ---- how each part of your ground feels about you ----
@@ -49,7 +65,7 @@ function msGeoIndex(zi){return GEOS().findIndex(g=>g.id===A.M.zones[zi].id);}
 // drawn into the map's base layer, over the shading for the chosen measure
 function msUnder(ctx,M){const o=msOffice();if(!o||!MS.feel||MS.replay||MS.ba)return;const F=msFeel(o);if(!F)return;
   if(F.kind==='dist'){const gi=msGeoIndex(F.zi),cells=msCells();if(gi<0||!cells)return;ctx.save();ctx.clip(MAPM.paths[gi]);
-    cells.forEach((c,i)=>{const p=msPolyPath([c]);ctx.fillStyle=msFeelCol(F.d[i]===undefined?F.mid:F.d[i],F.mid);ctx.globalAlpha=0.92;ctx.fill(p);ctx.globalAlpha=1;ctx.strokeStyle=TOK['--surface'];ctx.lineWidth=1.5;ctx.stroke(p);});ctx.restore();return;}
+    msOrd(cells).forEach(i=>{const c=cells[i];const p=msPolyPath([c]);ctx.fillStyle=msFeelCol(F.d[i]===undefined?F.mid:F.d[i],F.mid);ctx.globalAlpha=0.92;ctx.fill(p);ctx.globalAlpha=1;ctx.strokeStyle=TOK['--surface'];ctx.lineWidth=1.5;ctx.stroke(p);});ctx.restore();return;}
   for(const k in F.z){const gi=msGeoIndex(+k);if(gi<0)continue;ctx.fillStyle=msFeelCol(F.z[k],F.mid);ctx.globalAlpha=0.9;ctx.fill(MAPM.paths[gi]);ctx.globalAlpha=1;ctx.strokeStyle=TOK['--surface'];ctx.lineWidth=1.2;ctx.stroke(MAPM.paths[gi]);}}
 // everything outside your ground fades back
 function msFade(ctx,M){const o=msOffice(),fz=msFocusZones(o);if(!o||!MS.focus||!fz)return;const p=new Path2D();p.rect(-10,-10,MAPM.w+20,MAPM.h+20);
@@ -115,7 +131,7 @@ function msPaint(ctx,R,row,metric,o,clip,abs){const M=A.M,U=msUnitsOf(M),r0=R.ro
     else if(metric==='rent')col=abs?rampCol(((row.r[k]||rlo)-rlo)/Math.max(1,rhi-rlo)):divCol(clampv(((row.r[k]||0)/Math.max(1,r0.r[k]||1)-1)/0.15,-1,1));
     else{col=divCol(0);if(row.fk==='zone')for(const[z,v]of row.f)if(z===zi)col=msFeelCol(v/100,mid);}
     ctx.fillStyle=col;ctx.fill(MAPM.paths[gi]);ctx.strokeStyle=TOK['--surface'];ctx.lineWidth=1;ctx.stroke(MAPM.paths[gi]);});
-  if(metric==='feel'&&row.fk==='dist'){const gi=msGeoIndex(row.fz),cells=msCells();if(gi>=0&&cells){ctx.save();ctx.clip(MAPM.paths[gi]);cells.forEach((c,i)=>{const p=msPolyPath([c]);ctx.fillStyle=msFeelCol((row.f[i]||mid*100)/100,mid);ctx.fill(p);ctx.strokeStyle=TOK['--surface'];ctx.lineWidth=1.5;ctx.stroke(p);});ctx.restore();}}
+  if(metric==='feel'&&row.fk==='dist'){const gi=msGeoIndex(row.fz),cells=msCells();if(gi>=0&&cells){ctx.save();ctx.clip(MAPM.paths[gi]);msOrd(cells).forEach(i=>{const c=cells[i];const p=msPolyPath([c]);ctx.fillStyle=msFeelCol((row.f[i]||mid*100)/100,mid);ctx.fill(p);ctx.strokeStyle=TOK['--surface'];ctx.lineWidth=1.5;ctx.stroke(p);});ctx.restore();}}
   ctx.restore();}
 
 // ---- drawn every frame, over the map ----
