@@ -78,6 +78,18 @@ for (const [name, w, h] of SIZES) {
     assert.ok(await page.$("#ledger-sheet .ld-lead h3"), "the full paper opens");
     await noSideScroll(page, "the Ledger");
     await page.click("[data-ledger-close]"); assert.ok(!(await page.$("#ledger-sheet")), "and closes");
+    // the map tells the story: Chelsea's districts, this month, the followed households, a replay and before-and-after
+    for (let i = 0; i < 3; i++) await page.evaluate(() => { __eco.A.M.hall.pending = null; __eco.step(); });
+    await page.evaluate(() => document.getElementById("mapcard").scrollIntoView()); await page.waitForTimeout(800);
+    assert.ok(await page.$("#mapstory:not([hidden]) [data-ms='feel']"), "the map shows how Chelsea feels");
+    assert.ok(await page.$("#mapstory .ms-ev h4"), "this month on the map");
+    await page.evaluate(() => document.querySelector("#mapstory [data-ms='replay']").click()); await page.waitForTimeout(1200);
+    assert.ok(await page.$("#mapstory [data-ms-scrub]"), "the replay plays");
+    await page.evaluate(() => document.querySelector("#mapstory [data-ms='close']").click()); await page.waitForTimeout(200);
+    await page.evaluate(() => document.querySelector("#mapstory [data-ms='ba']").click()); await page.waitForTimeout(400);
+    assert.ok(await page.$("#mapstory [data-ms-ba]"), "first month and now");
+    await page.evaluate(() => document.querySelector("#mapstory [data-ms='close']").click());
+    await noSideScroll(page, "the map story");
     assert.ok(await page.$("#hall-card .hb .hb-want"), "each councillor says what they want for their district");
     await noSideScroll(page, "Council tab");
     assert.deepEqual(errors, []); await ctx.close();

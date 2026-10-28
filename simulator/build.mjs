@@ -32,7 +32,7 @@ export const CORE = [
   "city.js",                // city view: a day of commuters, trains and buses on the map
   "report.js",              // industries card and "what did it do?" reports
   "data/history.js",        // 2019-2024 data and events
-  "family.js", "share.js", "history-check.js", "tour.js", "challenges.js", "art.js", "extras.js", "street.js", "ledger-ui.js", "hall-ui.js", "school-ui.js", "gov-ui.js", "house-ui.js", "lobby.js", "rolecharts.js", "feedback.js", "howto.js",
+  "family.js", "share.js", "history-check.js", "tour.js", "challenges.js", "art.js", "extras.js", "street.js", "mapstory.js", "ledger-ui.js", "hall-ui.js", "school-ui.js", "gov-ui.js", "house-ui.js", "lobby.js", "rolecharts.js", "feedback.js", "howto.js",
   "ui.js"                   // the dashboard; starts everything
 ];
 const SITE_ONLY = ["site.js"]; // street map, live MBTA, live Corridor Pulse data

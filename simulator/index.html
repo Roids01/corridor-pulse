@@ -100,6 +100,19 @@ table.ind{width:100%;min-width:0;border-collapse:collapse;font-size:13px;table-l
 .chips{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:13px}.chips label{display:inline-flex;gap:4px;align-items:center;color:var(--ink);cursor:pointer}.chips input{accent-color:var(--accent);margin:0}.lbl2{color:var(--muted)}
 #b-full{width:34px;height:34px;padding:0;font-size:17px}
 .maplegend{display:flex;flex-direction:column;gap:6px;font-size:13px}
+/* the map tells the story: your ground, this month, the households followed, replay, before and after */
+.mapcard.ms-mode :is(.maplegend,.maprank){display:none}
+.mapstory{display:flex;flex-direction:column;gap:8px;font-size:13px;border-top:1px solid var(--line);padding-top:8px}.mapstory[hidden]{display:none}
+.ms-top,.ms-ctl,.ms-ppl{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.ms-sp{flex:1}
+.ms-chip{font:inherit;font-size:12.5px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;line-height:1.2}
+.ms-chip[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}.ms-chip:disabled{opacity:.45;cursor:default}.ms-chip small{opacity:.7;font-size:11px}
+.ms-ctl input[type=range]{flex:1;min-width:140px;accent-color:var(--accent)}.ms-when{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--muted);white-space:nowrap}
+.ms-note{margin:0;color:var(--muted);font-size:12.5px}.ms-msg{color:var(--ink)}
+.ms-ev h4,.ms-ppl h4{margin:2px 0 4px;font-size:13px;font-weight:600;width:100%}.ms-ev h4 span{font-weight:400;color:var(--muted);font-family:"IBM Plex Mono",monospace;font-size:11.5px;margin-left:6px}
+.ms-ev ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}.ms-ev li button{font:inherit;font-size:13px;text-align:left;background:none;border:0;padding:3px 2px;color:var(--ink);cursor:pointer;display:flex;gap:8px;align-items:baseline;width:100%}
+.ms-ev li button:hover:not(:disabled){text-decoration:underline}.ms-ev li button:disabled{cursor:default}.ms-ev i{flex:none;width:9px;height:9px;border-radius:50%;display:inline-block;transform:translateY(1px)}
+.ms-card{border:1px solid var(--line);border-radius:8px;padding:10px 12px}.ms-card ul{margin:6px 0 8px;padding-left:0;list-style:none}.ms-card li{padding:2px 0}.ms-card li span{font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--muted);margin-right:6px}
+@media(max-width:760px){.ms-sp{display:none}.ms-chip{font-size:12px;padding:5px 9px}}
 .lg-scale{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.lg-scale b{color:var(--ink);font-weight:600}.lg-scale i{display:inline-block;width:160px;height:10px;border-radius:2px}
 .lg-note{color:var(--muted);font-size:12.5px}.lg-sym{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--muted)}
 .maprank{display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;margin-top:10px;font-size:13px}.maprank h3{font-size:12px;font-weight:600;color:var(--muted);margin:0 0 4px;text-transform:none}
@@ -667,6 +680,7 @@ body.ledger-open{overflow:hidden}.ledger-sheet{position:fixed;inset:0;z-index:70
           <button id="b-full" aria-label="Full-screen map" title="Full-screen map">⤢</button>
         </div></div>
         <canvas id="map" aria-label="Map of Chelsea and Boston neighborhoods from East Boston to Mission Hill, shaded by the chosen measure, with a dot for every household"></canvas>
+        <div class="mapstory" id="mapstory" hidden></div>
         <div class="maplegend" id="maplegend"></div>
         <div class="maprank" id="maprank" aria-label="Places ranked on the chosen measure"></div>
         <p class="note"><span class="zoomhint" hidden>Use + and − to zoom in, then drag to move around. </span>Hover a place for its numbers, or click it to follow it. Each dot is a household, standing for about <span class="dotscale">120</span> real ones.</p>
@@ -5865,7 +5879,7 @@ function layoutMap(){const cv=$('map');const r=cv.getBoundingClientRect();if(!r.
   MAPM.bw=GEOS().map(z=>{let x0=1e9,x1=-1e9;for(const poly of z.polys)for(const q of poly){const x=MAPM.proj(q)[0];x0=Math.min(x0,x);x1=Math.max(x1,x);}return x1-x0;});
   MAPM.cent=GEOS().map(z=>{let best=null,ba=0;for(const poly of z.polys){const P=poly.map(MAPM.proj);let a=0,cx=0,cy=0;for(let i=0,j=P.length-1;i<P.length;j=i++){const f=P[j][0]*P[i][1]-P[i][0]*P[j][1];a+=f;cx+=(P[j][0]+P[i][0])*f;cy+=(P[j][1]+P[i][1])*f;}a/=2;if(Math.abs(a)>ba){ba=Math.abs(a);best=[cx/(6*a),cy/(6*a)];}}return best||[0,0];});
   return true;}
-function dotFor(h){let d=MAPM.dots.get(h.uid);if(!d||d.zone!==h.zone){d={zone:h.zone,p:randomIn(h.zone,h.uid*7919+h.zone*31+1)};MAPM.dots.set(h.uid,d);}return d;}
+function dotFor(h){let d=MAPM.dots.get(h.uid);const di=typeof msDistFor==='function'?msDistFor(h):-1;if(!d||d.zone!==h.zone||(d.di===undefined?-1:d.di)!==di){const seed=h.uid*7919+h.zone*31+1;d={zone:h.zone,di,p:(di>=0&&typeof msRandomInDist==='function'?msRandomInDist(h.zone,di,seed):null)||randomIn(h.zone,seed)};MAPM.dots.set(h.uid,d);}return d;}
 function placeDots(){const M=A.M;MAPM.dots=new Map();MAPM.dotsFor=M;for(const h of M.hh)dotFor(h);MAPM.firmPts={};MAPM.seenMoves=M.moves.length?M.moves[M.moves.length-1].t:0;MAPM.trails=[];}
 function metricRange(stats,m){const v=stats.map(s=>s[m]);if(m==='moves'){const a=Math.max(1,...v.map(Math.abs));return[-a,a];}let lo=Math.min(...v),hi=Math.max(...v);if(m==='unemp'||m==='burden'||m==='transit'||m==='flood'||m==='built'||m==='office')lo=0;if(m==='growth'){const a=Math.max(1,...v.map(Math.abs));return[-a,a];}if(hi-lo<1e-9)hi=lo+1;return[lo,hi];}
 // ---- color: one blue ramp for amounts, blue/red around a gray midpoint for change (reference palette) ----
@@ -5907,7 +5921,7 @@ function drawMap(now){const card=$('mapcard');if(card.hidden||!A.M.zones)return;
   if(MAPM.dots.size>M.hh.length*1.5){const live=new Set(M.hh.map(h=>h.uid));for(const k of MAPM.dots.keys())if(!live.has(k))MAPM.dots.delete(k);}
   const stats=zoneStats(M),m=MAPM.metric,[lo,hi]=metricRange(stats,m);MAPM.stats=stats;
   // the base layer (shading, borders, lines, firms, households) only changes once a month or when the view moves, so draw it once and reuse it
-  const key=MAPM.viewKey+'|'+M.t+'|'+m+'|'+(TOK.isDark?1:0)+'|'+JSON.stringify(LAYERS)+'|'+(MAPM.streets!==false)+'|'+(MAPM.extra&&MAPM.extra.key?MAPM.extra.key():'')+'|'+M.hh.length;
+  const key=MAPM.viewKey+'|'+M.t+'|'+m+'|'+(TOK.isDark?1:0)+'|'+JSON.stringify(LAYERS)+'|'+(MAPM.streets!==false)+'|'+(MAPM.extra&&MAPM.extra.key?MAPM.extra.key():'')+'|'+M.hh.length+'|'+(typeof msKey==='function'?msKey():'');
   if(MAPM.baseKey!==key||!MAPM.base){MAPM.baseKey=key;const b=MAPM.base||(MAPM.base=document.createElement('canvas'));if(b.width!==cv.width||b.height!==cv.height){b.width=cv.width;b.height=cv.height;}
     const bx=b.getContext('2d');bx.setTransform(dpr,0,0,dpr,0,0);bx.clearRect(0,0,MAPM.w,MAPM.h);drawBase(bx,M,stats,m,lo,hi,now);}
   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);ctx.drawImage(MAPM.base,0,0);ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -5920,12 +5934,14 @@ function drawMap(now){const card=$('mapcard');if(card.hidden||!A.M.zones)return;
   cityShade(ctx);MAPM.hits=[];if(LAYERS.buildings)drawBuildings(ctx,M,now);if(LAYERS.colleges)drawCampuses(ctx,M,bldScale());if(LAYERS.hospitals)drawHospitals(ctx,M);drawCity(ctx,M);
   if(LAYERS.owners)drawOwners(ctx,M);
   if(LAYERS.labels)drawLabels(ctx,M);
+  if(typeof msOver==='function')msOver(ctx,M,now);
   if(MAPM.extra&&MAPM.extra.over)MAPM.extra.over(ctx,now);
   renderMapLegend(lo,hi);}
 function drawBase(ctx,M,stats,m,lo,hi,now){
   GEOS().forEach((g,gi)=>{const zi=zoneIndexOfGeo(gi);const s=stats[zi];
     const col=DIVERGING[m]?divCol(s[m]/Math.max(1e-9,hi)):rampCol((s[m]-lo)/(hi-lo));
     ctx.fillStyle=col;ctx.globalAlpha=MAPM.leaf&&MAPM.streets!==false?0.55:1;ctx.fill(MAPM.paths[gi]);ctx.globalAlpha=1;ctx.strokeStyle=MAPM.leaf?TOK['--ink']:TOK['--surface'];ctx.lineWidth=MAPM.leaf?1:1.2;ctx.globalAlpha=MAPM.leaf?0.45:0.9;ctx.stroke(MAPM.paths[gi]);ctx.globalAlpha=1;});
+  if(typeof msUnder==='function')msUnder(ctx,M);
   if(LAYERS.transit){if(MAPM.extra&&MAPM.extra.under)MAPM.extra.under(ctx,now);else drawSchematic(ctx,M);}
   if(LAYERS.firms){ctx.fillStyle=TOK['--ink'];ctx.globalAlpha=0.7;
     for(const f of M.firms){if(f.zone<0)continue;let g=MAPM.firmPts[f.id];if(!g)g=MAPM.firmPts[f.id]=randomIn(f.zone,f.id*2654435761+3);const p=MAPM.proj(g);const sz=2+Math.min(7,Math.sqrt(f.workers.length));ctx.fillRect(p[0]-sz/2,p[1]-sz/2,sz,sz);}
@@ -5935,7 +5951,8 @@ function drawBase(ctx,M,stats,m,lo,hi,now){
     ctx.fillStyle=TOK['--ink'];ctx.globalAlpha=MAPM.leaf?0.45:0.3;
     for(const h of M.hh){if(h.emp===null&&!h.ret)continue;const[x,y]=MAPM.proj(dotFor(h).p);ctx.fillRect(x-0.9*dz,y-0.9*dz,1.8*dz,1.8*dz);}
     ctx.globalAlpha=1;ctx.fillStyle=TOK['--red'];
-    for(const h of M.hh){if(h.emp!==null||h.ret)continue;const[x,y]=MAPM.proj(dotFor(h).p);ctx.beginPath();ctx.arc(x,y,2.1*dz,0,7);ctx.fill();}}}
+    for(const h of M.hh){if(h.emp!==null||h.ret)continue;const[x,y]=MAPM.proj(dotFor(h).p);ctx.beginPath();ctx.arc(x,y,2.1*dz,0,7);ctx.fill();}}
+  if(typeof msFade==='function')msFade(ctx,M);}
 // place names: biggest places first, skipping any that would collide with one already placed
 function drawLabels(ctx,M){const many=GEOS().length>30;ctx.font='600 '+(many?10:11)+'px "IBM Plex Sans", sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
   const order=GEOS().map((g,gi)=>gi).sort((a,b)=>{const za=zoneIndexOfGeo(a),zb=zoneIndexOfGeo(b);const pa=(za===MAPM.sel||za===MAPM.hover)?1e9:(M.zones[za].n0||0),pb=(zb===MAPM.sel||zb===MAPM.hover)?1e9:(M.zones[zb].n0||0);return pb-pa;});
@@ -6181,7 +6198,7 @@ function buildAgents(){const M=A.M;if(!M.zones||!M.transit)return;if(!MAPM.dots|
   const mon=(M.t-1)%12,schoolOn=mon!==6&&mon!==7;
   // childcare centers and schools: the region's education employers, by place
   const eduBy={};for(const f of M.firms){if(f.zone<0||SECTORS[f.sec||0].id!=='edu')continue;let g=MAPM.firmPts[f.id];if(!g)g=MAPM.firmPts[f.id]=randomIn(f.zone,f.id*2654435761+3);(eduBy[f.zone]=eduBy[f.zone]||[]).push(g);}
-  for(const h of workers){if(h.uid%step)continue;const f=h.firm;
+  for(const h of workers){if(h.uid%step&&!(typeof MS!=='undefined'&&MS.follow.has(h.uid)))continue;const f=h.firm;
     const remote=M.remoteOn&&hash(h.uid,day*7+1)<(REMOTE[f.sec||0]||0)*0.6;
     let g=MAPM.firmPts[f.id];if(!g)g=MAPM.firmPts[f.id]=randomIn(f.zone,f.id*2654435761+3);
     // most work days; hospitals, the airport and shops also run evening and overnight shifts
@@ -6986,6 +7003,227 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
   if(t.dataset.moodKey){const f=document.querySelector('.street[data-role="'+t.dataset.moodKey+'"]');if(f)f.scrollIntoView({behavior:'smooth',block:'center'});}});
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest&&e.target.closest('[data-street-hh]')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}));}});
 document.addEventListener('change',e=>{const t=e.target.closest&&e.target.closest('[data-street-key]');if(!t)return;const role=t.dataset.streetKey;STREET_KEY[role]=role==='gov'?t.value:+t.value;STREET_SEL=null;if(role==='gov')renderGov();else if(role==='rep')renderRep();else renderHall();});
+
+// ===== The map tells the story: your office's ground, what happened there this month, the households the Ledger follows,
+// a replay of the term, and the map on your first day beside the map today =====
+
+// Chelsea's eight council districts (2021 map): one point inside each; every spot in the city belongs to the nearest point.
+// The shapes are approximate; households of each district live inside their district on the map.
+const DIST_LL={chelsea:[[-71.0400,42.4050],[-71.0310,42.3990],[-71.0220,42.4010],[-71.0335,42.3925],[-71.0290,42.3890],[-71.0200,42.3880],[-71.0400,42.3890],[-71.0490,42.3960]]};
+const MS={focus:true,feel:true,mt:-1,ev:[],evT0:0,flash:-1,flashT0:0,sel:null,follow:new Set(),fitKey:null,replay:null,ba:null,cells:null,pins:[],msg:''};
+try{const s=JSON.parse(localStorage.getItem('ath-ms')||'{}');if(s.focus===false)MS.focus=false;if(s.feel===false)MS.feel=false;}catch(e){}
+function msSave(){try{localStorage.setItem('ath-ms',JSON.stringify({focus:MS.focus,feel:MS.feel}));}catch(e){}}
+const msK0=Math.cos(42.36*Math.PI/180);
+
+// ---- whose map is it ----
+function msOffice(){const M=A&&A.M;if(!M||!M.zones||typeof MODE==='undefined'||!MODE||MODE==='explore')return null;
+  if(M.school&&!M.school.over&&M.hall)return{role:'school',X:M.school,H:M.hall};
+  if(M.hall&&!M.hall.ai)return{role:'hall',X:M.hall,H:M.hall};
+  if(M.gov2&&!M.gov2.ai)return{role:'gov',X:M.gov2};
+  if(M.rep)return{role:'rep',X:M.rep};return null;}
+function msFocusZones(o){if(!o)return null;if(o.role==='hall'||o.role==='school')return[o.H.z];if(o.role==='rep')return o.X.parts.map(p=>p.zi);return null;}
+function msPlaceName(o){if(!o)return'';if(o.role==='gov')return'Massachusetts';if(o.role==='rep')return'the '+o.X.dist+' district';return o.H.name;}
+function msDistL(){const H=A.M.hall;if(!H||!H.nd)return null;const L=DIST_LL[H.id];return L&&L.length===H.nd?L:null;}
+function msNearest(L,ll){let b=0,bd=1e9;for(let i=0;i<L.length;i++){const dx=(ll[0]-L[i][0])*msK0,dy=ll[1]-L[i][1],d=dx*dx+dy*dy;if(d<bd){bd=d;b=i;}}return b;}
+function msDate(o,t){try{return typeof ldDate==='function'?ldDate(o.role,o.X,t):'';}catch(e){return'';}}
+
+// ---- households live in their own district ----
+function msDistFor(h){const M=A.M,H=M.hall;if(!H||h.zone!==H.z||!msDistL())return -1;return distOf(H,h);}
+function msRandomInDist(zi,di,seed){const L=msDistL(),g=GEOS().find(x=>x.id===A.M.zones[zi].id);if(!g||!L)return null;
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const p of g.polys)for(const[x,y]of p){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
+  let s=seed>>>0||1;const r=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};
+  for(let k=0;k<1500;k++){const x=x0+r()*(x1-x0),y=y0+r()*(y1-y0);if(msNearest(L,[x,y])===di&&g.polys.some(p=>inPoly(x,y,p)))return[x,y];}return L[di].slice();}
+// the district shapes: each anchor's share of the city, clipped from a box around it
+function msCells(){const L=msDistL();if(!L)return null;const key=A.M.hall.id;if(MS.cells&&MS.cells.key===key)return MS.cells.v;
+  const g=GEOS().find(x=>x.id===A.M.zones[A.M.hall.z].id);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const p of g.polys)for(const[x,y]of p){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
+  const P=L.map(p=>[p[0]*msK0,p[1]]),bb=[(x0-0.01)*msK0,y0-0.01,(x1+0.01)*msK0,y1+0.01];
+  const v=P.map((pi,i)=>{let poly=[[bb[0],bb[1]],[bb[2],bb[1]],[bb[2],bb[3]],[bb[0],bb[3]]];
+    for(let j=0;j<P.length;j++){if(j===i)continue;const pj=P[j],nx=pj[0]-pi[0],ny=pj[1]-pi[1],mx=(pi[0]+pj[0])/2,my=(pi[1]+pj[1])/2,f=q=>(q[0]-mx)*nx+(q[1]-my)*ny,out=[];
+      for(let k=0;k<poly.length;k++){const a=poly[k],b=poly[(k+1)%poly.length],fa=f(a),fb=f(b);if(fa<=0)out.push(a);if((fa<=0)!==(fb<=0)){const u=fa/(fa-fb);out.push([a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u]);}}poly=out;}
+    return poly.map(q=>[q[0]/msK0,q[1]]);});
+  MS.cells={key,v};return v;}
+function msPolyPath(polys){const p=new Path2D();for(const poly of polys){poly.forEach((q,i)=>{const[x,y]=MAPM.proj(q);i?p.lineTo(x,y):p.moveTo(x,y);});p.closePath();}return p;}
+
+// ---- how each part of your ground feels about you ----
+function msFeel(o){const M=A.M;if(!o)return null;const mid=o.X.approval0||0.5;
+  if((o.role==='hall'||o.role==='school')&&msDistL()){const u=(o.role==='school'?schoolMoodUnits(M,o.X):hallMoodUnits(M,o.H))||[];const d=u.map(x=>x.v);return{kind:'dist',d,zi:o.H.z,mid,names:u.map(x=>x.name)};}
+  if(o.role==='hall'||o.role==='school')return{kind:'zone',z:{[o.H.z]:o.X.approval},mid};
+  if(o.role==='gov'){const u=govMoodUnits(M,o.X),byC={};for(const x of u)byC[x.k]=x.v;const z={};M.zones.forEach((zz,i)=>{const c=typeof MA_GOV!=='undefined'&&MA_GOV[zz.id]?MA_GOV[zz.id].county:null;if(c&&byC[c]!==undefined)z[i]=byC[c];});return{kind:'zone',z,mid};}
+  const u=repMoodUnits(M,o.X),z={};for(const x of u)z[+x.k]=x.v;return{kind:'zone',z,mid};}
+const msFeelCol=(v,mid)=>divCol(clampv((v-mid)*3.2,-1,1));
+function msGeoIndex(zi){return GEOS().findIndex(g=>g.id===A.M.zones[zi].id);}
+// drawn into the map's base layer, over the shading for the chosen measure
+function msUnder(ctx,M){const o=msOffice();if(!o||!MS.feel||MS.replay||MS.ba)return;const F=msFeel(o);if(!F)return;
+  if(F.kind==='dist'){const gi=msGeoIndex(F.zi),cells=msCells();if(gi<0||!cells)return;ctx.save();ctx.clip(MAPM.paths[gi]);
+    cells.forEach((c,i)=>{const p=msPolyPath([c]);ctx.fillStyle=msFeelCol(F.d[i]===undefined?F.mid:F.d[i],F.mid);ctx.globalAlpha=0.92;ctx.fill(p);ctx.globalAlpha=1;ctx.strokeStyle=TOK['--surface'];ctx.lineWidth=1.5;ctx.stroke(p);});ctx.restore();return;}
+  for(const k in F.z){const gi=msGeoIndex(+k);if(gi<0)continue;ctx.fillStyle=msFeelCol(F.z[k],F.mid);ctx.globalAlpha=0.9;ctx.fill(MAPM.paths[gi]);ctx.globalAlpha=1;ctx.strokeStyle=TOK['--surface'];ctx.lineWidth=1.2;ctx.stroke(MAPM.paths[gi]);}}
+// everything outside your ground fades back
+function msFade(ctx,M){const o=msOffice(),fz=msFocusZones(o);if(!o||!MS.focus||!fz)return;const p=new Path2D();p.rect(-10,-10,MAPM.w+20,MAPM.h+20);
+  for(const zi of fz){const g=GEOS()[msGeoIndex(zi)];if(!g)continue;for(const poly of g.polys){poly.forEach((q,i)=>{const[x,y]=MAPM.proj(q);i?p.lineTo(x,y):p.moveTo(x,y);});p.closePath();}}
+  ctx.save();ctx.fillStyle=TOK['--surface'];ctx.globalAlpha=TOK.isDark?0.8:0.7;ctx.fill(p,'evenodd');ctx.restore();}
+function msKey(){const o=msOffice();return o?o.role+(MS.feel?'f':'')+(MS.focus?'z':'')+(MS.replay||MS.ba?'x':''):'';}
+
+// ---- fit the view to your ground ----
+function msFit(o){const fz=msFocusZones(o);const pts=[];if(MS.focus&&fz)for(const zi of fz){const g=GEOS()[msGeoIndex(zi)];if(g)for(const p of g.polys)for(const q of p)pts.push(q);}
+  if(MAPM.leaf){if(pts.length){let a=[90,180],b=[-90,-180];for(const[lo,la]of pts){a=[Math.min(a[0],la),Math.min(a[1],lo)];b=[Math.max(b[0],la),Math.max(b[1],lo)];}MAPM.leaf.fitBounds([a,b],{padding:[24,24]});}MAPM.viewKey=null;return;}
+  if(!pts.length){VIEW.k=1;VIEW.x=0;VIEW.y=0;MAPM.viewKey=null;return;}
+  const base=projector(MAPM.w,MAPM.h);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const q of pts){const[x,y]=base(q);x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
+  const k=clampv(Math.min(MAPM.w/((x1-x0)*1.25),MAPM.h/((y1-y0)*1.25)),1,14);VIEW.k=k;VIEW.x=MAPM.w/2-(x0+x1)/2*k;VIEW.y=MAPM.h/2-(y0+y1)/2*k;MAPM.viewKey=null;}
+
+// ---- what happened this month, and where ----
+const MS_COL={lay:'--red',close:'--red',evict:'--red',out:'--red',hire:'--accent',home:'--accent',pet:'--mark',fix:'--accent',shock:'--mark',baby:'--accent'};
+function msWhere(o,h){const H=o&&o.H;if(H&&h.zone===H.z&&H.nd&&typeof distWhere==='function'){const w=distWhere(H,{seat:'District '+(distOf(H,h)+1)});if(w)return w;}return A.M.zones[h.zone].name;}
+function msFirmPos(f){let g=MAPM.firmPts&&MAPM.firmPts[f.id];if(!g){g=randomIn(f.zone,f.id*2654435761+3);if(MAPM.firmPts)MAPM.firmPts[f.id]=g;}return g;}
+function msEvents(M,o){const t=M.t,fz=msFocusZones(o),inF=zi=>!fz||fz.includes(zi),ev=[],lay={},hires=[],ev2={},outs={};
+  const firmBy=new Map();for(const f of M.firms)firmBy.set(firmLabel(f),f);
+  for(const h of M.hh){const s=h.story;if(!s||!s.length)continue;const e=s[s.length-1];if(e.t!==t)continue;const tx=e.txt;let m;
+    if((m=/^Laid off (?:by (.+?)|when (.+?) closed)\.?$/.exec(tx))&&inF(h.zone)){const k=m[1]||m[2];(lay[k]=lay[k]||{n:0,h,close:!!m[2]}).n++;}
+    else if(/^Hired by /.test(tx)&&inF(h.zone))hires.push(h);
+    else if((m=/^Evicted from (.+?) after/.exec(tx))){const fromZ=M.zones.findIndex(z=>z.name===m[1]);if(fromZ>=0&&inF(fromZ))(ev2[fromZ]=ev2[fromZ]||[]).push(h);}
+    else if(/^Priced out of /.test(tx)){const fromZ=M.zones.findIndex(z=>tx.indexOf('Priced out of '+z.name)===0);if(fromZ>=0&&inF(fromZ))(outs[fromZ]=outs[fromZ]||[]).push(h);}}
+  // a plant the economy closed this month
+  if(M.cycPlant&&M.cycPlant.t===t){const f=M.firms.find(x=>x.id===M.cycPlant.fid);if(f&&inF(f.zone))ev.push({k:'close',ll:msFirmPos(f),txt:M.cycPlant.txt,big:1});}
+  const big=!fz||fz.length>3;for(const k of Object.keys(lay).sort((a,b)=>lay[b].n-lay[a].n).slice(0,big?3:6)){const L=lay[k];if(L.close||L.n<(big?3:2))continue;const f=firmBy.get(k);const ll=f&&f.zone>=0?msFirmPos(f):(MAPM.dots&&MAPM.dots.get(L.h.uid)||{}).p;if(ll)ev.push({k:'lay',ll,txt:L.n+' households laid off at '+k,n:L.n});}
+  if(big){const zs=Object.keys(ev2),n=zs.reduce((a,z)=>a+ev2[z].length,0);if(n){const top=zs.sort((a,b)=>ev2[b].length-ev2[a].length)[0];ev.push({k:'evict',ll:randomIn(+top,t*13),txt:n+' household'+(n>1?'s':'')+' evicted'+(fz?' in the district':' across the state')+', the most in '+M.zones[top].name,n});}}
+  else for(const zi in ev2){const H=ev2[zi];ev.push({k:'evict',ll:randomIn(+zi,t*13+(+zi)),txt:(H.length===1?'A household':H.length+' households')+' evicted in '+M.zones[zi].name,n:H.length});}
+  for(const zi in outs){const n=outs[zi].length;if(n<2)continue;const gi=msGeoIndex(+zi);ev.push({k:'out',ll:null,gi,zi:+zi,txt:n+' households priced out of '+M.zones[zi].name+' this month',n});}
+  if(hires.length){const pick=hires.slice(0,6),d0=MAPM.dots&&MAPM.dots.get(pick[0].uid);ev.push({k:'hire',ll:d0?d0.p:null,more:pick.slice(1).map(h=>{const d=MAPM.dots&&MAPM.dots.get(h.uid);return d?d.p:null;}).filter(Boolean),txt:(hires.length===1?'One household':hires.length+' households')+' found work'+(fz&&fz.length===1?' in '+M.zones[fz[0]].name:''),n:hires.length});}
+  // new homes finished
+  MS.added=MS.added||{};for(const zi of (fz||M.zones.map((_,i)=>i))){const z=M.zones[zi],a=z.added||0,was=MS.added[zi];MS.added[zi]=a;if(was!==undefined&&a>was&&(fz||a-was>=3))ev.push({k:'home',ll:randomIn(zi,t*7+zi),txt:(a-was)+' new home'+(a-was>1?'s':'')+' finished in '+z.name,n:a-was});}
+  // the office's own month: a petition, and outside news
+  const X=o.X,pt=X.pending&&/petition/.test(X.pending.id||'')?X.petition:X.lastPet&&X.lastPet.t===t?X.lastPet:null;
+  if(pt){let ll=null;const L=msDistL();if((o.role==='hall'||o.role==='school')&&L){const i=o.role==='hall'&&pt.i!==undefined?pt.i:(DIST_WHERE[o.H.id]||[]).indexOf(pt.where);if(i>=0)ll=L[i];}
+    else if(o.role==='rep'&&pt.zi!==undefined)ll=randomIn(pt.zi,99);
+    else if(o.role==='gov'){const zs=M.zones.map((z,i)=>i).filter(i=>typeof MA_GOV!=='undefined'&&MA_GOV[M.zones[i].id]&&MA_GOV[M.zones[i].id].county+' County'===pt.where);if(zs.length)ll=randomIn(zs[0],7);}
+    ev.unshift({k:'pet',ll,txt:'Petition: '+(pt.n||0).toLocaleString('en-US')+' signatures from '+pt.where,big:1});}
+  for(const e of (M.events||[]).filter(e=>e.t===t&&e.kind==='shock'))ev.unshift({k:'shock',ll:null,txt:e.txt});
+  return ev.slice(0,8);}
+
+// ---- each month, write down the map, so the term can be replayed ----
+function msUnitsOf(M){if(M.net==='ma'&&typeof MA_GOV!=='undefined'){const keys=[],idx={},zu=M.zones.map(z=>{const c=MA_GOV[z.id]?MA_GOV[z.id].county:'—';if(idx[c]===undefined){idx[c]=keys.length;keys.push(c);}return idx[c];});return{keys,zu};}
+  return{keys:M.zones.map(z=>z.id),zu:M.zones.map((_,i)=>i)};}
+function msRecord(M){const o=msOffice();if(!o)return;const X=o.X;const R=X.mapHist||(X.mapHist={rows:[]});if(R.rows.length&&R.rows[R.rows.length-1].t>=M.t)return;
+  const U=msUnitsOf(M);R.keys=U.keys;const n=U.keys.length,un=new Array(n).fill(0),lf=new Array(n).fill(0),rent=new Array(n).fill(0),rw=new Array(n).fill(0);
+  for(const h of M.hh){const k=U.zu[h.zone];if(k===undefined)continue;if(!h.ret){lf[k]++;if(h.emp===null)un[k]++;}}
+  M.zones.forEach((z,i)=>{const k=U.zu[i];rent[k]+=z.rentU*(z.n0||1);rw[k]+=z.n0||1;});
+  const F=msFeel(o);let ev=[];try{ev=msEvents(M,o).filter(e=>e.ll).slice(0,5).map(e=>[e.k,+e.ll[0].toFixed(5),+e.ll[1].toFixed(5),e.txt]);}catch(e){}
+  const iss=X.issues&&X.issues[0];
+  R.rows.push({t:M.t,u:un.map((x,i)=>lf[i]?Math.round(x/lf[i]*1000):0),r:rent.map((x,i)=>rw[i]?Math.round(x/rw[i]*(M.money||1)):0),
+    f:F?(F.kind==='dist'?F.d.map(v=>Math.round(v*100)):Object.keys(F.z).map(k=>[+k,Math.round(F.z[k]*100)])):[],fk:F?F.kind:'',fz:F&&F.kind==='dist'?F.zi:-1,
+    ev,head:iss&&iss.t===M.t&&iss.lead?iss.lead.head:''});
+  if(R.rows.length>72)R.rows.shift();}
+
+// paint the whole map from one month's record (replay and before/after)
+function msPaint(ctx,R,row,metric,o,clip,abs){const M=A.M,U=msUnitsOf(M),r0=R.rows[0],mid=abs?0.5:o.X.approval0||0.5;ctx.save();if(clip)ctx.clip(clip);
+  let rlo=1e9,rhi=0;if(abs&&metric==='rent')for(const rw of [R.rows[0],R.rows[R.rows.length-1]])for(const v of rw.r)if(v>0){rlo=Math.min(rlo,v);rhi=Math.max(rhi,v);}
+  GEOS().forEach((g,gi)=>{const zi=zoneIndexOfGeo(gi);if(zi<0)return;const k=U.zu[zi];let col;
+    if(metric==='unemp')col=rampCol((row.u[k]||0)/1000/0.12);
+    else if(metric==='rent')col=abs?rampCol(((row.r[k]||rlo)-rlo)/Math.max(1,rhi-rlo)):divCol(clampv(((row.r[k]||0)/Math.max(1,r0.r[k]||1)-1)/0.15,-1,1));
+    else{col=divCol(0);if(row.fk==='zone')for(const[z,v]of row.f)if(z===zi)col=msFeelCol(v/100,mid);}
+    ctx.fillStyle=col;ctx.fill(MAPM.paths[gi]);ctx.strokeStyle=TOK['--surface'];ctx.lineWidth=1;ctx.stroke(MAPM.paths[gi]);});
+  if(metric==='feel'&&row.fk==='dist'){const gi=msGeoIndex(row.fz),cells=msCells();if(gi>=0&&cells){ctx.save();ctx.clip(MAPM.paths[gi]);cells.forEach((c,i)=>{const p=msPolyPath([c]);ctx.fillStyle=msFeelCol((row.f[i]||mid*100)/100,mid);ctx.fill(p);ctx.strokeStyle=TOK['--surface'];ctx.lineWidth=1.5;ctx.stroke(p);});ctx.restore();}}
+  ctx.restore();}
+
+// ---- drawn every frame, over the map ----
+function msRing(ctx,x,y,r,col,a,w){ctx.strokeStyle=col;ctx.globalAlpha=a;ctx.lineWidth=w||2;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.stroke();ctx.globalAlpha=1;}
+function msMarker(ctx,e,now,age,flash){const col=TOK[MS_COL[e.k]||'--mark']||'#c33';const pts=[e.ll].concat(e.more||[]);
+  for(const ll of pts){const[x,y]=MAPM.proj(ll);if(age<6){const ph=(age%1.6)/1.6;msRing(ctx,x,y,5+ph*(e.big?26:16),col,(1-ph)*0.85,2);}
+    ctx.fillStyle=col;ctx.strokeStyle=TOK['--surface'];ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,e.big?6:4.5,0,7);ctx.fill();ctx.stroke();
+    if(flash){const f=((now-MS.flashT0)/1000)%1;msRing(ctx,x,y,8+f*30,col,1-f,3);}
+    if(typeof hitAdd==='function')hitAdd(x-9,y-9,x+9,y+9,e.txt);}}
+function msPinsDraw(ctx,M,o){MS.pins=[];const res=(o.X.res||[]).filter(r=>r.here!==false);if(!res.length||!MAPM.dots)return;const zoomed=MAPM.leaf?MAPM.leaf.getZoom()>=14:VIEW.k>=2.2;
+  const byU=new Map(M.hh.map(h=>[h.uid,h]));ctx.font='600 11px "IBM Plex Sans", sans-serif';ctx.textBaseline='middle';
+  for(const r of res){const h=byU.get(r.uid);if(!h)continue;const[x,y]=MAPM.proj(dotFor(h).p),sel=MS.sel===r.uid;
+    ctx.fillStyle=sel?TOK['--accent']:TOK['--ink'];ctx.strokeStyle=TOK['--surface'];ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y);ctx.arc(x,y-11,7,Math.PI*0.75,Math.PI*2.25);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle=TOK['--surface'];ctx.textAlign='center';ctx.fillText((r.name||'?')[0],x,y-11);
+    if(zoomed||sel){const nm=r.name.split(' ')[0];ctx.textAlign='left';ctx.lineWidth=3;ctx.strokeStyle=TOK['--surface'];ctx.strokeText(nm,x+9,y-11);ctx.fillStyle=TOK['--ink'];ctx.fillText(nm,x+9,y-11);}
+    MS.pins.push([x,y-11,r.uid]);if(typeof hitAdd==='function'){const d=(r.diary||[])[0];hitAdd(x-8,y-19,x+8,y-3,r.name+', '+r.desc+' from '+r.nb+(d?': '+d.txt:''));}}}
+function msLabels(ctx,o){const L=msDistL();if(!L||!(o.role==='hall'||o.role==='school'))return;const zoomed=MAPM.leaf?MAPM.leaf.getZoom()>=14:VIEW.k>=2.2;if(!zoomed)return;const W=DIST_WHERE[o.H.id]||[];
+  ctx.font='600 10.5px "IBM Plex Sans", sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';L.forEach((ll,i)=>{const[x,y]=MAPM.proj(ll),t=(i+1)+' · '+(W[i]||'').split(' and ')[0];ctx.lineWidth=3;ctx.strokeStyle=TOK['--surface'];ctx.strokeText(t,x,y+16);ctx.fillStyle=TOK['--ink'];ctx.fillText(t,x,y+16);});}
+function msOver(ctx,M,now){const o=msOffice();const bar=$('mapstory');if(!o){if(bar&&!bar.hidden){bar.hidden=true;bar.innerHTML='';}return;}
+  const fk=o.role+'|'+o.X.t0+'|'+MS.focus+'|'+MAPM.w+'x'+MAPM.h;if(MS.fitKey!==fk&&MAPM.w>0){MS.fitKey=fk;msFit(o);}
+  if(MS.mt!==M.t){MS.mt=M.t;MS.ev=msEvents(M,o);MS.evT0=now;MS.flash=-1;msRender();}
+  if(MS.replay){msReplayDraw(ctx,M,o,now);return;}
+  if(MS.ba){msBADraw(ctx,M,o);return;}
+  msLabels(ctx,o);
+  const age=(now-MS.evT0)/1000;MS.ev.forEach((e,i)=>{if(e.ll)msMarker(ctx,e,now,age,MS.flash===i&&now-MS.flashT0<2400);
+    else if(e.gi!==undefined&&e.gi>=0&&age<6){ctx.strokeStyle=TOK['--red'];ctx.globalAlpha=0.5+0.5*Math.sin(age*4);ctx.lineWidth=3;ctx.stroke(MAPM.paths[e.gi]);ctx.globalAlpha=1;}});
+  msPinsDraw(ctx,M,o);}
+
+// ---- the replay ----
+function msRows(o){return o&&o.X.mapHist&&o.X.mapHist.rows||[];}
+function msBanner(ctx,lines,y0){const W=MAPM.w,pad=10;ctx.font='600 13px "IBM Plex Sans", sans-serif';const wrap=[];for(const[t,f]of lines){ctx.font=f;let line='';for(const w of String(t).split(' ')){const tt=line?line+' '+w:w;if(ctx.measureText(tt).width>W-40){wrap.push([line,f]);line=w;}else line=tt;}if(line)wrap.push([line,f]);}
+  const h=wrap.length*18+pad*2;if(y0<0)y0=MAPM.h+y0-h;ctx.fillStyle=TOK['--surface'];ctx.globalAlpha=0.92;ctx.fillRect(10,y0,W-20,h);ctx.globalAlpha=1;ctx.strokeStyle=TOK['--line'];ctx.strokeRect(10,y0,W-20,h);
+  ctx.textAlign='left';ctx.textBaseline='top';wrap.forEach(([t,f],i)=>{ctx.font=f;ctx.fillStyle=TOK['--ink'];ctx.fillText(t,20,y0+pad+i*18);});}
+function msReplayDraw(ctx,M,o,now){const P=MS.replay,rows=msRows(o);if(!rows.length){MS.replay=null;msRender();return;}
+  if(P.playing&&now-P.last>720/P.speed){P.last=now;if(P.i<rows.length-1){P.i++;P.evT0=now;msRender(true);}else{P.playing=false;if(P.rec)msRecStop();msRender();}}
+  const row=rows[P.i];ctx.fillStyle=TOK['--surface'];ctx.fillRect(0,0,MAPM.w,MAPM.h);msPaint(ctx,o.X.mapHist,row,P.metric,o);
+  if(LAYERS.transit)drawSchematic(ctx,M);if(LAYERS.labels)drawLabels(ctx,M);
+  const age=(now-(P.evT0||now))/1000;for(const[k,lo,la,txt]of row.ev){msMarker(ctx,{k,ll:[lo,la],txt,big:k==='close'||k==='pet'},now,age,false);}
+  msBanner(ctx,[[msDate(o,row.t),'600 13px "IBM Plex Mono", monospace']].concat(row.head?[[row.head,'600 15px Georgia, serif']]:[]),-22);
+  ctx.fillStyle=TOK['--line'];ctx.fillRect(10,MAPM.h-12,MAPM.w-20,4);ctx.fillStyle=TOK['--accent'];ctx.fillRect(10,MAPM.h-12,(MAPM.w-20)*(P.i+1)/rows.length,4);}
+function msRecStart(){const cv=$('map');if(!cv.captureStream||typeof MediaRecorder==='undefined'){MS.msg='This browser can’t record video. Try Chrome or Edge on a computer.';msRender();return false;}
+  const types=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm','video/mp4'],type=types.find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'';
+  try{const st=cv.captureStream(30),rec=new MediaRecorder(st,type?{mimeType:type,videoBitsPerSecond:4e6}:undefined),chunks=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
+    rec.onstop=async()=>{const bl=new Blob(chunks,{type:rec.mimeType||'video/webm'}),ext=/mp4/.test(bl.type)?'mp4':'webm',name='a-thousand-households-term.'+ext;MS.replay&&(MS.replay.rec=null);
+      const dl=window.claude&&typeof window.claude.use==='function'?await window.claude.use('downloads').catch(()=>null):null;
+      if(dl){try{await dl.save({filename:name,data:bl});MS.msg='Saved the replay as a video.';}catch(err){MS.msg=err&&err.code==='declined'?'Not saved.':'Couldn’t save the video here.';}}
+      else{const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);MS.msg='Saved the replay as a video.';}msRender();};
+    rec.start(250);MS.replay.rec=rec;MS.msg='Recording…';return true;}catch(e){MS.msg='Couldn’t record here.';msRender();return false;}}
+function msRecStop(){const P=MS.replay;if(P&&P.rec&&P.rec.state!=='inactive'){setTimeout(()=>{try{P.rec.stop();}catch(e){}},700);}}
+
+// ---- before and after ----
+function msBADraw(ctx,M,o){const rows=msRows(o);if(rows.length<2){MS.ba=null;msRender();return;}const B=MS.ba,a=rows[0],b=rows[rows.length-1],X=MAPM.w*B.x;
+  ctx.fillStyle=TOK['--surface'];ctx.fillRect(0,0,MAPM.w,MAPM.h);msPaint(ctx,o.X.mapHist,b,B.metric,o,null,true);
+  const clip=new Path2D();clip.rect(0,0,X,MAPM.h);msPaint(ctx,o.X.mapHist,a,B.metric,o,clip,true);
+  if(LAYERS.transit)drawSchematic(ctx,M);if(LAYERS.labels)drawLabels(ctx,M);
+  ctx.fillStyle=TOK['--ink'];ctx.fillRect(X-1.5,0,3,MAPM.h);ctx.beginPath();ctx.arc(X,MAPM.h/2,11,0,7);ctx.fill();ctx.fillStyle=TOK['--surface'];ctx.font='700 12px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('⇆',X,MAPM.h/2);
+  ctx.font='600 12px "IBM Plex Mono", monospace';ctx.textBaseline='top';const tag=(t,x,al)=>{ctx.textAlign=al;const w=ctx.measureText(t).width+14,x0=al==='left'?x:x-w;const y=MAPM.h-34;ctx.fillStyle=TOK['--surface'];ctx.globalAlpha=0.92;ctx.fillRect(x0,y,w,22);ctx.globalAlpha=1;ctx.fillStyle=TOK['--ink'];ctx.fillText(t,al==='left'?x+7:x-7,y+5);};
+  tag('First month · '+msDate(o,a.t),10,'left');tag('Now · '+msDate(o,b.t),MAPM.w-10,'right');}
+
+// ---- the strip under the map ----
+function msLegend(o){const m=MS.replay?MS.replay.metric:MS.ba?MS.ba.metric:'feel';const who=o.role==='gov'?'each county':o.role==='rep'?'each town in your district':msDistL()?'each district':'the city';
+  if(MS.ba)return m==='unemp'?'Unemployment, your first month on the left and now on the right: darker blue is more people out of work (up to 12%).':m==='rent'?'Typical rent, your first month on the left and now on the right: darker blue is more expensive.':'Approval of you, your first month on the left and now on the right: blue above half, red below, gray about even.';
+  return m==='unemp'?'Shaded by unemployment: darker blue is more people out of work (up to 12%).':m==='rent'?'Shaded by rent since your first month: blue cheaper, red more expensive.':'Shaded by how '+who+' feels about you compared with your first month: blue warmer, red colder, gray about the same.'+(msDistL()&&o.role!=='gov'&&o.role!=='rep'?' District shapes are approximate.':'');}
+function msRender(light){const el=$('mapstory');if(!el)return;const o=msOffice();if(!o){el.hidden=true;el.innerHTML='';const mc=$('mapcard');if(mc)mc.classList.remove('ms-mode');return;}el.hidden=false;
+  const rows=msRows(o),M=A.M,P=MS.replay,B=MS.ba,ch=(on,attr,txt,dis)=>'<button type="button" class="ms-chip" '+attr+' aria-pressed="'+on+'"'+(dis?' disabled':'')+'>'+txt+'</button>';
+  let h='<div class="ms-top">';
+  if(P||B){const met=(P||B).metric;h+=['feel','unemp','rent'].map(k=>ch(met===k,'data-ms-met="'+k+'"',{feel:'How they feel',unemp:'Unemployment',rent:'Rent'}[k])).join('')+'<button type="button" class="ms-chip ms-x" data-ms="close">Back to the map</button>';}
+  else h+=(msFocusZones(o)?ch(MS.focus,'data-ms="focus"',MS.focus?'Showing '+msPlaceName(o):'Showing the whole region'):'')+ch(MS.feel,'data-ms="feel"','How they feel about you')+
+    '<span class="ms-sp"></span>'+ch(false,'data-ms="replay"','▶ Replay your term',rows.length<3)+ch(false,'data-ms="ba"','⇆ First month and now',rows.length<2);
+  h+='</div>';
+  if(P){h+='<div class="ms-ctl"><button type="button" class="ms-chip" data-ms="play">'+(P.playing?'❚❚ Pause':'▶ Play')+'</button><input type="range" min="0" max="'+(rows.length-1)+'" value="'+P.i+'" data-ms-scrub aria-label="Month of the replay"><span class="ms-when">'+esc(msDate(o,(rows[P.i]||{}).t))+'</span>'+
+    ['1','2','4'].map(s=>ch(String(P.speed)===s,'data-ms-speed="'+s+'"',s+'×')).join('')+ch(!!P.rec,'data-ms="rec"',P.rec?'Recording…':'Save as video',!!P.rec)+'</div>';}
+  if(B)h+='<div class="ms-ctl"><span class="ms-when">First month</span><input type="range" min="0" max="100" value="'+Math.round(B.x*100)+'" data-ms-ba aria-label="Slide between your first month and now"><span class="ms-when">Now</span></div>';
+  if((MS.feel&&!P&&!B)||P||B)h+='<p class="ms-note">'+esc(msLegend(o))+'</p>';
+  if(MS.msg)h+='<p class="ms-note ms-msg">'+esc(MS.msg)+'</p>';
+  if(!P&&!B){const ev=MS.ev;h+='<div class="ms-ev"><h4>This month on the map <span>'+esc(msDate(o,M.t))+'</span></h4>'+(ev.length?'<ul>'+ev.map((e,i)=>'<li><button type="button" data-ms-ev="'+i+'"'+(e.ll||e.gi!==undefined?'':' disabled')+'><i style="background:var('+(MS_COL[e.k]||'--mark')+')"></i>'+esc(e.txt)+'</button></li>').join('')+'</ul>':'<p class="ms-note">A quiet month on these streets.</p>')+'</div>';
+    const res=(o.X.res||[]).filter(r=>r.here!==false);if(res.length)h+='<div class="ms-ppl"><h4>The households the Ledger follows</h4>'+res.map(r=>'<button type="button" class="ms-chip" data-ms-pin="'+r.uid+'" aria-pressed="'+(MS.sel===r.uid)+'">'+esc(r.name.split(' ')[0])+' <small>'+esc(r.nb)+'</small></button>').join('')+'</div>';
+    const r=MS.sel!==null&&res.find(x=>x.uid===MS.sel);if(r){h+='<div class="ms-card"><b>'+esc(r.name)+'</b>, '+esc(r.desc)+' from '+esc(r.nb)+'<ul>'+(r.diary||[]).slice(0,6).map(d=>'<li><span>'+esc(msDate(o,d.t))+'</span> '+esc(d.txt)+'</li>').join('')+'</ul>'+
+      '<button type="button" class="ms-chip" data-ms="follow"'+(M.hh.some(h=>h.uid===r.uid&&h.emp!==null)?'':' disabled title="Nobody in this household is commuting to work right now"')+'>Follow their day</button> <button type="button" class="ms-chip" data-ms="unsel">Close</button></div>';}}
+  if(light&&el.dataset.k===String(!!P)+String(!!B)){const s=el.querySelector('[data-ms-scrub]'),w=el.querySelector('.ms-when');if(s&&P)s.value=P.i;if(w&&P)w.textContent=msDate(o,(rows[P.i]||{}).t);const pb=el.querySelector('[data-ms="play"]');if(pb&&P)pb.textContent=P.playing?'❚❚ Pause':'▶ Play';return;}
+  el.dataset.k=String(!!P)+String(!!B);el.innerHTML=h;const mc=$('mapcard');if(mc)mc.classList.toggle('ms-mode',!!(P||B));}
+function msPick(x,y){if(MS.replay||MS.ba)return false;let best=null,bd=14;for(const[px,py,u]of MS.pins){const d=Math.hypot(px-x,py-y);if(d<bd){bd=d;best=u;}}if(best===null)return false;MS.sel=MS.sel===best?null:best;msRender();return true;}
+function msBaseDirty(){MAPM.baseKey=null;}
+if(typeof document!=='undefined'){
+  document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#mapstory [data-ms],#mapstory [data-ms-met],#mapstory [data-ms-speed],#mapstory [data-ms-ev],#mapstory [data-ms-pin]');if(!b)return;const o=msOffice();if(!o)return;const now=performance.now();MS.msg='';
+    if(b.dataset.msEv!==undefined){MS.flash=+b.dataset.msEv;MS.flashT0=now;const e=MS.ev[MS.flash];if(e&&e.gi!==undefined)MS.evT0=now;return;}
+    if(b.dataset.msPin!==undefined){const u=+b.dataset.msPin;MS.sel=MS.sel===u?null:u;msRender();return;}
+    if(b.dataset.msMet){(MS.replay||MS.ba).metric=b.dataset.msMet;msRender();return;}
+    if(b.dataset.msSpeed){MS.replay.speed=+b.dataset.msSpeed;msRender();return;}
+    const k=b.dataset.ms;
+    if(k==='focus'){MS.focus=!MS.focus;msSave();MS.fitKey=null;msBaseDirty();}
+    else if(k==='feel'){MS.feel=!MS.feel;msSave();msBaseDirty();}
+    else if(k==='replay'){MS.ba=null;MS.replay={i:0,playing:true,speed:1,metric:MS.feel?'feel':'unemp',last:now,evT0:now};if(typeof playing!=='undefined'&&playing)$('b-play').click();msBaseDirty();}
+    else if(k==='ba'){MS.replay=null;MS.ba={x:0.5,metric:MS.feel?'feel':'unemp'};msBaseDirty();}
+    else if(k==='close'){if(MS.replay&&MS.replay.rec)msRecStop();MS.replay=null;MS.ba=null;msBaseDirty();}
+    else if(k==='play'){const P=MS.replay;if(P.i>=msRows(o).length-1)P.i=0;P.playing=!P.playing;P.last=now;}
+    else if(k==='rec'){const P=MS.replay;P.i=0;P.playing=true;P.last=now;P.evT0=now;msRecStart();}
+    else if(k==='follow'){MS.follow.add(MS.sel);CITY.sel=MS.sel;CITY.builtFor=null;CITY.agents=null;if(!CITY.on)setCity(true);else if(typeof buildAgents==='function')buildAgents();if(typeof renderCityHud==='function')renderCityHud();}
+    else if(k==='unsel')MS.sel=null;
+    msRender();});
+  document.addEventListener('input',e=>{const t=e.target;if(t.matches&&t.matches('[data-ms-scrub]')&&MS.replay){MS.replay.i=+t.value;MS.replay.playing=false;MS.replay.evT0=performance.now();msRender(true);}
+    if(t.matches&&t.matches('[data-ms-ba]')&&MS.ba)MS.ba.x=clampv(+t.value/100,0.02,0.98);});}
 
 // ===== The Ledger, on paper: a front page on the desk, the full broadsheet in a reader, back issues, cartoons, print and save =====
 const LD_ROLE={hall:()=>A.M.hall,gov:()=>A.M.gov2,school:()=>A.M.school,rep:()=>A.M.rep};
@@ -8228,7 +8466,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-load
   if(t.dataset.delNo){confirmDel=null;renderSaved();return;}
   if(t.dataset.delYes){const id=t.dataset.delYes;confirmDel=null;try{await Store.remove(id);say('Deleted.');}catch(err){say('Couldn’t delete that just now.');}await refreshSaved();}});
 // ---------- loop ----------
-function advance(){if(replaying)return;logBranch(A);logBranch(B);step(A.M,A.P);if(B)step(B.M,B.P);famRecord();stepShadow();chalTick();hallTick();govTick();repTick();{const M=A.M,pd=(M.school&&M.school.pending)||(M.hall&&!M.school&&M.hall.pending)||(M.gov2&&!M.gov2.ai&&M.gov2.pending)||(M.rep&&M.rep.pending);if(pd)autoSave(true);}if(ghost||B)renderReportBar();if(A.M.t%12===0)checkpoint();dirty=true;}
+function advance(){if(replaying)return;logBranch(A);logBranch(B);step(A.M,A.P);if(B)step(B.M,B.P);famRecord();stepShadow();chalTick();hallTick();govTick();repTick();if(typeof msRecord==='function')msRecord(A.M);{const M=A.M,pd=(M.school&&M.school.pending)||(M.hall&&!M.school&&M.hall.pending)||(M.gov2&&!M.gov2.ai&&M.gov2.pending)||(M.rep&&M.rep.pending);if(pd)autoSave(true);}if(ghost||B)renderReportBar();if(A.M.t%12===0)checkpoint();dirty=true;}
 let last=performance.now(),uiAcc=0,slow=0,restUntil=0;
 function frame(now){const dt=Math.min(0.25,(now-last)/1000);last=now;
   if(CITY.on&&A.M.zones)cityTick(dt,playing);
@@ -8259,7 +8497,7 @@ $('b-full').onclick=()=>{const c=$('mapcard');const on=!c.classList.contains('fu
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('mapcard').classList.contains('full'))$('b-full').click();});
 $('map').addEventListener('pointermove',e=>{const zi=zoneAt(e);MAPM.hover=zi;mapTip(e,zi);});
 $('map').addEventListener('pointerleave',()=>{MAPM.hover=-1;$('tip').hidden=true;});
-$('map').addEventListener('click',e=>{if(MAPM.dragged)return;{const r=$('map').getBoundingClientRect();if(cityPick(e.clientX-r.left,e.clientY-r.top))return;const ow=ownerAt(e.clientX-r.left,e.clientY-r.top);if(ow){say((ow.o==='city'?'':ow.o==='DCR'?'DCR, the state parks department, owns ':'MassDOT, the state highway department, owns ')+ow.what+(ow.o==='city'?': the city maintains these.':'. The city can’t repave or repaint them; it can only ask.'));return;}}const zi=zoneAt(e);MAPM.sel=zi===MAPM.sel?-1:zi;renderZoneCard();});
+$('map').addEventListener('click',e=>{if(MAPM.dragged)return;{const r=$('map').getBoundingClientRect();if(typeof msPick==='function'&&msPick(e.clientX-r.left,e.clientY-r.top))return;if(cityPick(e.clientX-r.left,e.clientY-r.top))return;const ow=ownerAt(e.clientX-r.left,e.clientY-r.top);if(ow){say((ow.o==='city'?'':ow.o==='DCR'?'DCR, the state parks department, owns ':'MassDOT, the state highway department, owns ')+ow.what+(ow.o==='city'?': the city maintains these.':'. The city can’t repave or repaint them; it can only ask.'));return;}}const zi=zoneAt(e);MAPM.sel=zi===MAPM.sel?-1:zi;renderZoneCard();});
 document.addEventListener('click',e=>{if(e.target.closest('[data-zone-close]')){MAPM.sel=-1;renderZoneCard();}});
 document.addEventListener('click',e=>{const g=e.target.closest('[data-goto]');if(!g)return;place=g.dataset.goto;$('s-place').value=place;reset();syncControls();say('A new economy for '+PLACES[place].name+', with the map.');$('mapcard').scrollIntoView({behavior:'smooth',block:'start'});});
 window.addEventListener('resize',()=>{MAPM.viewKey=null;});

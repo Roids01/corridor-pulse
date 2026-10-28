@@ -61,7 +61,7 @@ function buildAgents(){const M=A.M;if(!M.zones||!M.transit)return;if(!MAPM.dots|
   const mon=(M.t-1)%12,schoolOn=mon!==6&&mon!==7;
   // childcare centers and schools: the region's education employers, by place
   const eduBy={};for(const f of M.firms){if(f.zone<0||SECTORS[f.sec||0].id!=='edu')continue;let g=MAPM.firmPts[f.id];if(!g)g=MAPM.firmPts[f.id]=randomIn(f.zone,f.id*2654435761+3);(eduBy[f.zone]=eduBy[f.zone]||[]).push(g);}
-  for(const h of workers){if(h.uid%step)continue;const f=h.firm;
+  for(const h of workers){if(h.uid%step&&!(typeof MS!=='undefined'&&MS.follow.has(h.uid)))continue;const f=h.firm;
     const remote=M.remoteOn&&hash(h.uid,day*7+1)<(REMOTE[f.sec||0]||0)*0.6;
     let g=MAPM.firmPts[f.id];if(!g)g=MAPM.firmPts[f.id]=randomIn(f.zone,f.id*2654435761+3);
     // most work days; hospitals, the airport and shops also run evening and overnight shifts

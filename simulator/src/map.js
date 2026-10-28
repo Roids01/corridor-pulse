@@ -62,7 +62,7 @@ function layoutMap(){const cv=$('map');const r=cv.getBoundingClientRect();if(!r.
   MAPM.bw=GEOS().map(z=>{let x0=1e9,x1=-1e9;for(const poly of z.polys)for(const q of poly){const x=MAPM.proj(q)[0];x0=Math.min(x0,x);x1=Math.max(x1,x);}return x1-x0;});
   MAPM.cent=GEOS().map(z=>{let best=null,ba=0;for(const poly of z.polys){const P=poly.map(MAPM.proj);let a=0,cx=0,cy=0;for(let i=0,j=P.length-1;i<P.length;j=i++){const f=P[j][0]*P[i][1]-P[i][0]*P[j][1];a+=f;cx+=(P[j][0]+P[i][0])*f;cy+=(P[j][1]+P[i][1])*f;}a/=2;if(Math.abs(a)>ba){ba=Math.abs(a);best=[cx/(6*a),cy/(6*a)];}}return best||[0,0];});
   return true;}
-function dotFor(h){let d=MAPM.dots.get(h.uid);if(!d||d.zone!==h.zone){d={zone:h.zone,p:randomIn(h.zone,h.uid*7919+h.zone*31+1)};MAPM.dots.set(h.uid,d);}return d;}
+function dotFor(h){let d=MAPM.dots.get(h.uid);const di=typeof msDistFor==='function'?msDistFor(h):-1;if(!d||d.zone!==h.zone||(d.di===undefined?-1:d.di)!==di){const seed=h.uid*7919+h.zone*31+1;d={zone:h.zone,di,p:(di>=0&&typeof msRandomInDist==='function'?msRandomInDist(h.zone,di,seed):null)||randomIn(h.zone,seed)};MAPM.dots.set(h.uid,d);}return d;}
 function placeDots(){const M=A.M;MAPM.dots=new Map();MAPM.dotsFor=M;for(const h of M.hh)dotFor(h);MAPM.firmPts={};MAPM.seenMoves=M.moves.length?M.moves[M.moves.length-1].t:0;MAPM.trails=[];}
 function metricRange(stats,m){const v=stats.map(s=>s[m]);if(m==='moves'){const a=Math.max(1,...v.map(Math.abs));return[-a,a];}let lo=Math.min(...v),hi=Math.max(...v);if(m==='unemp'||m==='burden'||m==='transit'||m==='flood'||m==='built'||m==='office')lo=0;if(m==='growth'){const a=Math.max(1,...v.map(Math.abs));return[-a,a];}if(hi-lo<1e-9)hi=lo+1;return[lo,hi];}
 // ---- color: one blue ramp for amounts, blue/red around a gray midpoint for change (reference palette) ----
@@ -104,7 +104,7 @@ function drawMap(now){const card=$('mapcard');if(card.hidden||!A.M.zones)return;
   if(MAPM.dots.size>M.hh.length*1.5){const live=new Set(M.hh.map(h=>h.uid));for(const k of MAPM.dots.keys())if(!live.has(k))MAPM.dots.delete(k);}
   const stats=zoneStats(M),m=MAPM.metric,[lo,hi]=metricRange(stats,m);MAPM.stats=stats;
   // the base layer (shading, borders, lines, firms, households) only changes once a month or when the view moves, so draw it once and reuse it
-  const key=MAPM.viewKey+'|'+M.t+'|'+m+'|'+(TOK.isDark?1:0)+'|'+JSON.stringify(LAYERS)+'|'+(MAPM.streets!==false)+'|'+(MAPM.extra&&MAPM.extra.key?MAPM.extra.key():'')+'|'+M.hh.length;
+  const key=MAPM.viewKey+'|'+M.t+'|'+m+'|'+(TOK.isDark?1:0)+'|'+JSON.stringify(LAYERS)+'|'+(MAPM.streets!==false)+'|'+(MAPM.extra&&MAPM.extra.key?MAPM.extra.key():'')+'|'+M.hh.length+'|'+(typeof msKey==='function'?msKey():'');
   if(MAPM.baseKey!==key||!MAPM.base){MAPM.baseKey=key;const b=MAPM.base||(MAPM.base=document.createElement('canvas'));if(b.width!==cv.width||b.height!==cv.height){b.width=cv.width;b.height=cv.height;}
     const bx=b.getContext('2d');bx.setTransform(dpr,0,0,dpr,0,0);bx.clearRect(0,0,MAPM.w,MAPM.h);drawBase(bx,M,stats,m,lo,hi,now);}
   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);ctx.drawImage(MAPM.base,0,0);ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -117,12 +117,14 @@ function drawMap(now){const card=$('mapcard');if(card.hidden||!A.M.zones)return;
   cityShade(ctx);MAPM.hits=[];if(LAYERS.buildings)drawBuildings(ctx,M,now);if(LAYERS.colleges)drawCampuses(ctx,M,bldScale());if(LAYERS.hospitals)drawHospitals(ctx,M);drawCity(ctx,M);
   if(LAYERS.owners)drawOwners(ctx,M);
   if(LAYERS.labels)drawLabels(ctx,M);
+  if(typeof msOver==='function')msOver(ctx,M,now);
   if(MAPM.extra&&MAPM.extra.over)MAPM.extra.over(ctx,now);
   renderMapLegend(lo,hi);}
 function drawBase(ctx,M,stats,m,lo,hi,now){
   GEOS().forEach((g,gi)=>{const zi=zoneIndexOfGeo(gi);const s=stats[zi];
     const col=DIVERGING[m]?divCol(s[m]/Math.max(1e-9,hi)):rampCol((s[m]-lo)/(hi-lo));
     ctx.fillStyle=col;ctx.globalAlpha=MAPM.leaf&&MAPM.streets!==false?0.55:1;ctx.fill(MAPM.paths[gi]);ctx.globalAlpha=1;ctx.strokeStyle=MAPM.leaf?TOK['--ink']:TOK['--surface'];ctx.lineWidth=MAPM.leaf?1:1.2;ctx.globalAlpha=MAPM.leaf?0.45:0.9;ctx.stroke(MAPM.paths[gi]);ctx.globalAlpha=1;});
+  if(typeof msUnder==='function')msUnder(ctx,M);
   if(LAYERS.transit){if(MAPM.extra&&MAPM.extra.under)MAPM.extra.under(ctx,now);else drawSchematic(ctx,M);}
   if(LAYERS.firms){ctx.fillStyle=TOK['--ink'];ctx.globalAlpha=0.7;
     for(const f of M.firms){if(f.zone<0)continue;let g=MAPM.firmPts[f.id];if(!g)g=MAPM.firmPts[f.id]=randomIn(f.zone,f.id*2654435761+3);const p=MAPM.proj(g);const sz=2+Math.min(7,Math.sqrt(f.workers.length));ctx.fillRect(p[0]-sz/2,p[1]-sz/2,sz,sz);}
@@ -132,7 +134,8 @@ function drawBase(ctx,M,stats,m,lo,hi,now){
     ctx.fillStyle=TOK['--ink'];ctx.globalAlpha=MAPM.leaf?0.45:0.3;
     for(const h of M.hh){if(h.emp===null&&!h.ret)continue;const[x,y]=MAPM.proj(dotFor(h).p);ctx.fillRect(x-0.9*dz,y-0.9*dz,1.8*dz,1.8*dz);}
     ctx.globalAlpha=1;ctx.fillStyle=TOK['--red'];
-    for(const h of M.hh){if(h.emp!==null||h.ret)continue;const[x,y]=MAPM.proj(dotFor(h).p);ctx.beginPath();ctx.arc(x,y,2.1*dz,0,7);ctx.fill();}}}
+    for(const h of M.hh){if(h.emp!==null||h.ret)continue;const[x,y]=MAPM.proj(dotFor(h).p);ctx.beginPath();ctx.arc(x,y,2.1*dz,0,7);ctx.fill();}}
+  if(typeof msFade==='function')msFade(ctx,M);}
 // place names: biggest places first, skipping any that would collide with one already placed
 function drawLabels(ctx,M){const many=GEOS().length>30;ctx.font='600 '+(many?10:11)+'px "IBM Plex Sans", sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
   const order=GEOS().map((g,gi)=>gi).sort((a,b)=>{const za=zoneIndexOfGeo(a),zb=zoneIndexOfGeo(b);const pa=(za===MAPM.sel||za===MAPM.hover)?1e9:(M.zones[za].n0||0),pb=(zb===MAPM.sel||zb===MAPM.hover)?1e9:(M.zones[zb].n0||0);return pb-pa;});

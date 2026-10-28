@@ -75,6 +75,19 @@ table.ind{width:100%;min-width:0;border-collapse:collapse;font-size:13px;table-l
 .chips{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:13px}.chips label{display:inline-flex;gap:4px;align-items:center;color:var(--ink);cursor:pointer}.chips input{accent-color:var(--accent);margin:0}.lbl2{color:var(--muted)}
 #b-full{width:34px;height:34px;padding:0;font-size:17px}
 .maplegend{display:flex;flex-direction:column;gap:6px;font-size:13px}
+/* the map tells the story: your ground, this month, the households followed, replay, before and after */
+.mapcard.ms-mode :is(.maplegend,.maprank){display:none}
+.mapstory{display:flex;flex-direction:column;gap:8px;font-size:13px;border-top:1px solid var(--line);padding-top:8px}.mapstory[hidden]{display:none}
+.ms-top,.ms-ctl,.ms-ppl{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.ms-sp{flex:1}
+.ms-chip{font:inherit;font-size:12.5px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;line-height:1.2}
+.ms-chip[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}.ms-chip:disabled{opacity:.45;cursor:default}.ms-chip small{opacity:.7;font-size:11px}
+.ms-ctl input[type=range]{flex:1;min-width:140px;accent-color:var(--accent)}.ms-when{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--muted);white-space:nowrap}
+.ms-note{margin:0;color:var(--muted);font-size:12.5px}.ms-msg{color:var(--ink)}
+.ms-ev h4,.ms-ppl h4{margin:2px 0 4px;font-size:13px;font-weight:600;width:100%}.ms-ev h4 span{font-weight:400;color:var(--muted);font-family:"IBM Plex Mono",monospace;font-size:11.5px;margin-left:6px}
+.ms-ev ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}.ms-ev li button{font:inherit;font-size:13px;text-align:left;background:none;border:0;padding:3px 2px;color:var(--ink);cursor:pointer;display:flex;gap:8px;align-items:baseline;width:100%}
+.ms-ev li button:hover:not(:disabled){text-decoration:underline}.ms-ev li button:disabled{cursor:default}.ms-ev i{flex:none;width:9px;height:9px;border-radius:50%;display:inline-block;transform:translateY(1px)}
+.ms-card{border:1px solid var(--line);border-radius:8px;padding:10px 12px}.ms-card ul{margin:6px 0 8px;padding-left:0;list-style:none}.ms-card li{padding:2px 0}.ms-card li span{font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--muted);margin-right:6px}
+@media(max-width:760px){.ms-sp{display:none}.ms-chip{font-size:12px;padding:5px 9px}}
 .lg-scale{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.lg-scale b{color:var(--ink);font-weight:600}.lg-scale i{display:inline-block;width:160px;height:10px;border-radius:2px}
 .lg-note{color:var(--muted);font-size:12.5px}.lg-sym{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--muted)}
 .maprank{display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;margin-top:10px;font-size:13px}.maprank h3{font-size:12px;font-weight:600;color:var(--muted);margin:0 0 4px;text-transform:none}
@@ -641,6 +654,7 @@ body.ledger-open{overflow:hidden}.ledger-sheet{position:fixed;inset:0;z-index:70
           <button id="b-full" aria-label="Full-screen map" title="Full-screen map">⤢</button>
         </div></div>
         <canvas id="map" aria-label="Map of Chelsea and Boston neighborhoods from East Boston to Mission Hill, shaded by the chosen measure, with a dot for every household"></canvas>
+        <div class="mapstory" id="mapstory" hidden></div>
         <div class="maplegend" id="maplegend"></div>
         <div class="maprank" id="maprank" aria-label="Places ranked on the chosen measure"></div>
         <p class="note"><span class="zoomhint" hidden>Use + and − to zoom in, then drag to move around. </span>Hover a place for its numbers, or click it to follow it. Each dot is a household, standing for about <span class="dotscale">120</span> real ones.</p>
