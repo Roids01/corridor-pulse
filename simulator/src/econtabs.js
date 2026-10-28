@@ -15,10 +15,12 @@ function etabsInit(){if($('etabs'))return;const k=$('kpis'),ch=$('charts');if(!k
   const sec=document.querySelector('.section');if(sec)ch.insertAdjacentElement('afterend',sec);// the detail cards sit right under the tabs, not below the policy panel
   const bar=document.createElement('nav');bar.id='etabs';bar.className='etabs';bar.setAttribute('aria-label','Views of the economy');k.insertAdjacentElement('afterend',bar);
   const note=document.createElement('p');note.id='etab-note';note.className='note etab-note';bar.insertAdjacentElement('afterend',note);
+  const edge=()=>{bar.classList.toggle('more-r',bar.scrollLeft+bar.clientWidth<bar.scrollWidth-4);bar.classList.toggle('more-l',bar.scrollLeft>4);};bar.addEventListener('scroll',edge,{passive:true});window.addEventListener('resize',edge);bar._edge=edge;
   bar.addEventListener('click',e=>{const b=e.target.closest('[data-etab]');if(!b)return;ETAB=b.dataset.etab;try{localStorage.setItem('etab',ETAB);}catch(e){}etabsApply();window.dispatchEvent(new Event('resize'));});}
 function etabGo(k){const ch=ETAB!==k;ETAB=k;try{localStorage.setItem('etab',k);}catch(e){}etabsApply();if(ch)setTimeout(()=>window.dispatchEvent(new Event('resize')),0);}
 function etabsApply(){etabsInit();const bar=$('etabs');if(!bar)return;const T=ETABS.filter(t=>!t.need||t.need()),cur0=T.some(t=>t.k===ETAB)?ETAB:T[0].k;// the remembered view comes back when it applies again (the map, say)
   const html=T.map(t=>'<button type="button" data-etab="'+t.k+'" class="'+(t.k===cur0?'on':'')+'" aria-pressed="'+(t.k===cur0)+'">'+esc(t.l)+'</button>').join('');if(bar.dataset.h!==html){bar.dataset.h=html;bar.innerHTML=html;}
+  if(bar._edge)requestAnimationFrame(bar._edge);
   const cur=ETABS.find(t=>t.k===cur0);$('etab-note').textContent=cur.note;
   for(const el of document.querySelectorAll('.legendline'))el.classList.toggle('etab-off',cur0!=='all'&&cur0!=='trends');
   for(const t of ETABS)for(const id of t.ids){const el=$(id);if(el)el.classList.toggle('etab-off',cur0!=='all'&&t.k!==cur0);}}

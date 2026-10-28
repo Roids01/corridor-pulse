@@ -89,12 +89,15 @@ function ecFlowCard(){const el=$('flow-card');if(!el)return;const M=A.M,F=M.flow
     ['Businesses',[['hh',F.spend,'Sales to households'],['gov',F.gov,'Sales to the government']],[['hh',F.wages,'Wages'],['bank',F.bank,'Loan interest'],['gov',F.corp,'Business taxes']]],
     ['City and state',[['hh',F.taxes,'Taxes and fares'],['firms',F.corp,'Business taxes']],[['hh',F.transfers,'Benefits and aid'],['firms',F.gov,'Buying from businesses']]]];
   const mx=Math.max(...S.flatMap(([,a,b])=>[a,b].map(x=>x.reduce((t,y)=>t+Math.max(0,y[1]),0))));
-  const bar=(segs,lbl)=>{const tot=segs.reduce((t,y)=>t+Math.max(0,y[1]),0);return'<div class="ecm-row"><span class="ecm-l">'+lbl+'</span><span class="ecm-bar" style="width:'+(tot/mx*100).toFixed(1)+'%">'+segs.filter(y=>y[1]>0).map(([w,v,l])=>'<i style="flex:'+v+';background:var('+EC_WHO[w][1]+')" title="'+esc(l+': '+fm(v))+'"></i>').join('')+'</span><b>'+fm(tot)+'</b></div>'+
+  // bars grow or shrink from last month's sizes to this month's, so a shift in where the money goes is something you see happen
+  const W0=ECON.flowW||{},W1={};let sec='';
+  const bar=(segs,lbl)=>{const tot=segs.reduce((t,y)=>t+Math.max(0,y[1]),0),bk=sec+'|'+lbl,bw=+(tot/mx*100).toFixed(1);W1[bk]=bw;return'<div class="ecm-row"><span class="ecm-l">'+lbl+'</span><span class="ecm-bar" data-w="'+bw+'" style="width:'+(W0[bk]!==undefined?W0[bk]:bw)+'%">'+segs.filter(y=>y[1]>0).map(([w,v,l])=>{const sk=bk+'|'+l,f=+(v/Math.max(1e-9,tot)).toFixed(4);W1[sk]=f;return'<i data-f="'+f+'" style="flex-grow:'+(W0[sk]!==undefined?W0[sk]:f)+';background:var('+EC_WHO[w][1]+')" title="'+esc(l+': '+fm(v))+'"></i>';}).join('')+'</span><b>'+fm(tot)+'</b></div>'+
     '<ul class="ecm-k">'+segs.filter(y=>y[1]>0).map(([w,v,l])=>'<li><i style="background:var('+EC_WHO[w][1]+')"></i>'+esc(l)+' <span>'+fm(v)+'</span></li>').join('')+'</ul>';};
   const gap=F.taxes+F.corp-F.transfers-F.gov-F.govInt;
   el.innerHTML='<h2>Where the money went this month</h2><p class="note">Counted from every household, business and government in the simulation, then scaled up to the '+Math.round(realHH).toLocaleString('en-US')+' real households it stands for. Colors show who was on the other end. Landlords are mostly other households here; their rent comes back as income.</p>'+
-    S.map(([n,i,o])=>'<div class="ecm"><h4>'+n+'</h4>'+bar(i,'In')+bar(o,'Out')+'</div>').join('')+
-    '<p class="note">'+(gap<0?'City and state spent '+fm(-gap)+' more than they took in this month, counting interest on the debt. They borrow the difference.':'City and state took in '+fm(gap)+' more than they spent this month, after interest on the debt, and paid down what they owe.')+'</p>';}
+    S.map(([n,i,o])=>{sec=n;return'<div class="ecm"><h4>'+n+'</h4>'+bar(i,'In')+bar(o,'Out')+'</div>';}).join('')+
+    '<p class="note">'+(gap<0?'City and state spent '+fm(-gap)+' more than they took in this month, counting interest on the debt. They borrow the difference.':'City and state took in '+fm(gap)+' more than they spent this month, after interest on the debt, and paid down what they owe.')+'</p>';
+  ECON.flowW=W1;requestAnimationFrame(()=>requestAnimationFrame(()=>{for(const b of el.querySelectorAll('.ecm-bar'))b.style.width=b.dataset.w+'%';for(const i of el.querySelectorAll('.ecm-bar i'))i.style.flexGrow=i.dataset.f;}));}
 
 // ---- where A and B part ways, on the map ----
 function ecDiffVals(metric){const a=zoneStats0(A.M),b=zoneStats0(B.M);return a.map((s,i)=>{const t=b[i]||s;if(metric==='unemp')return t.unemp-s.unemp;if(metric==='rent')return(B.M.zones[i].rentU/A.M.zones[i].rentU-1)*100;if(metric==='pop')return(t.n/Math.max(1,s.n)-1)*100;return 0;});}

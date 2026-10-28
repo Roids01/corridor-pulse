@@ -36,7 +36,7 @@ function warm(){const pl=PLACES[place],P=Object.assign({},DEFAULTS);
   const warmN=sizeMult>1||pl.zones==='ma'?24:pl.zones?36:72;for(let i=0;i<warmN;i++)step(M,P);
   // the clock restarts at zero: dates stamped during the warm-up shift with it (a job held two years still counts as two years)
   {const T0=M.t;for(const h of M.hh)if(h.hiredT!==undefined)h.hiredT-=T0;for(const mv of M.moves||[])mv.t-=T0;}
-  for(const k in M.hist)M.hist[k]=[];M.events=[];M.marks=[];M.recession=[];M.inRec=false;M.t=0;M.filedM=[];// eviction filings count from the start of play, not the settling-in years
+  for(const k in M.hist)M.hist[k]=[];M.events=[];M.marks=[];M.pmarks=[];M.recession=[];M.inRec=false;M.t=0;M.filedM=[];// eviction filings count from the start of play, not the settling-in years
   M.cpiHist=M.cpiHist.slice(-13);
   for(const h of M.hh)h.story=[];for(const f of M.firms)f.story=[];
   if(pl.median&&!pl.zones){const gross=M.hh.map(h=>(h.inc||0)/(1-P.incomeTax/100));M.money=pl.median/12/median(gross);}
@@ -86,6 +86,7 @@ function drawChart({c,cv}){const dpr=Math.min(2,window.devicePixelRatio||1),r=cv
   ctx.textAlign='center';ctx.textBaseline='alphabetic';
   for(let t=v.start+1;t<=v.start+v.n;t++){if((t-1)%12===0){const yr=Math.floor((t-1)/12)+1;if(v.n>120&&yr%2===0&&yr!==1)continue;ctx.fillText('Y'+yr,x(t-1-v.start),H-4);}}
   if(c.ref!==undefined){ctx.strokeStyle=TOK['--muted'];ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(pad,y(c.ref));ctx.lineTo(W-right,y(c.ref));ctx.stroke();ctx.setLineDash([]);ctx.textAlign='left';ctx.fillText(c.refLabel,pad+4,y(c.ref)-5);}
+  ctx.strokeStyle=TOK['--accent'];ctx.fillStyle=TOK['--accent'];ctx.lineWidth=1.5;for(const m of A.M.pmarks||[]){const i=m.t-1-v.start;if(i<0)continue;const xx=Math.round(x(i))+.5;ctx.beginPath();ctx.moveTo(xx,6);ctx.lineTo(xx,H-20);ctx.stroke();ctx.beginPath();ctx.moveTo(xx,6);ctx.lineTo(xx+8,10);ctx.lineTo(xx,14);ctx.closePath();ctx.fill();}ctx.lineWidth=1;
   ctx.strokeStyle=TOK['--mark'];ctx.setLineDash([3,3]);for(const m of A.M.marks){const i=m.t-1-v.start;if(i<0)continue;ctx.beginPath();ctx.moveTo(x(i),6);ctx.lineTo(x(i),H-20);ctx.stroke();}ctx.setLineDash([]);
   if(B){const i=forkT-1-v.start;if(i>=0){ctx.strokeStyle=TOK['--muted'];ctx.globalAlpha=.6;ctx.beginPath();ctx.moveTo(x(i),6);ctx.lineTo(x(i),H-20);ctx.stroke();ctx.globalAlpha=1;}}
   const line=(S,from,col)=>{ctx.strokeStyle=col;ctx.lineWidth=2;ctx.lineJoin='round';ctx.beginPath();let started=false;for(let i=Math.max(0,from);i<S.length;i++){started?ctx.lineTo(x(i),y(S[i])):ctx.moveTo(x(i),y(S[i]));started=true;}ctx.stroke();const li=S.length-1;ctx.fillStyle=col;ctx.beginPath();ctx.arc(x(li),y(S[li]),3.5,0,7);ctx.fill();};
@@ -95,24 +96,30 @@ function drawChart({c,cv}){const dpr=Math.min(2,window.devicePixelRatio||1),r=cv
   if(hoverT!==null){const i=hoverT-v.start;if(i>=0&&i<SA.length){ctx.strokeStyle=TOK['--ink'];ctx.globalAlpha=.4;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x(i),6);ctx.lineTo(x(i),H-20);ctx.stroke();ctx.globalAlpha=1;
     const dot=(S,col)=>{ctx.fillStyle=TOK['--surface'];ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x(i),y(S[i]),4.5,0,7);ctx.fill();ctx.stroke();};dot(SA,B?TOK['--serA']:TOK['--accent']);if(SB&&i>=forkT-1-v.start&&i<SB.length)dot(SB,TOK['--serB']);}}}
 function showTip(e,c){const i=hoverT;const SA=series(c,A.M);if(i==null||i>=SA.length)return;const tip=$('tip');tip.hidden=false;
-  let txt=when(i+1)+' · '+c.t+' '+(B?'A ':'')+c.fmt(SA[i]);if(B&&i>=forkT-1){const SB=series(c,B.M);if(i<SB.length)txt+='  B '+c.fmt(SB[i]);}tip.textContent=txt;
+  let txt=when(i+1)+' · '+c.t+' '+(B?'A ':'')+c.fmt(SA[i]);if(B&&i>=forkT-1){const SB=series(c,B.M);if(i<SB.length)txt+='  B '+c.fmt(SB[i]);}const pf=(A.M.pmarks||[]).filter(m=>m.t===i+1);if(pf.length)txt+='  ⚑ You changed: '+pf.map(m=>m.txt).join('; ');tip.textContent=txt;
   const w=tip.offsetWidth;tip.style.left=Math.min(window.innerWidth-w-8,e.clientX+12)+'px';tip.style.top=(e.clientY-36)+'px';}
 function drawCharts(){for(const ce of chartEls)drawChart(ce);}
 // ---------- headline tiles: the state of the economy at a glance ----------
 function kpiData(M){const H=M.hist,last=k=>H[k]&&H[k].length?H[k].at(-1):null,ago=(k,n)=>H[k]&&H[k].length>n?H[k].at(-1-n):null;
   const pl=PLACES[place]||{},sc=pl.realHH?pl.realHH/(M.nh0||M.nh):0,big=n=>n>=1e6?(n/1e6).toFixed(2)+'M':n>=1e4?Math.round(n/1e3)+'k':Math.round(n).toLocaleString('en-US');
   const u=last('unemp'),u12=ago('unemp',12),inf=last('infl'),out=[];
-  out.push({t:'Unemployment',v:u==null?'–':u.toFixed(1)+'%',d:u12==null?'':(u-u12>=0?'▲ ':'▼ ')+Math.abs(u-u12).toFixed(1)+' pts in a year',bad:u>8});
-  out.push({t:'Inflation',v:inf==null?'–':inf.toFixed(1)+'%',d:'Target 2%',bad:inf!=null&&(inf>5||inf<-1)});
+  out.push({t:'Unemployment',v:u==null?'–':u.toFixed(1)+'%',d:u12==null?'':(u-u12>=0?'▲ ':'▼ ')+Math.abs(u-u12).toFixed(1)+' pts in a year',bad:u>8,s:H.unemp,good:-1});
+  out.push({t:'Inflation',v:inf==null?'–':inf.toFixed(1)+'%',d:'Target 2%',bad:inf!=null&&(inf>5||inf<-1),s:H.infl,good:0,ref:2});
   if(M.zones){let r=0,r0=0,n=0,units=0,n0=0,ws=0,wv=0;for(const z of M.zones){const w=z.n0||1;r+=z.rentU*w;r0+=z.rent0*w;n+=w;units+=z.units||0;n0+=z.n0||0;if(z.ws0>=20){ws+=z.ws;wv+=z.wvac*z.ws;}}
-    const rc=(r/r0-1)*100;out.push({t:'Typical rent',v:withScale(()=>fmt$(r/n)),d:(rc>=0?'▲ ':'▼ ')+Math.abs(rc).toFixed(0)+'% since the start',bad:rc>25});
-    const hc=(M.hh.length/(M.nh0||M.nh)-1)*100;out.push({t:'Households',v:sc?big(M.hh.length*sc):M.hh.length.toLocaleString('en-US'),d:(Math.abs(hc)<0.05?'No change':(hc>0?'+':'')+hc.toFixed(1)+'%')+' since the start'});
+    const rc=(r/r0-1)*100;out.push({t:'Typical rent',v:withScale(()=>fmt$(r/n)),d:(rc>=0?'▲ ':'▼ ')+Math.abs(rc).toFixed(0)+'% since the start',bad:rc>25,s:H.rent,good:-1});
+    const hc=(M.hh.length/(M.nh0||M.nh)-1)*100;out.push({t:'Households',v:sc?big(M.hh.length*sc):M.hh.length.toLocaleString('en-US'),d:(Math.abs(hc)<0.05?'No change':(hc>0?'+':'')+hc.toFixed(1)+'%')+' since the start',s:H.pop,good:0});
     const b=M.builtAll||0;out.push({t:'New homes',v:sc?'≈'+big(b*sc):String(b),d:(M.zones.reduce((a,z)=>a+(z.pipe?z.pipe.length:0),0))+' buildings going up'});
-    if(M.nursesNeeded)out.push({t:'Nurse vacancy',v:Math.round((M.nurseGap||0)*100)+'%',d:'of hospital nursing posts unfilled',bad:(M.nurseGap||0)>0.12});
+    if(M.nursesNeeded)out.push({t:'Nurse vacancy',v:Math.round((M.nurseGap||0)*100)+'%',d:'of hospital nursing posts unfilled',bad:(M.nurseGap||0)>0.12,s:H.ngap,good:-1});
     if(ws)out.push({t:'Empty offices',v:(wv/ws*100).toFixed(0)+'%',d:'of office and lab space',bad:wv/ws>0.3});}
   else{const g=H.gdp.length>12?(H.gdp.at(-1)/H.gdp.at(-13)-1)*100:null;out.push({t:'Output growth',v:g==null?'–':(g>=0?'+':'')+g.toFixed(1)+'%',d:'over the past year'});out.push({t:'Interest rate',v:(M.r*100).toFixed(2)+'%',d:A.P.auto?'Set by the central bank':'Set by you'});}
   return out;}
-function renderKPI(){const el=$('kpis');if(!el)return;const d=kpiData(A.M);const html=d.map(k=>'<div class="kpi'+(k.bad?' bad':'')+'"><div class="kt">'+esc(k.t)+'</div><div class="kv">'+esc(k.v)+'</div><div class="kd">'+esc(k.d)+'</div></div>').join('');if(el.innerHTML!==html)el.innerHTML=html;}
+// a tiny line of the last two years under each headline number; the arrow is green when the change is good news, red when it isn't
+function kpiSpark(k){const S=(k.s||[]).slice(-24);if(S.length<3)return'';let lo=Math.min(...S),hi=Math.max(...S);if(k.ref!==undefined){lo=Math.min(lo,k.ref);hi=Math.max(hi,k.ref);}if(hi-lo<1e-9){hi+=1;lo-=1;}
+  const X=i=>(i/(S.length-1)*96+2).toFixed(1),Y=v=>(20-(v-lo)/(hi-lo)*16).toFixed(1),pts=S.map((v,i)=>X(i)+','+Y(v)).join(' ');
+  const d=S.at(-1)-S[Math.max(0,S.length-13)],tone=k.good===0?(k.ref!==undefined?(Math.abs(S.at(-1)-k.ref)<Math.abs(S[Math.max(0,S.length-13)]-k.ref)?'g':'b'):'n'):Math.abs(d)<1e-9?'n':(d*k.good>0?'g':'b');
+  return'<svg class="kspark k'+tone+'" viewBox="0 0 100 22" preserveAspectRatio="none" aria-hidden="true">'+(k.ref!==undefined?'<line x1="2" x2="98" y1="'+Y(k.ref)+'" y2="'+Y(k.ref)+'" class="kref"/>':'')+'<polyline points="'+pts+'"/><circle cx="'+X(S.length-1)+'" cy="'+Y(S.at(-1))+'" r="1.8"/></svg>';}
+function kpiTone(k){const S=k.s||[];if(S.length<2||!k.good)return'';const d=S.at(-1)-S[Math.max(0,S.length-13)];return Math.abs(d)<1e-9?'':d*k.good>0?' kgood':' kbad';}
+function renderKPI(){const el=$('kpis');if(!el)return;const d=kpiData(A.M);const html=d.map(k=>'<div class="kpi'+(k.bad?' bad':'')+kpiTone(k)+'"><div class="kt">'+esc(k.t)+'</div><div class="kv">'+esc(k.v)+'</div>'+kpiSpark(k)+'<div class="kd">'+esc(k.d)+'</div></div>').join('');if(el.innerHTML!==html)el.innerHTML=html;}
 function renderValues(){renderKPI();for(const c of CH){const S=series(c,A.M);const box=$('ch-'+c.k);if(box)box.hidden=!S.length||(c.zones&&!A.M.zones);if(!S.length)continue;const v=S.at(-1);const el=$('v-'+c.k);
     if(B){const vb=series(c,B.M).at(-1);el.innerHTML='<small>A</small> '+esc(c.fmt(v))+' <small>B</small> <span class="b">'+esc(c.fmt(vb))+'</span>';el.classList.remove('bad');}
     else{el.textContent=c.fmt(v);el.classList.toggle('bad',!!(c.bad&&c.bad(v)));}
@@ -295,7 +302,12 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-load
   if(t.dataset.delNo){confirmDel=null;renderSaved();return;}
   if(t.dataset.delYes){const id=t.dataset.delYes;confirmDel=null;try{await Store.remove(id);say('Deleted.');}catch(err){say('Couldn’t delete that just now.');}await refreshSaved();}});
 // ---------- loop ----------
-function advance(){if(replaying)return;logBranch(A);logBranch(B);step(A.M,A.P);if(B)step(B.M,B.P);famRecord();stepShadow();chalTick();hallTick();govTick();repTick();if(typeof msRecord==='function')msRecord(A.M);{const M=A.M,pd=(M.school&&M.school.pending)||(M.hall&&!M.school&&M.hall.pending)||(M.gov2&&!M.gov2.ai&&M.gov2.pending)||(M.rep&&M.rep.pending);if(pd)autoSave(true);}if(ghost||B)renderReportBar();if(A.M.t%12===0)checkpoint();dirty=true;}
+// policy flags on the charts: when a lever moves, the month gets a flag saying what changed
+function polFlag(br){if(!br)return;const key=JSON.stringify(br.P);if(br.pkLast!==undefined&&key!==br.pkLast){const was=JSON.parse(br.pkLast),P=br.P,ch=[];
+    for(const k in LABEL)if(P[k]!==was[k])ch.push(LABEL[k]+' '+was[k]+'% → '+P[k]+'%');for(const[k,n]of POL_BOOL)if(!!P[k]!==!!was[k])ch.push(n+(P[k]?' on':' off'));
+    if((P.arrivals??1)!==(was.arrivals??1))ch.push('newcomers '+['few','typical','many'][P.arrivals??1]);if(P.auto!==was.auto||(!P.auto&&P.rate!==was.rate))ch.push('interest rate '+(P.auto?'automatic':P.rate+'%'));
+    if(ch.length)(br.M.pmarks=br.M.pmarks||[]).push({t:br.M.t+1,txt:ch.join('; ')});}br.pkLast=key;}
+function advance(){if(replaying)return;polFlag(A);polFlag(B);logBranch(A);logBranch(B);step(A.M,A.P);if(B)step(B.M,B.P);famRecord();stepShadow();chalTick();hallTick();govTick();repTick();if(typeof msRecord==='function')msRecord(A.M);{const M=A.M,pd=(M.school&&M.school.pending)||(M.hall&&!M.school&&M.hall.pending)||(M.gov2&&!M.gov2.ai&&M.gov2.pending)||(M.rep&&M.rep.pending);if(pd)autoSave(true);}if(ghost||B)renderReportBar();if(A.M.t%12===0)checkpoint();dirty=true;}
 let last=performance.now(),uiAcc=0,slow=0,restUntil=0;
 function frame(now){const dt=Math.min(0.25,(now-last)/1000);last=now;
   if(CITY.on&&A.M.zones)cityTick(dt,playing);
@@ -314,6 +326,8 @@ window.addEventListener('resize',()=>{dirty=true;});
 (()=>{let shut={};try{shut=JSON.parse(localStorage.getItem('ath-folds')||'{}');}catch(e){}
   document.querySelectorAll('aside .ctl>.lbl:first-child').forEach(l=>{const c=l.parentElement,name=l.textContent.trim();if(c.children.length<2)return;
     const b=document.createElement('button');b.type='button';b.className='fold';b.textContent=name;b.dataset.fold=name;l.replaceWith(b);
+    // a one-line preview of what's inside, shown while the section is folded
+    {const names=[...c.querySelectorAll('label')].map(x=>x.textContent.replace(/\(.*?\)/g,'').replace(/\s+/g,' ').trim()).filter(x=>x&&x.length<60);if(names.length){const pv=document.createElement('small');pv.className='fold-pre';pv.textContent=names.slice(0,4).join(' · ')+(names.length>4?' · and '+(names.length-4)+' more':'');b.insertAdjacentElement('afterend',pv);}}
     const set=on=>{c.classList.toggle('folded',on);b.setAttribute('aria-expanded',String(!on));};set(shut[name]!==undefined?!!shut[name]:name!=='Central bank');
     b.onclick=()=>{const on=!c.classList.contains('folded');set(on);shut[name]=on;try{localStorage.setItem('ath-folds',JSON.stringify(shut));}catch(e){}};});})();
 $('s-place').addEventListener('change',()=>{if(CHAL&&!CHAL.done){CHAL=null;renderChal();}});

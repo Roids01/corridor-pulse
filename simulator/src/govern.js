@@ -249,6 +249,7 @@ function hallSubmit(M,H,p0,force){const p=JSON.parse(JSON.stringify(p0)),log=[];
   if(p.cpa&&H.opt.cpa===false){const yes=hallBallot(M,H,pr,p)+0.12;if(yes>=0.5){H.opt.cpa=true;log.push('Voters adopted the Community Preservation Act surcharge ('+Math.round(yes*100)+'% yes): 1.5% on tax bills, matched in part by the state, for housing, open space and historic sites.');}else log.push('Voters rejected the Community Preservation Act surcharge ('+Math.round(yes*100)+'% yes).');}
   H.pending=null;H.upzone=!!p.upzone;H.lanes=!!p.lanes;if(typeof civicAdopted==='function')civicAdopted(M,H,p,log);if(typeof logBudget==='function')logBudget(H,p,pr,force);
   hallNote(H,M.t,'Budget adopted for the year starting in July: '+fmtM(pr.tot)+'. '+log.join(' '),amended?'warn':'good');
+  H.budSnap={t:M.t,q:Object.assign({},H.q),ap:H.approval,res:H.reserves,d:Object.assign({},p.d),levy:p.levy,hold:Object.fromEntries(DEPTS.map(d=>[d.k,d.g*100]))};// for the card that shows what this budget did
   return{ok:true,log,amended};}
 // the council (or town meeting) may cut but not add: trim the tax increase first, then the departments members care least about
 function amendBy(M,H,p,log,passes){const cuts=[];for(let i=0;i<12&&!passes(p);i++){if(p.levy>0.5){p.levy=Math.max(0,p.levy-0.5);cuts.push('the tax increase');}

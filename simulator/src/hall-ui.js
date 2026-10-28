@@ -1,5 +1,21 @@
 // ===== City Hall card: the budget, the council, requests to others, who owns what =====
-let HDRAFT=null,HAUTO=null;// HAUTO: what "Balance it for me" just changed, shown until you change the draft yourself
+let HDRAFT=null,HAUTO=null,HSHUT=null;
+// on a phone the budget's steps fold to a header each (tap to open), and a bar stuck to the bottom keeps the gap and the vote in view
+const BG_T={plan:'Start from a plan',dept:'1 · Departments',eff:'2 · Savings and new revenue',tax:'3 · Property tax',res:'4 · Reserves',send:'5 · Policies, the vote, and send it'};
+// what the last budget did: each service then and now, against what you funded
+function budgetAfter(M,H){const B=H.budSnap,mo=M.t-B.t,arrow=d=>Math.abs(d)<1?'<span class="ba-s">→</span>':d>0?'<span class="ba-u">▲ '+Math.round(d)+'</span>':'<span class="ba-d">▼ '+Math.round(-d)+'</span>';
+  const rows=DEPTS.map(d=>{const a=B.q[d.k],b=H.q[d.k],f=(B.d[d.k]||0)-(B.hold[d.k]||0),fw=Math.abs(f)<0.05?'held':f>0?'raised '+f.toFixed(1)+' pts over hold':'cut '+(-f).toFixed(1)+' pts below hold';
+    return'<tr><th>'+esc(d.name)+'<small>you '+fw+'</small></th><td>'+Math.round(a)+' → <b>'+Math.round(b)+'</b> <small>'+qWord(b)+'</small> '+arrow(b-a)+'</td></tr>';}).join('');
+  const ap0=Math.round(B.ap*100),ap1=Math.round(H.approval*100);
+  return'<div class="budafter"><h4>What your last budget did <span>'+mo+' month'+(mo===1?'':'s')+' on</span></h4><table><thead><tr><th>Service</th><th>Then → now</th></tr></thead><tbody>'+rows+
+    '<tr class="ba-tot"><th>Residents who approve</th><td>'+ap0+'% → <b>'+ap1+'%</b> '+arrow(ap1-ap0)+'</td></tr><tr class="ba-tot"><th>Reserves</th><td>'+fmtM(B.res)+' → <b>'+fmtM(H.reserves)+'</b></td></tr></tbody></table><p class="note">Service levels run from 0 to 100. Departments drift toward what they’re funded for over months, and events (a storm, a grant, a lawsuit) move them too.</p></div>';}
+function budgetPanel(M,H,yr){let h=budgetPanel0(M,H,yr);const p=HDRAFT,pr=hallProject(M,H,p);if(!HSHUT)HSHUT=new Set(['dept','eff','tax','res']);
+  const sum={dept:()=>{const c=DEPTS.filter(d=>p.d[d.k]<d.g*100-0.05).length;return c?c+' below hold':'all at hold or better';},eff:()=>(p.eff||[]).length+' chosen',tax:()=>hpct(p.levy||0),res:()=>fmtM(p.draw||0)+' drawn',plan:()=>'',send:()=>''};
+  if(!H.guide)h=h.replace(/<div class="bg-step" data-g="([a-z]+)">/g,(m,g)=>'<div class="bg-step'+(HSHUT.has(g)?' shut':'')+'" data-g="'+g+'"><button type="button" class="bg-tog" data-bgtog="'+g+'" aria-expanded="'+!HSHUT.has(g)+'"><b>'+esc(BG_T[g]||g)+'</b>'+(sum[g]&&sum[g]()?'<span>'+esc(sum[g]())+'</span>':'')+'</button>');
+  let vt='';if(!(H.F.leg==='otm'||H.F.leg==='rtm')){const W=hallWhip(M,H,p);vt=W.yes+' of '+W.n+' would vote yes';}
+  const mini='<div class="bmini" role="status"><span class="'+(pr.gap>0.0005?'neg':'pos')+'">'+(pr.gap>0.0005?'Short by '+fmtM(pr.gap):'Balanced')+'</span>'+(vt?'<span>'+vt+'</span>':'')+'</div>';
+  return h.replace(/<\/div><\/div>$/,mini+'</div></div>');}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-bgtog]');if(!t)return;const g=t.dataset.bgtog;if(!HSHUT)HSHUT=new Set();HSHUT.has(g)?HSHUT.delete(g):HSHUT.add(g);const st=t.parentElement;st.classList.toggle('shut',HSHUT.has(g));t.setAttribute('aria-expanded',String(!HSHUT.has(g)));});// HAUTO: what "Balance it for me" just changed, shown until you change the draft yourself
 // "Balance it for me" in plain words: what it raised, drew and cut, against the draft you had
 function autoExplain(M,H,a,b){const A=hallProject(M,H,a),B=hallProject(M,H,b),L=[];
   L.push(A.gap>0.0005?'Your draft was '+fmtM(A.gap)+' short.':'Your draft already balanced; this replaces it with the default plan.');
@@ -73,6 +89,7 @@ function renderHall(){const el=$('hall-card');if(!el)return;const M=A.M,H=M.hall
   if(typeof hiddenPanel==='function')h+=hiddenPanel(M,M.hh.filter(x=>x.zone===H.z),H.name);
   h+='</details>';
   if(H.pending&&!H.over)h+=H.pending.kind==='event'?eventCard(M,H):H.pending.kind==='term'?termCard(M,H):H.pending.kind==='intro'?introCard(M,H):H.pending.kind==='scene'?sceneCard(M,H):budgetPanel(M,H,yr);
+  if(H.budSnap&&!(H.pending&&H.pending.kind==='budget')&&M.t-H.budSnap.t>=2)h+=budgetAfter(M,H);
   if(H.orgs&&typeof streetPanel==='function')h+=streetPanel(M,H,'hall');
   if(H.issues&&H.issues.length&&typeof ledgerFront==='function')h+=ledgerFront(M,H,'hall');else if(H.paper&&H.paper.length)h+=paperStrip(M,H);
   if(H.lastVote&&H.lastVote.roll&&H.lastVote.roll.length&&M.t-H.lastVote.t<=2&&!H.pending)h+='<details class="hall-roll" open><summary>Budget night: the roll call, '+H.lastVote.roll.filter(r=>r.yes).length+' to '+H.lastVote.roll.filter(r=>!r.yes).length+' <span>who voted how, and why</span></summary>'+rollList(H,H.lastVote.roll)+'</details>';
@@ -148,7 +165,7 @@ function stackBar(label,parts){const tot=parts.reduce((s,p)=>s+Math.max(0,p[1]),
 const DEPT_COL={schools:'cA',safety:'cB',works:'cC',housing:'cD',admin:'cE',fixed:'cF'};
 const hcap=s=>s?s[0].toUpperCase()+s.slice(1):s;
 function kpiT(t,v,cls,d){return'<div class="kpi '+(cls||'')+'"><div class="kt">'+esc(t)+'</div><div class="kv">'+esc(v)+'</div>'+(d?'<div class="kd">'+esc(d)+'</div>':'')+'</div>';}
-function budgetPanel(M,H,yr){if(!HDRAFT)HDRAFT=hallBase(H);const p=HDRAFT,pr=hallProject(M,H,p),town=H.F.leg==='otm'||H.F.leg==='rtm';
+function budgetPanel0(M,H,yr){if(!HDRAFT)HDRAFT=hallBase(H);const p=HDRAFT,pr=hallProject(M,H,p),town=H.F.leg==='otm'||H.F.leg==='rtm';
   const body=town?(H.F.leg==='otm'?'town meeting':'representative town meeting'):H.F.board==='council'?(H.F.city?'city council':'town council'):'select board';
   let vote='';if(town){const sh=hallMeeting(M,H,pr,p);vote='Town meeting is leaning <b>'+Math.round(sh*100)+'% yes</b>.';}
   let W=null;if(!town){W=hallWhip(M,H,p);}
@@ -302,7 +319,15 @@ function termImage(M,H){const r=H.report,c=document.createElement('canvas');c.wi
   x.font='700 44px "IBM Plex Sans", sans-serif';x.fillStyle=dark?'#5cc4a2':'#1d6b55';x.fillText(stars(r.stars)+'  '+r.score+' points',48,190);
   x.font='500 26px "IBM Plex Sans", sans-serif';let y=250;for(const g of r.g){x.fillStyle=g.ok?(dark?'#5cc4a2':'#1d6b55'):(dark?'#ef7b6d':'#b3372d');x.fillText(g.ok?'✓':'✗',48,y);x.fillStyle=ink;x.fillText(g.txt,90,y);x.fillStyle=mut;x.textAlign='right';x.fillText(g.val,1150,y);x.textAlign='left';y+=46;}
   x.fillStyle=mut;x.font='500 20px "IBM Plex Sans", sans-serif';x.fillText('Chelsea’s real FY2027 budget, Proposition 2½, the MBTA and the state as they are. Could you do better?',48,600);return c;}
-function hearingPanel(H){const h=H.hearing;if(!h||!h.sp.length)return'';return'<details class="hall-hear" open><summary>Public hearing: '+h.sp.length+' speakers</summary><ul>'+h.sp.map(x=>'<li><b>'+esc(x.who)+'</b> '+esc(x.txt)+'</li>').join('')+'</ul><p class="note">Councillors weigh what came up tonight more heavily in this vote.</p></details>';}
+// the hearing as a room: a lectern, a line of speakers with faces (residents) or a building (groups), and what each is worried about
+const HEAR_K={tax:['Taxes','tax budget'],schools:['Schools','school'],safety:['Safety','public safety'],roads:['Streets','pothole'],housing:['Housing','rent'],jobs:['Jobs','jobs'],env:['Environment','storm drain']};
+function hearingPanel(H){const h=H.hearing;if(!h||!h.sp.length)return'';
+  const bldg='<svg class="hh-org" viewBox="0 0 64 64" aria-hidden="true"><path d="M10 56V24l22-12 22 12v32z"/><path d="M18 56V30h8v26M38 56V30h8v26M10 24h44" fill="none"/></svg>';
+  const room='<svg class="hh-room" viewBox="0 0 320 54" aria-hidden="true"><path d="M8 50h304" class="fl"/><path d="M140 50V24h40v26M132 24h56" class="lec"/><circle cx="160" cy="14" r="6" class="mic"/>'+'<circle cx="160" cy="6" r="0"/>'+h.sp.slice(1).map((x,i)=>'<circle cx="'+(118-i*18)+'" cy="40" r="6" class="q"/><path d="M'+(110-i*18)+' 50q8-12 16 0" class="q"/>').join('')+'<circle cx="160" cy="14" r="0"/></svg>';
+  return'<details class="hall-hear" open><summary>Public hearing: '+h.sp.length+' speakers</summary>'+room+'<div class="hh-list">'+h.sp.map(x=>{const K=HEAR_K[x.k]||['','x'];
+    const pic=x.uid!==undefined&&typeof portraitSVG==='function'?portraitSVG({uid:x.uid,age:x.age||40}):bldg;
+    return'<div class="hh-sp'+(x.org?' org':'')+(x.res?' res':'')+'"><div class="hh-pic">'+pic+'</div><div><b>'+esc(x.who)+'</b>'+(x.res?' <span class="chal-meta">a neighbor you follow</span>':'')+'<p>'+esc(x.txt)+'</p>'+(K[0]?'<span class="hh-k">'+(typeof inboxIcon==='function'?inboxIcon(K[1]):'')+esc(K[0])+'</span>':'')+'</div></div>';}).join('')+
+    '</div><p class="note">Councillors weigh what came up tonight more heavily in this vote.</p></details>';}
 function grantsPanel(M,H,p){const ids=H.orgs.filter(o=>orgDef(H,o.id).grant).map(o=>o.id);if(!ids.length)return'';
   return'<div class="hall-grants"><b>Community grants</b> <span class="chal-meta">from the city budget</span>'+ids.map(id=>{const d=orgDef(H,id),lv=(p.grants||{})[id]||0;return'<div class="hg"><span>'+esc(d.name)+'</span><span class="seg">'+['None','Standard','Expanded'].map((n,i)=>'<button data-hall-grant="'+id+'" data-lv="'+i+'" class="'+(lv===i?'on':'')+'">'+n+(i?' '+fmtM(GRANT_LV[i]*H.gscale):'')+'</button>').join('')+'</span></div>';}).join('')+
     '<p class="note">'+(H.id==='chelsea'?'The Neighborhood Developers':'The housing nonprofit')+' turns each city dollar into about four with state tax credits; rental help lowers evictions; climate grants plant trees and cut flood damage.</p></div>';}
