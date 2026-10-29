@@ -101,12 +101,12 @@ for (const [name, w, h] of SIZES) {
     await page.click(".lobby-tile[data-go='boston']"); await page.waitForTimeout(5000);
     assert.ok(await page.evaluate(() => __eco.A.M.hall && __eco.A.M.hall.era === "boston"), "Boston starts");
     await noSideScroll(page, "Boston");
-    if(await page.isVisible("[data-ob-more]"))await page.click("[data-ob-more]"); await page.click("[data-ob-change]"); await page.waitForTimeout(400);
+    await page.evaluate(()=>window.scrollTo(0,0)); await page.waitForTimeout(300); if(await page.isVisible("[data-ob-more]"))await page.click("[data-ob-more]"); await page.click("[data-ob-change]"); await page.waitForTimeout(400);
     await page.click(".lobby-tile[data-go='school']"); await page.waitForTimeout(5000);
     assert.ok(await page.evaluate(() => !!__eco.A.M.school), "the School Committee starts");
     assert.ok(await page.$("#hall-card .street"), "a Chelsea street for the School Committee too");
     await noSideScroll(page, "School Committee");
-    if(await page.isVisible("[data-ob-more]"))await page.click("[data-ob-more]"); await page.click("[data-ob-change]"); await page.waitForTimeout(400);
+    await page.evaluate(()=>window.scrollTo(0,0)); await page.waitForTimeout(300); if(await page.isVisible("[data-ob-more]"))await page.click("[data-ob-more]"); await page.click("[data-ob-change]"); await page.waitForTimeout(400);
     await page.click(".lobby-tile[data-mode='rep']"); await page.waitForTimeout(1500);
     assert.ok(await page.evaluate(() => !document.getElementById("rep-card").hidden), "the Legislature card opens");
     await noSideScroll(page, "Legislature");
