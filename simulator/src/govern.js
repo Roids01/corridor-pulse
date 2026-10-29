@@ -166,9 +166,17 @@ const EFFS=[
   {id:'shared',name:'Share IT, payroll and buildings staff with the schools',note:'One back office instead of two',need:{admin:-0.04,schools:-0.004}},
   {id:'taxtitle',name:'Collect back taxes on long-delinquent properties',note:'A one-time boost to reserves; a few owners lose property',once:1.2},
   {id:'fees',name:'Set permit and inspection fees at what they cost',note:'More revenue every year; builders and businesses grumble',local:0.6,org:['chamber',-0.08]},
-  {id:'grants',name:'Hire a grants writer',note:'State and federal grants for things you already do',local:0.4,need:{admin:0.002}}];
+  {id:'grants',name:'Hire a grants writer',note:'State and federal grants for things you already do',local:0.4,need:{admin:0.002}},
+  // more tools open up as the term goes on (yr: the budget year they first appear), so the first budget stays simple
+  {id:'overtime',yr:1,name:'Cap overtime in police and fire',note:'Real savings; the unions file grievances and response times may slip',need:{safety:-0.025},org:['unions',-0.12]},
+  {id:'pilot',yr:1,name:'Ask hospitals and colleges for payments in lieu of taxes',note:'Tax-exempt institutions pay something toward city services; the talks take political capital',local:0.5},
+  {id:'str',yr:1,not:['boston'],name:'Tax short-term rentals at the local rate the state allows',note:'Airbnb-style stays pay what hotels do; a few owners complain',local:0.2},
+  {id:'meters',yr:2,name:'Raise meter rates and parking fines',note:'Steady revenue; shoppers and shop owners grumble',local:0.4,org:['chamber',-0.06]},
+  {id:'surplus',yr:2,name:'Sell surplus city land for housing',note:'A one-time boost to reserves, and homes on the lots; neighbors may object',once:2,homes:12,org:['builders',0.05]},
+  {id:'retire',yr:2,name:'Offer an early-retirement incentive',note:'Fewer senior salaries in City Hall; pension costs rise a little',need:{admin:-0.03},fixed:0.003},
+  {id:'inclusion',yr:3,name:'Require more affordable units in new buildings',note:'More affordable homes over time; developers say fewer buildings will pencil out',homes:20,org:['devs',-0.1]}];
 function effActive(H,p){const used=H.effUsed||[];return(p.eff||[]).map(id=>EFFS.find(e=>e.id===id)).filter(e=>e&&!used.includes(e.id)&&(!e.ideo||[].concat(e.ideo).includes(H.ideo)));}
-function effAvail(H){const used=H.effUsed||[];return EFFS.filter(e=>!used.includes(e.id)&&(!e.ideo||[].concat(e.ideo).includes(H.ideo)));}
+function effAvail(H){const used=H.effUsed||[];return EFFS.filter(e=>!used.includes(e.id)&&(!e.ideo||[].concat(e.ideo).includes(H.ideo))&&(!e.yr||(H.year||0)>=e.yr)&&!(e.not&&e.not.includes(H.id)));}
 function hallProject(M,H,p){const effs=effActive(H,p);const g=DEPTS.reduce((o,d)=>{let n=H.need[d.k]*(1+d.g);for(const e of effs)if(e.need&&e.need[d.k])n*=1+e.need[d.k];o[d.k]=n;return o;},{});let fixed=H.spend.fixed*(1+fixedG(H));for(const e of effs)if(e.fixed)fixed*=1+e.fixed;
   const spend={};let tot=fixed;for(const d of DEPTS){spend[d.k]=H.spend[d.k]*(1+(p.d[d.k]||0)/100)+(p.deals||[]).filter(x=>x.k===d.k).reduce((s,x)=>s+x.amt,0)+effs.reduce((s,e)=>s+(e.add&&e.add[d.k]&&typeof S$==='function'?S$(H,e.add[d.k]):0),0);tot+=spend[d.k];}
   const grants=typeof grantCost==='function'?grantCost(H,p):0;tot+=grants+(H.carry||0);
