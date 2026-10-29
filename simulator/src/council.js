@@ -35,7 +35,7 @@ function cWhy(H,x){const b=x.b,P=x.P||{},yes=x.s>-0.05,sg=yes?1:-1;if(x.won)retu
   const deal=(H._draft&&H._draft.deals||[]).find(d=>d.who===b.name);if(yes&&P.deal>0&&deal)return'You promised '+deal.what;
   const c=[];const w=distWhere(H,b)||(/^District/.test(b.seat)?'Their district':'The city');
   let bk=null,bv=0;for(const k in P.dist||{})if(P.dist[k]*sg>bv){bv=P.dist[k]*sg;bk=k;}
-  if(bk)c.push([bv,(yes?w+' comes out ahead on ':w+' loses on ')+VTOPIC[bk]]);
+  if(bk)c.push([bv,(yes?w+' comes out ahead on ':w+' loses on ')+VTOPIC[bk]+((H.sal||{})[bk]>0?' (raised at the hearing)':'')]);
   if(P.org&&b.tie){const o=orgDef(H,b.tie);const on=o.name||'Their group',pl=/s$/.test(on);c.push([P.org*sg,yes?on+' got what '+(pl?'they':'it')+' asked for':on+(pl?'’':'’s')+' ask isn’t in it']);}
   if(P.mem){const m=(b.mem||[]).find(m=>m.kind==='grudge'||m.kind==='favor');if(m)c.push([P.mem*sg,(yes?'Remembers: ':'Still sore: ')+m.txt.replace(/^You /,'you ')]);}
   if(P.fis)c.push([P.fis*sg,yes?(b.fis>0?'A fiscal hawk who likes the restraint':'Likes the investment'):(b.fis>0?'Too much spending for a fiscal hawk':'Wants the city to invest more')]);

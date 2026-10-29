@@ -182,7 +182,7 @@ function hallHearing(M,H){const z=M.zones[H.z],hh=M.hh.filter(h=>h.zone===H.z);c
   if(H.res){const ru=new Set(H.res.filter(r=>r.here).map(r=>r.uid));scored.sort((a,b)=>(ru.has(b.h.uid)?1:0)-(ru.has(a.h.uid)?1:0)||a.v-b.v);}
   const seen={};for(const x of scored){if((seen[x.k]=(seen[x.k]||0)+1)>2)continue;const where=nb?' from '+(typeof nbOf==='function'?nbOf(H,x.h):nb[(x.h.uid*7)%nb.length]):'';const s=hearPick(M,H,x.h,x.k,where)||say[x.k][(seen[x.k]-1)%say[x.k].length];const R=H.res&&H.res.find(r=>r.uid===x.h.uid);if(R)R.met=true;sp.push({who:(R?R.name:FIRST[(x.h.uid*13)%FIRST.length])+', '+s[0]+where,txt:s[1],k:x.k,res:!!R,uid:x.h.uid,age:x.h.age});if(sp.length>=4)break;}
   for(const o of H.orgs)if(o.ask&&hallRnd(H)<o.power*0.8){const d=orgDef(H,o.id);const os=orgSpeech(M,H,o,d);sp.push({who:os.who,txt:os.txt,k:d.role==='env'?'env':d.role==='biz'||d.role==='industry'?'tax':d.role==='unions'?'schools':'housing',org:o.id});}
-  H.hearing={t:M.t,sp};H.sal={};for(const s of sp)H.sal[s.k]=(H.sal[s.k]||0)+0.25;}
+  H.hearing={t:M.t,sp};H.sal={};for(const s of sp)H.sal[s.k]=Math.min(1,(H.sal[s.k]||0)+0.35);}/* each speaker makes their topic count about a third more in every councillor's vote, up to double */
 
 // ---- 311: see c311.js ----
 
