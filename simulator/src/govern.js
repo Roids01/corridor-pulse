@@ -396,7 +396,7 @@ function hallSummary(M){const H=M.hall;if(!H)return null;return{approval:H.appro
 if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{hallStart,hallMonth,hallSubmit,hallBase,hallProject,hallWhip,hallAsk,govDescribe,hallSummary,hallAuto,moodParts});
 
 // one line for the log after a scene: spoken replies are quoted, decisions are named
-function recapLine(who,l){const W=String(who||'').replace(/^./,c=>c.toUpperCase());if(/^“/.test(l))return W+': you said, '+l+(/[.!?]”$/.test(l)?'':'');return W+' asked; you decided: '+l.replace(/[.]$/,'')+'.';}
+function recapLine(who,l){const W=String(who||'').replace(/^./,c=>c.toUpperCase());if(/^“/.test(l))return W+': you said, '+l+(/[.!?]”$/.test(l)?'':'');return W+' asked. You chose: '+l.replace(/[.]$/,'')+'.';}
 // where a scene happens, from who is in it (a scene can name its own place with where:)
 function sceneWhere(s,who,dflt){if(s&&s.where)return s.where;const w=String(who||'').toLowerCase();
   if(/public comment|council meeting/.test(w))return'Public comment';if(/crowd outside|on the steps/.test(w))return'Outside City Hall';

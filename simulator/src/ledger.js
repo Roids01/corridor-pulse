@@ -138,7 +138,7 @@ function ldLead(M,C,X,t,num,voices){const pr=X.press&&X.press.t===t-1&&X.press.s
   const notes=(X.inbox||[]).filter(n=>t-n.t<=2).map(n=>n.txt.replace(/^1 311 request/,'One 311 request')),body=[];
   // a quiet month at City Hall is a good month to lead with the households
   let hv=null,big=null;
-  if(/^A quiet month$/.test(p.head)){p.head='A quiet month in '+C.place;const used=X.ldUsedN||[];big=(X.inbox||[]).find(n=>t-n.t<=1&&n.kind==='bad'&&n.t>X.t0&&!used.includes(ldKey(n))&&!/asked; you decided|: you said,/.test(n.txt));
+  if(/^A quiet month$/.test(p.head)){p.head='A quiet month in '+C.place;const used=X.ldUsedN||[];big=(X.inbox||[]).find(n=>t-n.t<=1&&n.kind==='bad'&&n.t>X.t0&&!used.includes(ldKey(n))&&!/asked; you decided|asked\. You chose:|: you said,/.test(n.txt));
     if(big){const b=ldBrief(C,big.txt);p={head:b.head,sub:''};used.push(ldKey(big));X.ldUsedN=used;}}
   if(!big&&/quiet month|Little news|No big votes|between fights|^At City Hall|^Schools: \d|: \d+% approve|^A quiet|^Quiet|^In the .*approve of their/i.test(p.head)&&voices[0]){
     // the household to lead with: not one the paper led with lately, and not another job story right after one
@@ -163,7 +163,7 @@ function ldLead(M,C,X,t,num,voices){const pr=X.press&&X.press.t===t-1&&X.press.s
   return{head:ldThird(C,p.head),deck:p.sub&&p.sub!==fact&&(fact||'').toLowerCase().indexOf(p.sub.replace(/^[^:]+: /,'').replace(/[.]$/,'').toLowerCase())<0&&/[a-z]{3}/i.test(p.sub)&&!/^Unemployment .* approval/.test(p.sub)?ldThird(C,p.sub):'',body,fact:fact||''};}
 function ldBrief(C,txt){let m;txt=txt.replace(/^1 311 request/,'One 311 request');
   if(/^The (Beacon Hill |Chelsea |\w+ )?(Ledger|Gazette) is on the phone|signatures from /.test(txt))return null;
-  if((m=txt.match(/^(.+?) asked; you decided: (.+?)\.?$/))){if(/reporter|Ledger|^Parents from|^Residents of|petition/i.test(m[1]))return null;m[1]=ldThird(C,m[1]);return{head:ldCap(ldShort(C))+' chooses “'+m[2].replace(/^“|”$/g,'').replace(/[.]$/,'')+'”',body:'The question came from '+ldLow(m[1]).replace(/[.]$/,'')+'.',recap:true};}
+  if((m=txt.match(/^(.+?) asked(?:; you decided|\. You chose): (.+?)\.?$/))){if(/reporter|Ledger|^Parents from|^Residents of|petition/i.test(m[1]))return null;m[1]=ldThird(C,m[1]);return{head:ldCap(ldShort(C))+' chooses “'+m[2].replace(/^“|”$/g,'').replace(/[.]$/,'')+'”',body:'The question came from '+ldLow(m[1]).replace(/[.]$/,'')+'.',recap:true};}
   if((m=txt.match(/^(.+?): you chose (“.+”)\.?$/)))return{head:ldThird(C,m[1]),body:ldCap(C.who)+' chose '+m[2].replace(/([^.!?])”$/,'$1.”'),recap:true};
   if((m=txt.match(/^(.+?): you said, (“.+”)\.?$/))){if(/reporter|Ledger/i.test(m[1]))return null;m[1]=ldThird(C,m[1]);return{head:ldCap(ldShort(C))+' answers '+ldLow(m[1]),body:m[2],recap:true};}
   const x=ldThird(C,txt),nh=typeof noteHead==='function'?noteHead(x):null,[f,rest]=ldFirst(x),f0=f.replace(/[.]$/,'');
@@ -259,7 +259,8 @@ function ldUnitsWorst(u,X){const r=X&&X.petHist||[],f=(u||[]).filter(x=>!r.inclu
 const SC_ASK={'class sizes':['teachers','to keep class sizes down and stop teacher layoffs',0.12],'late buses':['bus','for a late bus and a stop closer to home',0.06],'old buildings':['build','to fix the heat and the bathrooms in their school',0.1],
   'English learner classes':['ell','for more English-learner teachers',0.07],'special education':['sped','for the aides their children’s plans call for',0.08],'counselors and aides':['support','for a counselor and a nurse in every building',0.06]};
 function scPetitionPrep(M,SC){const H=M.hall;if(!H||!H.nd||typeof schoolMoodUnits!=='function')return false;const u=ldUnitsWorst(schoolMoodUnits(M,SC),SC);if(!u)return false;
-  const a=SC_ASK[u.worry]||SC_ASK['class sizes'],d=M.hh.filter(h=>h.zone===H.z&&h.kids&&h.kids.length&&typeof distOf==='function'&&distOf(H,h)===+u.k-1).length;
+  const a=SC_ASK[u.worry]||SC_ASK['class sizes'];if(SC.lastPet&&SC.lastPet.ask===a[1]&&M.t-SC.lastPet.t<12)return false;/* the same ask doesn't come back within a year */
+  const d=M.hh.filter(h=>h.zone===H.z&&h.kids&&h.kids.length&&typeof distOf==='function'&&distOf(H,h)===+u.k-1).length;
   SC.petition={where:u.name,line:a[0],ask:a[1],amt:a[2],worry:u.worry,n:ldRound(d/Math.max(1,M.hh.filter(h=>h.zone===H.z).length)*12500*0.4,10)};return true;}
 /* the Governor: the unhappiest county */
 const GOV_ASK={rent:['housing','for rental vouchers and help for families in shelter',0.03],transit:['transport','for regional buses and commuter rail that run on time',0.05],health:['masshealth','to stop people losing MassHealth over paperwork',0.12],

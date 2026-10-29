@@ -51,7 +51,7 @@ const rCoOf=(M,p)=>{const z=M.zones[p.zi];return z&&typeof MA_GOV!=='undefined'&
 const rIn=(M,R,cos)=>(R.parts||[]).some(p=>cos.includes(rCoOf(M,p))),rInTown=(M,R,cos)=>{const p=(R.parts||[]).find(p=>cos.includes(rCoOf(M,p)));return p?M.zones[p.zi].name:'the district';};
 const WEST=['Berkshire','Franklin','Hampshire','Hampden'],SOUTH=['Bristol'],CENT=['Worcester'];
 // three answers to each: one for those who'd have the state pay, one for markets and zoning, one for local control; each moves different voters
-const regScene=(id,cos,at,who,txt,ch)=>({id,pri:2,when:(M,R)=>rIn(M,R,cos)&&rMon(M,R)>=at&&!R.flags[id],who:(M,R)=>who(rInTown(M,R,cos)),txt:(M,R)=>txt(rInTown(M,R,cos)),
+const regScene=(id,cos,at,who,txt,ch,pri)=>({id,pri:pri||2,when:(M,R)=>rIn(M,R,cos)&&rMon(M,R)>=at&&!R.flags[id],who:(M,R)=>who(rInTown(M,R,cos)),txt:(M,R)=>txt(rInTown(M,R,cos)),
   ch:ch.map(([l,n,ap,tr,b])=>({l,n,fx:(M,R)=>{rFl(M,R,id,l);if(ap)rApp(R,ap);if(tr)R.trust=clampv(R.trust+tr,0,1);for(const k in b)polBump(R,k,b[k]);}}))});
 if(typeof RSCENES!=='undefined')RSCENES.push(
   regScene('w-school',WEST,6,t=>'The superintendent of a regional school district near '+t,t=>'“Enrollment is down by a third since 2000. Our buses run forty minutes each way, and the state’s school aid formula was built for districts that grow. Next year we close a school or cut the music program.”',
@@ -128,11 +128,11 @@ if(typeof RSCENES!=='undefined')RSCENES.push(
     [['Push for state money for more frequent trains','Your commuters are with you',0.01,-0.02,{dem:3,dsa:2,ind:1}],
      ['Fix the highway bottlenecks first','Drivers like it; it takes years too',0.006,0.01,{rep:3,biz:2}],
      ['Tie new money to MBTA reforms and audits','Reformers like it; the unions don’t',0.004,0,{lib:3,ind:3,biz:2,dsa:-2}]]),
-  regScene('bos-office',SUFF,6,t=>'A building owner downtown',t=>'“A quarter of the offices downtown are empty, and their tax bills are falling, which pushes more of the tax onto homes. I’d convert my building to apartments if the numbers worked. Right now they don’t.”',
+  regScene('bos-office',SUFF,15,t=>'A building owner downtown',t=>'“A quarter of the offices downtown are empty, and their tax bills are falling, which pushes more of the tax onto homes. I’d convert my building to apartments if the numbers worked. Right now they don’t.”',
     [['State tax credits for office-to-home conversions','Homes downtown; the state pays part',0.006,0,{dem:2,biz:3,lib:1}],
      ['Let the city shift more tax onto commercial property','Homeowners are spared; business warns of more vacancies',0.008,0,{dsa:3,dem:2,biz:-3}],
-     ['Cut the red tape on conversions; no new money','Cheap; slower',0.004,0.01,{lib:3,rep:3,ind:2}]]),
-  regScene('bos-flood',SUFF,10,t=>'A resident of the waterfront in '+t,t=>'“King tides already put water in the street twice a year. The flood maps say it gets worse every decade. The city has a plan for berms and raised parks. It needs state money.”',
+     ['Cut the red tape on conversions; no new money','Cheap; slower',0.004,0.01,{lib:3,rep:3,ind:2}]],1),
+  regScene('bos-flood',SUFF,19,t=>'A resident of the waterfront in '+t,t=>'“King tides already put water in the street twice a year. The flood maps say it gets worse every decade. The city has a plan for berms and raised parks. It needs state money.”',
     [['Fight for state money for the flood plan','Expensive; the waterfront is grateful',0.01,-0.02,{dem:3,dsa:2}],
      ['Require new buildings to build higher and pay for protection','Developers grumble; the cost shifts to them',0.006,0,{dsa:2,dem:2,biz:-3}],
-     ['Local first: the city and owners should carry it','Taxpayers elsewhere agree; the waterfront doesn’t',0.002,0.01,{rep:3,lib:3,dem:-2}]]));
+     ['Local first: the city and owners should carry it','Taxpayers elsewhere agree; the waterfront doesn’t',0.002,0.01,{rep:3,lib:3,dem:-2}]],1));

@@ -94,7 +94,7 @@ function schoolMonth(M,P,t){const SC=M.school,H=M.hall;if(!SC)return;if(typeof s
   if(m===SC.term-2&&!SC.over)scElection(M,SC,t);
   if(m>=SC.term&&!SC.over&&!SC.pending&&!SC.reported){SC.report=scReport(M,SC);SC.reported=true;SC.pending={kind:'term',t};}
   if(!SC.paper.some(p=>p.t===t)&&(t-1)%3===0)scPaper(SC,t,'Schools: '+Math.round(SC.ach)+'% of students meeting expectations, '+Math.round(SC.absent)+'% chronically absent',Math.round(SC.approval*100)+'% approve of the School Committee');}
-function scElection(M,SC,t){const core=SC.ideo?SC.fac[SC.ideo].sup:55;const v=clampv(0.28+SC.approval*0.5+(SC.fac.ind.sup-50)/400+(core-50)/500+(scRnd(SC)-0.5)*0.06,0,1);SC.vote=v;
+function scElection(M,SC,t){const core=SC.ideo?SC.fac[SC.ideo].sup:55;const v=clampv(0.17+SC.approval*0.6+(SC.fac.ind.sup-50)/400+(core-50)/500+(scRnd(SC)-0.5)*0.06,0,1);SC.vote=v;
   if(v<0.5){SC.over={t,why:'You lost your at-large seat with '+Math.round(v*100)+'% of the vote.'};scNote(SC,t,SC.over.why,'bad');scPaper(SC,t,'School Committee chair loses at-large seat','');}
   else{scNote(SC,t,'Re-elected at large with '+Math.round(v*100)+'% of the vote.','good');scPaper(SC,t,'Voters return the School Committee chair',Math.round(v*100)+'%');}
   // district seats turn over too
@@ -161,7 +161,7 @@ const SC_SCENES=[
     ch:[{l:'Pay the 18%',n:'Buses come; the money comes from somewhere',fx:(M,SC)=>{scFl(M,SC,'bus','pay');SC.lines.bus*=1.18;SC.q.bus+=8;SC.lines.mat-=0.2;}},
       {l:'Buy our own buses and hire drivers',n:'Costs up front; control later',fx:(M,SC)=>{scFl(M,SC,'bus','own');SC.lines.bus*=1.08;SC.q.bus+=4;SC.pc=Math.max(0,SC.pc-8);polBump(SC,'dem',4);polBump(SC,'lib',-4);}},
       {l:'Give high schoolers MBTA passes and keep buses for the young and for special education',n:'Cheaper; some families object',fx:(M,SC)=>{scFl(M,SC,'bus','passes');SC.lines.bus*=1.04;SC.q.bus+=3;polBump(SC,'ind',3);}}]},
-  {id:'sc-iep',where:'Public comment',when:(M,SC)=>scMon(M,SC)>=11,who:()=>'A father whose son has a special-education plan',txt:(M,SC)=>'“His plan says a one-on-one aide. He’s had three since September, and none for the last five weeks. He sits in the office most afternoons. The law says the district provides it. '+(SC.q.sped<50?'Other parents tell me it’s the same in every building. ':'')+'Do I need a lawyer?”',
+  {id:'sc-iep',where:'Public comment',when:(M,SC)=>scMon(M,SC)>=11,who:()=>'A father whose son has a special-education plan',txt:(M,SC)=>'“His plan says a one-on-one aide. He’s had three aides this school year, and none for the last five weeks. He sits in the office most afternoons. The law says the district provides it. '+(SC.q.sped<50?'Other parents tell me it’s the same in every building. ':'')+'Do I need a lawyer?”',
     ch:[{l:'Raise aide pay so the jobs get filled',n:'Costs every year; aides stay',fx:(M,SC)=>{scFl(M,SC,'aides','pay');SC.lines.sped+=0.3;SC.need.sped*=1.005;SC.q.sped+=3;polBump(SC,'dem',4);polBump(SC,'dsa',3);}},
       {l:'Contract with an agency to fill the gaps',n:'Costs more per hour; faster',fx:(M,SC)=>{scFl(M,SC,'aides','agency');SC.lines.sped+=0.4;SC.q.sped+=2;polBump(SC,'ind',2);}},
       {l:'“I’ll ask the special-education director to look into it.”',n:'Cheap; his lawyer may call',fx:(M,SC)=>{scFl(M,SC,'aides','ask');SC.q.sped-=1;SC.buzz-=0.02;}}]},
@@ -207,3 +207,25 @@ const SC_SCENES=[
       {l:'Patch it and wait',n:'Cheaper now; the problem stays',fx:(M,SC)=>{scFl(M,SC,'newhs','patch');SC.lines.build+=0.3;}}]}];
 
 if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{SC_LINES,SC_SCENES,SC_IDEOS,committeeStart,schoolMonth,scSubmit,scProject,scBase,scWhip,scAsk,scPick,scReport,schoolScene,schoolContinue,scPcVotes,scEpilogue});
+
+// ---- more of the job: the search you ran, the interim you named, the state's review, a mid-year bill, a cold January ----
+SC_SCENES.push(
+  {id:'sc-search',pri:1,when:(M,SC)=>SC.flags.supt==='national'&&!SC.flags.search&&scSince(M,SC,'supt')>=3,who:()=>'The chair of the search committee',txt:()=>'“The search firm sent us three finalists. A turnaround superintendent from out of state who raised test scores fast and left a lot of unhappy teachers behind. A Massachusetts superintendent who has run two districts like ours, steadily. And your deputy, who applied anyway. The vote is yours to lead.”',
+    ch:[{l:'The turnaround superintendent',n:'Fast change; teachers brace',fx:(M,SC)=>{scFl(M,SC,'search','turnaround');SC.q.teachers-=1;SC.turnover+=1;polBump(SC,'biz',4);polBump(SC,'ind',2);polBump(SC,'dsa',-3);}},
+      {l:'The Massachusetts veteran',n:'Steady; fewer surprises',fx:(M,SC)=>{scFl(M,SC,'search','veteran');SC.q.admin+=1;polBump(SC,'dem',3);}},
+      {l:'The deputy, after all',n:'The search money looks wasted; the staff relax',fx:(M,SC)=>{scFl(M,SC,'search','deputy');SC.buzz-=0.02;SC.q.admin+=2;polBump(SC,'ind',-2);}}]},
+  {id:'sc-interim2',pri:1,when:(M,SC)=>SC.flags.supt==='interim'&&!SC.flags.interim2&&scSince(M,SC,'supt')>=10,who:()=>'The interim superintendent',txt:()=>'“My year is almost up. Staff want to know who’s in charge next fall, and two principals took jobs elsewhere this spring. I’ll stay if you ask me to. Or you can start a search now and live with another year of not knowing.”',
+    ch:[{l:'Ask the interim to stay on for three years',n:'Stability at last',fx:(M,SC)=>{scFl(M,SC,'interim2','stay');SC.q.admin+=2;}},
+      {l:'Start a search now',n:'Another year of drift; maybe a better hire',fx:(M,SC)=>{scFl(M,SC,'interim2','search');SC.q.admin-=1;SC.turnover+=1;SC.lines.admin+=0.08;}}]},
+  {id:'sc-review',pri:1,when:(M,SC)=>scMon(M,SC)>=9&&!SC.flags.review&&SC.ach<45,who:()=>'A reviewer from the state education department',txt:(M,SC)=>'“Our review found one of your middle schools among the lowest-performing in the state: only '+Math.round(SC.ach)+'% of students meeting expectations, and chronic absenteeism near a third. We can work with you on a turnaround plan, or the state may step in further.”',
+    ch:[{l:'Accept a turnaround plan with the state',n:'Longer days and new staff; the union objects',fx:(M,SC)=>{scFl(M,SC,'review','plan');SC.lines.teachers+=0.15;SC.q.teachers+=2;SC.turnover+=1;polBump(SC,'biz',3);polBump(SC,'dsa',-3);}},
+      {l:'Replace the principal and keep it local',n:'A quick move; it may not be enough',fx:(M,SC)=>{scFl(M,SC,'review','principal');SC.q.admin+=1;SC.buzz-=0.01;}},
+      {l:'Push back: the scores reflect poverty and newcomers, not the school',n:'Teachers cheer; the state isn’t persuaded',fx:(M,SC)=>{scFl(M,SC,'review','push');SC.buzz-=0.03;SC.pc=Math.max(0,SC.pc-5);polBump(SC,'dsa',3);polBump(SC,'biz',-3);}}]},
+  {id:'sc-midyear',pri:1,when:(M,SC)=>scMon(M,SC)>=13&&!SC.flags.midyear,who:()=>'The district’s finance director',txt:()=>'“The charter tuition bill came in higher than budgeted: about $1.2 million more, because more students left than we planned for. We’re halfway through the year. Something has to give.”',
+    ch:[{l:'Freeze hiring for the rest of the year',n:'Classes get bigger in the spring',fx:(M,SC)=>{scFl(M,SC,'midyear','freeze');SC.q.teachers-=3;SC.buzz-=0.02;polBump(SC,'lib',2);polBump(SC,'dsa',-3);}},
+      {l:'Cut supplies, field trips and summer programs',n:'Families notice in June',fx:(M,SC)=>{scFl(M,SC,'midyear','cut');SC.q.mat=(SC.q.mat||50)-4;SC.q.support-=2;SC.buzz-=0.02;}},
+      {l:'Ask the City Council for an emergency transfer',n:'The council will want something back',fx:(M,SC)=>{scFl(M,SC,'midyear','city');SC.pc=Math.max(0,SC.pc-8);polBump(SC,'dem',2);}}]},
+  {id:'sc-heat',pri:1,when:(M,SC)=>scMon(M,SC)>=6&&!SC.flags.heat&&(M.t-1)%12<=2,who:()=>'A principal, calling at 6 a.m.',txt:()=>'“The boiler at our elementary school died overnight. It’s eleven degrees out. The building is fifty-eight degrees inside and dropping. Five hundred kids arrive in two hours.”',
+    ch:[{l:'Close the school today and pay for an emergency repair',n:'Expensive; done right',fx:(M,SC)=>{scFl(M,SC,'heat','repair');SC.lines.build+=0.1;SC.q.build+=1;}},
+      {l:'Send the students to two other buildings for a week',n:'Chaos, but school stays open',fx:(M,SC)=>{scFl(M,SC,'heat','move');SC.q.bus-=2;SC.buzz-=0.01;}},
+      {l:'Space heaters and coats; patch it this weekend',n:'Cheap; the photos get around',fx:(M,SC)=>{scFl(M,SC,'heat','patch');SC.buzz-=0.04;SC.q.build-=2;polBump(SC,'dem',-2);}}]});
