@@ -803,6 +803,7 @@ body.ledger-open{overflow:hidden}.ledger-sheet{position:fixed;inset:0;z-index:70
   </details>
 </div>
 <div class="tip" id="tip" hidden></div>
+<form name="feedback" data-netlify="true" netlify-honeypot="bot-field" hidden><input name="bot-field"><input name="fun"><input name="clear"><textarea name="confused"></textarea><textarea name="better"></textarea><textarea name="context"></textarea></form>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="/config.js"></script>
@@ -1242,7 +1243,7 @@ function nurses(M,P,t,aws){if(!M.healthInit)initHealth(M);
   M.nurseSpend=P.nursing?M.nstud.filter(x=>x.extra).length*20000/12/M.money*(M.cpi/(M.cpi0||M.cpi)):0;}
 // each month, the chance a case three months behind ends in an eviction (most filings settle or are dismissed)
 // each month a filed case is open: judgment and eviction, or a settlement with a payment plan
-let EVICT=0.07,FILE_P=0.22,SETTLE_P=0.4;
+let EVICT=0.07,FILE_P=0.12,SETTLE_P=0.4;
 const SPEND_K=0.94;
 const DEFAULTS={nursing:false,ratios:false,cordon:false,rentcap:false,counsel:false,childcare:false,eitc:false,snap:false,vouchers:false,dorms:false,freecc:false,convert:false,arrivals:1,remote:false,auto:true,rate:3,incomeTax:15,corpTax:21,gov:20,benefit:40,ubi:0,minWage:40,freeFares:false,busLanes:false,mbta3a:false,override:false,training:false,seas:false,seawall:false};
 // MBTA Communities Act (Section 3A): multifamily zoning capacity as a share of each town's housing stock, by community type
@@ -1945,7 +1946,7 @@ function housing(M,P,t){regionMonth(M);if(M.zones)for(const z of M.zones)z.awayN
       const R=M.region,leave=R&&(best<0||bv>=h.rentL*h.size*0.97||rnd()<0.25*clampv(R.rr||1,0.5,2));
       if(leave){const d=regionDest(M,z,h);if(d){h.gone=1;z.leaving++;z.movedOut++;z.displacedOut++;z.yrDisplaced++;z.leftRegion=(z.leftRegion||0)+1;R.out++;R.where[d.name]=(R.where[d.name]||0)+1;(z.away=z.away||{})[d.name]=(z.away[d.name]||0)+1;(z.awayNow=z.awayNow||{})[d.name]=(z.awayNow[d.name]||0)+1;M.moves.push({h:h.uid,from:h.zone,to:-1,t,displaced:true,away:d.name,dc:d.c});if(M.moves.length>80)M.moves.shift();story(h,t,'Priced out of '+z.name+', where rent took '+Math.round(h.burden*100)+'% of income. Left for '+d.name+', where rents are lower');continue;}}
       if(best>=0&&bv<h.rentL*h.size*0.97){move(h,best,'Priced out of '+z.name+', where rent took '+Math.round(h.burden*100)+'% of income. Moved to '+Z[best].name,true);}
-      else if(!R&&!h.gone&&hu(h.uid,t*17+4)<0.3){h.gone=1;z.leaving++;z.movedOut++;z.displacedOut++;z.yrDisplaced++;story(h,t,'Priced out of '+z.name+', where rent took '+Math.round(h.burden*100)+'% of income, with nothing cheaper nearby. Moved in with family '+(M.net==='ma'?'out of state':'outside the area'));}
+      else if(!R&&!h.gone&&hu(h.uid,t*17+4)<0.15){h.gone=1;z.leaving++;z.movedOut++;z.displacedOut++;z.yrDisplaced++;story(h,t,'Priced out of '+z.name+', where rent took '+Math.round(h.burden*100)+'% of income, with nothing cheaper nearby. Moved in with family '+(M.net==='ma'?'out of state':'outside the area'));}
       continue;}
     const r=rnd()*(P.rentcap&&h.rentL<z.rentU*0.95?2:1);// a capped rent is worth keeping: fewer moves
     if(h.burden<0.22&&r<0.006){// moving up: wants a pricier, more central neighborhood
@@ -1999,11 +2000,14 @@ function housing(M,P,t){regionMonth(M);if(M.zones)for(const z of M.zones)z.awayN
   const avgR=Z.reduce((a,z)=>a+z.rentU,0)/Z.length;const ch=M.cpiHist,c12=ch.length>12?ch[ch.length-13]:ch[0];
   // rents track actual prices (a blend of the last year's inflation and expectations)
   const piR=0.5*M.piE+0.5*(Math.pow(M.cpi/c12,1/Math.max(1,Math.min(12,ch.length-1)))-1);
+  // and renters' incomes: over years, rents keep pace with what renters earn, not just with prices (otherwise housing gets steadily more affordable, which it hasn't)
+  const wH=M.wH=M.wH||[];{const g=[];for(const h of M.hh)if(h.renter&&!h.sub&&!h.dbl&&h.gross>0)g.push(h.gross);g.sort((a,b)=>a-b);wH.push(g.length?g[g.length>>1]:avgMonthlyWage(M));}if(wH.length>13)wH.shift();const wg=wH.length>=7?clampv(Math.pow(wH[wH.length-1]/wH[0],1/(wH.length-1))-1,-0.004,0.009):null;
+  const base=wg===null?piR+0.0006:0.5*piR+0.5*wg;
   for(let i=0;i<Z.length;i++){const z=Z[i],v=vac(i)/z.units,press=(z.demand-z.leaving*0.3)/z.units,wt=Math.min(1,z.units/25);// small places lean on the regional anchor
     // rents follow incomes, which grow with productivity as well as prices (recently about 1 point a year faster than inflation: Boston-area rents rose roughly 1.5–2.5% a year in 2025–26), plus local pressure
     // a whole neighboring city is a market far bigger than the slice simulated here: its rents follow the region more than its own few dozen moves
     const loc=z.town?0.4:1,anc=z.town?0.03:0.025;
-    let g=piR+0.0006+loc*wt*(0.0015*((z.v0||0.06)-v)/0.06+0.08*press)+anc*((z.rel||1)*avgR/z.rentU-1)+(M.shock.rentPush>0?0.0055:0);z.rentU*=1+clampv(g,-0.01,M.shock.rentPush>0?0.016:0.012);z.occ=occ[i];z.vacancy=v;}
+    let g=base+loc*wt*(0.0015*((z.v0||0.06)-v)/0.06+0.08*press)+anc*((z.rel||1)*avgR/z.rentU-1)+(M.shock.rentPush>0?0.0055:0);z.rentU*=1+clampv(g,-0.01,M.shock.rentPush>0?0.016:0.012);z.occ=occ[i];z.vacancy=v;}
   if(t%12===0){const top=Z.slice().sort((a,b)=>b.yrDisplaced-a.yrDisplaced)[0];const tot=Z.reduce((a,z)=>a+z.yrDisplaced,0);
     if(tot>0)logEv(M,tot+' households were priced out of their neighborhood this year'+(top.yrDisplaced?', most from '+top.name:''),tot>=10*M.nh/NH?'bad':'');
     for(const z of Z)z.yrDisplaced=0;}}
@@ -2052,7 +2056,7 @@ function applyShock(M,kind){CUR=M;const t=M.t;
 const HH_KEYS=['fb','lep','inel','dis','lowSS','ptx','tail','tailE','tailP','sp','vch','rfT','cash','lastCash','dbl','guests','case','rn','rentL','newb','arr','raft','pt','ccNeed','mbal','mrate','mpay','cc','uid','age','size0','skill','savings','wage','unemp','lastWage','perm','div','inc','res','zone','size','burden','bm','gross'];
 const F_KEYS3=['sec'];
 const F_KEYS=['zone','id','p','w','inv','cash','debt','L','expD','lastSales','vac','unfilled','age','rev','revAvg','out','sold','unmet','wb','energyCost','distress'];
-const M_KEYS=['traits','filedM','lawP','pmarks','wageTheft','wary','dAdj','t0c','mwScale','region','hall','school','gov2','rep','stateAid','evictHelpAll','roadPen','healthInit','nstud','nurseGap','nursesWorking','nursesNeeded','rnAll','travelNurses','travelSpend','healthCap','newRN','nclexPass','nclexFail','nurseSpend','crowd','loads','driveShare','driveShare0','cordonPaid','realHH','mspread','live','cutBack','careSpend','careGov','evictedNow','evictions','raftSpend','mortInit','bought','boughtNow','soldNow','mortAvg','mortPaid','enrollMult','ccEnrolled','ccSpend','wsDev','converted','campuses','bid','payroll','nh0','uid','departures','arrivals','formed','medicare','remoteOn','lock','cpi0','sea','wallStart','wallDone','repairSpend','repairLeft','devSpend','builtAll','townSpend','trainSpend','trainees','nh','nf','expBase','exports','imports','built3a','net','transitRiders','transitSpend','fareCost','carry','seed','sigma','place','money','t','t0','A','fid','r','cpi','energy','piE','lastRateLogged','mw','ngdpTrend','lastNGDP','potential','inRec','hotInfl','hiU','bankrMonth'];
+const M_KEYS=['traits','filedM','wH','lawP','pmarks','wageTheft','wary','dAdj','t0c','mwScale','region','hall','school','gov2','rep','stateAid','evictHelpAll','roadPen','healthInit','nstud','nurseGap','nursesWorking','nursesNeeded','rnAll','travelNurses','travelSpend','healthCap','newRN','nclexPass','nclexFail','nurseSpend','crowd','loads','driveShare','driveShare0','cordonPaid','realHH','mspread','live','cutBack','careSpend','careGov','evictedNow','evictions','raftSpend','mortInit','bought','boughtNow','soldNow','mortAvg','mortPaid','enrollMult','ccEnrolled','ccSpend','wsDev','converted','campuses','bid','payroll','nh0','uid','departures','arrivals','formed','medicare','remoteOn','lock','cpi0','sea','wallStart','wallDone','repairSpend','repairLeft','devSpend','builtAll','townSpend','trainSpend','trainees','nh','nf','expBase','exports','imports','built3a','net','transitRiders','transitSpend','fareCost','carry','seed','sigma','place','money','t','t0','A','fid','r','cpi','energy','piE','lastRateLogged','mw','ngdpTrend','lastNGDP','potential','inRec','hotInfl','hiU','bankrMonth'];
 function serialize(M,compact){const R=compact?(v=>v==null||!isFinite(v)?0:+(+v).toPrecision(6)):(v=>v==null?0:v);
   const o={v:3};const dc=v=>v!==null&&typeof v==='object'?JSON.parse(JSON.stringify(v)):v;for(const k of M_KEYS)o[k]=M[k]===undefined?null:dc(M[k]);
   o.cpiHist=M.cpiHist.slice(-13);o.shock=Object.assign({},M.shock);o.bank=Object.assign({},M.bank);o.gov=Object.assign({},M.gov);
@@ -6169,6 +6173,56 @@ if(typeof RSCENES!=='undefined')RSCENES.push(
     [['State rules that favor rooftops and parking lots','Forests stay; solar costs more',0.006,0,{dem:3,ind:3,lib:-2}],
      ['It’s the landowner’s call','Farmers agree; the neighbors don’t',0.002,0,{lib:4,rep:3,dem:-1}],
      ['Pay farmers to farm under the panels','Both, for a price',0.006,-0.01,{biz:3,dem:2}]]));
+// ---- Greater Boston's suburbs, the North Shore and Merrimack Valley, and the South Shore ----
+const BURBS=['Middlesex','Norfolk'],NORTH=['Essex'],SOUTHSH=['Plymouth'];
+if(typeof RSCENES!=='undefined')RSCENES.push(
+  regScene('b-zoning',BURBS,6,t=>'A member of the planning board in '+t,t=>'“The state says we have to zone for apartments near the station. Half the room at last night’s meeting called it a land grab; the other half are teachers and nurses who can’t afford to live here. The town wants to know where you stand.”',
+    [['Back the state law and help the town comply','Housing gets built, slowly; the loud half of the room is angry',0.002,0.02,{dem:3,lib:2,biz:2,rep:-2}],
+     ['Push for more state money for towns that comply','A carrot, not a stick; it costs the state',0.008,-0.01,{dem:2,ind:3}],
+     ['Fight to let towns decide for themselves','Popular at town meeting; the waiting lists grow',0.008,-0.01,{rep:4,ind:2,dsa:-3}]]),
+  regScene('b-school',BURBS,12,t=>'A parent at a school committee meeting in '+t,t=>'“Our class sizes went from 20 to 27 in three years. The town says Proposition 2½ won’t let it raise more without an override, and the last override failed. What is the state going to do?”',
+    [['More state school aid for growing districts','Costs the state; parents are grateful',0.01,-0.02,{dem:3,dsa:2,lib:-2}],
+     ['Make overrides easier to pass','The town decides; taxpayers worry',0.004,0,{dem:2,ind:2,rep:-3}],
+     ['Find savings first: share services with nearby towns','Sensible to some, stingy to others',0.002,0.01,{rep:3,lib:3,biz:2}]]),
+  regScene('n-mill',NORTH,6,t=>'A city councillor from '+t,t=>'“The mill buildings along the river are filling up again: small manufacturers, artists, startups. The landlords want to turn the rest into luxury lofts. Our residents want jobs and homes they can afford. We need the state’s help with one or the other.”',
+    [['Tax credits to keep space for manufacturing','Jobs, if the firms come',0.006,0,{biz:3,rep:2,ind:2}],
+     ['State money for affordable homes in the mills','Homes for residents; the landlords sulk',0.008,-0.01,{dem:3,dsa:3}],
+     ['Let the market decide what the mills become','Fast, and not for everyone',0,0.01,{lib:4,biz:2,dsa:-3}]]),
+  regScene('n-coast',NORTH,12,t=>'A harbormaster from '+t,t=>'“The winter storms took out part of the seawall again, and the marsh behind it floods at every big tide. The town can’t pay for this alone. Do we rebuild the wall, raise the road, or start moving people back from the water?”',
+    [['State money to rebuild the seawall','Safe for now; the next storm will test it',0.012,-0.02,{rep:2,ind:2,dem:1}],
+     ['Restore the marsh to take the water','Cheaper, slower; some homes stay at risk',0.006,0,{dem:3,dsa:2}],
+     ['Buy out the homes that flood most, if owners want','Hard choices; it saves money over time',0.002,0.01,{lib:2,biz:2,ind:2,rep:-1}]]),
+  regScene('p-sprawl',SOUTHSH,6,t=>'A selectman from '+t,t=>'“Every farm that sells becomes a subdivision. Route 3 is a parking lot at seven in the morning, and our wells are running lower in August. We’re growing faster than we can pay for.”',
+    [['State money for open space and water protection','The land stays green; the towns pay a share',0.006,-0.01,{dem:3,ind:2}],
+     ['More commuter rail and fewer cars','A long-term bet; costs the state',0.006,-0.01,{dem:2,dsa:2,rep:-1}],
+     ['Let towns set their own pace on growth','Local control; growth goes where it can',0.006,0,{rep:4,lib:2,biz:-1}]]),
+  regScene('p-plant',SOUTHSH,12,t=>'A shellfisherman from '+t,t=>'“The old nuclear plant is being taken apart, and the company wants to release its treated wastewater into the bay. They say it’s safe. My customers don’t care what they say. Neither do I.”',
+    [['Push the state to block the release','The bay is with you; the cleanup slows down',0.012,-0.01,{dem:2,ind:3,rep:2}],
+     ['Demand independent testing, then decide','Careful; nobody is fully satisfied',0.006,0.01,{ind:2,biz:2,dem:1}],
+     ['Let the federal regulators decide','It’s their call by law; locals call it a dodge',-0.006,0.01,{lib:3,biz:2}]]));
+// ---- Greater Boston outside Chelsea: the suburbs and the North and South Shores, and the rest of Suffolk County ----
+const SUBS=['Middlesex','Norfolk','Essex','Plymouth'],SUFF=['Suffolk'];
+if(typeof RSCENES!=='undefined')RSCENES.push(
+  regScene('gb-zone',SUBS,6,t=>'A planning board member in '+t,t=>'“The MBTA Communities law says we have to zone for apartments near the station. Half the town says it will ruin the place; the other half says their kids can’t afford to live here. The state can withhold grants if we don’t comply. Where are you?”',
+    [['Back the law: towns near transit should zone for homes','Housing groups cheer; the town meeting doesn’t',0.004,0.02,{dem:3,lib:2,biz:3,rep:-3}],
+     ['Push the state for more time and more say for towns','The town is grateful; the law stays',0.01,-0.01,{ind:3,rep:2,dsa:-2}],
+     ['Repeal the mandate: zoning belongs to towns','Popular at home; leadership is cold',0.008,-0.03,{rep:4,ind:2,dem:-3}]]),
+  regScene('gb-override',SUBS,10,t=>'The school committee chair in '+t,t=>'“We’re asking voters for a Proposition 2½ override: about $400 a year on the average tax bill, or we cut forty teaching jobs. Seniors on fixed incomes are scared of the bill. Parents are scared of the cuts. They want to know what you think.”',
+    [['Endorse the override','Parents rally; some seniors feel abandoned',0.006,0,{dem:3,dsa:2,lib:-3}],
+     ['Stay out of it, and push the state for more school aid','Safe; the aid is a long shot',0.006,0.01,{ind:3,biz:1}],
+     ['Oppose it: taxes are high enough','Taxpayer groups thank you; the schools don’t',0.004,0,{rep:4,lib:4,dem:-3}]]),
+  regScene('gb-rail',SUBS,14,t=>'A commuter on the platform in '+t,t=>'“The train comes once an hour off-peak, and the highway is parked from six to ten. The plans for faster, more frequent trains have been around for years. Is anyone going to pay for them?”',
+    [['Push for state money for more frequent trains','Your commuters are with you',0.01,-0.02,{dem:3,dsa:2,ind:1}],
+     ['Fix the highway bottlenecks first','Drivers like it; it takes years too',0.006,0.01,{rep:3,biz:2}],
+     ['Tie new money to MBTA reforms and audits','Reformers like it; the unions don’t',0.004,0,{lib:3,ind:3,biz:2,dsa:-2}]]),
+  regScene('bos-office',SUFF,6,t=>'A building owner downtown',t=>'“A quarter of the offices downtown are empty, and their tax bills are falling, which pushes more of the tax onto homes. I’d convert my building to apartments if the numbers worked. Right now they don’t.”',
+    [['State tax credits for office-to-home conversions','Homes downtown; the state pays part',0.006,0,{dem:2,biz:3,lib:1}],
+     ['Let the city shift more tax onto commercial property','Homeowners are spared; business warns of more vacancies',0.008,0,{dsa:3,dem:2,biz:-3}],
+     ['Cut the red tape on conversions; no new money','Cheap; slower',0.004,0.01,{lib:3,rep:3,ind:2}]]),
+  regScene('bos-flood',SUFF,10,t=>'A resident of the waterfront in '+t,t=>'“King tides already put water in the street twice a year. The flood maps say it gets worse every decade. The city has a plan for berms and raised parks. It needs state money.”',
+    [['Fight for state money for the flood plan','Expensive; the waterfront is grateful',0.01,-0.02,{dem:3,dsa:2}],
+     ['Require new buildings to build higher and pay for protection','Developers grumble; the cost shifts to them',0.006,0,{dsa:2,dem:2,biz:-3}],
+     ['Local first: the city and owners should carry it','Taxpayers elsewhere agree; the waterfront doesn’t',0.002,0.01,{rep:3,lib:3,dem:-2}]]));
 
 // households, median income (ACS), renter share, typical rent ($/mo), share of jobs located here, and the industry mix of those jobs
 // industry mix order: health, education, tech/finance/professional, shops & food, construction, manufacturing, maritime, government & other, airport & tourism.
@@ -8831,16 +8885,18 @@ function fbText(f,s){return['A Thousand Households: playtest feedback ('+new Dat
   'How much fun: '+(f.fun||'–')+' of 5','Clear what to do: '+(f.clear||'–'),'What confused you or felt off: '+(f.confused||'–'),'What would make it better: '+(f.better||'–'),'',
   'Game: '+(s.role==='none'?'no role yet':[s.role,s.place,s.era,s.ideo].filter(Boolean).join(' · ')+'; '+s.months+' months in')+(s.approval!=null?'; approval '+s.approval+'%':'')+(s.over?'; ended: '+s.over:'')+'; '+s.screen+', '+s.households+' households'].join('\n');}
 function fbCfg(){return(typeof window!=='undefined'&&window.TH_CONFIG)||{};}
+// on the game's own website, Netlify Forms takes the answers (the hidden form in the page registers them at deploy)
+function fbCanNet(){try{return/^https?:$/.test(location.protocol)&&!/claude\.ai|claudeusercontent|anthropic|localhost|127\.0\.0\.1/.test(location.hostname)&&fbCfg().netlifyForms!==false;}catch(e){return false;}}
 function fbCanSave(){return typeof Store!=='undefined'&&Store.mode==='db'&&Store.db&&Store.uid;}
 async function fbSave(rec,kind){if(!fbCanSave())return false;try{const ts=Date.now()+'-'+Math.floor(Math.random()*1e4);
     await Store.db.doc('feedback/'+Store.uid+'/'+kind+'/'+ts).set(rec);const head=Store.db.doc('feedback/'+Store.uid);const h=await head.get();const d=h.exists?h.data()||{}:{};
     await head.set({last:Date.now(),feedback:(d.feedback||0)+(kind==='items'?1:0),plays:(d.plays||0)+(kind==='plays'?1:0)});return true;}catch(e){FB_NOSAVE=true;return false;}}
-let FB_NOSAVE=false;
+let FB_NOSAVE=false,FB_NONET=false;
 function openFeedback(){FB={fun:0,clear:'',confused:'',better:'',sent:false,msg:''};renderFeedback();}
 function closeFeedback(){FB=null;const el=document.getElementById('fb-sheet');if(el)el.remove();}
 function renderFeedback(){let el=document.getElementById('fb-sheet');if(!FB){if(el)el.remove();return;}
   if(!el){el=document.createElement('div');el.id='fb-sheet';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Send feedback');document.body.appendChild(el);}
-  const s=fbSummary(),can=fbCanSave()&&!FB_NOSAVE;
+  const s=fbSummary(),can=fbCanSave()&&!FB_NOSAVE||fbCanNet()&&!FB_NONET;
   const faces=[1,2,3,4,5].map(n=>'<button data-fb-fun="'+n+'" class="'+(FB.fun===n?'on':'')+'" aria-pressed="'+(FB.fun===n)+'">'+n+'</button>').join('');
   const clear=['Yes','Mostly','Not really'].map(x=>'<button data-fb-clear="'+x+'" class="'+(FB.clear===x?'on':'')+'" aria-pressed="'+(FB.clear===x)+'">'+x+'</button>').join('');
   el.innerHTML='<div class="fb-card">'+(FB.sent?'<h2>Thank you</h2><p>'+esc(FB.msg)+'</p><div class="row"><button class="primary" data-fb-close>Back to the game</button></div>':
@@ -8859,6 +8915,10 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
   if(t.dataset.fbFun){FB.fun=+t.dataset.fbFun;renderFeedback();return;}
   if(t.dataset.fbClear){FB.clear=t.dataset.fbClear;renderFeedback();return;}
   const s=fbSummary(),txt=fbText(FB,s);
+  if(t.dataset.fbSend!==undefined&&!(fbCanSave()&&!FB_NOSAVE)){t.disabled=true;let ok=false;
+    try{const body=new URLSearchParams({'form-name':'feedback','bot-field':'',fun:String(FB.fun||''),clear:FB.clear||'',confused:FB.confused.slice(0,2000),better:FB.better.slice(0,2000),context:txt.slice(0,4000)});
+      const r=await fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:body.toString()});ok=r.ok;}catch(err){ok=false;}
+    if(ok){FB.sent=true;FB.msg='Your feedback was sent to the game’s maker.';}else{FB_NONET=true;FB.msg='Couldn’t send from here. Copy it or save it as a file instead.';}renderFeedback();return;}
   if(t.dataset.fbSend!==undefined){t.disabled=true;const ok=await fbSave({fun:FB.fun,clear:FB.clear,confused:FB.confused.slice(0,2000),better:FB.better.slice(0,2000),game:s,at:Date.now()},'items');
     if(ok){FB.sent=true;FB.msg='Your feedback was saved for the game’s maker.';}else{FB.msg='Couldn’t send from this view. Copy it or save it as a file instead.';}renderFeedback();return;}
   if(t.dataset.fbMail!==undefined){const a=document.createElement('a');a.href='mailto:'+encodeURIComponent(fbCfg().feedbackEmail)+'?subject='+encodeURIComponent('A Thousand Households: playtest feedback')+'&body='+encodeURIComponent(txt);a.click();FB.msg='Your mail app should open with your answers. If it doesn’t, use “Copy it”.';renderFeedback();return;}

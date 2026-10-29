@@ -86,3 +86,53 @@ if(typeof RSCENES!=='undefined')RSCENES.push(
     [['State rules that favor rooftops and parking lots','Forests stay; solar costs more',0.006,0,{dem:3,ind:3,lib:-2}],
      ['It’s the landowner’s call','Farmers agree; the neighbors don’t',0.002,0,{lib:4,rep:3,dem:-1}],
      ['Pay farmers to farm under the panels','Both, for a price',0.006,-0.01,{biz:3,dem:2}]]));
+// ---- Greater Boston's suburbs, the North Shore and Merrimack Valley, and the South Shore ----
+const BURBS=['Middlesex','Norfolk'],NORTH=['Essex'],SOUTHSH=['Plymouth'];
+if(typeof RSCENES!=='undefined')RSCENES.push(
+  regScene('b-zoning',BURBS,6,t=>'A member of the planning board in '+t,t=>'“The state says we have to zone for apartments near the station. Half the room at last night’s meeting called it a land grab; the other half are teachers and nurses who can’t afford to live here. The town wants to know where you stand.”',
+    [['Back the state law and help the town comply','Housing gets built, slowly; the loud half of the room is angry',0.002,0.02,{dem:3,lib:2,biz:2,rep:-2}],
+     ['Push for more state money for towns that comply','A carrot, not a stick; it costs the state',0.008,-0.01,{dem:2,ind:3}],
+     ['Fight to let towns decide for themselves','Popular at town meeting; the waiting lists grow',0.008,-0.01,{rep:4,ind:2,dsa:-3}]]),
+  regScene('b-school',BURBS,12,t=>'A parent at a school committee meeting in '+t,t=>'“Our class sizes went from 20 to 27 in three years. The town says Proposition 2½ won’t let it raise more without an override, and the last override failed. What is the state going to do?”',
+    [['More state school aid for growing districts','Costs the state; parents are grateful',0.01,-0.02,{dem:3,dsa:2,lib:-2}],
+     ['Make overrides easier to pass','The town decides; taxpayers worry',0.004,0,{dem:2,ind:2,rep:-3}],
+     ['Find savings first: share services with nearby towns','Sensible to some, stingy to others',0.002,0.01,{rep:3,lib:3,biz:2}]]),
+  regScene('n-mill',NORTH,6,t=>'A city councillor from '+t,t=>'“The mill buildings along the river are filling up again: small manufacturers, artists, startups. The landlords want to turn the rest into luxury lofts. Our residents want jobs and homes they can afford. We need the state’s help with one or the other.”',
+    [['Tax credits to keep space for manufacturing','Jobs, if the firms come',0.006,0,{biz:3,rep:2,ind:2}],
+     ['State money for affordable homes in the mills','Homes for residents; the landlords sulk',0.008,-0.01,{dem:3,dsa:3}],
+     ['Let the market decide what the mills become','Fast, and not for everyone',0,0.01,{lib:4,biz:2,dsa:-3}]]),
+  regScene('n-coast',NORTH,12,t=>'A harbormaster from '+t,t=>'“The winter storms took out part of the seawall again, and the marsh behind it floods at every big tide. The town can’t pay for this alone. Do we rebuild the wall, raise the road, or start moving people back from the water?”',
+    [['State money to rebuild the seawall','Safe for now; the next storm will test it',0.012,-0.02,{rep:2,ind:2,dem:1}],
+     ['Restore the marsh to take the water','Cheaper, slower; some homes stay at risk',0.006,0,{dem:3,dsa:2}],
+     ['Buy out the homes that flood most, if owners want','Hard choices; it saves money over time',0.002,0.01,{lib:2,biz:2,ind:2,rep:-1}]]),
+  regScene('p-sprawl',SOUTHSH,6,t=>'A selectman from '+t,t=>'“Every farm that sells becomes a subdivision. Route 3 is a parking lot at seven in the morning, and our wells are running lower in August. We’re growing faster than we can pay for.”',
+    [['State money for open space and water protection','The land stays green; the towns pay a share',0.006,-0.01,{dem:3,ind:2}],
+     ['More commuter rail and fewer cars','A long-term bet; costs the state',0.006,-0.01,{dem:2,dsa:2,rep:-1}],
+     ['Let towns set their own pace on growth','Local control; growth goes where it can',0.006,0,{rep:4,lib:2,biz:-1}]]),
+  regScene('p-plant',SOUTHSH,12,t=>'A shellfisherman from '+t,t=>'“The old nuclear plant is being taken apart, and the company wants to release its treated wastewater into the bay. They say it’s safe. My customers don’t care what they say. Neither do I.”',
+    [['Push the state to block the release','The bay is with you; the cleanup slows down',0.012,-0.01,{dem:2,ind:3,rep:2}],
+     ['Demand independent testing, then decide','Careful; nobody is fully satisfied',0.006,0.01,{ind:2,biz:2,dem:1}],
+     ['Let the federal regulators decide','It’s their call by law; locals call it a dodge',-0.006,0.01,{lib:3,biz:2}]]));
+// ---- Greater Boston outside Chelsea: the suburbs and the North and South Shores, and the rest of Suffolk County ----
+const SUBS=['Middlesex','Norfolk','Essex','Plymouth'],SUFF=['Suffolk'];
+if(typeof RSCENES!=='undefined')RSCENES.push(
+  regScene('gb-zone',SUBS,6,t=>'A planning board member in '+t,t=>'“The MBTA Communities law says we have to zone for apartments near the station. Half the town says it will ruin the place; the other half says their kids can’t afford to live here. The state can withhold grants if we don’t comply. Where are you?”',
+    [['Back the law: towns near transit should zone for homes','Housing groups cheer; the town meeting doesn’t',0.004,0.02,{dem:3,lib:2,biz:3,rep:-3}],
+     ['Push the state for more time and more say for towns','The town is grateful; the law stays',0.01,-0.01,{ind:3,rep:2,dsa:-2}],
+     ['Repeal the mandate: zoning belongs to towns','Popular at home; leadership is cold',0.008,-0.03,{rep:4,ind:2,dem:-3}]]),
+  regScene('gb-override',SUBS,10,t=>'The school committee chair in '+t,t=>'“We’re asking voters for a Proposition 2½ override: about $400 a year on the average tax bill, or we cut forty teaching jobs. Seniors on fixed incomes are scared of the bill. Parents are scared of the cuts. They want to know what you think.”',
+    [['Endorse the override','Parents rally; some seniors feel abandoned',0.006,0,{dem:3,dsa:2,lib:-3}],
+     ['Stay out of it, and push the state for more school aid','Safe; the aid is a long shot',0.006,0.01,{ind:3,biz:1}],
+     ['Oppose it: taxes are high enough','Taxpayer groups thank you; the schools don’t',0.004,0,{rep:4,lib:4,dem:-3}]]),
+  regScene('gb-rail',SUBS,14,t=>'A commuter on the platform in '+t,t=>'“The train comes once an hour off-peak, and the highway is parked from six to ten. The plans for faster, more frequent trains have been around for years. Is anyone going to pay for them?”',
+    [['Push for state money for more frequent trains','Your commuters are with you',0.01,-0.02,{dem:3,dsa:2,ind:1}],
+     ['Fix the highway bottlenecks first','Drivers like it; it takes years too',0.006,0.01,{rep:3,biz:2}],
+     ['Tie new money to MBTA reforms and audits','Reformers like it; the unions don’t',0.004,0,{lib:3,ind:3,biz:2,dsa:-2}]]),
+  regScene('bos-office',SUFF,6,t=>'A building owner downtown',t=>'“A quarter of the offices downtown are empty, and their tax bills are falling, which pushes more of the tax onto homes. I’d convert my building to apartments if the numbers worked. Right now they don’t.”',
+    [['State tax credits for office-to-home conversions','Homes downtown; the state pays part',0.006,0,{dem:2,biz:3,lib:1}],
+     ['Let the city shift more tax onto commercial property','Homeowners are spared; business warns of more vacancies',0.008,0,{dsa:3,dem:2,biz:-3}],
+     ['Cut the red tape on conversions; no new money','Cheap; slower',0.004,0.01,{lib:3,rep:3,ind:2}]]),
+  regScene('bos-flood',SUFF,10,t=>'A resident of the waterfront in '+t,t=>'“King tides already put water in the street twice a year. The flood maps say it gets worse every decade. The city has a plan for berms and raised parks. It needs state money.”',
+    [['Fight for state money for the flood plan','Expensive; the waterfront is grateful',0.01,-0.02,{dem:3,dsa:2}],
+     ['Require new buildings to build higher and pay for protection','Developers grumble; the cost shifts to them',0.006,0,{dsa:2,dem:2,biz:-3}],
+     ['Local first: the city and owners should carry it','Taxpayers elsewhere agree; the waterfront doesn’t',0.002,0.01,{rep:3,lib:3,dem:-2}]]));

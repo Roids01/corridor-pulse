@@ -12,16 +12,18 @@ function fbText(f,s){return['A Thousand Households: playtest feedback ('+new Dat
   'How much fun: '+(f.fun||'–')+' of 5','Clear what to do: '+(f.clear||'–'),'What confused you or felt off: '+(f.confused||'–'),'What would make it better: '+(f.better||'–'),'',
   'Game: '+(s.role==='none'?'no role yet':[s.role,s.place,s.era,s.ideo].filter(Boolean).join(' · ')+'; '+s.months+' months in')+(s.approval!=null?'; approval '+s.approval+'%':'')+(s.over?'; ended: '+s.over:'')+'; '+s.screen+', '+s.households+' households'].join('\n');}
 function fbCfg(){return(typeof window!=='undefined'&&window.TH_CONFIG)||{};}
+// on the game's own website, Netlify Forms takes the answers (the hidden form in the page registers them at deploy)
+function fbCanNet(){try{return/^https?:$/.test(location.protocol)&&!/claude\.ai|claudeusercontent|anthropic|localhost|127\.0\.0\.1/.test(location.hostname)&&fbCfg().netlifyForms!==false;}catch(e){return false;}}
 function fbCanSave(){return typeof Store!=='undefined'&&Store.mode==='db'&&Store.db&&Store.uid;}
 async function fbSave(rec,kind){if(!fbCanSave())return false;try{const ts=Date.now()+'-'+Math.floor(Math.random()*1e4);
     await Store.db.doc('feedback/'+Store.uid+'/'+kind+'/'+ts).set(rec);const head=Store.db.doc('feedback/'+Store.uid);const h=await head.get();const d=h.exists?h.data()||{}:{};
     await head.set({last:Date.now(),feedback:(d.feedback||0)+(kind==='items'?1:0),plays:(d.plays||0)+(kind==='plays'?1:0)});return true;}catch(e){FB_NOSAVE=true;return false;}}
-let FB_NOSAVE=false;
+let FB_NOSAVE=false,FB_NONET=false;
 function openFeedback(){FB={fun:0,clear:'',confused:'',better:'',sent:false,msg:''};renderFeedback();}
 function closeFeedback(){FB=null;const el=document.getElementById('fb-sheet');if(el)el.remove();}
 function renderFeedback(){let el=document.getElementById('fb-sheet');if(!FB){if(el)el.remove();return;}
   if(!el){el=document.createElement('div');el.id='fb-sheet';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Send feedback');document.body.appendChild(el);}
-  const s=fbSummary(),can=fbCanSave()&&!FB_NOSAVE;
+  const s=fbSummary(),can=fbCanSave()&&!FB_NOSAVE||fbCanNet()&&!FB_NONET;
   const faces=[1,2,3,4,5].map(n=>'<button data-fb-fun="'+n+'" class="'+(FB.fun===n?'on':'')+'" aria-pressed="'+(FB.fun===n)+'">'+n+'</button>').join('');
   const clear=['Yes','Mostly','Not really'].map(x=>'<button data-fb-clear="'+x+'" class="'+(FB.clear===x?'on':'')+'" aria-pressed="'+(FB.clear===x)+'">'+x+'</button>').join('');
   el.innerHTML='<div class="fb-card">'+(FB.sent?'<h2>Thank you</h2><p>'+esc(FB.msg)+'</p><div class="row"><button class="primary" data-fb-close>Back to the game</button></div>':
@@ -40,6 +42,10 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
   if(t.dataset.fbFun){FB.fun=+t.dataset.fbFun;renderFeedback();return;}
   if(t.dataset.fbClear){FB.clear=t.dataset.fbClear;renderFeedback();return;}
   const s=fbSummary(),txt=fbText(FB,s);
+  if(t.dataset.fbSend!==undefined&&!(fbCanSave()&&!FB_NOSAVE)){t.disabled=true;let ok=false;
+    try{const body=new URLSearchParams({'form-name':'feedback','bot-field':'',fun:String(FB.fun||''),clear:FB.clear||'',confused:FB.confused.slice(0,2000),better:FB.better.slice(0,2000),context:txt.slice(0,4000)});
+      const r=await fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:body.toString()});ok=r.ok;}catch(err){ok=false;}
+    if(ok){FB.sent=true;FB.msg='Your feedback was sent to the game’s maker.';}else{FB_NONET=true;FB.msg='Couldn’t send from here. Copy it or save it as a file instead.';}renderFeedback();return;}
   if(t.dataset.fbSend!==undefined){t.disabled=true;const ok=await fbSave({fun:FB.fun,clear:FB.clear,confused:FB.confused.slice(0,2000),better:FB.better.slice(0,2000),game:s,at:Date.now()},'items');
     if(ok){FB.sent=true;FB.msg='Your feedback was saved for the game’s maker.';}else{FB.msg='Couldn’t send from this view. Copy it or save it as a file instead.';}renderFeedback();return;}
   if(t.dataset.fbMail!==undefined){const a=document.createElement('a');a.href='mailto:'+encodeURIComponent(fbCfg().feedbackEmail)+'?subject='+encodeURIComponent('A Thousand Households: playtest feedback')+'&body='+encodeURIComponent(txt);a.click();FB.msg='Your mail app should open with your answers. If it doesn’t, use “Copy it”.';renderFeedback();return;}

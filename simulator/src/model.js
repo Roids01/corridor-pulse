@@ -78,7 +78,7 @@ function nurses(M,P,t,aws){if(!M.healthInit)initHealth(M);
   M.nurseSpend=P.nursing?M.nstud.filter(x=>x.extra).length*20000/12/M.money*(M.cpi/(M.cpi0||M.cpi)):0;}
 // each month, the chance a case three months behind ends in an eviction (most filings settle or are dismissed)
 // each month a filed case is open: judgment and eviction, or a settlement with a payment plan
-let EVICT=0.07,FILE_P=0.22,SETTLE_P=0.4;
+let EVICT=0.07,FILE_P=0.12,SETTLE_P=0.4;
 const SPEND_K=0.94;
 const DEFAULTS={nursing:false,ratios:false,cordon:false,rentcap:false,counsel:false,childcare:false,eitc:false,snap:false,vouchers:false,dorms:false,freecc:false,convert:false,arrivals:1,remote:false,auto:true,rate:3,incomeTax:15,corpTax:21,gov:20,benefit:40,ubi:0,minWage:40,freeFares:false,busLanes:false,mbta3a:false,override:false,training:false,seas:false,seawall:false};
 // MBTA Communities Act (Section 3A): multifamily zoning capacity as a share of each town's housing stock, by community type
@@ -781,7 +781,7 @@ function housing(M,P,t){regionMonth(M);if(M.zones)for(const z of M.zones)z.awayN
       const R=M.region,leave=R&&(best<0||bv>=h.rentL*h.size*0.97||rnd()<0.25*clampv(R.rr||1,0.5,2));
       if(leave){const d=regionDest(M,z,h);if(d){h.gone=1;z.leaving++;z.movedOut++;z.displacedOut++;z.yrDisplaced++;z.leftRegion=(z.leftRegion||0)+1;R.out++;R.where[d.name]=(R.where[d.name]||0)+1;(z.away=z.away||{})[d.name]=(z.away[d.name]||0)+1;(z.awayNow=z.awayNow||{})[d.name]=(z.awayNow[d.name]||0)+1;M.moves.push({h:h.uid,from:h.zone,to:-1,t,displaced:true,away:d.name,dc:d.c});if(M.moves.length>80)M.moves.shift();story(h,t,'Priced out of '+z.name+', where rent took '+Math.round(h.burden*100)+'% of income. Left for '+d.name+', where rents are lower');continue;}}
       if(best>=0&&bv<h.rentL*h.size*0.97){move(h,best,'Priced out of '+z.name+', where rent took '+Math.round(h.burden*100)+'% of income. Moved to '+Z[best].name,true);}
-      else if(!R&&!h.gone&&hu(h.uid,t*17+4)<0.3){h.gone=1;z.leaving++;z.movedOut++;z.displacedOut++;z.yrDisplaced++;story(h,t,'Priced out of '+z.name+', where rent took '+Math.round(h.burden*100)+'% of income, with nothing cheaper nearby. Moved in with family '+(M.net==='ma'?'out of state':'outside the area'));}
+      else if(!R&&!h.gone&&hu(h.uid,t*17+4)<0.15){h.gone=1;z.leaving++;z.movedOut++;z.displacedOut++;z.yrDisplaced++;story(h,t,'Priced out of '+z.name+', where rent took '+Math.round(h.burden*100)+'% of income, with nothing cheaper nearby. Moved in with family '+(M.net==='ma'?'out of state':'outside the area'));}
       continue;}
     const r=rnd()*(P.rentcap&&h.rentL<z.rentU*0.95?2:1);// a capped rent is worth keeping: fewer moves
     if(h.burden<0.22&&r<0.006){// moving up: wants a pricier, more central neighborhood
@@ -835,11 +835,14 @@ function housing(M,P,t){regionMonth(M);if(M.zones)for(const z of M.zones)z.awayN
   const avgR=Z.reduce((a,z)=>a+z.rentU,0)/Z.length;const ch=M.cpiHist,c12=ch.length>12?ch[ch.length-13]:ch[0];
   // rents track actual prices (a blend of the last year's inflation and expectations)
   const piR=0.5*M.piE+0.5*(Math.pow(M.cpi/c12,1/Math.max(1,Math.min(12,ch.length-1)))-1);
+  // and renters' incomes: over years, rents keep pace with what renters earn, not just with prices (otherwise housing gets steadily more affordable, which it hasn't)
+  const wH=M.wH=M.wH||[];{const g=[];for(const h of M.hh)if(h.renter&&!h.sub&&!h.dbl&&h.gross>0)g.push(h.gross);g.sort((a,b)=>a-b);wH.push(g.length?g[g.length>>1]:avgMonthlyWage(M));}if(wH.length>13)wH.shift();const wg=wH.length>=7?clampv(Math.pow(wH[wH.length-1]/wH[0],1/(wH.length-1))-1,-0.004,0.009):null;
+  const base=wg===null?piR+0.0006:0.5*piR+0.5*wg;
   for(let i=0;i<Z.length;i++){const z=Z[i],v=vac(i)/z.units,press=(z.demand-z.leaving*0.3)/z.units,wt=Math.min(1,z.units/25);// small places lean on the regional anchor
     // rents follow incomes, which grow with productivity as well as prices (recently about 1 point a year faster than inflation: Boston-area rents rose roughly 1.5–2.5% a year in 2025–26), plus local pressure
     // a whole neighboring city is a market far bigger than the slice simulated here: its rents follow the region more than its own few dozen moves
     const loc=z.town?0.4:1,anc=z.town?0.03:0.025;
-    let g=piR+0.0006+loc*wt*(0.0015*((z.v0||0.06)-v)/0.06+0.08*press)+anc*((z.rel||1)*avgR/z.rentU-1)+(M.shock.rentPush>0?0.0055:0);z.rentU*=1+clampv(g,-0.01,M.shock.rentPush>0?0.016:0.012);z.occ=occ[i];z.vacancy=v;}
+    let g=base+loc*wt*(0.0015*((z.v0||0.06)-v)/0.06+0.08*press)+anc*((z.rel||1)*avgR/z.rentU-1)+(M.shock.rentPush>0?0.0055:0);z.rentU*=1+clampv(g,-0.01,M.shock.rentPush>0?0.016:0.012);z.occ=occ[i];z.vacancy=v;}
   if(t%12===0){const top=Z.slice().sort((a,b)=>b.yrDisplaced-a.yrDisplaced)[0];const tot=Z.reduce((a,z)=>a+z.yrDisplaced,0);
     if(tot>0)logEv(M,tot+' households were priced out of their neighborhood this year'+(top.yrDisplaced?', most from '+top.name:''),tot>=10*M.nh/NH?'bad':'');
     for(const z of Z)z.yrDisplaced=0;}}
@@ -888,7 +891,7 @@ function applyShock(M,kind){CUR=M;const t=M.t;
 const HH_KEYS=['fb','lep','inel','dis','lowSS','ptx','tail','tailE','tailP','sp','vch','rfT','cash','lastCash','dbl','guests','case','rn','rentL','newb','arr','raft','pt','ccNeed','mbal','mrate','mpay','cc','uid','age','size0','skill','savings','wage','unemp','lastWage','perm','div','inc','res','zone','size','burden','bm','gross'];
 const F_KEYS3=['sec'];
 const F_KEYS=['zone','id','p','w','inv','cash','debt','L','expD','lastSales','vac','unfilled','age','rev','revAvg','out','sold','unmet','wb','energyCost','distress'];
-const M_KEYS=['traits','filedM','lawP','pmarks','wageTheft','wary','dAdj','t0c','mwScale','region','hall','school','gov2','rep','stateAid','evictHelpAll','roadPen','healthInit','nstud','nurseGap','nursesWorking','nursesNeeded','rnAll','travelNurses','travelSpend','healthCap','newRN','nclexPass','nclexFail','nurseSpend','crowd','loads','driveShare','driveShare0','cordonPaid','realHH','mspread','live','cutBack','careSpend','careGov','evictedNow','evictions','raftSpend','mortInit','bought','boughtNow','soldNow','mortAvg','mortPaid','enrollMult','ccEnrolled','ccSpend','wsDev','converted','campuses','bid','payroll','nh0','uid','departures','arrivals','formed','medicare','remoteOn','lock','cpi0','sea','wallStart','wallDone','repairSpend','repairLeft','devSpend','builtAll','townSpend','trainSpend','trainees','nh','nf','expBase','exports','imports','built3a','net','transitRiders','transitSpend','fareCost','carry','seed','sigma','place','money','t','t0','A','fid','r','cpi','energy','piE','lastRateLogged','mw','ngdpTrend','lastNGDP','potential','inRec','hotInfl','hiU','bankrMonth'];
+const M_KEYS=['traits','filedM','wH','lawP','pmarks','wageTheft','wary','dAdj','t0c','mwScale','region','hall','school','gov2','rep','stateAid','evictHelpAll','roadPen','healthInit','nstud','nurseGap','nursesWorking','nursesNeeded','rnAll','travelNurses','travelSpend','healthCap','newRN','nclexPass','nclexFail','nurseSpend','crowd','loads','driveShare','driveShare0','cordonPaid','realHH','mspread','live','cutBack','careSpend','careGov','evictedNow','evictions','raftSpend','mortInit','bought','boughtNow','soldNow','mortAvg','mortPaid','enrollMult','ccEnrolled','ccSpend','wsDev','converted','campuses','bid','payroll','nh0','uid','departures','arrivals','formed','medicare','remoteOn','lock','cpi0','sea','wallStart','wallDone','repairSpend','repairLeft','devSpend','builtAll','townSpend','trainSpend','trainees','nh','nf','expBase','exports','imports','built3a','net','transitRiders','transitSpend','fareCost','carry','seed','sigma','place','money','t','t0','A','fid','r','cpi','energy','piE','lastRateLogged','mw','ngdpTrend','lastNGDP','potential','inRec','hotInfl','hiU','bankrMonth'];
 function serialize(M,compact){const R=compact?(v=>v==null||!isFinite(v)?0:+(+v).toPrecision(6)):(v=>v==null?0:v);
   const o={v:3};const dc=v=>v!==null&&typeof v==='object'?JSON.parse(JSON.stringify(v)):v;for(const k of M_KEYS)o[k]=M[k]===undefined?null:dc(M[k]);
   o.cpiHist=M.cpiHist.slice(-13);o.shock=Object.assign({},M.shock);o.bank=Object.assign({},M.bank);o.gov=Object.assign({},M.gov);
