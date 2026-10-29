@@ -260,7 +260,7 @@ table.ind{width:100%;min-width:0;border-collapse:collapse;font-size:var(--fs-s);
 .card.hall .bmini{background:var(--paper2,var(--surface));border-color:var(--rule,var(--line))}
 @media (max-width:760px){.bg-tog{display:flex;width:100%;justify-content:space-between;align-items:baseline;gap:8px;text-align:left;margin:8px 0 4px;padding:10px 12px;border-radius:8px}.bg-tog b{font-weight:700}.bg-tog span{font-size:var(--fs-s);color:var(--muted);white-space:nowrap}.bg-tog::after{content:'▾';margin-left:6px}.bg-step.shut>.bg-tog::after{content:'▸'}.bg-step.shut>:not(.bg-tog){display:none!important}}
 .budafter{margin:12px 0;padding:10px 12px;border:1px solid var(--rule,var(--line));border-radius:8px}.budafter h4{margin:0 0 6px}.budafter h4 span{font-weight:400;color:var(--muted);font-size:var(--fs-s);margin-left:6px}.budafter table{width:100%;border-collapse:collapse;font-size:var(--fs-m);table-layout:fixed}.budafter tbody th{width:55%}.budafter td{overflow-wrap:anywhere}.budafter th,.budafter td{text-align:left;padding:5px 4px;border-top:1px solid var(--rule,var(--line));vertical-align:top}.budafter thead th{font-size:var(--fs-s);color:var(--muted);font-weight:600;border-top:0}.budafter th small{display:block;color:var(--muted);font-weight:400;font-size:var(--fs-s)}.budafter td small{color:var(--muted)}.ba-u{color:var(--accent);font-weight:700}.ba-d{color:var(--red);font-weight:700}.ba-s{color:var(--muted)}.ba-tot th{font-weight:600}
-.nb-pic{position:relative;flex:0 0 auto}.nb-face{position:absolute;right:-4px;bottom:-4px;width:22px;height:22px}.nb-face circle{fill:var(--surface);stroke:var(--muted);stroke-width:1.2}.nb-face circle.e{fill:var(--ink);stroke:none}.nb-face path{fill:none;stroke:var(--ink);stroke-width:1.3;stroke-linecap:round}.nb-face.f-good circle:not(.e){fill:var(--accent-soft);stroke:var(--accent)}.nb-face.f-bad circle:not(.e){fill:color-mix(in srgb,var(--red) 18%,var(--surface));stroke:var(--red)}
+.nb-pic{position:relative;flex:0 0 auto;align-self:start}.nb-face{position:absolute;right:-4px;bottom:-4px;width:22px;height:22px}.nb-face circle{fill:var(--surface);stroke:var(--muted);stroke-width:1.2}.nb-face circle.e{fill:var(--ink);stroke:none}.nb-face path{fill:none;stroke:var(--ink);stroke-width:1.3;stroke-linecap:round}.nb-face.f-good circle:not(.e){fill:var(--accent-soft);stroke:var(--accent)}.nb-face.f-bad circle:not(.e){fill:color-mix(in srgb,var(--red) 18%,var(--surface));stroke:var(--red)}
 .dmap{display:block;width:100%;max-width:420px;height:auto;margin:6px auto 2px}.dmap .dm-d{cursor:pointer}.dmap .dm-d path{stroke:var(--surface);stroke-width:1.5}.dmap .dm-d:hover path{stroke:var(--ink)}.dmap .dm-n{font:700 11px var(--f-mono,monospace);text-anchor:middle;fill:var(--ink);pointer-events:none;paint-order:stroke;stroke:var(--surface);stroke-opacity:.8;stroke-width:2.5px}.dmap .dm-pin circle{fill:var(--ink);stroke:var(--surface);stroke-width:1.5}.dmap .dm-pin text{font:700 7px sans-serif;fill:var(--surface);text-anchor:middle;pointer-events:none}.dm-key{text-align:center}
 .hh-room{display:block;width:100%;max-width:420px;height:auto;margin:4px auto 8px}.hh-room .fl{stroke:var(--rule,var(--line));stroke-width:2}.hh-room .lec{fill:var(--paper2,var(--surface));stroke:var(--ink);stroke-width:1.5}.hh-room .mic{fill:var(--ink)}.hh-room .q{fill:var(--muted)}
 .hh-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px}.hh-sp{display:grid;grid-template-columns:44px 1fr;gap:10px;padding:8px 10px;border:1px solid var(--rule,var(--line));border-radius:8px;background:var(--paper2,var(--surface))}.hh-sp p{margin:4px 0;font-size:var(--fs-m)}.hh-sp.res{border-color:var(--accent)}.hh-pic svg{width:44px;height:44px}.hh-org path{fill:var(--accent-soft);stroke:var(--ink);stroke-width:2}.hh-k{display:inline-flex;align-items:center;gap:4px;font-size:var(--fs-s);color:var(--muted)}.hh-k svg{width:14px;height:14px}
@@ -294,6 +294,14 @@ table.ind{width:100%;min-width:0;border-collapse:collapse;font-size:var(--fs-s);
 .lobby-lv{margin:0 0 18px}.lv-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;border-top:2px solid var(--ink);padding-top:6px;margin-bottom:8px}.lv-k{font-family:var(--f-mono);font-size:var(--fs-xs);letter-spacing:.08em;text-transform:uppercase;color:var(--ink);font-weight:600}.lv-d{font-size:var(--fs-s);color:var(--muted)}
 .lobby-lv.lv-none .lv-head{border-top-width:1px;border-top-color:var(--rule,var(--line))}.card.lobby .lobby-lv.lv-state .lobby-grid,.card.lobby .lobby-lv.lv-local .lobby-grid{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}.card.lobby .lobby-lv.lv-none .lobby-grid{grid-template-columns:minmax(0,1fr)}
 @media (max-width:760px){.card.lobby .lobby-lv .lobby-grid{grid-template-columns:minmax(0,1fr)}}
+.hm{margin-top:8px;font-size:var(--fs-s)}.hm-k{font-family:var(--f-mono);font-size:var(--fs-xs);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.hm-bar{display:flex;height:10px;border-radius:2px;overflow:hidden;background:var(--line);gap:2px}.hm-bar i{display:block;height:100%}
+.hm-h{background:var(--stamp,var(--red))}.hm-c{background:var(--serB,#7a4fc9)}.hm-t{background:var(--cC,var(--mark))}.hm-s{background:var(--muted)}.hm-l{background:var(--cA,var(--accent))}
+.hm dl{display:grid;grid-template-columns:1fr auto;gap:2px 12px;margin:6px 0 0}.hm dt{color:var(--ink)}.hm dt small{color:var(--muted);font-size:var(--fs-xs)}.hm dd{margin:0;text-align:right;font-family:var(--f-mono);font-size:var(--fs-s)}
+.hm .hm-tot{border-top:1px solid var(--rule,var(--line));padding-top:3px;font-weight:600}.hm dd.pos{color:var(--cA,var(--accent))}.hm dd.neg{color:var(--stamp,var(--red))}.hm-sw{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;vertical-align:0}.hm-n{margin:4px 0 0}
+.nb-month{margin-top:6px}.nb-month>summary{cursor:pointer;font-size:var(--fs-s);color:var(--cA,var(--accent))}
+.hh-after{border:1px solid var(--rule,var(--line));background:var(--paper2,var(--surface));padding:8px 12px;margin:8px 0 10px}.hh-after h4{margin:0 0 2px;font-size:var(--fs-m)}.hh-after h4 span{font-family:var(--f-mono);font-size:var(--fs-xs);color:var(--muted);font-weight:400;margin-left:6px}
+.hh-after ul{list-style:none;padding:0;margin:6px 0 0;display:flex;flex-direction:column;gap:4px}.hh-after li{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;font-size:var(--fs-s)}.hh-after .ha-d{font-family:var(--f-mono)}.hh-after .ha-d.pos{color:var(--cA,var(--accent))}.hh-after .ha-d.neg{color:var(--stamp,var(--red))}
 .polchg{border-left:3px solid var(--accent);background:var(--accent-soft);padding:8px 10px;border-radius:6px;font-size:var(--fs-m);margin:4px 0 10px}.polchg ul{margin:6px 0;padding-left:0;list-style:none}.polchg li{display:flex;justify-content:space-between;gap:8px;padding:2px 0}.polchg .note{margin:4px 0 0}button.fold.chg{color:var(--accent);font-weight:700}
 .chal-fold{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.chal-fold button{margin-left:auto}
 .etabs{display:flex;gap:6px;overflow-x:auto;margin:4px 0 2px;padding:2px 0 6px;scrollbar-width:thin}.etabs button{flex:0 0 auto;font-size:var(--fs-m);padding:7px 12px;border-radius:999px;white-space:nowrap}.etabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.etab-note{margin:0 0 10px}.etabs.more-r{-webkit-mask-image:linear-gradient(90deg,#000 80%,transparent);mask-image:linear-gradient(90deg,#000 80%,transparent)}.etabs.more-l.more-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 80%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 80%,transparent)}.etabs.more-l:not(.more-r){-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%);mask-image:linear-gradient(90deg,transparent,#000 12%)}@media (min-width:700px){.etabs{flex-wrap:wrap;overflow:visible}}.etab-off{display:none!important}
@@ -1706,28 +1714,28 @@ if(M.zones&&!M.traits)assignTraits(M);if(typeof econCycle==='function')econCycle
   // ---- household income ----
   const cf$=12*(M.money||1)/(M.cpi/(M.cpi0||M.cpi));// model units a month → today's dollars a year, at the prices the game started with
   const ubiAmt=P.ubi/100*avgMonthlyWage(M);let taxes=0,transfers=0,ssTot=0;const depRate=Math.max(0,M.r-0.02)*0.6/12;let depInt=0;
-  for(const h of M.hh){let gross=0;
+  for(const h of M.hh){let gross=0;h.bCc=0;h.bFa=0;h.bRt=0;h.bHo=0;h.bSp=0;/* this month's budget, for the household card */
     if(h.emp!==null)gross+=h.wage;else if(h.ret){const ss=h.dis||h.lowSS?tailSS(M,h):0.38*aws*Math.min(1.6,Math.max(0.6,h.skill));transfers+=ss;ssTot+=ss;h.savings+=ss;gross+=ss*0.85;h.savings-=ss*0.85;}else{h.unemp++;if(h.unemp<=12&&!h.inel&&!h.lastCash)transfers+=benefitAmt,h.savings+=benefitAmt;if(h.unemp===6)story(h,t,'Six months without work');}
     if(h.sp>0)gross+=h.sp*(M.mw||0);// the second adult’s pay or check
     if(P.eitc||P.snap){const x=antiPov(M,P,h,gross,cf$);if(x>0){gross+=x;transfers+=x;}}
     gross+=h.div||0;h.div=0;const di=h.savings>0?h.savings*depRate:0;depInt+=di;gross+=di;
-    const ben=h.emp===null&&!h.ret&&h.unemp<=12&&!h.inel&&!h.lastCash?benefitAmt:0,tax=(gross-(h.cash?h.wage:0))*P.incomeTax/100;taxes+=tax;h.gross=gross+ubiAmt+ben;h.inc=gross-tax+ubiAmt+ben;h.savings+=gross-tax+ubiAmt;transfers+=ubiAmt;}
+    const ben=h.emp===null&&!h.ret&&h.unemp<=12&&!h.inel&&!h.lastCash?benefitAmt:0,tax=(gross-(h.cash?h.wage:0))*P.incomeTax/100;taxes+=tax;h.bTx=tax;h.gross=gross+ubiAmt+ben;h.inc=gross-tax+ubiAmt+ben;h.savings+=gross-tax+ubiAmt;transfers+=ubiAmt;}
   // Social Security and Medicare are pay-as-you-go: a payroll tax on today's workers covers today's retirees
   {let wb=0;for(const h of M.hh)if(h.emp!==null)wb+=h.wage;const need=ssTot+(M.medicare||0),rate=wb>0?Math.min(0.3,need/wb):0;M.payroll=rate;
-    if(rate>0)for(const h of M.hh)if(h.emp!==null){const x=h.wage*rate;h.savings-=x;h.inc-=x;taxes+=x;}}
+    if(rate>0)for(const h of M.hh)if(h.emp!==null){const x=h.wage*rate;h.savings-=x;h.inc-=x;h.bTx=(h.bTx||0)+x;taxes+=x;}}
   // ---- childcare: working parents of children under five pay for care (half for part-timers); with the subsidy, no more than 7% of income ----
   {let spend=0,gov=0;for(const h of M.hh){const c=h.kids&&h.kids.length?careCost(M,h):0;h.ccNeed=c;if(!c||h.emp===null)continue;const need=c*(h.pt||h.ptx?0.5:1);
       // families on the lowest pay mostly lean on grandparents, neighbors and informal sitters rather than paying a center
-      const pay=P.childcare?Math.min(need,0.07*Math.max(0,h.gross||0)):(h.gross||0)<0.25*aws?Math.min(need,0.15*Math.max(0,h.gross||0)):need;h.savings-=pay;h.inc-=pay;spend+=need;gov+=need-pay;}
+      const pay=P.childcare?Math.min(need,0.07*Math.max(0,h.gross||0)):(h.gross||0)<0.25*aws?Math.min(need,0.15*Math.max(0,h.gross||0)):need;h.savings-=pay;h.inc-=pay;h.bCc=pay;spend+=need;gov+=need-pay;}
     M.careSpend=spend;M.careGov=gov;transfers+=gov;}
   if(M.zones&&M.transit){// who drives to work across places, and the congestion charge for those driving into the core
     const cord=new Set(P.cordon?CORDON[M.net||'corridor']:[]),fee=CORDON$*21/M.money*M.cpi/(M.cpi0||M.cpi);let drv=0,com=0,paid=0;
     for(const h of M.hh){if(h.emp===null||!h.firm||h.firm.zone<0||h.firm.zone===h.zone)continue;com++;if(byTransit(M,h))continue;drv++;
-      if(cord.has(M.zones[h.firm.zone].id)&&!cord.has(M.zones[h.zone].id)){const f=fee*remoteF(M,h.firm.sec);h.savings-=f;h.inc-=f;paid+=f;}}
+      if(cord.has(M.zones[h.firm.zone].id)&&!cord.has(M.zones[h.zone].id)){const f=fee*remoteF(M,h.firm.sec);h.savings-=f;h.inc-=f;h.bFa+=f;paid+=f;}}
     M.driveShare=com?drv/com:0;M.cordonPaid=paid;taxes+=paid;}
   if(M.zones){const fare=90/M.money*M.cpi;let n=0;for(const h of M.hh){h.rides=byTransit(M,h);if(h.rides)n++;}
     M.transitRiders=n;M.transitSpend=n*fare;// fares, or the state when fares are free, pay transit workers
-    if(P.freeFares){M.fareCost=n*fare;}else{for(const h of M.hh)if(h.rides){h.savings-=fare;h.inc-=fare;}taxes+=n*fare;M.fareCost=0;}}
+    if(P.freeFares){M.fareCost=n*fare;}else{for(const h of M.hh)if(h.rides){h.savings-=fare;h.inc-=fare;h.bFa+=fare;}taxes+=n*fare;M.fareCost=0;}}
   colleges(M,P,t,aws);
   if(M.zones){workspace(M,P,t,aws);towns(M,P,t,aws);if(M.hall&&typeof hallMonth==='function')hallMonth(M,P,t);if(M.school&&typeof schoolMonth==='function')schoolMonth(M,P,t);if(M.gov2&&typeof govMonth==='function')govMonth(M,P,t);if(M.rep&&typeof repMonth==='function')repMonth(M,P,t);if(typeof roleTrack==='function')roleTrack(M,t);climate(M,P,t);if(M.repairLeft>0){M.repairLeft--;if(!M.repairLeft)M.repairSpend=0;}}
   // ---- housing: renters pay rent, the overburdened move, better-off renters move up ----
@@ -1763,7 +1771,7 @@ if(M.zones&&!M.traits)assignTraits(M);if(typeof econCycle==='function')econCycle
       // anything still unspent goes to whoever has stock, without counting twice as turned away
       for(const f of picks){if(left<=0.0001)break;const u0=f.unmet;left-=buy(f,left);f.unmet=u0;}
       for(let j=0;j<6&&left>0.0001;j++){const f=pool[Math.floor(rnd()*pool.length)];if(f.inv<=0)continue;const u0=f.unmet;left-=buy(f,left);f.unmet=u0;}}
-    const spent=budget-left;h.savings-=spent;spentAll+=spent;
+    const spent=budget-left;h.savings-=spent;h.bSp=spent;spentAll+=spent;
     if(rnd()<(h.age>=65?0.003:0.0015)){const bill=(h.ret?0.4:1)*Math.max(0.3*aws,h.perm||0)*1.5*((h.gross||0)<0.2*aws?0.1:1);/* MassHealth covers most of a low-income family’s bill */medBills+=bill;h.savings-=bill;story(h,t,'A big medical bill: '+fmt$(bill));}
     if(h.savings<0.05*aws&&!h.broke){h.broke=true;story(h,t,'Savings ran out');}else if(h.savings>aws)h.broke=false;}
   // ---- exports: the rest of the world buys the region's services and goods, roughly paying for its imports ----
@@ -1873,7 +1881,7 @@ function owning(M,P,t){if(M.mspread!=null)M.mspread+=(MORT_SPREAD-M.mspread)/36;
     for(const h of M.hh){if(h.renter||h.age>=65||rnd()>0.68)continue;const left=0.25+0.75*rnd(),rate=0.028+0.035*rnd();h.mrate=rate;h.mbal=Z[h.zone].hp*h.size*0.8*left;h.mpay=annuity(h.mbal,rate,Math.round(MORT_YEARS*12*left));}}
   // payments go to the lenders: savers, in proportion to what they hold
   let paid=0,bought=0,sold=0,sumR=0,nR=0;
-  for(const h of M.hh){if(!(h.mbal>0))continue;const pay=Math.min(h.mpay,h.mbal*(1+h.mrate/12));h.mbal-=pay-h.mbal*h.mrate/12;h.savings-=pay;h.inc-=pay;paid+=pay;sumR+=h.mrate;nR++;
+  for(const h of M.hh){if(!(h.mbal>0))continue;const pay=Math.min(h.mpay,h.mbal*(1+h.mrate/12));h.mbal-=pay-h.mbal*h.mrate/12;h.savings-=pay;h.bHo=pay;h.inc-=pay;paid+=pay;sumR+=h.mrate;nR++;
     if(h.mbal<=1e-6){h.mbal=0;h.mpay=0;story(h,t,'Paid off the mortgage');}}
   // renters with a down payment buy when the monthly cost fits their income; higher rates price them out
   for(const h of M.hh){if(!h.renter||h.sub||h.ret||h.age<25||h.age>62||h.emp===null)continue;const z=Z[h.zone],price=z.hp*h.size,down=0.035*price;
@@ -1916,10 +1924,10 @@ function housing(M,P,t){regionMonth(M);if(M.zones)for(const z of M.zones)z.awayN
   // doubling up counts as one apartment in the market: the room they left is usually re-let, so it doesn't loosen rents or pull in movers
   const hostOf=new Map();if(M.traits)for(const h of M.hh)if(h.guests>0)hostOf.set(h.uid,h);
   for(const h of M.hh){if(!h.renter){h.burden=0;continue;}const z=Z[h.zone];
-    if(h.dbl){const host=hostOf.get(h.dbl);const share=0.45*h.rentL*h.size;h.savings-=share;h.inc-=share;if(host)host.savings+=share;h.burden=share/Math.max(0.01,h.gross||0.01);h.bm=0;continue;}
+    if(h.dbl){const host=hostOf.get(h.dbl);const share=0.45*h.rentL*h.size;h.savings-=share;h.bRt=share;h.inc-=share;if(host)host.savings+=share;h.burden=share/Math.max(0.01,h.gross||0.01);h.bm=0;continue;}
     const rent=h.sub?0.3*Math.max(0,h.gross||0):h.rentL*h.size;
     const gross=Math.max(0.01,h.inc+rent*0+(P.incomeTax/100)*(h.wage||0));
-    h.savings-=rent;h.inc-=rent;pool+=rent;if(h.vch){const g=Math.max(0,h.rentL*h.size-rent);pool+=g;vchCost+=g;}h.burden=rent/Math.max(0.01,h.gross||0.01);
+    h.savings-=rent;h.inc-=rent;h.bRt=rent;pool+=rent;if(h.vch){const g=Math.max(0,h.rentL*h.size-rent);pool+=g;vchCost+=g;}h.burden=rent/Math.max(0.01,h.gross||0.01);
     if(h.burden>0.5&&!(h.savings>18*rent)&&(!h.ret||rnd()<0.2))h.bm++;else if(h.burden<=0.5)h.bm=Math.max(0,h.bm-1);}// savings that cover a year and a half of rent buy time; older renters on fixed incomes hang on far longer before they're forced out
   // rent goes to landlords: half to shareholders, half spread over homeowners
   M.rentPool=pool;M.vchCost=vchCost;if(vchCost>0)M.gov.debt+=vchCost;// the state pays the landlord the rest of the rent
@@ -7346,7 +7354,7 @@ function streetPick(M,X,role){if(!STREET_SEL||STREET_SEL.role!==role)return'';co
   const z=M.zones[h.zone],rent=h.renter?(h.sub?'a subsidized apartment':'rent '+usd(M,rentOf(M,h))+' a month'):'owns their home',job=h.emp!==null?(h.firm&&typeof firmLabel==='function'?'works at '+firmLabel(h.firm):'working'):h.ret?(h.dis?'on disability':'retired'):'looking for work';
   const fol=(X.res||[]).find(r=>r.uid===h.uid),st=(h.story||[]).slice(-3).reverse();
   return'<div class="street-hh">'+portraitSVG(h)+'<div><b>'+esc(resName(h.uid))+'</b> <span class="chal-meta">'+esc(role==='hall'&&X.nd?nbOf(X,h):role==='school'?nbOf(M.hall,h):z.name+(role==='gov'?', '+govCounty(M,h)+' County':''))+'</span><br><span class="note">'+esc(hcapN(job))+' · '+esc(rent)+(h.kids&&h.kids.length?' · '+h.kids.length+' kid'+(h.kids.length>1?'s':''):'')+((h.arr||0)>=1?' · '+h.arr+' month'+(h.arr>1?'s':'')+' behind':'')+'</span>'+(()=>{const tg=[];if(h.dbl)tg.push('Lives with another family, splitting their rent');if(h.guests>0)tg.push('Shares the apartment with '+(h.guests>1?h.guests+' other families':'another family'));if(h.cash)tg.push('Paid in cash: no pay stub');if(h.inel)tg.push('Can’t use federal programs like unemployment insurance');if(h.lep)tg.push('Needs an interpreter to deal with the city');return tg.length?'<span class="hh-tags">'+tg.map(x=>'<i>'+esc(x)+'</i>').join('')+'</span>':'';})()+
-    (st.length?'<ul>'+st.map(s=>'<li>'+esc(s.txt)+'</li>').join('')+'</ul>':'')+(fol?'<span class="note">One of the five neighbors you follow; their diary is with the others.</span>':'')+'</div><button type="button" class="link" data-street-close aria-label="Close">×</button></div>';}
+    (st.length?'<ul>'+st.map(s=>'<li>'+esc(s.txt)+'</li>').join('')+'</ul>':'')+(typeof hhMonthHTML==='function'?hhMonthHTML(M,h):'')+(fol?'<span class="note">One of the five neighbors you follow; their diary is with the others.</span>':'')+'</div><button type="button" class="link" data-street-close aria-label="Close">×</button></div>';}
 
 // ---- what the official numbers miss ----
 function hiddenPanel(M,hh,where){if(!M.traits||!hh.length||typeof hiddenNumbers!=='function')return'';const x=hiddenNumbers(M,hh),p=v=>Math.round(v*100)+'%';
@@ -7400,10 +7408,11 @@ function whoPic(w){w=String(w||'');if(!w||typeof portraitSVG!=='function')return
 function nbFace(m){const mouth=m==='good'?'M5.5 10.2q2.5 2.2 5 0':m==='bad'?'M5.5 11.4q2.5-2.2 5 0':m==='gone'?'M5.8 10.8h4.4':'M5.8 10.8h4.4',lab=m==='good'?'Things are looking up':m==='bad'?'A hard stretch':m==='gone'?'Moved away':'Getting by';
   return'<svg class="nb-face f-'+m+'" viewBox="0 0 16 16" role="img" aria-label="'+lab+'"><title>'+lab+'</title><circle cx="8" cy="8" r="7"/><circle cx="5.8" cy="6.6" r=".9" class="e"/><circle cx="10.2" cy="6.6" r=".9" class="e"/><path d="'+mouth+'"/></svg>';}
 function neighborCards(M,X,res,when,intro){if(!res||!res.length)return'';const idx=new Map();for(const h of M.hh)if(res.some(r=>r.uid===h.uid))idx.set(h.uid,h);
-  return'<h3>Five neighbors</h3><p class="note">'+esc(intro)+'</p><div class="nb-list">'+res.map(r=>{const h=idx.get(r.uid)||{uid:r.uid,age:40},dy=r.diary||[];
+  return'<h3>Five neighbors</h3><p class="note">'+esc(intro)+'</p>'+(typeof hhAfterHTML==='function'?hhAfterHTML(M,X,X===M.gov2?'you signed the budget':X===M.rep?'the budget vote':'your last budget'):'')+'<div class="nb-list">'+res.map(r=>{const h=idx.get(r.uid)||{uid:r.uid,age:40},dy=r.diary||[];
     const last=dy.find(e=>e.kind==='good'||e.kind==='bad'||e.kind==='warn'),mood=!r.here?'gone':last?(last.kind==='good'?'good':'bad'):'calm';
+    const hm=r.here&&idx.get(r.uid)&&typeof hhMonthHTML==='function'?hhMonthHTML(M,idx.get(r.uid)):'';
     return'<div class="nb'+(r.here?'':' gone')+'"><div class="nb-pic">'+portraitSVG(h)+nbFace(mood)+'</div><div class="nb-b"><div><b>'+esc(r.name)+'</b> <span class="chal-meta">'+esc(r.nb)+(r.county&&r.county!==r.nb?', '+esc(r.county)+' County':'')+'</span></div><span class="note nb-d">'+esc(hcapN(r.desc))+(r.met?' · spoke at a hearing':'')+(!r.here?' · moved away':'')+'</span>'+
-      (dy.length?'<ol class="diary">'+dy.slice(0,3).map(e=>'<li class="'+e.kind+'"><time>'+esc(when(e.t))+'</time> '+esc(e.txt)+(e.why?'<span class="why">Why: '+esc(e.why)+'</span>':'')+'</li>').join('')+'</ol>'+(dy.length>3?'<details class="diary-more"><summary>Earlier</summary><ol class="diary">'+dy.slice(3).map(e=>'<li class="'+e.kind+'"><time>'+esc(when(e.t))+'</time> '+esc(e.txt)+(e.why?'<span class="why">Why: '+esc(e.why)+'</span>':'')+'</li>').join('')+'</ol></details>':''):'<span class="note nb-d">Nothing in the diary yet.</span>')+'</div></div>';}).join('')+'</div>';}
+      (dy.length?'<ol class="diary">'+dy.slice(0,3).map(e=>'<li class="'+e.kind+'"><time>'+esc(when(e.t))+'</time> '+esc(e.txt)+(e.why?'<span class="why">Why: '+esc(e.why)+'</span>':'')+'</li>').join('')+'</ol>'+(dy.length>3?'<details class="diary-more"><summary>Earlier</summary><ol class="diary">'+dy.slice(3).map(e=>'<li class="'+e.kind+'"><time>'+esc(when(e.t))+'</time> '+esc(e.txt)+(e.why?'<span class="why">Why: '+esc(e.why)+'</span>':'')+'</li>').join('')+'</ol></details>':''):'<span class="note nb-d">Nothing in the diary yet.</span>')+(hm?'<details class="nb-month"><summary>Their month in dollars</summary>'+hm+'</details>':'')+'</div></div>';}).join('')+'</div>';}
 
 // ---- an icon for each inbox line, so a long list can be scanned ----
 const IB_ICON=[[/school|teacher|student|class size|superintendent|English learner/i,'school','M3 4h8v8H3zM11 4l4 2v8l-4-2M5 7h4M5 9h4'],[/rent|evict|apartment|housing|homes?\b|landlord|tenant|shelter/i,'housing','M2 8l6-5 6 5M4 7v7h8V7M7 14v-4h2v4'],
@@ -8902,6 +8911,32 @@ setTimeout(()=>{try{if(!howtoSeen()&&typeof MODE!=='undefined'&&!MODE&&!(typeof 
   const set=on=>{document.body.classList.toggle('policy-open',on);fab.setAttribute('aria-expanded',String(on));if(on){const f=ap.querySelector('input,button:not(.pol-close)');if(f)f.focus({preventScroll:true});}};
   fab.addEventListener('click',()=>set(!document.body.classList.contains('policy-open')));x.addEventListener('click',()=>{set(false);fab.focus();});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('policy-open'))set(false);});})();
+
+// ---- a household's month in dollars, and what a budget did to the households you follow ----
+function hhMonth(M,h){if(!h||h.bSp===undefined)return null;const th=Math.max(0,(h.gross||0)-(h.bTx||0)),home=(h.bRt||0)+(h.bHo||0);
+  const rows=[['Housing',home,h.renter?(h.dbl?'their share of another family’s rent':h.sub?'subsidized rent':'rent'):h.bHo?'mortgage':'owned outright'],['Childcare',h.bCc||0,''],['Getting around',h.bFa||0,'fares and tolls'],['Food and everything else',h.bSp||0,'']];
+  const out=rows.reduce((a,r)=>a+r[1],0);return{th,rows,out,left:th-out};}
+function hhMonthHTML(M,h){const m=hhMonth(M,h);if(!m)return'';const tot=Math.max(m.th,m.out,0.0001),pct=v=>Math.max(0,Math.min(100,v/tot*100)).toFixed(1);
+  const cls=['hm-h','hm-c','hm-t','hm-s'];
+  return'<div class="hm" aria-label="Their month in dollars"><div class="hm-k">Their month</div><div class="hm-bar" aria-hidden="true">'+m.rows.map((r,i)=>r[1]>0?'<i class="'+cls[i]+'" style="width:'+pct(r[1])+'%"></i>':'').join('')+(m.left>0?'<i class="hm-l" style="width:'+pct(m.left)+'%"></i>':'')+'</div>'+
+    '<dl><dt>Take-home pay'+(h.emp===null?(h.ret?' (retirement income)':' (benefits)'):'')+'</dt><dd>'+usd(M,m.th)+'</dd>'+m.rows.filter(r=>r[1]>0).map((r,i)=>'<dt><span class="hm-sw '+cls[m.rows.indexOf(r)]+'"></span>'+r[0]+(r[2]?' <small>'+esc(r[2])+'</small>':'')+'</dt><dd>−'+usd(M,r[1])+'</dd>').join('')+
+    '<dt class="hm-tot">'+(m.left>=0?'Left over':'Short, from savings')+'</dt><dd class="hm-tot '+(m.left>=0?'pos':'neg')+'">'+(m.left>=0?'':'−')+usd(M,m.left)+'</dd></dl>'+
+    ((h.savings||0)>0&&m.out>0?'<p class="note hm-n">Savings would cover about '+Math.max(0,Math.round(h.savings/m.out))+' month'+(Math.round(h.savings/m.out)===1?'':'s')+' of these costs.</p>':'<p class="note hm-n">No savings to fall back on.</p>')+'</div>';}
+// snapshot the followed households when a budget passes; the people tab shows then → now
+function hhSnap(M,X){if(!X||!X.res)return;const idx=new Map();for(const h of M.hh)idx.set(h.uid,h);
+  X.hhSnap={t:M.t,rows:X.res.filter(r=>r.here!==false).map(r=>{const h=idx.get(r.uid),m=hhMonth(M,h);return m?{uid:r.uid,name:r.name,left:m.left,th:m.th,home:m.rows[0][1],emp:h.emp!==null,zone:h.zone}:null;}).filter(Boolean)};}
+function hhAfterHTML(M,X,what){const S=X&&X.hhSnap;if(!S||M.t-S.t<3)return'';const idx=new Map();for(const h of M.hh)idx.set(h.uid,h);const mo=M.t-S.t;
+  const rows=S.rows.map(o=>{const h=idx.get(o.uid);if(!h||h.zone!==o.zone)return'<li><b>'+esc(o.name)+'</b><span class="chal-meta">moved away</span></li>';const m=hhMonth(M,h);if(!m)return'';const d=m.left-o.left,why=[];
+    if(o.emp&&h.emp===null)why.push('lost a job');else if(!o.emp&&h.emp!==null)why.push('found work');else if(Math.abs(m.th-o.th)>=Math.max(0.0001,Math.abs(o.th)*0.04))why.push('pay '+(m.th>o.th?'up':'down')+' '+usd(M,Math.abs(m.th-o.th)));
+    if(Math.abs(m.rows[0][1]-o.home)>=Math.max(0.0001,o.home*0.03))why.push((h.renter?'rent':'housing')+' '+(m.rows[0][1]>o.home?'up':'down')+' '+usd(M,Math.abs(m.rows[0][1]-o.home)));
+    const small=Math.abs(d)<Math.max(0.0001,Math.abs(o.th)*0.01);
+    return'<li><b>'+esc(o.name)+'</b><span class="ha-d '+(small?'':d>0?'pos':'neg')+'">'+(small?'about the same':(d>0?'+':'−')+usd(M,Math.abs(d))+' a month')+'</span>'+(why.length?'<span class="chal-meta">'+esc(why.join(' · '))+'</span>':'')+'</li>';}).join('');
+  return rows?'<div class="hh-after"><h4>Since '+esc(what)+' <span>'+mo+' months on</span></h4><p class="note">What each household you follow has left at the end of the month, then and now. Your budget is one cause among many: jobs, rents and prices move on their own.</p><ul>'+rows+'</ul></div>':'';}
+// take the snapshot whenever a budget is final, in every job
+if(typeof hallSubmit==='function'){const f=hallSubmit;hallSubmit=function(M,H){const r=f.apply(this,arguments);try{hhSnap(M,H);}catch(e){}return r;};}
+if(typeof govSign==='function'){const f=govSign;govSign=function(M,G){const r=f.apply(this,arguments);try{hhSnap(M,G);}catch(e){}return r;};}
+if(typeof repBudget==='function'){const f=repBudget;repBudget=function(M,R){const r=f.apply(this,arguments);try{hhSnap(M,R);}catch(e){}return r;};}
+if(typeof scSubmit==='function'){const f=scSubmit;scSubmit=function(M,SC){const r=f.apply(this,arguments);try{hhSnap(M,SC);}catch(e){}return r;};}
 
 // ===== Dashboard =====
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];

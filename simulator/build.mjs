@@ -33,6 +33,7 @@ export const CORE = [
   "report.js",              // industries card and "what did it do?" reports
   "data/history.js",        // 2019-2024 data and events
   "family.js", "share.js", "history-check.js", "tour.js", "challenges.js", "art.js", "extras.js", "street.js", "mapstory.js", "econ.js", "econtabs.js", "apmode.js", "ledger-ui.js", "hall-ui.js", "school-ui.js", "gov-ui.js", "house-ui.js", "lobby.js", "rolecharts.js", "feedback.js", "howto.js",
+  "hhmoney.js",             // a household's month in dollars
   "ui.js"                   // the dashboard; starts everything
 ];
 const SITE_ONLY = ["site.js"]; // street map, live MBTA, live Corridor Pulse data
