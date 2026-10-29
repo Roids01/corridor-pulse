@@ -1,0 +1,11 @@
+# A Thousand Households on its own site. In Netlify, set this project's base directory to "game";
+# Netlify then reads this file instead of the one at the top of the repository (which publishes Corridor Pulse).
+[build]
+  publish = "."
+  command = ""
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"

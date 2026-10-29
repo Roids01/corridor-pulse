@@ -80,6 +80,9 @@ export function buildSite() {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const site = buildSite();
   writeFileSync(join(here, "index.html"), site);
+  // the game on its own website: ../game is what the athousandhouseholds Netlify project publishes (base directory "game")
+  mkdirSync(join(here, "..", "game"), { recursive: true });
+  writeFileSync(join(here, "..", "game", "index.html"), buildPortable());
   let msg = "simulator/index.html " + Math.round(site.length / 1024) + " KB";
   if (process.argv.includes("--standalone")) {
     mkdirSync(join(here, "dist"), { recursive: true });
