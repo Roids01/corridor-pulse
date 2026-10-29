@@ -24,7 +24,15 @@ const GLOSSARY=[
   ['RAFT','Residential Assistance for Families in Transition: the state’s emergency help with back rent.'],
   ['SAFER grant','A federal grant that pays for new firefighters for three years. After that, the city pays.'],
   ['MBTA Communities','A 2021 state law requiring cities and towns near transit to zone for multifamily housing.'],
-  ['receivership','When the state takes over a city’s finances. Chelsea was in receivership from 1991 to 1995.']];
+  ['receivership','When the state takes over a city’s finances. Chelsea was in receivership from 1991 to 1995.'],
+  ['MCAS','The Massachusetts Comprehensive Assessment System: the state’s tests in grades 3 to 8 and 10. Since a 2024 ballot question, passing it is no longer required to graduate.'],
+  ['IEP','Individualized Education Program: the written plan, required by federal law, for each student in special education.'],
+  ['chronic absenteeism','Missing 10% or more of school days, about 18 a year, for any reason.'],
+  ['charter schools','A public school run independently of the district under a state charter. Tuition for each student who goes follows them out of the district’s budget; the state reimburses part of it for a few years.'],['charter school','A public school run independently of the district under a state charter. Tuition for each student who goes follows them out of the district’s budget; the state reimburses part of it for a few years.'],
+  ['out-of-district','A special education placement outside the district’s own schools, when they can’t meet a student’s needs. The district pays the tuition and the transportation.'],
+  ['instructional coach','A veteran teacher whose whole job is helping other teachers improve: watching lessons, modeling them, planning with new teachers.'],
+  ['surtax','The 4% tax on yearly income above about $1 million (adjusted each year) that voters approved in 2022. The money goes to education and transportation.'],
+  ['local aid','Money the state sends cities and towns each year, mostly Chapter 70 school aid and unrestricted general government aid.']];
 const GLOSS_RE=new RegExp('\\b('+GLOSSARY.map(g=>g[0].replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).sort((a,b)=>b.length-a.length).join('|')+')\\b','i');
 // mark the first appearance of each term in already-escaped text; one popover explains it
 function gloss(html,seen){seen=seen||new Set();return html.replace(new RegExp(GLOSS_RE.source,'gi'),m=>{const g=GLOSSARY.find(x=>x[0].toLowerCase()===m.toLowerCase());if(!g||seen.has(g[0]))return m;seen.add(g[0]);return'<button type="button" class="term" data-term="'+g[0]+'">'+m+'</button>';});}
