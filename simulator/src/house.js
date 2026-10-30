@@ -60,8 +60,8 @@ function repCases(M,R,t){const hh=repHH(M,R);const n=1+(rRnd(R)<0.5?1:0);
     else c={k:'heat',txt:nm+' in '+z.name+' has had no heat for a week and the landlord won’t answer.',act:'Call the local board of health',uid:h.uid};
     if(R.cases.some(x=>!x.done&&x.k===c.k&&(x.zi===c.zi&&c.zi!==undefined||x.uid===c.uid&&c.uid!==undefined)))continue;c.id=R.cid++;c.t=t;R.cases.unshift(c);}
   R.cases=R.cases.filter(c=>t-c.t<4).slice(0,8);}
-function repHelp(M,R,id){const c=R.cases.find(x=>x.id===id);if(!c||c.done)return'';const used=R.cases.filter(x=>x.done&&x.doneT===M.t).length;if(used>=3)return'Your two staffers have three cases going this month already.';
-  c.done=true;c.doneT=M.t;const ok=rRnd(R)<(c.k==='town'?0.5+R.trust*0.4:0.75);c.ok=ok;
+function repHelp(M,R,id){const c=R.cases.find(x=>x.id===id);if(!c||c.done)return'';const used=R.cases.filter(x=>x.done&&x.doneT===M.t).length;const cap=3+(typeof repStaffBonus==='function'?repStaffBonus(R,'cap'):0);if(used>=cap)return'Your office has '+cap+' cases going this month already.';
+  c.done=true;c.doneT=M.t;const ok=rRnd(R)<(c.k==='town'?0.5+R.trust*0.4:0.75)+(typeof repStaffBonus==='function'?repStaffBonus(R,'cases'):0);c.ok=ok;
   const h=c.uid!==undefined?M.hh.find(x=>x.uid===c.uid):null;
   if(ok){if(h){if(c.k==='rent'){h.arr=0;h.savings+=Math.max(0,-h.savings);}if(c.k==='job'){h.savings+=2*(h.lastWage||0.5);}if(c.k==='job'&&!h.trained)h.trained=6;}
     if(c.k==='town'){const z=M.zones[c.zi];z.boost=(z.boost||0)+0.03;}R.helped++;R.helpedSet=(R.helpedSet||[]).concat(h?[h.uid]:[]).slice(-60);}

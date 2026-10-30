@@ -11,7 +11,7 @@ const SIG={air:{name:'air filters and sound walls for schools near highways',bil
   counsel:{name:'a right to a lawyer in eviction cases',bill:'counsel',lead:{House:-0.1,Senate:0.4}},
   bus:{name:'fare-free buses on the routes through your district',bill:'freebus',lead:{House:-0.2,Senate:0.2}},
   nurses:{name:'more nursing faculty and clinical placements',bill:'nurses',lead:{House:0.6,Senate:0.6}}};
-const sigOdds=(R)=>{const s=R.sig;if(!s)return 0;return clampv(0.08+s.support*0.07+R.trust*0.2+(R.chair?0.15:0)+(SIG[s.k].lead[R.chamber]||0)*0.2+(s.weak?0.12:0)+(s.push?0.12:0)+(R.flags&&R.flags.giveaway===1?0.1:0),0.03,0.85)*(R.party&&typeof polBill==='function'?Math.min(1,polBill(R)+0.15):1);};
+const sigOdds=(R)=>{const s=R.sig;if(!s)return 0;return clampv(0.08+s.support*0.07+R.trust*0.2+(R.chair?0.15:0)+(SIG[s.k].lead[R.chamber]||0)*0.2+(s.weak?0.12:0)+(s.push?0.12:0)+(R.flags&&R.flags.giveaway===1?0.1:0)+(typeof repStaffBonus==='function'?repStaffBonus(R,'bill'):0),0.03,0.85)*(R.party&&typeof polBill==='function'?Math.min(1,polBill(R)+0.15):1);};
 
 const LEGIS_SCENES=[
   // ---- the signature bill: one idea, a whole session ----
