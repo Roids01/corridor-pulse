@@ -702,3 +702,18 @@ test("help for low-income families: a bigger earned income credit, SNAP outreach
   assert.ok(S.BILLS.some((b) => b.id === "eitc") && S.BILLS.some((b) => b.id === "vouchers"), "the governor can file them");
   assert.ok(base.hh.some((h) => h.sp > 0), "some two-adult households on the low-income tail have a second income");
 });
+
+test("A copied game plays like the original, and a forecast leaves the real game alone", () => {
+  const mk = () => { const M = S.newModel(Object.assign({ seed: 31 }, PLACES.corridor(), { nh: 1500 })), P = Object.assign({}, S.DEFAULTS); for (let i = 0; i < 2; i++) S.step(M, P); S.eraStart(M, M.zones.findIndex((z) => z.id === "chelsea"), "present", { diff: "normal" }); M.hall.pending = null; for (let i = 0; i < 2; i++) { S.step(M, P); M.hall.pending = null; } return [M, P]; };
+  const [M, P] = mk(), [M2, P2] = mk();
+  const C = S.cloneModel(M);
+  for (let i = 0; i < 2; i++) { S.step(M2, P2); M2.hall.pending = null; S.step(C, P); C.hall.pending = null; }
+  assert.ok(Math.abs(C.hall.approval - M2.hall.approval) < 0.04, "copy approval " + C.hall.approval + " vs " + M2.hall.approval);
+  const job = S.fcStart(M, P, "city", 2); while (!S.fcTick(job, M)); M.hall.fc = S.fcMemo(job, M);
+  assert.equal(M.hall.fc.rows.length, 4); assert.ok(M.hall.fc.rows.every((r) => isFinite(r.lo) && isFinite(r.hi) && r.lo <= r.hi));
+  const s0 = M.seed, h0 = M.hall.seed; assert.equal(M.t, job.t);
+  S.step(M, P); assert.equal(M.hall.fc.t, job.t);
+  const [M3, P3] = mk(); S.step(M3, P3);
+  assert.equal(M.seed, M3.seed, "the forecast did not touch the real dice"); assert.equal(M.hall.seed, M3.hall.seed);
+  assert.ok(s0 && h0);
+});

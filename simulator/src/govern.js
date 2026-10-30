@@ -342,7 +342,7 @@ function hallMonth(M,P,t){const H=M.hall;if(!H||H.over)return;const z=M.zones[H.
   z.upzone=!!H.upzone;z.lanes=!!H.lanes;if(z.lanes!==!!H.lanesOn){H.lanesOn=z.lanes;M.transit.forceTT=true;}
   for(const r of H.req)if(r.status==='waiting'&&t>=r.due)hallAnswer(M,H,r);
   H.W=hallWage(M);if(!H.ref)H.ref={levy:H.rev0.levy/H.W0,rent:H.rent0/H.W0,q:Object.assign({},H.q0)};const R=H.ref,a=0.03;
-  R.levy+=(H.rev.levy/H.W-R.levy)*a;R.rent+=(z.rentU/H.W-R.rent)*a;if(H.cls){const rs=resShareOf(H.cls);R.res=(R.res===undefined?rs:R.res)+(rs-R.res)*a;}R.env=(R.env===undefined?50:R.env)+((H.env||50)-(R.env===undefined?50:R.env))*a;for(const d of DEPTS)R.q[d.k]+=(H.q[d.k]-R.q[d.k])*a;
+  R.levy+=(H.rev.levy/H.W-R.levy)*a;R.rent+=(z.rentU/H.W-R.rent)*a;if(H.cls){const rs=resShareOf(H.cls);const r0=R.res==null||!isFinite(R.res)?rs:R.res;R.res=r0+(rs-r0)*a;}R.env=(R.env===undefined?50:R.env)+((H.env||50)-(R.env===undefined?50:R.env))*a;for(const d of DEPTS)R.q[d.k]+=(H.q[d.k]-R.q[d.k])*a;
   hallMood(M,H);for(const b of H.board)b.trust=clampv(b.trust+(b.mood>0.05?0.006:b.mood<-0.1?-0.006:0),0,1);
   if(mo===3&&H.pending&&H.pending.kind==='event'&&typeof eventChoose==='function')eventChoose(M,H,0);
   // the calendar: budget in spring, the fiscal year in July, elections
