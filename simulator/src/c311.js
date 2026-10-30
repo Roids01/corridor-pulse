@@ -65,7 +65,7 @@ function c311Month(M,H,t){if((H.yearOf||2026)<2005)return;// before 311 lines, c
   // new requests: the real-scale volume, and the ones that reach your desk
   const w=mix311(M,H,t),tw=w.reduce((a,b)=>a+b,0),sh0=T311.reduce((a,T)=>a+T.share,0);
   // the real-scale count follows the season's mix (spring potholes, summer rodents, winter snow and heat), normal month-to-month swings, and repeat calls when things sit
-  const real=Math.round((H.realHH||1)*R311_RATE/12*Math.pow(tw/sh0,0.8)*(0.95+hallRnd(H)*0.1)*(mo===7?1.08:1)*(1+Math.min(0.4,over.length*0.03)));
+  const real=Math.round((H.realHH||1)*R311_RATE/12*clampv(Math.pow(tw/sh0,0.5),0.85,1.2)*(0.95+hallRnd(H)*0.1)*(mo===7?1.08:1)*(1+Math.min(0.4,over.length*0.03)));
   S.prevBy=S.by||null;S.by=T311.map((T,i)=>[T.k,Math.round(real*w[i]/tw)]).sort((a,b)=>b[1]-a[1]);
   const n=Math.max(2,Math.min(9,Math.round(4.3*tw/0.99+(hallRnd(H)-0.5)*2)));
   const st=streets311(M,H),hh=M.hh.filter(h=>h.zone===H.z);
