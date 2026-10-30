@@ -317,7 +317,7 @@ function storyMonth(M,H,t){if(!H.flags)return;rebuildMonth(M,H);if(typeof chelse
     const ok=SCENES.filter(s=>!H.seen.includes(s.id)&&(!s.era||s.era===H.era)&&!(s.notEra&&s.notEra.includes(H.era))&&(s.at!==undefined?m>=s.at&&m<=s.at+6&&(!s.when||!!s.when(M,H)):gap>=(s.pri?1:2)&&!!(s.when&&s.when(M,H))));
     // the era's own scheduled scenes come first, then its follow-ups, then the scenes any era can have
     const alt=ok.filter(s=>s.alt);// the newer storylines take turns with the original ones
-    const sc=ok.filter(s=>s.at!==undefined).sort((a,b)=>a.at-b.at||(b.era?1:0)-(a.era?1:0))[0]||ok.find(s=>s.pri)||(alt.length&&(H.sinceAlt||0)>=2?alt[0]:null)||ok.find(s=>s.era&&!s.alt)||ok.find(s=>s.era)||ok[0];
+    const sc=ok.filter(s=>s.at!==undefined).sort((a,b)=>a.at-b.at||(b.era?1:0)-(a.era?1:0))[0]||(alt.length&&(H.sinceAlt||0)>=4?alt[0]:null)||ok.find(s=>s.pri)||(alt.length&&(H.sinceAlt||0)>=2?alt[0]:null)||ok.find(s=>s.era&&!s.alt)||ok.find(s=>s.era)||ok[0];if(sc)H.sinceAlt=sc.alt?0:(H.sinceAlt||0)+1;
     if(sc){H.pending={kind:'scene',id:sc.id,t};H.seen.push(sc.id);H.lastSceneT=t;H.sinceAlt=sc.alt?0:(H.sinceAlt||0)+1;}}
   else if(H.pending.kind==='scene'&&t-H.pending.t>=1)sceneChoose(M,H,0);
   else if(H.pending.kind==='intro'&&t-H.pending.t>=1)H.pending=null;

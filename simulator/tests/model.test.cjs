@@ -717,3 +717,16 @@ test("A copied game plays like the original, and a forecast leaves the real game
   assert.equal(M.seed, M3.seed, "the forecast did not touch the real dice"); assert.equal(M.hall.seed, M3.hall.seed);
   assert.ok(s0 && h0);
 });
+
+test("City Hall tracks access for residents with disabilities, and curb ramps improve it", () => {
+  const M = S.newModel(Object.assign({ seed: 31 }, PLACES.corridor(), { nh: 1500 })), P = Object.assign({}, S.DEFAULTS);
+  for (let i = 0; i < 2; i++) S.step(M, P);
+  S.eraStart(M, M.zones.findIndex((z) => z.id === "chelsea"), "present", { diff: "normal" });
+  const H = M.hall; H.pending = null; S.step(M, P); H.pending = null;
+  assert.ok(H.access > 30 && H.access < 45, "Chelsea starts with hard-to-navigate streets: " + H.access);
+  assert.ok((H.staff || []).some((s) => s.k === "ada"), "an ADA coordinator is on staff");
+  const a0 = H.access; (H.effUsed = H.effUsed || []).push("curbramps", "adaplan");
+  for (let i = 0; i < 12; i++) { S.step(M, P); H.pending = null; }
+  assert.ok(H.access > a0 + 2, "a year of curb ramps and a transition plan helps: " + a0 + " -> " + H.access);
+  assert.ok(S.adaHTML(M, H).includes("Getting around"));
+});
