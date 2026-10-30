@@ -104,7 +104,7 @@ function renderHall(){const el=$('hall-card');if(!el)return;const M=A.M,H=M.hall
   h+='</div><div class="hall-sec" data-tab="staff">'+(typeof fcHTML==='function'&&!M.school?fcHTML(M,H,'city'):'')+(typeof adaHTML==='function'&&!M.school?adaHTML(M,H):'')+(H.staff?staffSection(M,H):'');h+='</div><div class="hall-sec" data-tab="groups">';if(H.orgs)h+=orgsSection(M,H);h+='</div><div class="hall-sec" data-tab="c311">';if(H.orgs)h+=c311Section(M,H);h+='</div><div class="hall-sec" data-tab="asks">';
   // asks
   h+=asksSection(M,H);
-  h+='</div><div class="hall-sec" data-tab="about">'+govNote;
+  h+='</div><div class="hall-sec" data-tab="about">'+(typeof srcHTML==='function'?srcHTML('city'):'')+''+govNote;
   // who owns what
   h+='<h3>Who owns what in '+esc(H.name)+'</h3><ul class="hall-own">'+hallOwners(M,H).map(([o,w])=>'<li><b>'+esc(o)+'</b>'+(OWN_WHO[o]?' <span class="chal-meta">'+esc(OWN_WHO[o])+'</span>':'')+': '+esc(w)+'</li>').join('')+'</ul>';
   if(typeof briefing==='function'&&(!H.era||H.era==='present'||H.era==='2020'))h+=briefing('city',H.id);

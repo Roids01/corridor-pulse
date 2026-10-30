@@ -7,6 +7,10 @@ const SC_LINKS=[
   {sc:'i-park',ch:1,opp:'parkmin',lab:'Reverse course: require parking in new buildings again'},
   {sc:'bo-ot',ch:1,eff:'overtime',ack:'The overtime cap from your budget is already in place.',lab:'Hold the cap you set and make the department live within it'},
   {sc:'ds1',ch:0,eff:'social',ack:'The social-housing fund from your budget is up and running.',lab:'“Grow the social-housing fund we started.”'},
+  {sc:'fx-ind1',ch:0,eff:'opendata',ack:'You already put the budget online. People want to see more of it.',lab:'Expand the dashboard you already launched'},
+  {sc:'t2-legacy',ch:1,eff:'housingtrust',ack:'You already grew the housing trust with Community Preservation money.',lab:'Give the housing trust you grew a permanent revenue stream'},
+  {sc:'p20f',ch:0,eff:'grants',ack:'You already have a grants writer, but this is a bigger job.',lab:'Put the grants writer you hired on it, with help'},
+  {sc:'f73c',ch:0,eff:'surplus',ack:'You already sold some surplus land for housing.',lab:'Set aside more city land for family housing'},
   {sc:'fx-coal1',ch:0,eff:'parkmin',ack:'Parking minimums are already gone citywide; you did that in the budget.',lab:'Build the coalition on what you already did'}];
 const lkHas=(H,id)=>!!id&&(H.effUsed||[]).includes(id);
 if(typeof SCENES!=='undefined')for(const s of SCENES){const L=SC_LINKS.filter(x=>x.sc===s.id&&x.eff&&x.ack);if(!L.length||typeof s.txt!=='function')continue;const t0=s.txt;
@@ -28,7 +32,7 @@ const EFF_MA={gic:'State law (c. 32B, § 19) lets a city join the state employee
   social:'The best-known U.S. version is in Montgomery County, Maryland: a revolving fund that builds mixed-income homes the public keeps.',
   clt:'Boston has several community land trusts, including Dudley Neighbors in Roxbury.',
   pb:'Cambridge has let residents vote on part of its capital budget every year since 2014.',
-  freebus:'Boston has paid the MBTA to run the 23, 28 and 29 fare-free since 2022.',busfree:'Boston has paid the MBTA to run the 23, 28 and 29 fare-free since 2022.',
+  freebus:'Boston has paid the MBTA to run the 23, 28 and 29 fare-free since 2022, renewing a few months or years at a time.',busfree:'Boston has paid the MBTA to run the 23, 28 and 29 fare-free since 2022, renewing a few months or years at a time.',
   prek:'State Commonwealth Preschool Partnership Initiative grants help cities build universal pre-K with local providers.',
   parkmin:'Cambridge ended parking minimums citywide in 2020.',
   tif:'The state’s Economic Development Incentive Program lets cities offer tax increment financing: a break on new value for a set number of years.',
@@ -37,7 +41,7 @@ const EFF_MA={gic:'State law (c. 32B, § 19) lets a city join the state employee
   workoff:'State law (c. 59, § 5K) lets older homeowners work off part of their property tax bill.',
   deferral:'Under state law (c. 59, § 5, clause 41A) the deferred tax builds up interest until the home is sold.',
   transfer:'It takes a home-rule petition: the council votes to ask, and the Legislature has to pass it.',
-  overtime:'Staffing and overtime rules are often written into police and fire contracts, so a cap can end up in arbitration.',
+  overtime:'Staffing and overtime rules are often written into police and fire contracts; when talks stall, the state’s Joint Labor-Management Committee steps in.',
   curbramps:'The ADA expects curb ramps wherever streets and sidewalks are built or resurfaced.',
   adaplan:'Under Title II of the ADA, a city with 50 or more employees needs a self-evaluation, a transition plan, a grievance procedure and a coordinator.',
   cod:'State law lets a city put fines from accessible-parking violations toward its disability commission.'};

@@ -133,7 +133,7 @@ function moodParts(M,H,h,sc){const z=M.zones[H.z],q=sc&&sc.q||H.q,lev=sc&&sc.lev
   // taxes and rents are felt against pay: a levy rising 2.5% while wages rise 3% is a smaller bite
   const W=H.W||1,R=H.ref||{levy:H.rev0.levy/W,rent:H.rent0/W,q:H.q0,env:50},Q0=R.q;
   const cls=H.cls||{shift:1,res0:0.8},resShare=resShareOf(cls),own=!h.renter,ex=k=>k?(own?0.85:1.1):1,resEx=ex(H.opt&&H.opt.resex)/ex(H.resex0),cpa=(H.opt&&H.opt.cpa&&own?1.015:1)/(H.cpa0&&own?1.015:1);// owner-occupants feel the exemption; landlords (and their tenants) pay for it; what was already in place at the start is the baseline
-  const levyReal=lev/W/(sc?1.03:1)/R.levy*(resShare/(R.res||resShare))*resEx*cpa,rentReal=z.rentU/W/R.rent;
+  const levyReal=lev/W/(sc?1.03:1)/R.levy*Math.pow(resShare/(R.res||resShare),0.3)*resEx*cpa,rentReal=z.rentU/W/R.rent;
   const kids=h.kids&&h.kids.length>0,renter=!!h.renter;
   const sr=(H.effUsed||[]).includes('seniorrelief')&&own&&h.ret?0.12:0,rf=H.opt&&H.opt.rentfund&&renter&&!h.sub?0.03:0;// senior tax relief (a savings-and-revenue option) is felt by older owners; renters know there's help if they fall behind
   return{tax:-(levyReal-1)*(renter?1:5)+sr,schools:(q.schools-Q0.schools)/30*(kids?1.5:0.6),safety:(q.safety-Q0.safety)/40,roads:(q.works-Q0.works)/45*(h.car?1:0.5)-(typeof c311Feel==='function'?c311Feel(H,h):Math.min(0.15,(H.backlog||0)*0.012))-(H.parkP||0)*(h.car?1:0.3)-(H.trafP||0)*(h.car?1:0.4)+(H.lanes&&!h.car?0.04:0)-(H.lanes&&h.car?0.015:0),

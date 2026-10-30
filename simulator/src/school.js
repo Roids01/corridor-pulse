@@ -23,7 +23,7 @@ const scSince=(M,SC,k)=>SC.ft&&SC.ft[k]!==undefined?M.t-SC.ft[k]:-1;
 
 function committeeStart(M){const H=M.hall;if(!H)return null;H.ai=true;const fin=(typeof MA_FIN!=='undefined'&&MA_FIN.chelsea)||{enr:7029,ch70:130.8,req:25.1,found:155.8};
   const budget=H.spend.schools;const SC={t0:M.t,seed:(M.seed^0x5c00)>>>0,budget,lines:{},need:{},q:{},q0:{},enr:fin.enr,ch70:fin.ch70,req:fin.req,found:fin.found,
-    ach:24,absent:31,turnover:17,onTime:86,approval:0.55,buzz:0,honey:8,flags:{},ft:{},seen:[],inbox:[],paper:[],pending:{kind:'intro',t:M.t},term:24,terms:1,asks:0,budgets:0,passed:0,midCuts:0,ideo:null,newcomers:0};
+    ach:19,absent:31,enrIn:6100,turnover:17,onTime:86,approval:0.55,buzz:0,honey:8,flags:{},ft:{},seen:[],inbox:[],paper:[],pending:{kind:'intro',t:M.t},term:24,terms:1,asks:0,budgets:0,passed:0,midCuts:0,ideo:null,newcomers:0};
   for(const l of SC_LINES){SC.lines[l.k]=budget*l.share;SC.need[l.k]=SC.lines[l.k];SC.q[l.k]=48+Math.round((((M.seed+l.k.length*97)>>>0)%9));SC.q0[l.k]=SC.q[l.k];}
   SC.ach0=SC.ach;SC.absent0=SC.absent;SC.turnover0=SC.turnover;SC.onTime0=SC.onTime;SC.budget0=budget;
   // the other eight members hold the district seats; you hold the at-large seat and the chair
@@ -136,7 +136,7 @@ function scEpilogue(M,SC){const f=SC.flags,L=[];
 // ---- what happens on the committee ----
 const scSup=(M,SC)=>SC.flags.supt?(SC.flags.supt==='interim'?'The interim superintendent':'The superintendent'):(M.hall&&typeof who==='function'?who(M.hall,'sup'):'The superintendent');
 const SC_SCENES=[
-  {id:'sc-welcome',at:0,who:(M,SC)=>scSup(M,SC),txt:(M,SC)=>'“Congratulations, Chair. Here’s the short version. We teach about '+(Math.round((SC.enr||7029)/100)*100).toLocaleString('en-US')+' students. Most of our money, about '+fmtM(SC.ch70)+', comes from the state’s Chapter 70 formula. Special education costs grow faster than anything else, and the state keeps placing families from its shelter system here. I’ll brief you every month. What do you want to hear about first?”',
+  {id:'sc-welcome',at:0,who:(M,SC)=>scSup(M,SC),txt:(M,SC)=>'“Congratulations, Chair. Here’s the short version. We teach about '+(Math.round((SC.enrIn||6100)/100)*100).toLocaleString('en-US')+' students. Most of our money, about '+fmtM(SC.ch70)+', comes from the state’s Chapter 70 formula. Special education costs grow faster than anything else, and the state keeps placing families from its shelter system here. I’ll brief you every month. What do you want to hear about first?”',
     ch:[{l:'Student results: show me the data every month',n:'Independents and business notice',fx:(M,SC)=>{scFl(M,SC,'focus','data');polBump(SC,'ind',4);polBump(SC,'biz',3);}},
       {l:'The teachers: what they need in the classroom',n:'The union notices',fx:(M,SC)=>{scFl(M,SC,'focus','teachers');polBump(SC,'dem',5);}},
       {l:'The budget: where every dollar goes',n:'Fiscal hawks notice',fx:(M,SC)=>{scFl(M,SC,'focus','money');polBump(SC,'rep',4);polBump(SC,'lib',3);}}]},
