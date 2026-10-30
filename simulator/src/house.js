@@ -148,7 +148,7 @@ function repCommittee(M,R,pick){const c=COMMITTEES.find(x=>x.k===pick);const pen
 // budget amendments: what your district asks for; most go into "consolidated" amendments leadership drafts behind closed doors
 function repAmendOptions(M,R){const out=[];const big=R.parts.slice().sort((a,b)=>b.share*M.zones[b.zi].n0-a.share*M.zones[a.zi].n0);
   for(const p of big.slice(0,3)){const z=M.zones[p.zi];out.push({id:'school-'+z.id,zi:p.zi,txt:'$250,000 for school repairs in '+z.name,amt:0.25,boost:0.05});out.push({id:'road-'+z.id,zi:p.zi,txt:'$400,000 for '+z.name+'’s streets and sidewalks',amt:0.4,boost:0.04});}
-  const z0=M.zones[big[0].zi];out.push({id:'np-'+z0.id,zi:big[0].zi,txt:z0.id==='chelsea'?'$150,000 for La Colaborativa’s food pantry':'$150,000 for the '+z0.name+' food pantry',amt:0.15,boost:0.05});
+  const z0=M.zones[big[0].zi];out.push({id:'np-'+z0.id,zi:big[0].zi,txt:z0.id==='chelsea'?'$150,000 for Casa Unida’s food pantry':'$150,000 for the '+z0.name+' food pantry',amt:0.15,boost:0.05});
   out.push({id:'park-'+z0.id,zi:big[0].zi,txt:'$300,000 for a park and playground in '+z0.name,amt:0.3,boost:0.03});
   if(R.flags.cityAsk)out.unshift({id:'enroll-'+z0.id,zi:big[0].zi,txt:'$500,000 in enrollment-loss aid for '+z0.name+'’s schools (the '+(z0.id==='chelsea'?'city manager':'town')+' asked)',amt:0.5,boost:0.06});
   return out.slice(0,8);}

@@ -31,7 +31,7 @@ const IDEO_EFFS=[
   {id:'freebus',ideo:['dsa','dem'],name:'Pay the MBTA to make the 111 fare-free',note:'Riders save $90 a month; the city pays every year',fixed:0.006,flag:'freebus'}];
 IDEO_EFFS.push(
   {id:'prek',ideo:['dem','dsa'],name:'Universal pre-K with the state’s Commonwealth Preschool grants',note:'Every four-year-old in a seat; schools cost more every year',add:{schools:1.2},flag:'prek'},
-  {id:'housingtrust',ideo:['dem'],name:'Grow the affordable housing trust with Community Preservation money',note:'Steady funding for TND and others to build',add:{housing:0.8},homes:20,flag:'housingtrust'},
+  {id:'housingtrust',ideo:['dem'],name:'Grow the affordable housing trust with Community Preservation money',note:'Steady funding for Two Rivers and others to build',add:{housing:0.8},homes:20,flag:'housingtrust'},
   {id:'resbond',ideo:['dem','dsa','ind'],name:'A climate resilience bond with a state match',note:'Flood barriers and trees along the creek; debt service for twenty years',fixed:0.006,flag:'resbond'},
   {id:'police',ideo:['rep'],name:'Hire ten more police officers',note:'Faster response; every year’s budget carries them',add:{safety:1.0},flag:'police'},
   {id:'seniorrelief',name:'Senior property-tax relief and a work-off program',note:'Older homeowners pay less; the levy collects a little less',local:-0.2,flag:'seniorrelief'},

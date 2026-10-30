@@ -30,7 +30,7 @@ const SRC_ROWS=[
   ['all','Households: wages, rents, jobs, moves, ages','Calibrated to Census medians and unemployment near 4 to 5%','c'],
   ['all','Approval, political capital, factions and how much each choice moves them','Game design, tuned so a steady official lands near half approval','s'],
   ['all','Six-month forecasts','The game’s own simulation, run forward on copies','s'],
-  ['all','Every official, staffer, resident and scene','Invented. Real organizations appear only with their public missions','i']];
+  ['all','Every official, staffer, resident and scene','Invented, including the community organizations','i']];
 function srcHTML(job){const rows=SRC_ROWS.filter(r=>r[0]===job||r[0]==='all');
   return'<details class="src-page"><summary>Where the numbers come from</summary><p class="note">Each figure, its source, and how solid it is. Official numbers come from public records; simulated ones are how the game works.</p><table class="src-t"><thead><tr><th scope="col">What</th><th scope="col">Source</th><th scope="col">How solid</th></tr></thead><tbody>'+
     rows.map(r=>'<tr><td>'+r[1]+'</td><td>'+r[2]+'</td><td><span class="src-k src-'+r[3]+'" title="'+SRC_KIND[r[3]][1]+'">'+SRC_KIND[r[3]][0]+'</span></td></tr>').join('')+'</tbody></table></details>';}

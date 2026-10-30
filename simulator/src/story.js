@@ -9,7 +9,7 @@ const ERAS=[
     open:['On your first morning as Chelsea’s city manager, the budget binder is already on your desk. You write it. The eleven-member council that hired you (eight district seats, three at-large) can cut it but not add to it.',
       'The draft comes to $272.4 million: $156.2 million for the schools, $116.1 million for everything else, and $4.5 million drawn from reserves to make it balance. Health insurance is up a million dollars, charter tuition $2.6 million, the regional vocational school $1.8 million. Enrollment fell by nearly 350 students, so state school aid will barely move. Federal grants for food aid, legal help and public health are ending one by one.',
       'Property taxes can grow 2.5% a year plus new growth, and the levy is already at its limit. New buildings are the way out, and every one of them is a fight over displacement, parking and air quality.',
-      'You won’t be working alone. GreenRoots, The Neighborhood Developers and La Colaborativa run programs residents count on, from the food pantry to affordable homes to cleaner air. So do the Chamber, the unions and the churches. All of them will bring their priorities to the hearings, and residents will expect you to listen.']},
+      'You won’t be working alone. Shoreline Justice Collective, Two Rivers Community Builders and Casa Unida run programs residents count on, from the food pantry to affordable homes to cleaner air. So do the Chamber, the unions and the churches. All of them will bring their priorities to the hearings, and residents will expect you to listen.']},
   {id:'1908',head:'FIRE LEVELS HALF OF CHELSEA; 18,000 HOMELESS',year:1908,mon:3,date:'Sunday, April 12, 1908',title:'After the Great Fire',diff:'Hard',role:{who:'board',title:'chair of the Board of Control',boss:'the Governor and the voters'},orgs:'1908',
     blurb:'A fire destroys nearly half the city and leaves 18,000 people homeless. The state suspends the mayor and puts you in charge. Rebuild, and win back self-government.',
     open:['The ruins are still smoking. The fire started at a rag shop near the Everett line and burned for a day. Nearly half of Chelsea is gone, and some 18,000 people, 56% of the city, have no home.',
@@ -33,13 +33,13 @@ const ERAS=[
   {id:'2020',head:'Chelsea leads state in COVID-19 cases',year:2020,mon:2,date:'March 2020',title:'The pandemic',diff:'Hard',role:null,shock:'covid',
     blurb:'Within weeks Chelsea has the highest infection rate in Massachusetts. Food lines stretch for blocks. Federal money comes, but late and short.',
     open:['The virus is finding the cities where people can’t work from home: Chelsea’s cooks, cleaners, warehouse workers and hospital staff.',
-      'By the end of April Chelsea has 1,965 cases, 5,217 per 100,000 people, by far the highest rate in the state; Brockton is next at 2,784. La Colaborativa’s food line stretches for blocks, and the National Guard helps hand out boxes.',
+      'By the end of April Chelsea has 1,965 cases, 5,217 per 100,000 people, by far the highest rate in the state; Brockton is next at 2,784. Casa Unida’s food line stretches for blocks, and the National Guard helps hand out boxes.',
       'Relief money from Washington will come, but the federal formula shortchanges Chelsea; in 2021 the state sends an extra $28.5 million to make up for it. Keep people housed and fed until it arrives.']}];
 function eraOf(H){return ERAS.find(e=>e.id===(H&&H.era))||ERAS[0];}
 function hallDate(H,t){const e=eraOf(H),mo=(t-1)%12,y=e.year+Math.floor((t-1)/12)-Math.floor((H.t0-1)/12);return MON3[mo]+' '+y;}
 const MON3=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
-// organizations of other eras (Chelsea): who you deal with when there's no GreenRoots yet
+// organizations of other eras (Chelsea): who you deal with when there's no Shoreline Justice Collective yet
 const ERA_ORGS={
   '1908':[{id:'relief',name:'The Chelsea Relief Committee',kind:'Volunteers',role:'services',what:'Churches, synagogues and volunteers feeding and sheltering the burned-out families in tents and halls.',cares:{housing:1.5,services:2},power:0.7,grant:true},
     {id:'builders',name:'Builders and contractors',kind:'Business',role:'devs',what:'They want to rebuild fast and cheap, in wood if the city allows it.',cares:{upzone:2,tax:0.6},power:0.6},
@@ -50,8 +50,8 @@ const ERA_ORGS={
     {id:'renewal',name:'Urban-renewal developers',kind:'Business',role:'devs',what:'Federal renewal money is on offer for whoever clears and rebuilds the district.',cares:{upzone:2,tax:0.6},power:0.6},
     {id:'port',name:'The rag shops and the waterfront',kind:'Business',role:'industry',what:'Junk dealers, rag shops and waterfront industry: hundreds of jobs, and the fire risk that came with them.',cares:{jobs:1.5,roads:1,tax:1},power:0.6},
     {id:'labor',name:'City and school unions',kind:'Union',role:'unions',what:'Firefighters, police, teachers and city workers.',cares:{schools:1.2,safety:1.2},power:0.6}],
-  '1991':[{id:'colab',name:'Chelsea Collaborative',kind:'Nonprofit',role:'services',what:'Founded in the late 1980s: immigrant and tenant organizing, youth programs, a voice for the city’s new Latino majority.',cares:{housing:1.5,jobs:1.2,services:2},power:0.6,grant:true},
-    {id:'tnd',name:'The Neighborhood Developers',kind:'Nonprofit',role:'housing',what:'A community development corporation building affordable homes.',cares:{housing:2,upzone:0.8},power:0.5,grant:true},
+  '1991':[{id:'colab',name:'Casa Unida',kind:'Nonprofit',role:'services',what:'A young community group: immigrant and tenant organizing, youth programs, a voice for the city’s new Latino majority.',cares:{housing:1.5,jobs:1.2,services:2},power:0.6,grant:true},
+    {id:'tnd',name:'Two Rivers Community Builders',kind:'Nonprofit',role:'housing',what:'A community development corporation building affordable homes.',cares:{housing:2,upzone:0.8},power:0.5,grant:true},
     {id:'chamber',name:'Broadway businesses',kind:'Business',role:'biz',what:'Merchants watching taxes and the city’s reputation.',cares:{tax:1.5,roads:1},power:0.5},
     {id:'port',name:'Waterfront industry',kind:'Business',role:'industry',what:'Produce markets, oil terminals and salt piles on the creek: jobs and tax base.',cares:{jobs:1.5,roads:1,tax:1},power:0.6},
     {id:'unions',name:'City and school unions',kind:'Union',role:'unions',what:'Facing layoffs of a quarter of the workforce.',cares:{schools:1.2,safety:1.2},power:0.8}]};
@@ -147,9 +147,9 @@ const SCENES=[
   // federal money running out (pandemic-era money must be spent by the end of 2026)
   {id:'f1',era:'present',at:5,who:H=>who(H,'fin'),txt:()=>'“The last of the federal pandemic money has to be spent by December. It pays for two public-health nurses, a rental-help caseworker and a food-card program. In January it’s gone, and the people using them won’t be.”',
     ch:[{l:'Move the nurses and the caseworker into the city budget',n:'Services continue; the budget grows',fx:(M,H)=>{fl(M,H,'cliff','absorb');promise(M,H,'nurses');grow(H,'housing',S$(H,0.6));H.q.housing+=3;}},
-      {l:'Fund La Colaborativa and TND to carry the programs',n:'Cheaper; the nonprofits take on the work',fx:(M,H)=>{fl(M,H,'cliff','partner');fxRes(H,S$(H,0.5));fxOrg(H,'colab',0.15);fxOrg(H,'tnd',0.1);}},
+      {l:'Fund Casa Unida and Two Rivers to carry the programs',n:'Cheaper; the nonprofits take on the work',fx:(M,H)=>{fl(M,H,'cliff','partner');fxRes(H,S$(H,0.5));fxOrg(H,'colab',0.15);fxOrg(H,'tnd',0.1);}},
       {l:'Let them end. The city can’t replace Washington.',n:'No cost; people notice',fx:(M,H)=>{fl(M,H,'cliff','end');fxBuzz(H,-0.03);M.zones[H.z].evictHelp=Math.min(1.25,(M.zones[H.z].evictHelp||1)*1.1);}}]},
-  {id:'f2',era:'present',when:(M,H)=>H.flags.cliff==='partner'&&since(M,H,'cliff')>=8,who:()=>'A program director from La Colaborativa',txt:()=>'“We took on the rental-help cases. The calls doubled when the federal money ended everywhere at once. Either we hire two more caseworkers or we start a waiting list.”',
+  {id:'f2',era:'present',when:(M,H)=>H.flags.cliff==='partner'&&since(M,H,'cliff')>=8,who:()=>'A program director from Casa Unida',txt:()=>'“We took on the rental-help cases. The calls doubled when the federal money ended everywhere at once. Either we hire two more caseworkers or we start a waiting list.”',
     ch:[{l:'A second-year grant for two caseworkers',n:'No waiting list; reserves down',fx:(M,H)=>{fl(M,H,'cliff','partner2');fxRes(H,S$(H,0.3));fxOrg(H,'colab',0.15);M.zones[H.z].evictHelp=Math.max(0.6,(M.zones[H.z].evictHelp||1)*0.85);}},
       {l:'Help them apply for the state’s RAFT money instead',n:'Free to the city; slower',fx:(M,H)=>{fl(M,H,'cliff','raft');fxOrg(H,'colab',0.03);}}]},
   {id:'f3',era:'present',when:(M,H)=>H.flags.cliff==='end'&&since(M,H,'cliff')>=6,who:H=>who(H,'rep'),txt:()=>'“I talked to families who lost the food card in January. One mother told me she skips lunch so her kids don’t. What do you say to her?”',
@@ -160,11 +160,11 @@ const SCENES=[
     ch:[{l:'Rezone with 20% affordable and a community-benefits process',n:'Slower, fewer homes; the groups at the table',fx:(M,H)=>{fl(M,H,'growth','cba');promise(M,H,'community');fxOrg(H,'tnd',0.15);fxOrg(H,'greenroots',0.1);fxOrg(H,'devs',-0.05);H.later.push({t:M.t+20,id:'units',n:260,aff:52});H.growthBonus=(H.growthBonus||0)+S$(H,0.9);}},
       {l:'Rezone by right: builders who meet the rules can build',n:'Fast and more; a fight at every hearing',fx:(M,H)=>{fl(M,H,'growth','fast');fxOrg(H,'devs',0.25);fxOrg(H,'colab',-0.1);H.later.push({t:M.t+14,id:'units',n:400});H.growthBonus=(H.growthBonus||0)+S$(H,1.5);}},
       {l:'Hold off for now',n:'No fight; no new growth',fx:(M,H)=>{fl(M,H,'growth','hold');fxOrg(H,'devs',-0.2);}}]},
-  {id:'g2',era:'present',when:(M,H)=>H.flags.growth==='cba'&&since(M,H,'growth')>=7,who:()=>'An organizer from GreenRoots',txt:()=>'“The first project wants a waiver to run its trucks down a residential street for two years of construction. The neighbors say no. You said the community would have a real say. This is the test.”',
+  {id:'g2',era:'present',when:(M,H)=>H.flags.growth==='cba'&&since(M,H,'growth')>=7,who:()=>'An organizer from Shoreline Justice Collective',txt:()=>'“The first project wants a waiver to run its trucks down a residential street for two years of construction. The neighbors say no. You said the community would have a real say. This is the test.”',
     ch:[{l:'No waiver: the trucks use the industrial route',n:'Construction slows; the promise holds',fx:(M,H)=>{fl(M,H,'growth','cba-kept');fxOrg(H,'greenroots',0.15);fxOrg(H,'devs',-0.1);H.env+=2;}},
       {l:'A waiver with limited hours and air monitors',n:'A compromise both sides grumble about',fx:(M,H)=>{fl(M,H,'growth','cba-split');fxOrg(H,'greenroots',-0.05);fxOrg(H,'devs',0.05);}}]},
   {id:'g3',where:'Public comment',era:'present',when:(M,H)=>H.flags.growth==='fast'&&since(M,H,'growth')>=9,who:()=>'A tenant from a building near the new construction',txt:()=>'“Our building sold last month. The new owner says rents go up 30% when our leases end. We’ve been here eleven years. Is this what the rezoning was for?”',
-    ch:[{l:'Put city money in so TND can buy the building',n:'Forty homes stay affordable; reserves down',fx:(M,H)=>{fl(M,H,'tenants','buy');fxRes(H,S$(H,1.5));H.builtAff+=40;fxOrg(H,'tnd',0.2);fxOrg(H,'colab',0.1);}},
+    ch:[{l:'Put city money in so Two Rivers can buy the building',n:'Forty homes stay affordable; reserves down',fx:(M,H)=>{fl(M,H,'tenants','buy');fxRes(H,S$(H,1.5));H.builtAff+=40;fxOrg(H,'tnd',0.2);fxOrg(H,'colab',0.1);}},
       {l:'File a home-rule petition giving tenants the first right to buy',n:'Needs the Legislature; it may never come',fx:(M,H)=>{fl(M,H,'tenants','topa');fxOrg(H,'colab',0.15);hallNote(H,M.t,'The council sent a tenant right-of-first-refusal petition to the State House. Similar bills have stalled there for years.','info');}},
       {l:'“The market will add supply. Rents will settle.”',n:'Developers agree; tenants don’t',fx:(M,H)=>{fl(M,H,'tenants','market');fxOrg(H,'colab',-0.15);fxBuzz(H,-0.03);}}]},
   {id:'g4',era:'present',when:(M,H)=>H.flags.growth==='hold'&&since(M,H,'growth')>=12,who:H=>who(H,'fin'),txt:(M,H)=>'“New growth added almost nothing to the levy limit this year. Fixed costs grew three times faster than the levy. Without buildings, the only other door is an override, and the last time Chelsea asked, in 1991, voters said no.”',
@@ -226,14 +226,14 @@ const SCENES=[
   {id:'p20a',era:'2020',at:1,who:H=>who(H,'chief'),txt:()=>'“People are sick in apartments with eight, ten people. They can’t isolate, and they can’t stop working. If we had hotel rooms for the sick, we could stop it spreading through whole buildings.”',
     ch:[{l:'Rent a hotel for isolation and pay for it now',n:'Costs reserves; the right thing, people will say',fx:(M,H)=>{fxRes(H,S$(H,1.2));fxBuzz(H,0.05);H.flags.hotel=1;}},
       {l:'Ask the state to set one up',n:'Free; it takes weeks',fx:(M,H)=>{H.flags.hotel=0;fxBuzz(H,-0.03);}}]},
-  {id:'p20b',era:'2020',at:2,who:()=>'An organizer from La Colaborativa',txt:()=>'“The line went around three blocks today. People who never needed help before. We need trucks, a warehouse and money for food, and we need it this week.”',
+  {id:'p20b',era:'2020',at:2,who:()=>'An organizer from Casa Unida',txt:()=>'“The line went around three blocks today. People who never needed help before. We need trucks, a warehouse and money for food, and we need it this week.”',
     ch:[{l:'City money and the National Guard’s help: feed everyone who comes',n:'Expensive; the city’s finest hour',fx:(M,H)=>{fxRes(H,S$(H,1.5));fxOrg(H,'colab',0.3);fxBuzz(H,0.06);for(const h of M.hh)if(h.zone===H.z&&h.savings<0)h.savings*=0.6;}},
       {l:'Give what we can spare',n:'A partial answer',fx:(M,H)=>{fxRes(H,S$(H,0.5));fxOrg(H,'colab',0.1);}}]},
   {id:'p20c',era:'2020',at:3,who:H=>'Councillor '+H.board[1].name+' ('+H.board[1].seat+')',txt:()=>'“The state’s eviction moratorium won’t last forever. When it ends, half my district owes months of rent. Can the city do anything?”',
     ch:[{l:'A city rental-relief fund, run with the nonprofits',n:'Keeps families housed; costs reserves',fx:(M,H)=>{fxRes(H,S$(H,2));M.zones[H.z].evictHelp=0.4;fxOrg(H,'colab',0.15);fxOrg(H,'tnd',0.1);}},
       {l:'Wait for federal rental aid',n:'It comes, slowly',fx:(M,H)=>{H.later.push({t:M.t+9,id:'era'});}}]},
   {id:'p20d',era:'2020',at:15,who:H=>who(H,'fin'),txt:()=>'“The federal rescue money is here, plus $28.5 million more from the state, because the federal formula shortchanged us. It has to be committed in the next few years. Where does it go?”',
-    ch:[{l:'Housing: rental relief and affordable homes',n:'TND and La Colaborativa pleased',fx:(M,H)=>{H.reserves+=S$(H,6);H.builtAff+=Math.round(120*H.gscale);fxOrg(H,'tnd',0.2);fxOrg(H,'colab',0.15);H.flags.arpa='housing';}},
+    ch:[{l:'Housing: rental relief and affordable homes',n:'Two Rivers and Casa Unida pleased',fx:(M,H)=>{H.reserves+=S$(H,6);H.builtAff+=Math.round(120*H.gscale);fxOrg(H,'tnd',0.2);fxOrg(H,'colab',0.15);H.flags.arpa='housing';}},
       {l:'Small businesses and jobs',n:'Broadway pleased',fx:(M,H)=>{H.reserves+=S$(H,8);fxOrg(H,'chamber',0.25);H.flags.arpa='business';}},
       {l:'Rebuild the reserves and the streets',n:'Prudent; few will notice',fx:(M,H)=>{H.reserves+=S$(H,14);H.q.works+=5;H.flags.arpa='reserves';}}]},
   {id:'p20e',era:'2020',when:(M,H)=>H.flags.hotel===0&&M.t-H.t0>=3,who:H=>who(H,'chief'),txt:()=>'“Eleven cases in one three-decker on Chestnut Street, three families on three floors. The state’s isolation site is in another city, and nobody wants to go that far from their kids.”',
@@ -352,9 +352,9 @@ function hallEpilogue(M,H){const f=H.flags||{},L=[];
     else if(f.school==='msba')L.push('Parents on a commission chose to merge two schools into a new building the state helped pay for.');
     else if(f.school==='deal'||f.school==='won')L.push('Every school stayed open, kept afloat by money won at the State House.');
     else if(f.school==='lost'||f.school==='lobby'||f.school==='shelved')L.push('Every school stayed open, half-empty, while the gap grew.');
-    if(f.cliff==='absorb')L.push('The pandemic-era nurses and caseworker became city employees.');else if(f.cliff==='partner'||f.cliff==='partner2'||f.cliff==='raft')L.push('La Colaborativa and TND carried the programs Washington stopped paying for.');else if(f.cliff==='end')L.push('The food cards and rental help ended with the federal money.');
+    if(f.cliff==='absorb')L.push('The pandemic-era nurses and caseworker became city employees.');else if(f.cliff==='partner'||f.cliff==='partner2'||f.cliff==='raft')L.push('Casa Unida and Two Rivers carried the programs Washington stopped paying for.');else if(f.cliff==='end')L.push('The food cards and rental help ended with the federal money.');
     if(f.growth&&f.growth.startsWith('cba'))L.push('The Silver Line corridor was rezoned with the community at the table'+(f.growth==='cba-kept'?', and the trucks stayed off residential streets':'')+'.');
-    else if(f.growth==='fast')L.push('The Silver Line corridor was rezoned for speed; cranes went up'+(f.tenants==='buy'?', and TND bought one threatened building':f.tenants==='topa'?', and a tenant petition went to the State House':', and rents around them rose')+'.');
+    else if(f.growth==='fast')L.push('The Silver Line corridor was rezoned for speed; cranes went up'+(f.tenants==='buy'?', and Two Rivers bought one threatened building':f.tenants==='topa'?', and a tenant petition went to the State House':', and rents around them rose')+'.');
     else if(f.growth==='hold')L.push('The city chose not to rezone, and the levy limit barely moved.');
     if(f.w2==='plan')L.push('You set Chelsea on course for its first Proposition 2½ override vote since 1991.');}
   if((!H.era||H.era==='present')&&typeof chelseaEpilogue==='function')L.push(...chelseaEpilogue(M,H));
