@@ -31,7 +31,7 @@ function renderRep(){const el=$('rep-card');if(!el)return;const M=A.M,R=M.rep;if
   h+='<h3>Inbox</h3><ol class="timeline hall-inbox">'+R.inbox.slice(0,8).map(n=>'<li class="'+n.kind+'"><time>'+esc(repDate(R,n.t))+'</time>'+(typeof inboxIcon==='function'?inboxIcon(n.txt):'')+'<span>'+esc(n.txt)+'</span></li>').join('')+'</ol></div>';
   // constituents
   const open=R.cases.filter(c=>!c.done),used=R.cases.filter(c=>c.done&&c.doneT===M.t).length;
-  h+='<div class="hall-sec" data-tab="cases"><h3>Constituent cases</h3><p class="note">Your district office has two staffers: three cases a month. This is most of what voters remember about a legislator. '+(3-used)+' left this month.</p>'+
+  h+='<div class="hall-sec" data-tab="cases"><h3>Constituent cases</h3><p class="note">Your district office has two staffers: three cases a month. This is most of what voters remember about a legislator. '+(3-used)+' left this month.</p>'+(typeof casePulse==='function'?casePulse(M,R):'')+
     (open.length?'<div class="hall-asks">'+open.map(c=>'<div class="ha"><div><b>'+esc(c.txt)+'</b><br><span class="note">'+esc(c.act)+'</span></div>'+(R.over?'':'<button data-rep-help="'+c.id+'">Help</button>')+'</div>').join('')+'</div>':'<p class="note">No new cases.</p>')+
     '<p class="note" id="rep-case-msg"></p>'+R.cases.filter(c=>c.done).slice(0,4).map(c=>'<p class="note">'+(c.ok?'✓ ':'✗ ')+esc(c.txt)+'</p>').join('')+'</div>';
   // the district
