@@ -730,3 +730,21 @@ test("City Hall tracks access for residents with disabilities, and curb ramps im
   assert.ok(H.access > a0 + 2, "a year of curb ramps and a transition plan helps: " + a0 + " -> " + H.access);
   assert.ok(S.adaHTML(M, H).includes("Getting around"));
 });
+
+test("A decision made in a scene and on a savings card counts once, and the scene knows", () => {
+  for (const first of ["card", "scene"]) {
+    const M = S.newModel(Object.assign({ seed: 31 }, PLACES.corridor(), { nh: 1500 })), P = Object.assign({}, S.DEFAULTS);
+    for (let i = 0; i < 2; i++) S.step(M, P);
+    S.eraStart(M, M.zones.findIndex((z) => z.id === "chelsea"), "present", { diff: "normal" });
+    const H = M.hall; H.ideo = "lib"; H.pending = null;
+    if (first === "card") { (H.effUsed = H.effUsed || []).push("byright"); (H.effT = H.effT || {}).byright = M.t; }
+    let txt = null;
+    for (let i = 0; i < 30 && !txt; i++) { S.step(M, P); const pd = H.pending; if (!pd) continue;
+      if (pd.kind === "scene" && pd.id === "g1") { txt = S.SCENES.find((x) => x.id === "g1").txt(M, H); S.sceneChoose(M, H, 1); }
+      else if (pd.kind === "scene") S.sceneChoose(M, H, 0); else if (pd.kind === "event") S.eventChoose(M, H, 0); else H.pending = null; }
+    assert.ok(txt, "the rezoning scene came up");
+    assert.equal(/already let builders build by right/.test(txt), first === "card");
+    assert.equal(H.effUsed.filter((x) => x === "byright").length, 1);
+    assert.ok(S.effDone(H).includes("Already in place"));
+  }
+});
