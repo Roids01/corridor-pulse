@@ -35,7 +35,7 @@ function zoneStats0(M){const Z=M.zones,n=Z.length;
     if(h.ret)a.ret++;else if(h.emp===null)a.un++;else{a.emp++;a.com+=commute_(M,h);if(h.rides||(!M.ttc&&h.firm&&h.firm.zone!==h.zone))a.tr++;}}
   let all=0;for(const f of M.firms){if(f.zone<0||!A0[f.zone])continue;const a=A0[f.zone];a.jobs+=f.workers.length;a.firms++;a.sec[f.sec||0]+=f.workers.length;all+=f.workers.length;}
   return Z.map((z,i)=>{const a=A0[i];a.inc.sort((x,y)=>x-y);let reach=0;if(M.tt)for(let j=0;j<n;j++){if(!A0[j].jobs)continue;const t=M.ttc?Math.min(M.tt[i][j],M.ttc[i][j]):M.tt[i][j];if(t<=45)reach+=A0[j].jobs;}
-    a.age.sort((x,y)=>x-y);return{i,name:z.name,n:a.n,lf:a.n-a.ret,ret:a.ret,age:a.age[Math.floor(a.age.length/2)]||0,growth:z.n0?(a.n/z.n0-1)*100:0,units:z.units,unemp:a.n-a.ret?a.un/(a.n-a.ret)*100:0,income:a.inc[Math.floor(a.inc.length/2)]||0,rent:z.rentU,rentChg:(z.rentU/z.rent0-1)*100,
+    a.age.sort((x,y)=>x-y);return{i,name:z.name,n:a.n,lf:a.n-a.ret,ret:a.ret,age:a.age[Math.floor(a.age.length/2)]||0,growth:z.n0?(a.n/z.n0-1)*100:0,units:z.units,lab:a.n-a.ret,unemp:a.n-a.ret?a.un/(a.n-a.ret)*100:0,income:a.inc[Math.floor(a.inc.length/2)]||0,rent:z.rentU,rentChg:(z.rentU/z.rent0-1)*100,
       burden:a.rs?a.rsB/a.rs*100:0,renters:a.renters,sub:a.sub,jobs:a.jobs,firms:a.firms,sec:a.sec,
       moves:z.movedIn-z.movedOut,movedIn:z.movedIn,movedOut:z.movedOut,displaced:z.displacedOut,vacancy:(z.vacancy||0)*100,commute:a.emp?a.com/a.emp:0,reach:all?reach/all*100:0,
       transit:a.emp?a.tr/a.emp*100:0,emp:a.emp,cars:a.cars,added:z.added||0,rs:a.rs,flood:typeof floodShare==='function'?floodShare(M,z)*100:0,svc:(z.svc===undefined?1:z.svc)*100,school:z.school===undefined?0:z.school,evict:a.renters?(z.evR||0)/a.renters*1000:0,evicted:z.evicted||0,
@@ -64,7 +64,10 @@ function layoutMap(){const cv=$('map');const r=cv.getBoundingClientRect();if(!r.
   return true;}
 function dotFor(h){let d=MAPM.dots.get(h.uid);const di=typeof msDistFor==='function'?msDistFor(h):-1;if(!d||d.zone!==h.zone||(d.di===undefined?-1:d.di)!==di){const seed=h.uid*7919+h.zone*31+1;d={zone:h.zone,di,p:(di>=0&&typeof msRandomInDist==='function'?msRandomInDist(h.zone,di,seed):null)||randomIn(h.zone,seed)};MAPM.dots.set(h.uid,d);}return d;}
 function placeDots(){const M=A.M;MAPM.dots=new Map();MAPM.dotsFor=M;for(const h of M.hh)dotFor(h);MAPM.firmPts={};MAPM.seenMoves=M.moves.length?M.moves[M.moves.length-1].t:0;MAPM.trails=[];}
-function metricRange(stats,m){const v=stats.map(s=>s[m]);if(m==='moves'){const a=Math.max(1,...v.map(Math.abs));return[-a,a];}let lo=Math.min(...v),hi=Math.max(...v);if(m==='unemp'||m==='burden'||m==='transit'||m==='flood'||m==='built'||m==='office')lo=0;if(m==='growth'){const a=Math.max(1,...v.map(Math.abs));return[-a,a];}if(hi-lo<1e-9)hi=lo+1;return[lo,hi];}
+// the smallest sample a place needs before it's ranked or sets the colors: towns statewide are small; in the corridor only Longwood is
+function mapMinN(){try{return GEOS().length>30?8:30;}catch(e){return 8;}}
+function metricRange(stats,m){const mn=mapMinN(),big=stats.filter(s=>!(s.n<mn)&&(m!=='unemp'||!(s.lab<mn)));if(big.length>=3)stats=big;// tiny places don't set the color scale
+  const v=stats.map(s=>s[m]);if(m==='moves'){const a=Math.max(1,...v.map(Math.abs));return[-a,a];}let lo=Math.min(...v),hi=Math.max(...v);if(m==='unemp'||m==='burden'||m==='transit'||m==='flood'||m==='built'||m==='office')lo=0;if(m==='growth'){const a=Math.max(1,...v.map(Math.abs));return[-a,a];}if(hi-lo<1e-9)hi=lo+1;return[lo,hi];}
 // ---- color: one blue ramp for amounts, blue/red around a gray midpoint for change (reference palette) ----
 const SEQ_L=['#cde2fb','#9ec5f4','#6da7ec','#3987e5','#256abf','#184f95','#0d366b'],SEQ_D=['#0d366b','#104281','#184f95','#256abf','#3987e5','#6da7ec','#9ec5f4'];
 const hexRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mix=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
@@ -277,7 +280,7 @@ function renderMapLegend(lo,hi){const m=MAPM.metric,mt=METRICS[m],f=mt.fmt;const
     '<div class="lg-note">'+esc(mt.desc||'')+'</div>'+((sym.length||tl)?'<details class="lg-key"'+((LGKEY!==null?LGKEY:window.innerWidth>=761)?' open':'')+'><summary>Key: what the dots, buildings and lines mean</summary>'+(sym.length?'<div class="lg-sym">'+sym.join('')+'</div>':'')+(tl?'<div class="lg-sym">'+tl+'</div>':'')+'</details>':'');
   renderRank();}
 // the places at the top and bottom on the chosen measure, as a readable list beside the map
-function renderRank(){const el=$('maprank');if(!el||!MAPM.stats)return;const m=MAPM.metric,mt=METRICS[m],st=MAPM.stats.filter(s=>s.n>=(GEOS().length>30?8:1));
+function renderRank(){const el=$('maprank');if(!el||!MAPM.stats)return;const m=MAPM.metric,mt=METRICS[m],mn=mapMinN(),st=MAPM.stats.filter(s=>s.n>=mn&&(m!=='unemp'||!(s.lab<mn)));// a place with only a few simulated households (Longwood is mostly hospitals) swings wildly, so it isn't ranked
   const sorted=st.slice().sort((a,b)=>b[m]-a[m]),top=sorted.slice(0,5),bot=sorted.slice(-5).reverse();
   const row=s=>'<li><button class="linkish" data-zone="'+s.i+'">'+esc(s.name)+'</button><span>'+esc(mt.fmt(s[m]))+'</span></li>';
   const key=m+top.concat(bot).map(s=>s.i+':'+Math.round(s[m]*10)).join(',');if(el.dataset.key===key)return;el.dataset.key=key;
