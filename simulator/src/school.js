@@ -2,11 +2,13 @@
 // Real anchors (DESE, FY2026): 7,029 students; foundation budget $155.8 million; Chapter 70 aid $130.8 million; required local
 // contribution $25.1 million. Nine members: eight district seats and one at-large. How the money splits across lines is
 // approximate (a typical urban Massachusetts district), and the indicators are simulated, not Chelsea's published scores.
+// Special education is set from Chelsea's own budgets: "Special Education & Pupil Personnel Services" was $17,763,295 in FY2023
+// and $18,795,162 in FY2024; FY2026 (total $150,891,360) added $2.8 million for special-education tuition.
 const SC_LINES=[
-  {k:'teachers',name:'Classroom teachers',share:0.42,g:0.035,note:'class sizes, electives, coverage'},
-  {k:'sped',name:'Special education',share:0.19,g:0.07,note:'services, aides, out-of-district placements'},
+  {k:'teachers',name:'Classroom teachers',share:0.445,g:0.035,note:'class sizes, electives, coverage'},
+  {k:'sped',name:'Special education',share:0.145,g:0.07,note:'services, aides, out-of-district placements'},
   {k:'ell',name:'English learners',share:0.08,g:0.04,note:'ESL teachers, newcomer classes, interpreters'},
-  {k:'support',name:'Counselors, nurses and social workers',share:0.07,g:0.035,note:'attendance, health, crisis response'},
+  {k:'support',name:'Counselors, nurses and social workers',share:0.09,g:0.035,note:'attendance, health, crisis response'},
   {k:'build',name:'Buildings and maintenance',share:0.08,g:0.04,note:'heat, roofs, repairs, custodians'},
   {k:'bus',name:'Transportation',share:0.05,g:0.06,note:'bus contracts, special-education vans, passes'},
   {k:'admin',name:'Central office',share:0.05,g:0.03,note:'finance, HR, data, the superintendent’s team'},
