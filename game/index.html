@@ -305,6 +305,8 @@ body.mode-lobby #etabs,body.mode-lobby #etab-note,body.mode-office:not(.show-eco
 .r311-what li i{display:block;height:7px;border-radius:2px;background:var(--cC,var(--mark))}.r311-what li b{font-family:var(--f-mono);font-weight:500;text-align:right;font-size:var(--fs-xs)}.r311-what li em{font-style:normal;font-family:var(--f-mono);font-size:var(--fs-xs)}.r311-what em.up{color:var(--stamp,var(--red))}.r311-what em.dn{color:var(--cA,var(--accent))}
 .r311-trend svg{width:100%;height:auto;display:block;margin:4px 0}.r311-trend path{fill:none;stroke-width:2}.r311-trend path.rq,.r311-trend i.rq{stroke:var(--cC,var(--mark));background:var(--cC,var(--mark))}.r311-trend path.ot,.r311-trend i.ot{stroke:var(--cA,var(--accent));background:var(--cA,var(--accent))}.r311-trend i.k{display:inline-block;width:10px;height:3px;vertical-align:middle;margin-right:4px}
 @media (max-width:640px){.r311-pulse{grid-template-columns:1fr}.r311-what li{grid-template-columns:minmax(0,8.5em) minmax(0,1fr) 3.2em 3.6em}}
+.r311-voices{grid-column:1/-1;display:flex;flex-direction:column;gap:4px}.r311-voices .rv{margin:0;padding:4px 10px;border-left:3px solid var(--rule,var(--line));font-family:var(--f-serif,Georgia,serif);font-size:15px}.r311-voices .rv span{display:block;font-family:var(--f-sans,inherit)}.r311-voices .rv.good{border-left-color:var(--cA,var(--accent))}.r311-voices .rv.bad{border-left-color:var(--stamp,var(--red))}
+.r311-mapw{margin:4px 0 10px;max-width:420px}.r311-map path{stroke:var(--surface,#fff);stroke-width:1}.r311-map circle{fill:var(--ink)}.r311-map circle.late{fill:var(--stamp,var(--red))}.r311-ag td.neg{color:var(--stamp,var(--red))}
 .polchg{border-left:3px solid var(--accent);background:var(--accent-soft);padding:8px 10px;border-radius:6px;font-size:var(--fs-m);margin:4px 0 10px}.polchg ul{margin:6px 0;padding-left:0;list-style:none}.polchg li{display:flex;justify-content:space-between;gap:8px;padding:2px 0}.polchg .note{margin:4px 0 0}button.fold.chg{color:var(--accent);font-weight:700}
 .chal-fold{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.chal-fold button{margin-left:auto}
 .etabs{display:flex;gap:6px;overflow-x:auto;margin:4px 0 2px;padding:2px 0 6px;scrollbar-width:thin}.etabs button{flex:0 0 auto;font-size:var(--fs-m);padding:7px 12px;border-radius:999px;white-space:nowrap}.etabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.etab-note{margin:0 0 10px}.etabs.more-r{-webkit-mask-image:linear-gradient(90deg,#000 80%,transparent);mask-image:linear-gradient(90deg,#000 80%,transparent)}.etabs.more-l.more-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 80%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 80%,transparent)}.etabs.more-l:not(.more-r){-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%);mask-image:linear-gradient(90deg,transparent,#000 12%)}@media (min-width:700px){.etabs{flex-wrap:wrap;overflow:visible}}.etab-off{display:none!important}
@@ -3018,7 +3020,7 @@ function c311Month(M,H,t){if((H.yearOf||2026)<2005)return;// before 311 lines, c
   let onTime=0,closed=0;
   for(const c of H.c311){
     if(c.status==='crew'&&t>=c.due)close311(M,H,c,t);
-    if(c.status==='forwarded'&&t>=c.due){if(c.ok)close311(M,H,c,t);else{c.status='stalled';hallNote(H,t,c.owner+' hasn’t fixed '+c.txt.toLowerCase()+' '+on311(c.where)+'. Residents are calling City Hall again.','warn');}}}
+    if(c.status==='forwarded'&&t>=c.due){const ag=(S.ag=S.ag||{})[c.owner]=S.ag[c.owner]||{n:0,days:0,st:0};if(c.ok){close311(M,H,c,t);ag.n++;ag.days+=c.days||((t-c.t)*30);}else{ag.st++;c.status='stalled';hallNote(H,t,c.owner+' hasn’t fixed '+c.txt.toLowerCase()+' '+on311(c.where)+'. Residents are calling City Hall again.','warn');}}}
   // what's overdue now, and what it turns into
   const over=H.c311.filter(c=>(c.status==='open'||c.status==='stalled')&&t-c.t>c.sla+1);// a month to get to it, then the deadline
   for(const c of over){c.late=true;const b=cllr311(H,c.d);if(b&&c.owner==='city')b.trust=clampv(b.trust-0.0025*c.sev,0,1);if(t-c.t===c.sla+2)S.lateNew=(S.lateNew||0)+1;}
@@ -3032,7 +3034,7 @@ function c311Month(M,H,t){if((H.yearOf||2026)<2005)return;// before 311 lines, c
   // new requests: the real-scale volume, and the ones that reach your desk
   const w=mix311(M,H,t),tw=w.reduce((a,b)=>a+b,0),sh0=T311.reduce((a,T)=>a+T.share,0);
   // the real-scale count follows the season's mix (spring potholes, summer rodents, winter snow and heat), normal month-to-month swings, and repeat calls when things sit
-  const real=Math.round((H.realHH||1)*R311_RATE/12*clampv(Math.pow(tw/sh0,0.5),0.85,1.2)*(0.95+hallRnd(H)*0.1)*(mo===7?1.08:1)*(1+Math.min(0.4,over.length*0.03)));
+  const real=Math.round((H.realHH||1)*R311_RATE/12*clampv(Math.pow(tw/sh0,0.5),0.85,1.15)*(0.96+hu(t*13+7,(H.cid||1))*0.08)*(1+Math.min(0.2,over.length*0.02)));
   S.prevBy=S.by||null;S.by=T311.map((T,i)=>[T.k,Math.round(real*w[i]/tw)]).sort((a,b)=>b[1]-a[1]);
   const n=Math.max(2,Math.min(9,Math.round(4.3*tw/0.99+(hallRnd(H)-0.5)*2)));
   const st=streets311(M,H),hh=M.hh.filter(h=>h.zone===H.z);
@@ -3050,7 +3052,15 @@ function c311Month(M,H,t){if((H.yearOf||2026)<2005)return;// before 311 lines, c
   const lateNow=H.c311.filter(c=>(c.status==='open'||c.status==='stalled')&&t-c.t>c.sla+1).length;S.lateNow=lateNow;H.backlog=lateNow;
   const m=S.mClosed||0,on=S.mOn||0,den=m+(S.lateNew||0);if(den>0)S.ot=clampv(0.7*S.ot+0.3*on/den,0.2,0.98);S.mClosed=0;S.mOn=0;S.lateNew=0;
   S.real=real;S.realOnTime=Math.round(real*S.ot);
-  (S.hist=S.hist||[]).push({t,real,ot:S.ot,late:lateNow});if(S.hist.length>24)S.hist.shift();
+  (S.hist=S.hist||[]).push({t,real,ot:S.ot,late:lateNow});
+  {const nbw=c=>c.d>=0&&H.nd&&typeof distWhere==='function'?distWhere(H,{seat:'District '+(c.d+1)}):'';const nm=c=>{const r=c.res&&(H.res||[]).find(x=>x.uid===c.res);return r?resLabel(r):FIRST[(c.id*13+7)%FIRST.length]+(nbw(c)?' from '+nbw(c):'');};
+   const fixed=H.c311.filter(c=>c.status==='fixed'&&c.fixedAt===t),late=H.c311.filter(c=>(c.status==='open'||c.status==='stalled')&&c.late),lc=c=>(c.txt.charAt(0).toLowerCase()+c.txt.slice(1)).replace(/^(a|an|the) /,''),pick=a=>a[Math.floor(hu(t*31+(H.cid||1),t*7+3)*a.length)];let v=null;
+   const r=hu(t*31+(H.cid||1),t*7+3);if(fixed.length&&(r<0.55||!late.length)){const c=pick(fixed);const G=['“I called about the '+lc(c)+' '+on311(c.where)+' on a Tuesday. By Friday it was done. First time that’s happened.”','“Somebody actually came. The '+lc(c)+' is fixed. I told my neighbors.”','“I put in the request on the app and forgot about it. Then a crew showed up. Credit where it’s due.”','“My mother has been complaining about the '+lc(c)+' for years. It’s finally taken care of.”'],
+     B=['“They fixed the '+lc(c)+', eventually. Two months of calling.”','“It got done. Nobody ever called me back to say so; I just noticed one morning.”'];
+     const fresh=a=>{const last=(S.voices||[]).map(x=>x.tpl);const o=a.map((x,i)=>i).filter(i=>!last.includes(a===G?'g'+i:'b'+i));const i=o.length?o[Math.floor(hu(t*31+(H.cid||1),t*7+3)*o.length)]:0;return[a[i],(a===G?'g':'b')+i];};
+     if(c.gaveUp)v={who:nm(c),txt:'“I stopped calling about the '+lc(c)+' '+on311(c.where)+'. What’s the point?”',k:'bad'};else{const [tx,tp]=fresh(c.onT?G:B);v={who:nm(c),txt:tx,tpl:tp,k:c.onT?'good':'info'};}}
+   else if(late.length){const c=pick(late);v={who:nm(c),txt:pick(['“Still waiting on the '+lc(c)+' '+on311(c.where)+'. I’ve called four times.”','“Every time I call about the '+lc(c)+' they give me a new ticket number.”','“My councillor says she’s on it. The '+lc(c)+' says otherwise.”','“I’m starting to think 311 is a recording.”']),k:'bad'};}
+   if(v){v.t=t;(S.voices=S.voices||[]).unshift(v);if(S.voices.length>3)S.voices.length=3;}}if(S.hist.length>24)S.hist.shift();
   // a district that waits twice as long as the best one: the gap
   S.gap=gap311(H);
   H.c311=H.c311.filter(c=>c.status!=='fixed'||t-c.fixedAt<2);if(H.c311.length>40)H.c311.length=40;}
@@ -7738,6 +7748,18 @@ function moodTiles(units,pos,note,role,mid){const pick=MOOD_SEL&&MOOD_SEL.role==
 function schoolMoodPanel(M,SC){const u=schoolMoodUnits(M,SC);if(!u)return'';return'<h3>How families feel, district by district</h3>'+moodTiles(u,TILE_POS.chelsea,'Families with children in the schools: how many approve of the committee ('+Math.round((SC.approval0||0.55)*100)+'% when you became chair), the change since six months ago, and what worries them most. Tiles are arranged roughly by where the neighborhoods sit; not to scale. Tap one to see its street.','school',SC.approval0||0.55);}
 function repMoodPanel(M,R){const u=repMoodUnits(M,R);if(!u.length)return'';const pos={};u.forEach((x,i)=>pos[x.k]=[i%4,Math.floor(i/4)]);return'<h3>How each town in your district feels</h3>'+moodTiles(u,pos,'The share of households in each part of your district who approve of you ('+Math.round((R.approval0||0.5)*100)+'% when you were sworn in), the change since six months ago, and what worries them most. Tap a town to see one of its streets.','rep',R.approval0||0.5);}
 // Chelsea's districts drawn to shape, shaded by how each feels, with the neighbors you follow pinned where they live
+// where the open 311 requests are: districts shaded by how many, a dot for each (red past deadline)
+function r311Map(M,H){if(H.id!=='chelsea'||typeof DIST_POLY==='undefined'||!DIST_POLY.chelsea||typeof GEO==='undefined'||!H.c311)return'';const city=GEO.find(g=>g.id==='chelsea');if(!city)return'';
+  const P=DIST_POLY.chelsea,all=city.polys.flat().concat(P.flat()),k=Math.cos(42.4*Math.PI/180);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const[lo,la]of all){x0=Math.min(x0,lo);x1=Math.max(x1,lo);y0=Math.min(y0,la);y1=Math.max(y1,la);}
+  const W=300,sc=W/((x1-x0)*k),Hh=Math.round((y1-y0)*sc)+4,pr=([lo,la])=>[(lo-x0)*k*sc+2,(y1-la)*sc+2],path=r=>'M'+r.map(q=>pr(q).map(v=>v.toFixed(1)).join(',')).join('L')+'Z',cen=r=>{let a=0,b=0;for(const q of r){a+=q[0];b+=q[1];}return[a/r.length,b/r.length];};
+  const open=H.c311.filter(c=>c.status!=='fixed'&&c.owner==='city'&&c.d>=0),by={};for(const c of open)(by[c.d]=by[c.d]||[]).push(c);const mx=Math.max(1,...Object.values(by).map(a=>a.length));
+  const fill=n=>'color-mix(in srgb,var(--cC,#b8860b) '+Math.round(8+n/mx*55)+'%,var(--paper2,#fff))';
+  let svg='<svg class="dmap r311-map" viewBox="0 0 '+(W+4)+' '+(Hh+4)+'" role="img" aria-label="Open 311 requests by district"><defs><clipPath id="r3clip">'+city.polys.map(r=>'<path d="'+path(r)+'"/>').join('')+'</clipPath></defs>';
+  svg+='<g>'+city.polys.map(r=>'<path d="'+path(r)+'" style="fill:'+fill((by[P.length]||[]).length)+'"/>').join('')+'</g><g clip-path="url(#r3clip)">'+P.map((r,i)=>'<path d="'+path(r)+'" style="fill:'+fill((by[i]||[]).length)+'"><title>District '+(i+1)+': '+(by[i]||[]).length+' open</title></path>').join('')+'</g>';
+  for(let i=0;i<P.length;i++){const L=by[i]||[];if(!L.length)continue;const [cx,cy]=pr(cen(i<P.length?P[i]:city.polys[0]));L.slice(0,6).forEach((c,j)=>{svg+='<circle cx="'+(cx-10+(j%3)*10).toFixed(1)+'" cy="'+(cy-4+Math.floor(j/3)*10).toFixed(1)+'" r="3.6" class="'+(c.late?'late':'')+'"><title>'+esc(c.txt+' '+on311(c.where))+'</title></circle>';});}
+  svg+=P.map((r,i)=>{const [cx,cy]=pr(cen(r));return'<text x="'+cx.toFixed(1)+'" y="'+(cy-9).toFixed(1)+'" class="dm-n">'+(i+1)+'</text>';}).join('');
+  const rest=by[P.length]||[],rn=typeof distWhere==='function'?distWhere(H,{seat:'District '+(P.length+1)}):'';
+  return'<div class="r311-mapw"><b>Where the open requests are</b>'+svg+'</svg><p class="note">Darker districts have more open requests; each dot is one (red: past deadline).'+(rest.length?' District '+(P.length+1)+(rn?' ('+esc(rn)+')':'')+', the ring around the rest: '+rest.length+' open'+(rest.some(c=>c.late)?', '+rest.filter(c=>c.late).length+' past deadline':'')+'.':'')+'</p></div>';}
 function hallDistMap(M,H,u,mid){if(H.id!=='chelsea'||typeof DIST_POLY==='undefined'||!DIST_POLY.chelsea||typeof GEO==='undefined')return'';const city=GEO.find(g=>g.id==='chelsea');if(!city)return'';
   const P=DIST_POLY.chelsea,all=city.polys.flat().concat(P.flat()),k=Math.cos(42.4*Math.PI/180);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const[lo,la]of all){x0=Math.min(x0,lo);x1=Math.max(x1,lo);y0=Math.min(y0,la);y1=Math.max(y1,la);}
   const W=320,sc=W/((x1-x0)*k),Hh=Math.round((y1-y0)*sc)+4,pr=([lo,la])=>[((lo-x0)*k*sc+2).toFixed(1),((y1-la)*sc+2).toFixed(1)],path=r=>'M'+r.map(q=>pr(q).join(',')).join('L')+'Z';
@@ -8656,7 +8678,12 @@ function r311Pulse(H,S){if(!S.by)return'';const top=S.by.filter(x=>x[1]>0).slice
     return'<li><span>'+esc(T311_L[k]||k)+'</span><i style="width:'+Math.round(n/mx*100)+'%"></i><b>'+n.toLocaleString('en-US')+'</b>'+(p&&Math.abs(d)>=8?'<em class="'+(d>0?'up':'dn')+'">'+(d>0?'▲ ':'▼ ')+Math.abs(d)+'%</em>':'<em></em>')+'</li>';}).join('')+'</ul></div>';
   const Hs=S.hist||[];if(Hs.length>=3){const W=220,Ht=46,xs=i=>4+i*(W-8)/Math.max(1,Hs.length-1),rv=Hs.map(x=>x.real),lo=Math.min(...rv),hi=Math.max(...rv),y=v=>Ht-4-(v-lo)/Math.max(1,hi-lo)*(Ht-10),yo=v=>Ht-4-(v-0.5)/0.5*(Ht-10);
     h+='<div class="r311-trend"><b>The year so far</b><svg viewBox="0 0 '+W+' '+Ht+'" role="img" aria-label="Requests and on-time share by month"><path class="rq" d="'+Hs.map((x,i)=>(i?'L':'M')+xs(i).toFixed(1)+' '+y(x.real).toFixed(1)).join('')+'"/><path class="ot" d="'+Hs.map((x,i)=>(i?'L':'M')+xs(i).toFixed(1)+' '+yo(clampv(x.ot,0.5,1)).toFixed(1)).join('')+'"/></svg><span class="chal-meta"><i class="k rq"></i>requests · <i class="k ot"></i>closed on time</span></div>';}
+  if(S.voices&&S.voices.length)h+='<div class="r311-voices"><b>From residents</b>'+S.voices.map(v=>'<p class="rv '+v.k+'">'+esc(v.txt)+'<span class="chal-meta">'+esc(v.who)+', '+esc(hwhen(H,v.t))+'</span></p>').join('')+'</div>';
   return h+'</div>';}
+// the state's agencies: how their forwarded requests have gone
+function r311Agencies(H,S){const ag=S.ag||{},ks=Object.keys(ag).concat(H.c311.filter(c=>c.owner!=='city').map(c=>c.owner)).filter((k,i,a)=>a.indexOf(k)===i);if(!ks.length)return'';
+  const NM={MassDOT:'MassDOT (state highways)',DCR:'DCR (parkways)',MBTA:'MBTA (stops and stations)'};
+  return'<h3>The state’s agencies</h3><p class="note">Requests on roads and stations the city doesn’t own go to the state. How each agency has handled what you sent it.</p><table class="hall-tbl r311-t r311-ag"><thead><tr><th>Agency</th><th>Fixed</th><th>Avg. days</th><th>Stalled</th><th>Open now</th></tr></thead><tbody>'+ks.map(k=>{const a=ag[k]||{n:0,days:0,st:0},open=H.c311.filter(c=>c.owner===k&&c.status!=='fixed').length;return'<tr><td>'+esc(NM[k]||k)+'</td><td>'+a.n+'</td><td>'+(a.n?Math.round(a.days/a.n):'–')+'</td><td'+(a.st>a.n&&a.st>=2?' class="neg"':'')+'>'+a.st+'</td><td>'+open+'</td></tr>';}).join('')+'</tbody></table>';}
 let H311F='all',H311ALL=false,ASK_CONF=null;const ASK_MORE=new Set();
 // asking the state, the MBTA or the Legislature: the odds, the wait, what you'd get, and what's pending
 function asksSection(M,H){const word=p=>p<0.2?'rarely yes':p<0.4?'usually no':p<0.6?'about even':'usually yes';
@@ -8688,6 +8715,7 @@ function c311Section(M,H){if((H.yearOf||2026)<2005)return'<h3>Complaints</h3><p 
     kpi('Past deadline',String(S.lateNow||0),(S.esc||0)+' turned into something worse this term',(S.lateNow||0)>=5)+kpi('Crews free this month',String(Math.max(0,crews)),'jobs public works can take on')+'</div>'+
     '<div class="r311-rule"><span class="chal-meta">The standing rule for crews after your picks:</span><div class="seg">'+Object.entries(RULES311).map(([k,[n,d]])=>'<button data-c311-rule="'+k+'" class="'+(S.rule===k?'on':'')+'" title="'+esc(d)+'">'+esc(n)+'</button>').join('')+'</div><span class="chal-meta">'+esc(RULES311[S.rule||'oldest'][1])+'.</span></div>';
   h+=r311Pulse(H,S);
+  if(typeof r311Map==='function')h+=r311Map(M,H);
   h+='<div class="r311-bar"><div class="seg" role="group" aria-label="Show requests">'+[['all','All'],['late','Past deadline'],['city','Ours to fix'],['state','With the state']].map(([k,n])=>'<button data-c311-f="'+k+'" aria-pressed="'+(F===k)+'" class="'+(F===k?'on':'')+'">'+n+' <span class="n">'+cnt(k)+'</span></button>').join('')+'</div>'+
     '<span class="r311-crews'+(crews<=0?' out':'')+'">'+(crews>0?crews+' crew'+(crews>1?'s':'')+' left this month':'No crews left this month')+'</span></div>';
   const list=H311ALL?shown:shown.slice(0,10);
@@ -8705,6 +8733,7 @@ function c311Section(M,H){if((H.yearOf||2026)<2005)return'<h3>Complaints</h3><p 
     if(!any)h+='<p class="note">Not enough requests closed yet to compare districts. Check back in a few months.</p>';
     else h+='<p class="note">Average days to close (the past year or so), the share closed on time, and what’s past deadline now. In Boston in 2024, on-time rates ranged from 67% to 88% by neighborhood.'+(g&&g.ratio>=1.6&&g.diff>=10?' <b class="neg">District '+(g.slow+1)+' waits '+g.ratio.toFixed(1)+' times as long as District '+(g.fast+1)+'.</b>':'')+'</p><table class="hall-tbl r311-t"><thead><tr><th>District</th><th>Councillor</th><th>Days</th><th>On time</th><th>Late</th></tr></thead><tbody>'+
       rows.map(([d,days,on,late,b])=>'<tr'+(g&&g.slow===d&&g.ratio>=1.6?' class="neg"':'')+'><td>'+(d+1)+'</td><td>'+esc(b?b.name:'')+'<span class="chal-meta"> · trust '+Math.round((b?b.trust:0)*100)+'</span></td><td>'+(days==null?'–':Math.round(days))+'</td><td>'+(on==null?'–':'<span class="otbar'+(on<0.67?' lo':'')+'" aria-hidden="true"><i style="width:'+Math.round(on*100)+'%"></i></span>'+Math.round(on*100)+'%')+'</td><td>'+(late||'')+'</td></tr>').join('')+'</tbody></table>';}
+  h+=r311Agencies(H,S);
   if(S.claims)h+='<p class="note">Damage claims paid this term: '+fmtM(S.claims)+'.</p>';
   return h+'<p class="note" id="c311-msg"></p>';}
 function eventCard(M,H){const e=EVENTS.find(x=>x.id===H.pending.id);if(!e)return'';const T=v=>typeof v==='function'?v(M,H):v;return'<div class="hall-budget hall-event"><h3>'+esc(T(e.title))+'</h3><p>'+gloss(esc(e.txt(M,H)))+'</p><div class="hall-choices">'+

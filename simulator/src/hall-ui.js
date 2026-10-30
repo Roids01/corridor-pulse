@@ -296,7 +296,12 @@ function r311Pulse(H,S){if(!S.by)return'';const top=S.by.filter(x=>x[1]>0).slice
     return'<li><span>'+esc(T311_L[k]||k)+'</span><i style="width:'+Math.round(n/mx*100)+'%"></i><b>'+n.toLocaleString('en-US')+'</b>'+(p&&Math.abs(d)>=8?'<em class="'+(d>0?'up':'dn')+'">'+(d>0?'▲ ':'▼ ')+Math.abs(d)+'%</em>':'<em></em>')+'</li>';}).join('')+'</ul></div>';
   const Hs=S.hist||[];if(Hs.length>=3){const W=220,Ht=46,xs=i=>4+i*(W-8)/Math.max(1,Hs.length-1),rv=Hs.map(x=>x.real),lo=Math.min(...rv),hi=Math.max(...rv),y=v=>Ht-4-(v-lo)/Math.max(1,hi-lo)*(Ht-10),yo=v=>Ht-4-(v-0.5)/0.5*(Ht-10);
     h+='<div class="r311-trend"><b>The year so far</b><svg viewBox="0 0 '+W+' '+Ht+'" role="img" aria-label="Requests and on-time share by month"><path class="rq" d="'+Hs.map((x,i)=>(i?'L':'M')+xs(i).toFixed(1)+' '+y(x.real).toFixed(1)).join('')+'"/><path class="ot" d="'+Hs.map((x,i)=>(i?'L':'M')+xs(i).toFixed(1)+' '+yo(clampv(x.ot,0.5,1)).toFixed(1)).join('')+'"/></svg><span class="chal-meta"><i class="k rq"></i>requests · <i class="k ot"></i>closed on time</span></div>';}
+  if(S.voices&&S.voices.length)h+='<div class="r311-voices"><b>From residents</b>'+S.voices.map(v=>'<p class="rv '+v.k+'">'+esc(v.txt)+'<span class="chal-meta">'+esc(v.who)+', '+esc(hwhen(H,v.t))+'</span></p>').join('')+'</div>';
   return h+'</div>';}
+// the state's agencies: how their forwarded requests have gone
+function r311Agencies(H,S){const ag=S.ag||{},ks=Object.keys(ag).concat(H.c311.filter(c=>c.owner!=='city').map(c=>c.owner)).filter((k,i,a)=>a.indexOf(k)===i);if(!ks.length)return'';
+  const NM={MassDOT:'MassDOT (state highways)',DCR:'DCR (parkways)',MBTA:'MBTA (stops and stations)'};
+  return'<h3>The state’s agencies</h3><p class="note">Requests on roads and stations the city doesn’t own go to the state. How each agency has handled what you sent it.</p><table class="hall-tbl r311-t r311-ag"><thead><tr><th>Agency</th><th>Fixed</th><th>Avg. days</th><th>Stalled</th><th>Open now</th></tr></thead><tbody>'+ks.map(k=>{const a=ag[k]||{n:0,days:0,st:0},open=H.c311.filter(c=>c.owner===k&&c.status!=='fixed').length;return'<tr><td>'+esc(NM[k]||k)+'</td><td>'+a.n+'</td><td>'+(a.n?Math.round(a.days/a.n):'–')+'</td><td'+(a.st>a.n&&a.st>=2?' class="neg"':'')+'>'+a.st+'</td><td>'+open+'</td></tr>';}).join('')+'</tbody></table>';}
 let H311F='all',H311ALL=false,ASK_CONF=null;const ASK_MORE=new Set();
 // asking the state, the MBTA or the Legislature: the odds, the wait, what you'd get, and what's pending
 function asksSection(M,H){const word=p=>p<0.2?'rarely yes':p<0.4?'usually no':p<0.6?'about even':'usually yes';
@@ -328,6 +333,7 @@ function c311Section(M,H){if((H.yearOf||2026)<2005)return'<h3>Complaints</h3><p 
     kpi('Past deadline',String(S.lateNow||0),(S.esc||0)+' turned into something worse this term',(S.lateNow||0)>=5)+kpi('Crews free this month',String(Math.max(0,crews)),'jobs public works can take on')+'</div>'+
     '<div class="r311-rule"><span class="chal-meta">The standing rule for crews after your picks:</span><div class="seg">'+Object.entries(RULES311).map(([k,[n,d]])=>'<button data-c311-rule="'+k+'" class="'+(S.rule===k?'on':'')+'" title="'+esc(d)+'">'+esc(n)+'</button>').join('')+'</div><span class="chal-meta">'+esc(RULES311[S.rule||'oldest'][1])+'.</span></div>';
   h+=r311Pulse(H,S);
+  if(typeof r311Map==='function')h+=r311Map(M,H);
   h+='<div class="r311-bar"><div class="seg" role="group" aria-label="Show requests">'+[['all','All'],['late','Past deadline'],['city','Ours to fix'],['state','With the state']].map(([k,n])=>'<button data-c311-f="'+k+'" aria-pressed="'+(F===k)+'" class="'+(F===k?'on':'')+'">'+n+' <span class="n">'+cnt(k)+'</span></button>').join('')+'</div>'+
     '<span class="r311-crews'+(crews<=0?' out':'')+'">'+(crews>0?crews+' crew'+(crews>1?'s':'')+' left this month':'No crews left this month')+'</span></div>';
   const list=H311ALL?shown:shown.slice(0,10);
@@ -345,6 +351,7 @@ function c311Section(M,H){if((H.yearOf||2026)<2005)return'<h3>Complaints</h3><p 
     if(!any)h+='<p class="note">Not enough requests closed yet to compare districts. Check back in a few months.</p>';
     else h+='<p class="note">Average days to close (the past year or so), the share closed on time, and what’s past deadline now. In Boston in 2024, on-time rates ranged from 67% to 88% by neighborhood.'+(g&&g.ratio>=1.6&&g.diff>=10?' <b class="neg">District '+(g.slow+1)+' waits '+g.ratio.toFixed(1)+' times as long as District '+(g.fast+1)+'.</b>':'')+'</p><table class="hall-tbl r311-t"><thead><tr><th>District</th><th>Councillor</th><th>Days</th><th>On time</th><th>Late</th></tr></thead><tbody>'+
       rows.map(([d,days,on,late,b])=>'<tr'+(g&&g.slow===d&&g.ratio>=1.6?' class="neg"':'')+'><td>'+(d+1)+'</td><td>'+esc(b?b.name:'')+'<span class="chal-meta"> · trust '+Math.round((b?b.trust:0)*100)+'</span></td><td>'+(days==null?'–':Math.round(days))+'</td><td>'+(on==null?'–':'<span class="otbar'+(on<0.67?' lo':'')+'" aria-hidden="true"><i style="width:'+Math.round(on*100)+'%"></i></span>'+Math.round(on*100)+'%')+'</td><td>'+(late||'')+'</td></tr>').join('')+'</tbody></table>';}
+  h+=r311Agencies(H,S);
   if(S.claims)h+='<p class="note">Damage claims paid this term: '+fmtM(S.claims)+'.</p>';
   return h+'<p class="note" id="c311-msg"></p>';}
 function eventCard(M,H){const e=EVENTS.find(x=>x.id===H.pending.id);if(!e)return'';const T=v=>typeof v==='function'?v(M,H):v;return'<div class="hall-budget hall-event"><h3>'+esc(T(e.title))+'</h3><p>'+gloss(esc(e.txt(M,H)))+'</p><div class="hall-choices">'+

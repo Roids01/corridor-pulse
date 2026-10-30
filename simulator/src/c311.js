@@ -51,7 +51,7 @@ function c311Month(M,H,t){if((H.yearOf||2026)<2005)return;// before 311 lines, c
   let onTime=0,closed=0;
   for(const c of H.c311){
     if(c.status==='crew'&&t>=c.due)close311(M,H,c,t);
-    if(c.status==='forwarded'&&t>=c.due){if(c.ok)close311(M,H,c,t);else{c.status='stalled';hallNote(H,t,c.owner+' hasn’t fixed '+c.txt.toLowerCase()+' '+on311(c.where)+'. Residents are calling City Hall again.','warn');}}}
+    if(c.status==='forwarded'&&t>=c.due){const ag=(S.ag=S.ag||{})[c.owner]=S.ag[c.owner]||{n:0,days:0,st:0};if(c.ok){close311(M,H,c,t);ag.n++;ag.days+=c.days||((t-c.t)*30);}else{ag.st++;c.status='stalled';hallNote(H,t,c.owner+' hasn’t fixed '+c.txt.toLowerCase()+' '+on311(c.where)+'. Residents are calling City Hall again.','warn');}}}
   // what's overdue now, and what it turns into
   const over=H.c311.filter(c=>(c.status==='open'||c.status==='stalled')&&t-c.t>c.sla+1);// a month to get to it, then the deadline
   for(const c of over){c.late=true;const b=cllr311(H,c.d);if(b&&c.owner==='city')b.trust=clampv(b.trust-0.0025*c.sev,0,1);if(t-c.t===c.sla+2)S.lateNew=(S.lateNew||0)+1;}
@@ -65,7 +65,7 @@ function c311Month(M,H,t){if((H.yearOf||2026)<2005)return;// before 311 lines, c
   // new requests: the real-scale volume, and the ones that reach your desk
   const w=mix311(M,H,t),tw=w.reduce((a,b)=>a+b,0),sh0=T311.reduce((a,T)=>a+T.share,0);
   // the real-scale count follows the season's mix (spring potholes, summer rodents, winter snow and heat), normal month-to-month swings, and repeat calls when things sit
-  const real=Math.round((H.realHH||1)*R311_RATE/12*clampv(Math.pow(tw/sh0,0.5),0.85,1.2)*(0.95+hallRnd(H)*0.1)*(mo===7?1.08:1)*(1+Math.min(0.4,over.length*0.03)));
+  const real=Math.round((H.realHH||1)*R311_RATE/12*clampv(Math.pow(tw/sh0,0.5),0.85,1.15)*(0.96+hu(t*13+7,(H.cid||1))*0.08)*(1+Math.min(0.2,over.length*0.02)));
   S.prevBy=S.by||null;S.by=T311.map((T,i)=>[T.k,Math.round(real*w[i]/tw)]).sort((a,b)=>b[1]-a[1]);
   const n=Math.max(2,Math.min(9,Math.round(4.3*tw/0.99+(hallRnd(H)-0.5)*2)));
   const st=streets311(M,H),hh=M.hh.filter(h=>h.zone===H.z);
@@ -83,7 +83,15 @@ function c311Month(M,H,t){if((H.yearOf||2026)<2005)return;// before 311 lines, c
   const lateNow=H.c311.filter(c=>(c.status==='open'||c.status==='stalled')&&t-c.t>c.sla+1).length;S.lateNow=lateNow;H.backlog=lateNow;
   const m=S.mClosed||0,on=S.mOn||0,den=m+(S.lateNew||0);if(den>0)S.ot=clampv(0.7*S.ot+0.3*on/den,0.2,0.98);S.mClosed=0;S.mOn=0;S.lateNew=0;
   S.real=real;S.realOnTime=Math.round(real*S.ot);
-  (S.hist=S.hist||[]).push({t,real,ot:S.ot,late:lateNow});if(S.hist.length>24)S.hist.shift();
+  (S.hist=S.hist||[]).push({t,real,ot:S.ot,late:lateNow});
+  {const nbw=c=>c.d>=0&&H.nd&&typeof distWhere==='function'?distWhere(H,{seat:'District '+(c.d+1)}):'';const nm=c=>{const r=c.res&&(H.res||[]).find(x=>x.uid===c.res);return r?resLabel(r):FIRST[(c.id*13+7)%FIRST.length]+(nbw(c)?' from '+nbw(c):'');};
+   const fixed=H.c311.filter(c=>c.status==='fixed'&&c.fixedAt===t),late=H.c311.filter(c=>(c.status==='open'||c.status==='stalled')&&c.late),lc=c=>(c.txt.charAt(0).toLowerCase()+c.txt.slice(1)).replace(/^(a|an|the) /,''),pick=a=>a[Math.floor(hu(t*31+(H.cid||1),t*7+3)*a.length)];let v=null;
+   const r=hu(t*31+(H.cid||1),t*7+3);if(fixed.length&&(r<0.55||!late.length)){const c=pick(fixed);const G=['“I called about the '+lc(c)+' '+on311(c.where)+' on a Tuesday. By Friday it was done. First time that’s happened.”','“Somebody actually came. The '+lc(c)+' is fixed. I told my neighbors.”','“I put in the request on the app and forgot about it. Then a crew showed up. Credit where it’s due.”','“My mother has been complaining about the '+lc(c)+' for years. It’s finally taken care of.”'],
+     B=['“They fixed the '+lc(c)+', eventually. Two months of calling.”','“It got done. Nobody ever called me back to say so; I just noticed one morning.”'];
+     const fresh=a=>{const last=(S.voices||[]).map(x=>x.tpl);const o=a.map((x,i)=>i).filter(i=>!last.includes(a===G?'g'+i:'b'+i));const i=o.length?o[Math.floor(hu(t*31+(H.cid||1),t*7+3)*o.length)]:0;return[a[i],(a===G?'g':'b')+i];};
+     if(c.gaveUp)v={who:nm(c),txt:'“I stopped calling about the '+lc(c)+' '+on311(c.where)+'. What’s the point?”',k:'bad'};else{const [tx,tp]=fresh(c.onT?G:B);v={who:nm(c),txt:tx,tpl:tp,k:c.onT?'good':'info'};}}
+   else if(late.length){const c=pick(late);v={who:nm(c),txt:pick(['“Still waiting on the '+lc(c)+' '+on311(c.where)+'. I’ve called four times.”','“Every time I call about the '+lc(c)+' they give me a new ticket number.”','“My councillor says she’s on it. The '+lc(c)+' says otherwise.”','“I’m starting to think 311 is a recording.”']),k:'bad'};}
+   if(v){v.t=t;(S.voices=S.voices||[]).unshift(v);if(S.voices.length>3)S.voices.length=3;}}if(S.hist.length>24)S.hist.shift();
   // a district that waits twice as long as the best one: the gap
   S.gap=gap311(H);
   H.c311=H.c311.filter(c=>c.status!=='fixed'||t-c.fixedAt<2);if(H.c311.length>40)H.c311.length=40;}
