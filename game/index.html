@@ -6783,6 +6783,65 @@ function effDone(H){const u=H.effUsed||[];if(!u.length)return'';const yr=t=>{con
   return'<div class="eff-done"><b>Already in place</b><ul>'+u.map(id=>{const e=EFFS.find(x=>x.id===id);if(!e)return'';const t=H.effT&&H.effT[id];return'<li>'+lkEsc(e.name)+' <span>'+(t!=null?yr(t)+', ':'')+(H.effSrc&&H.effSrc[id]==='scene'?'decided in your office':'in your budget')+'</span></li>';}).join('')+'</ul></div>';}
 if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{SC_LINKS,EFF_MA,effDone});
 
+// ---- the School Committee, fuller: the directors who run the lines, special education's real costs, the parent council ----
+// Everyone is invented; the offices, laws and programs are real. Randomness here uses hashes, not the committee's own
+// random stream, so the original storylines play out exactly as before.
+const SC_STAFF=[['bm','Assistant superintendent for finance','admin'],['sped','Director of special education','sped'],['ell','Director of English learner education','ell'],['ops','Director of operations and transportation','bus']];
+const sc2Name=uid=>typeof stName==='function'?stName(uid):'A. Director';
+function sc2Init(M,SC){if(SC.staff)return;SC.staff=SC_STAFF.map(([k,title,line],i)=>{const uid=760000+((SC.t0*131+i*977+(SC.seed>>>8))%90000);return{k,title,line,uid,name:sc2Name(uid),skill:+(0.45+hu(uid,3)*0.45).toFixed(2),loy:0.5+hu(uid,4)*0.35,t:SC.t0-Math.floor(hu(uid,5)*72),age:32+Math.floor(hu(uid,6)*28)};});
+  const p=770000+(SC.t0*53)%9000;SC.sepac={uid:p,name:sc2Name(p),trust:0.45};
+  SC.ood=Math.round((SC.enr||7029)*0.012);SC.oodCost=0.105;SC.cbRate=0.75;SC.cbNext=0;}
+const sc2Who=(SC,k)=>{const s=(SC.staff||[]).find(x=>x.k===k);return s&&!s.vacant?s:null;};
+const CB_THRESH=0.056;// four times the statewide average foundation budget per student, in $ millions (approximate)
+function sc2Month(M,SC,t){if(!SC||SC.over)return;sc2Init(M,SC);const mo=(t-1)%12;
+  for(const s of SC.staff){if(s.vacant){if(t-s.leftT>=4){const uid=s.uid+7919;Object.assign(s,{uid,name:sc2Name(uid),skill:+(0.4+hu(uid,3)*0.5).toFixed(2),loy:0.6,t,vacant:0});scNote(SC,t,'The superintendent hired '+s.name+' as '+s.title.toLowerCase()+'.','info');}continue;}
+    const l=s.line,r=SC.lines[l]/SC.need[l];SC.q[l]=clampv(SC.q[l]+(s.skill-0.6)*0.25,5,95);// a strong director stretches the money; a weak one wastes it
+    s.loy=clampv(s.loy+(r<0.97?-0.012:0.004),0,1);
+    if(s.loy<0.3&&hu(s.uid+t,9)<0.12){s.vacant=1;s.leftT=t;scNote(SC,t,s.name+', the '+s.title.toLowerCase()+', resigned. The job will be open for a few months.','bad');}}
+  for(const s of SC.staff)if(s.vacant)SC.q[s.line]=clampv(SC.q[s.line]-0.3,5,95);
+  // out-of-district placements: weak programs at home send more students out
+  const sd=sc2Who(SC,'sped'),p=0.6+Math.max(0,50-SC.q.sped)/120-(sd?(sd.skill-0.6)*0.2:0);
+  if(hu(t*17+3,(SC.t0|0)+11)<p){SC.ood++;SC.need.sped+=SC.oodCost;}
+  if(mo===5){const out=Math.round(SC.ood*0.1);SC.ood-=out;SC.need.sped=Math.max(SC.need.sped*0.8,SC.need.sped-out*SC.oodCost);}// June: some students age out or come home
+  // the circuit breaker: the state repays part of each high-cost student's bill, a year later
+  if(mo===5){const bm=sc2Who(SC,'bm'),miss=bm?Math.max(0,0.7-bm.skill)*0.15:0.12;SC.cbNext=SC.ood*Math.max(0,SC.oodCost-CB_THRESH)*SC.cbRate*(1-miss)*(SC.flags.cbClaim?1.06:1);}
+  if(mo===6&&SC.cbNext>0){SC.lines.sped+=SC.cbNext;scNote(SC,t,'The state’s circuit-breaker payment arrived: '+fmtM(SC.cbNext)+' toward last year’s special-education costs.','good');SC.cbLast=SC.cbNext;SC.cbNext=0;}}
+if(typeof schoolMonth==='function'){const _smS=schoolMonth;schoolMonth=function(M,P,t){if(M.school&&!M.school.over)sc2Month(M,M.school,t);_smS(M,P,t);};}
+const scPac=SC=>'The chair of the special-education parent council, '+((SC.sepac&&SC.sepac.name)||'a parent');
+const scD=(SC,k,fb)=>{const s=sc2Who(SC,k);return s?s.name+', '+s.title.toLowerCase():fb;};
+if(typeof SC_SCENES!=='undefined')SC_SCENES.push(
+  {id:'sc2-pac1',at:5,who:(M,SC)=>scPac(SC),txt:(M,SC)=>'“'+(SC.ood||80)+' of our children go to school outside Chelsea because there’s no program for them here. Some ride a van an hour each way. A program in our own building would cost about $1.4 million to start and bring maybe fifteen of them home. State law gives this council a voice. Please use it.”',
+    ch:[{l:'Build the in-district program',n:'Costs more now; fewer long van rides later',fx:(M,SC)=>{scFl(M,SC,'pac1','build');SC.need.sped+=1.4;SC.q.sped=clampv(SC.q.sped+3,5,95);if(SC.sepac)SC.sepac.trust+=0.2;SC.buzz+=0.02;}},
+      {l:'Ask the director of special education for a study',n:'No cost this year; the parents wait',fx:(M,SC)=>{scFl(M,SC,'pac1','study');if(SC.sepac)SC.sepac.trust-=0.05;}},
+      {l:'“The private schools do this better than we could.”',n:'Placements keep growing; the parents remember',fx:(M,SC)=>{scFl(M,SC,'pac1','no');if(SC.sepac)SC.sepac.trust-=0.15;SC.buzz-=0.02;}}]},
+  {id:'sc2-bm1',at:8,who:(M,SC)=>scD(SC,'bm','The business manager'),txt:(M,SC)=>'“The circuit breaker: the state repays up to 75% of what a student’s special education costs above about $'+Math.round(CB_THRESH*1000)+',000 a year, one year later. I went back through last year’s files and found students we never claimed. Fixing the claim takes a contractor and a month of my staff’s time.”',
+    ch:[{l:'File the corrected claim',n:'A small cost now; more money from the state next July',fx:(M,SC)=>{scFl(M,SC,'cbClaim',1);SC.need.admin+=0.04;}},
+      {l:'Leave it; the office is stretched',n:'No cost; the money stays in Boston',fx:(M,SC)=>{scFl(M,SC,'cbClaim',0);}}]},
+  {id:'sc2-pac2',at:11,who:(M,SC)=>scPac(SC),txt:(M,SC)=>'“The elevator at the middle school has been broken for five weeks. A seventh grader who uses a wheelchair is taking her classes in the library. Her Section 504 plan says she gets every class her friends get. Under the ADA, this isn’t a favor.”',
+    ch:[{l:'Emergency repair now, from the buildings budget',n:'Fixed in two weeks; other repairs wait',fx:(M,SC)=>{scFl(M,SC,'lift','now');SC.q.build=clampv(SC.q.build-2,5,95);if(SC.sepac)SC.sepac.trust+=0.1;if(M.hall&&typeof adaGo==='function')adaGo(M.hall,0.5);}},
+      {l:'Move her classes to the first floor until it’s fixed',n:'Cheap; her schedule and her friends change',fx:(M,SC)=>{scFl(M,SC,'lift','move');if(SC.sepac)SC.sepac.trust-=0.05;}},
+      {l:'Ask the city for capital money for every school elevator',n:'Slower; fixes the next breakdown too',fx:(M,SC)=>{scFl(M,SC,'lift','city');SC.asks++;if(M.hall&&typeof adaGo==='function')adaGo(M.hall,1.5);SC.q.build=clampv(SC.q.build+1,5,95);}}]},
+  {id:'sc2-pac3',at:15,who:(M,SC)=>SC.flags.pac1==='build'?scD(SC,'sped','The director of special education'):scPac(SC),txt:(M,SC)=>SC.flags.pac1==='build'?'“The program opened in September. Eleven students came home from out-of-district schools. Their teachers need training we didn’t budget for, and two more families have asked to transfer in.”':'“A family just won at the state’s Bureau of Special Education Appeals. The district pays $180,000 a year for a private placement, plus their lawyer. There will be more cases like it. We told you this would happen.”',
+    ch:[{l:'Pay for the training and the next steps',n:'The program grows; costs rise this year',fx:(M,SC)=>{SC.need.sped+=0.35;SC.q.sped=clampv(SC.q.sped+3,5,95);if(SC.flags.pac1==='build')SC.ood=Math.max(0,SC.ood-11);else{SC.need.sped+=0.18;SC.ood++;}if(SC.sepac)SC.sepac.trust+=0.1;}},
+      {l:'Hold the line this year',n:'No new money; the gap shows up next year',fx:(M,SC)=>{if(SC.flags.pac1==='build')SC.ood=Math.max(0,SC.ood-8);else{SC.need.sped+=0.18;SC.ood++;}if(SC.sepac)SC.sepac.trust-=0.08;}}]},
+  {id:'sc2-poach',at:17,when:(M,SC)=>!!sc2Who(SC,'sped'),who:(M,SC)=>scD(SC,'sped','The director of special education'),txt:(M,SC)=>'“I want you to hear it from me. Revere offered me $18,000 more and a smaller caseload. I’d rather stay. I’m not sure I can afford to.”',
+    ch:[{l:'Match the offer',n:'She stays; other directors notice',fx:(M,SC)=>{const s=sc2Who(SC,'sped');if(s){s.loy=0.85;}SC.need.admin+=0.02;}},
+      {l:'Offer a title and a deputy instead of money',n:'Maybe she stays',fx:(M,SC)=>{const s=sc2Who(SC,'sped');if(s){if(hu(s.uid+M.t,21)<0.55)s.loy=0.7;else{s.vacant=1;s.leftT=M.t;scNote(SC,M.t,s.name+' took the job in Revere.','bad');}}}},
+      {l:'Wish her well',n:'The job is open for months',fx:(M,SC)=>{const s=sc2Who(SC,'sped');if(s){s.vacant=1;s.leftT=M.t;}}}]},
+  {id:'sc2-bm2',at:20,who:(M,SC)=>scD(SC,'bm','The business manager'),txt:(M,SC)=>'“The Legislature funded the circuit breaker at 70% this year instead of 75%. It’s subject to appropriation, so they can. That’s about '+fmtM(Math.max(0.1,SC.ood*Math.max(0,SC.oodCost-CB_THRESH)*0.05))+' we counted on and won’t get.”',
+    ch:[{l:'Freeze supplies and travel for the rest of the year',n:'The gap closes; teachers buy their own paper',fx:(M,SC)=>{SC.cbRate=0.7;SC.q.mat=clampv(SC.q.mat-3,5,95);}},
+      {l:'Ask the city to cover it',n:'The city may say no; the council will remember',fx:(M,SC)=>{SC.cbRate=0.7;SC.asks++;SC.lines.sped+=Math.max(0.1,SC.ood*Math.max(0,SC.oodCost-CB_THRESH)*0.05);}},
+      {l:'Lobby the delegation to restore it next year',n:'Nothing now; maybe 75% again later',fx:(M,SC)=>{SC.cbRate=0.72;SC.buzz+=0.005;}}]});
+// the Staff tab: the directors, special education's numbers, and the forecast
+function sc2HTML(M,SC){if(!SC.staff)return'';const sk=v=>v>=0.7?'Strong':v>=0.5?'Solid':'Struggling',lo=v=>v>=0.7?'Loyal':v>=0.45?'Steady':'Restless';
+  let h=(typeof fcHTML==='function'?fcHTML(M,SC,'school'):'');
+  h+='<div class="fc"><h3>Special education</h3><table class="fc-t"><tbody><tr><th>Students placed outside Chelsea</th><td>'+SC.ood+'</td></tr><tr><th>Typical cost of one placement</th><td>'+fmtM(SC.oodCost)+' a year</td></tr><tr><th>Circuit breaker next July</th><td>'+(SC.cbNext>0?fmtM(SC.cbNext):'counted in June')+(SC.cbLast?' · last year '+fmtM(SC.cbLast):'')+'</td></tr><tr><th>State reimbursement rate</th><td>'+Math.round(SC.cbRate*100)+'% above the threshold</td></tr>'+(SC.sepac?'<tr><th>Parent council’s trust</th><td>'+Math.round(clampv(SC.sepac.trust,0,1)*100)+'/100</td></tr>':'')+'</tbody></table>'+
+    '<p class="note">The state’s circuit breaker repays up to 75% of a student’s special-education costs above about four times the statewide foundation budget per student, a year later and only as far as the Legislature funds it. Every district must have a special-education parent advisory council. Students with a disability who don’t need special education can still get a Section 504 plan.</p></div>';
+  h+='<h3>The superintendent’s team</h3><p class="note">The committee hires and evaluates the superintendent; the superintendent hires these directors. A strong director gets more out of their line; one whose line is cut below its cost grows restless, and may leave.</p><div class="hall-board">'+
+    SC.staff.map(s=>'<div class="hb"><b>'+(s.vacant?'Vacant':lkEsc(s.name))+'</b><span>'+lkEsc(s.title)+'</span>'+(s.vacant?'<span>The superintendent is hiring.</span>':'<span>'+sk(s.skill)+' · '+lo(s.loy)+' · '+(Math.floor((M.t-s.t)/12)<1?'new this year':Math.floor((M.t-s.t)/12)+' years in the job')+'</span>')+'</div>').join('')+'</div>';
+  return h;}
+if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{sc2Init,sc2Month,sc2HTML,SC_STAFF});
+
 // ---- forecasts: a staffer plays the next six months forward on copies of your game and writes you a memo ----
 // The runs are honest; the memo is only as good as the person writing it. A strong staffer gives a fair range,
 // a struggling one gives a narrow range, sure of itself and pointed the wrong way. Six months later you see how it did.
@@ -6801,12 +6860,17 @@ const FC_MODES={
        {k:'un',l:'Unemployment',g:M=>fcUnemp(M,()=>true),f:v=>v.toFixed(1)+'%',sc:0.8},
        {k:'rent',l:'Rents',g:M=>fcRent(M,()=>true),f:null,sc:2,pct:1},
        {k:'cash',l:'Rainy day fund',g:(M,X)=>X.rainy||0,f:fcBn,sc:0.15,rel:1}]},
+  school:{x:M=>M.school,who:'bm',area:()=>()=>true,where:()=>'the schools',
+    m:[{k:'ap',l:'Approval',g:(M,X)=>X.approval*100,f:v=>Math.round(v)+'%',sc:6},
+       {k:'ach',l:'Students meeting expectations',g:(M,X)=>X.ach,f:v=>v.toFixed(1)+'%',sc:1.2},
+       {k:'abs',l:'Chronically absent',g:(M,X)=>X.absent,f:v=>v.toFixed(1)+'%',sc:1.2},
+       {k:'bus',l:'Buses on time',g:(M,X)=>X.onTime,f:v=>Math.round(v)+'%',sc:3}]},
   rep:{x:M=>M.rep,who:'cos',area:()=>()=>true,where:()=>'the district',
     m:[{k:'ap',l:'District approval',g:(M,X)=>X.approval*100,f:v=>Math.round(v)+'%',sc:6},
        {k:'tr',l:'Leadership’s trust',g:(M,X)=>(X.trust||0)*100,f:v=>Math.round(v)+'/100',sc:6},
        {k:'un',l:'Unemployment, statewide',g:M=>fcUnemp(M,()=>true),f:v=>v.toFixed(1)+'%',sc:0.8},
        {k:'rent',l:'Rents, statewide',g:M=>fcRent(M,()=>true),f:null,sc:2,pct:1}]}};
-const fcModeOf=M=>M.school?null:M.hall?'city':M.gov2&&!M.gov2.ai?'gov':M.rep?'rep':null;
+const fcModeOf=M=>M.school?'school':M.hall?'city':M.gov2&&!M.gov2.ai?'gov':M.rep?'rep':null;
 const fcVals=(M,mode)=>{const C=FC_MODES[mode],X=C.x(M),o={};for(const m of C.m){const v=m.g(M,X);o[m.k]=isFinite(v)?v:0;}return o;};
 function fcWho(X,mode){const s=(X.staff||[]).find(p=>p.k===FC_MODES[mode].who);if(!s||s.vacant)return{name:'An acting deputy',title:'filling in',skill:0.42,uid:1,vac:1};return{name:s.name,title:s.title,skill:s.skill,uid:s.uid};}
 // a job runs one copy forward one month per call, so the page never freezes
@@ -6830,6 +6894,7 @@ function fcGrade(M,mode){const C=FC_MODES[mode],X=C.x(M);if(!X||!X.fc||X.fc.grad
   if(typeof hallNote==='function'&&mode==='city')hallNote(X,M.t,f.name+'’s forecast from six months ago: '+hit+' of '+f.rows.length+' numbers landed in range.',hit>=f.rows.length-1?'good':hit<=1?'bad':'');}
 if(typeof hallMonth==='function'){const _hm=hallMonth;hallMonth=function(M,P,t){_hm(M,P,t);if(M.hall&&!M.school)fcGrade(M,'city');};}
 if(typeof govMonth==='function'){const _gm=govMonth;govMonth=function(M,P,t){_gm(M,P,t);fcGrade(M,'gov');};}
+if(typeof schoolMonth==='function'){const _scm=schoolMonth;schoolMonth=function(M,P,t){_scm(M,P,t);if(M.school)fcGrade(M,'school');};}
 if(typeof repMonth==='function'){const _rm=repMonth;repMonth=function(M,P,t){_rm(M,P,t);fcGrade(M,'rep');};}
 // ---- the panel ----
 let FC_JOB=null;
@@ -6850,7 +6915,7 @@ function fcHTML(M,X,mode){if(!FC_MODES[mode]||!X||X.over)return'';const C=FC_MOD
     h+='</tbody></table></div>';}
   const lg=(X.fcLog||[]).filter(x=>x.t!==(f&&f.t));if(lg.length)h+='<p class="note">Track record: '+lg.slice(-4).map(x=>x.name.split(' ')[0]+' '+x.hit+'/'+x.n).join(', ')+'.</p>';
   return h+'</div>';}
-function fcRerender(mode){if(mode==='city'&&typeof renderHall==='function')renderHall();else if(mode==='gov'&&typeof renderGov==='function')renderGov();else if(mode==='rep'&&typeof renderRep==='function')renderRep();}
+function fcRerender(mode){if(mode==='city'&&typeof renderHall==='function')renderHall();else if(mode==='gov'&&typeof renderGov==='function')renderGov();else if(mode==='rep'&&typeof renderRep==='function')renderRep();else if(mode==='school'&&typeof renderHall==='function')renderHall();}
 if(typeof document!=='undefined')document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-fc]');if(!b||FC_JOB||typeof A==='undefined'||!A||!A.M)return;
   const mode=b.dataset.fc,M=A.M;FC_JOB=fcStart(M,A.P,mode,2);fcRerender(mode);
   const run=()=>{const job=FC_JOB;if(!job)return;if(A.M!==M||M.t!==job.t){FC_JOB=null;fcRerender(mode);return;}// the month moved on: drop it
@@ -9154,7 +9219,7 @@ function renderSchool(el){const M=A.M,SC=M.school,tab=STAB||'now';el.dataset.des
   let h='<div class="rhead"><h2>Chelsea School Committee</h2><div class="row"><button data-sc-leave>'+(SC.over?'Close':'Resign')+'</button></div></div>'+
     '<p class="note">You chair a nine-member committee: eight district seats and yours, at large. It sets the schools’ budget inside what the city and the state give, hires the superintendent and answers to families every two years. About '+SC.enr.toLocaleString()+' students. The city runs itself around you.</p>';
   if(SC.over)h+='<div class="hall-over"><b>Your time on the committee is over.</b> '+esc(SC.over.why)+'</div>';
-  const P=SC.pending;h+='<div class="hall-tabs">'+[['now',P?(P.kind==='budget'?'Budget':P.kind==='intro'?'Story':P.kind==='term'?'Review':'Decision'):'Desk'],['council','Committee'],['people','Families'],['about','About']].map(([k,n])=>'<button data-sc-tab="'+k+'" class="'+(tab===k?'on':'')+'">'+esc(n)+'</button>').join('')+'</div>';
+  const P=SC.pending;h+='<div class="hall-tabs">'+[['now',P?(P.kind==='budget'?'Budget':P.kind==='intro'?'Story':P.kind==='term'?'Review':'Decision'):'Desk'],['council','Committee'],...(SC.staff?[['staff','Staff']]:[]),['people','Families'],['about','About']].map(([k,n])=>'<button data-sc-tab="'+k+'" class="'+(tab===k?'on':'')+'">'+esc(n)+'</button>').join('')+'</div>';
   // the desk
   h+='<div class="hall-sec" data-tab="now">';
   h+='<div class="kpis hall-kpis">'+kpiT('Meeting expectations',Math.round(SC.ach)+'%',SC.ach<SC.ach0-1?'bad':'','students on state tests · started at '+Math.round(SC.ach0)+'% (simulated)')+kpiT('Chronically absent',Math.round(SC.absent)+'%',SC.absent>SC.absent0+1?'bad':'','missed one day in ten · started at '+Math.round(SC.absent0)+'%')+
@@ -9167,6 +9232,7 @@ function renderSchool(el){const M=A.M,SC=M.school,tab=STAB||'now';el.dataset.des
   // the committee
   h+='<div class="hall-sec" data-tab="council">'+(typeof polTable==='function'?polTable(SC,SC_SHARES,'Six factions watch the schools: teachers and Democrats want class sizes and a fair contract; Republicans and Libertarians want results without new asks; the left wants newcomers and special education fully funded; business wants graduates ready for work; independents want things to work. Shares are Chelsea’s registration (October 2024).','Political capital ('+Math.round(SC.pc)+') grows with approval and the committee’s trust; contested choices spend it, and you can spend 8 a vote to bring a member along on the budget.'):'')+
     '<h3>The committee</h3><div class="hall-board">'+SC.board.map(b=>'<div class="hb"><b>'+esc(b.name)+'</b><span>'+esc(b.seat)+' · <b class="facl f-'+b.fac+'">'+esc(POL_SHORT[b.fac])+'</b> · '+Math.round(b.owners*100)+'% homeowners</span><span>Cares most about: '+esc(b.pref==='fiscal'?'the bottom line':SC_LINES.find(l=>l.k===b.pref).name)+'</span><span class="hb-trust">Trusts you '+Math.round(b.trust*100)+'%</span></div>').join('')+'</div></div>';
+  h+='<div class="hall-sec" data-tab="staff">'+(typeof sc2HTML==='function'?sc2HTML(M,SC):'')+'</div>';
   // families
   h+='<div class="hall-sec" data-tab="people">'+(typeof scPulse==='function'?scPulse(M,SC):'')+(typeof schoolMoodPanel==='function'?schoolMoodPanel(M,SC):'')+(typeof hiddenPanel==='function'&&M.hall?hiddenPanel(M,M.hh.filter(x=>x.zone===M.hall.z&&x.kids&&x.kids.length),'families with children'):'')+(typeof neighborCards==='function'?neighborCards(M,SC,SC.res,t=>scWhen(M,t),'Five Chelsea families with children in the schools, followed through your time as chair. Each diary line says why, when the committee’s budget, the buses or the market is behind it.'):'')+'</div>';
   // how it works

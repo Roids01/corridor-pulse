@@ -16,12 +16,17 @@ const FC_MODES={
        {k:'un',l:'Unemployment',g:M=>fcUnemp(M,()=>true),f:v=>v.toFixed(1)+'%',sc:0.8},
        {k:'rent',l:'Rents',g:M=>fcRent(M,()=>true),f:null,sc:2,pct:1},
        {k:'cash',l:'Rainy day fund',g:(M,X)=>X.rainy||0,f:fcBn,sc:0.15,rel:1}]},
+  school:{x:M=>M.school,who:'bm',area:()=>()=>true,where:()=>'the schools',
+    m:[{k:'ap',l:'Approval',g:(M,X)=>X.approval*100,f:v=>Math.round(v)+'%',sc:6},
+       {k:'ach',l:'Students meeting expectations',g:(M,X)=>X.ach,f:v=>v.toFixed(1)+'%',sc:1.2},
+       {k:'abs',l:'Chronically absent',g:(M,X)=>X.absent,f:v=>v.toFixed(1)+'%',sc:1.2},
+       {k:'bus',l:'Buses on time',g:(M,X)=>X.onTime,f:v=>Math.round(v)+'%',sc:3}]},
   rep:{x:M=>M.rep,who:'cos',area:()=>()=>true,where:()=>'the district',
     m:[{k:'ap',l:'District approval',g:(M,X)=>X.approval*100,f:v=>Math.round(v)+'%',sc:6},
        {k:'tr',l:'Leadership’s trust',g:(M,X)=>(X.trust||0)*100,f:v=>Math.round(v)+'/100',sc:6},
        {k:'un',l:'Unemployment, statewide',g:M=>fcUnemp(M,()=>true),f:v=>v.toFixed(1)+'%',sc:0.8},
        {k:'rent',l:'Rents, statewide',g:M=>fcRent(M,()=>true),f:null,sc:2,pct:1}]}};
-const fcModeOf=M=>M.school?null:M.hall?'city':M.gov2&&!M.gov2.ai?'gov':M.rep?'rep':null;
+const fcModeOf=M=>M.school?'school':M.hall?'city':M.gov2&&!M.gov2.ai?'gov':M.rep?'rep':null;
 const fcVals=(M,mode)=>{const C=FC_MODES[mode],X=C.x(M),o={};for(const m of C.m){const v=m.g(M,X);o[m.k]=isFinite(v)?v:0;}return o;};
 function fcWho(X,mode){const s=(X.staff||[]).find(p=>p.k===FC_MODES[mode].who);if(!s||s.vacant)return{name:'An acting deputy',title:'filling in',skill:0.42,uid:1,vac:1};return{name:s.name,title:s.title,skill:s.skill,uid:s.uid};}
 // a job runs one copy forward one month per call, so the page never freezes
@@ -45,6 +50,7 @@ function fcGrade(M,mode){const C=FC_MODES[mode],X=C.x(M);if(!X||!X.fc||X.fc.grad
   if(typeof hallNote==='function'&&mode==='city')hallNote(X,M.t,f.name+'’s forecast from six months ago: '+hit+' of '+f.rows.length+' numbers landed in range.',hit>=f.rows.length-1?'good':hit<=1?'bad':'');}
 if(typeof hallMonth==='function'){const _hm=hallMonth;hallMonth=function(M,P,t){_hm(M,P,t);if(M.hall&&!M.school)fcGrade(M,'city');};}
 if(typeof govMonth==='function'){const _gm=govMonth;govMonth=function(M,P,t){_gm(M,P,t);fcGrade(M,'gov');};}
+if(typeof schoolMonth==='function'){const _scm=schoolMonth;schoolMonth=function(M,P,t){_scm(M,P,t);if(M.school)fcGrade(M,'school');};}
 if(typeof repMonth==='function'){const _rm=repMonth;repMonth=function(M,P,t){_rm(M,P,t);fcGrade(M,'rep');};}
 // ---- the panel ----
 let FC_JOB=null;
@@ -65,7 +71,7 @@ function fcHTML(M,X,mode){if(!FC_MODES[mode]||!X||X.over)return'';const C=FC_MOD
     h+='</tbody></table></div>';}
   const lg=(X.fcLog||[]).filter(x=>x.t!==(f&&f.t));if(lg.length)h+='<p class="note">Track record: '+lg.slice(-4).map(x=>x.name.split(' ')[0]+' '+x.hit+'/'+x.n).join(', ')+'.</p>';
   return h+'</div>';}
-function fcRerender(mode){if(mode==='city'&&typeof renderHall==='function')renderHall();else if(mode==='gov'&&typeof renderGov==='function')renderGov();else if(mode==='rep'&&typeof renderRep==='function')renderRep();}
+function fcRerender(mode){if(mode==='city'&&typeof renderHall==='function')renderHall();else if(mode==='gov'&&typeof renderGov==='function')renderGov();else if(mode==='rep'&&typeof renderRep==='function')renderRep();else if(mode==='school'&&typeof renderHall==='function')renderHall();}
 if(typeof document!=='undefined')document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-fc]');if(!b||FC_JOB||typeof A==='undefined'||!A||!A.M)return;
   const mode=b.dataset.fc,M=A.M;FC_JOB=fcStart(M,A.P,mode,2);fcRerender(mode);
   const run=()=>{const job=FC_JOB;if(!job)return;if(A.M!==M||M.t!==job.t){FC_JOB=null;fcRerender(mode);return;}// the month moved on: drop it

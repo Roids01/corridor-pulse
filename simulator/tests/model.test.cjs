@@ -748,3 +748,15 @@ test("A decision made in a scene and on a savings card counts once, and the scen
     assert.ok(S.effDone(H).includes("Already in place"));
   }
 });
+
+test("The School Committee has a superintendent's team, special-education costs and a circuit breaker", () => {
+  const M = S.newModel(Object.assign({ seed: 31 }, PLACES.corridor(), { nh: 1500 })), P = Object.assign({}, S.DEFAULTS);
+  for (let i = 0; i < 2; i++) S.step(M, P);
+  S.eraStart(M, M.zones.findIndex((z) => z.id === "chelsea"), "present", { diff: "normal" });
+  S.committeeStart(M); const SC = M.school; const seen = [];
+  for (let i = 0; i < 22; i++) { S.step(M, P); const pd = SC.pending; if (pd && pd.kind === "scene") { seen.push(pd.id); S.schoolScene(M, SC, 0); } else if (pd && pd.kind !== "term") SC.pending = null; }
+  assert.equal(SC.staff.length, 4); assert.ok(SC.ood > 30);
+  assert.ok(SC.cbLast > 0.5, "the circuit breaker paid back part of last year's costs: " + SC.cbLast);
+  assert.ok(seen.filter((x) => /^sc2-/.test(x)).length >= 4, "the new storylines appear: " + seen.join(","));
+  assert.ok(S.sc2HTML(M, SC).includes("Special education"));
+});
