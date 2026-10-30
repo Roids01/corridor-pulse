@@ -18,7 +18,7 @@ function cabInit(M,G){if(G.staff)return;const reuse={};if(typeof GCAST!=='undefi
 function cabMonth(M,G,t){if(!G||G.over||G.ai)return;cabInit(M,G);
   for(const s of G.staff){if(s.vacant)continue;s.loy=clampv(s.loy+(0.6-s.loy)*0.02,0,1);
     if(s.loy<0.35&&xR(G)<0.06){G.buzz=(G.buzz||0)-0.01;govNote(G,t,'A memo from the '+s.title.toLowerCase()+'’s office leaked to the press, questioning your priorities.','warn');s.leaked=(s.leaked||0)+1;}
-    if((s.loy<0.25&&xR(G)<0.08)||(s.leaked>=2&&xR(G)<0.2)){s.vacant=1;s.leftT=t;govNote(G,t,xLabel(s)+' resigned.','warn');}}
+    if((s.loy<0.25&&xR(G)<0.08)||(s.leaked>=2&&xR(G)<0.2)){s.vacant=1;s.leftT=t;govNote(G,t,xLabel(s)+' resigned.'+(typeof exitLine==='function'?exitLine(s):''),'warn');}}
   xDesk(M,G,t,GSTAFF_SCENES,(X,tt,txt,k)=>govNote(X,tt,txt,k));}
 // a strong secretary holds costs down when the new fiscal year begins; a weak one lets them run
 if(typeof govNewYear==='function'){const f=govNewYear;govNewYear=function(M,G,t){const r=f.apply(this,arguments);try{if(G.staff)for(const s of G.staff)for(const k of s.lines)if(G.spend[k]!==undefined)G.spend[k]*=1-(s.vacant?-0.003:(s.skill-0.6)*0.012);}catch(e){}return r;};}
@@ -29,7 +29,7 @@ if(typeof govMonth==='function'){const f=govMonth;govMonth=function(M,P,t){const
 function repStaffInit(M,R){if(R.staff)return;R.staff=xPeople(R,REP_OFFICE[R.chamber]||REP_OFFICE.House);for(const s of R.staff)s.t=M.t+s.t;}
 function repStaffBonus(R,what){if(!R||!R.staff)return 0;if(what==='bill')return(xSkill(R,'ld')-0.6)*0.15;if(what==='cases')return(xSkill(R,'cs')-0.6)*0.25;if(what==='cap')return xSkill(R,'cs')>=0.7?1:0;return 0;}
 function repStaffMonth(M,R,t){if(!R||R.over)return;repStaffInit(M,R);
-  for(const s of R.staff){if(s.vacant)continue;s.loy=clampv(s.loy+(0.6-s.loy)*0.02,0,1);if((s.loy<0.25&&xR(R)<0.08)||(t-s.t>30&&xR(R)<0.008)){s.vacant=1;s.leftT=t;repNote(R,t,xLabel(s)+' left your office.','warn');}}
+  for(const s of R.staff){if(s.vacant)continue;s.loy=clampv(s.loy+(0.6-s.loy)*0.02,0,1);if((s.loy<0.25&&xR(R)<0.08)||(t-s.t>30&&xR(R)<0.008)){s.vacant=1;s.leftT=t;repNote(R,t,xLabel(s)+' left your office.'+(typeof exitLine==='function'?exitLine(s):''),'warn');}}
   const c=xOf(R,'comms');if(c&&typeof rApp==='function')rApp(R,(c.skill-0.6)*0.002);
   xDesk(M,R,t,RSTAFF_SCENES,(X,tt,txt,k)=>repNote(X,tt,txt,k));}
 if(typeof repMonth==='function'){const f=repMonth;repMonth=function(M,P,t){const r=f.apply(this,arguments);try{if(M.rep)repStaffMonth(M,M.rep,t);}catch(e){}return r;};}
@@ -42,7 +42,7 @@ function xChoose(M,X,L,i,auto){const D=X.stDesk;if(!D)return;const sc=L.find(x=>
 const xAgain=(X,id)=>{X.stSeen=(X.stSeen||[]).filter(x=>x!==id);};
 const xVac=X=>(X.staff||[]).find(s=>s.vacant);
 const XCAND=[['Promote the deputy','Knows the work; loyal to you',0.55,0.85,0],['Recruit a national expert','Sharper; less loyal',0.78,0.5,0],['The person legislative leaders suggested','Smooths things with the Legislature; an average manager',0.45,0.65,0.04]];
-const xHire=(cands,trustFx)=>cands.map(([l,n,sk,lo,tr])=>({l,n,fx:(M,X)=>{const s=xVac(X);if(!s)return;const uid=800000+Math.floor(xR(X)*90000);Object.assign(s,{vacant:0,uid,name:xName(uid),skill:sk,loy:lo,t:M.t,age:36+Math.floor(xR(X)*20),leaked:0});if(tr)trustFx(X,tr);}}));
+const xHire=(cands,trustFx)=>cands.map(([l,n,sk,lo,tr])=>({l,n,fx:(M,X)=>{const s=xVac(X);if(!s)return;const uid=800000+Math.floor(xR(X)*90000);Object.assign(s,{vacant:0,uid,name:xName(uid),skill:sk,loy:lo,t:M.t,age:36+Math.floor(xR(X)*20),leaked:0,grudge:null,bond:null});if(tr)trustFx(X,tr);}}));
 const GSTAFF_SCENES=[
   {id:'gs-hire',pri:2,again:1,when:(M,G)=>!!xVac(G),who:()=>'Your chief of staff',txt:(M,G)=>'“We need a new '+xVac(G).title.toLowerCase()+'. Three names made the short list. Whoever you pick runs a department bigger than most companies in the state.”',
     ch:xHire(XCAND,(G,tr)=>{for(const c of ['house','senate'])if(G.leg&&G.leg[c])G.leg[c].trust=clampv(G.leg[c].trust+tr,0,1);})},
@@ -84,7 +84,7 @@ const RSTAFF_SCENES=[
 // what the staff tab shows: people, their ratings, and the desk
 function xStaffHTML(M,X,role){const sk=v=>v>=0.7?'Strong':v>=0.5?'Solid':'Struggling',lo=v=>v>=0.7?'Loyal':v>=0.45?'Steady':'Restless',yrs=s=>{const y=Math.floor((M.t-s.t)/12);return y<1?'new this year':y+' year'+(y>1?'s':'')+' in the job';};
   const L=role==='gov'?GSTAFF_SCENES:RSTAFF_SCENES,D=X.stDesk&&L.find(x=>x.id===X.stDesk.id);let desk='';
-  if(D){const w=typeof D.who==='function'?D.who(M,X):D.who;desk='<div class="hall-budget hall-story st-desk"><div class="hs-kicker">On your desk from staff</div><p class="hs-who">'+(typeof whoPic==='function'?whoPic(w):'')+'<span>'+esc(w)+'</span></p><p class="hs-line">'+(typeof gloss==='function'?gloss(esc(D.txt(M,X))):esc(D.txt(M,X)))+'</p><div class="hall-choices">'+D.ch.map((c,i)=>'<button data-xst-choice="'+i+'" data-xst="'+role+'"><b>'+esc(c.l)+'</b><span>'+esc(c.n)+'</span></button>').join('')+'</div><p class="note">Unanswered for three months, it goes ahead on its own.</p></div>';}
+  if(D){const w=typeof D.who==='function'?D.who(M,X):D.who;desk='<div class="hall-budget hall-story st-desk"><div class="hs-kicker">'+esc(D.kicker||'On your desk from staff')+'</div><p class="hs-who">'+(typeof whoPic==='function'?whoPic(w):'')+'<span>'+esc(w)+'</span></p><p class="hs-line">'+(typeof gloss==='function'?gloss(esc(D.txt(M,X))):esc(D.txt(M,X)))+'</p><div class="hall-choices">'+D.ch.map((c,i)=>'<button data-xst-choice="'+i+'" data-xst="'+role+'"><b>'+esc(c.l)+'</b><span>'+esc(c.n)+'</span></button>').join('')+'</div><p class="note">Unanswered for three months, it goes ahead on its own.</p></div>';}
   const top=role==='gov'?'Governor':(X.chamber==='Senate'?'Senator':'Representative');
   return desk+'<h3>'+(role==='gov'?'Your cabinet':'Your office')+'</h3><p class="note">'+esc(role==='gov'?CAB_NOTE:REP_NOTE[X.chamber]||REP_NOTE.House)+'</p><div class="org"><div class="org-top"><b>You</b><span>'+top+'</span></div><div class="org-grid">'+X.staff.map(s=>s.vacant?'<div class="org-c vac"><div class="org-pic"></div><div><b>'+esc(s.title)+'</b><span class="chal-meta">Vacant: hiring</span></div></div>':
     '<div class="org-c"><div class="org-pic">'+(typeof portraitSVG==='function'?portraitSVG({uid:s.uid,age:s.age}):'')+'</div><div><span class="org-t">'+esc(s.title)+'</span><b>'+esc(s.name)+'</b><span class="chal-meta">'+yrs(s)+'</span><span class="org-tags"><i class="'+(s.skill>=0.7?'g':s.skill>=0.5?'':'b')+'">'+sk(s.skill)+'</i><i class="'+(s.loy>=0.7?'g':s.loy>=0.45?'':'b')+'">'+lo(s.loy)+'</i></span></div></div>').join('')+'</div></div>';}

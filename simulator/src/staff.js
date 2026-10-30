@@ -23,7 +23,7 @@ function staffBonus(H,k){if(!H||!H.staff)return 0;const hs=H.staff.filter(s=>s.d
 if(typeof qTarget==='function'){const q0=qTarget;qTarget=function(H,k,r){return q0(H,k,r)+staffBonus(H,k);};}
 function staffMonth(M,H,t){if(!staffOn(H))return;staffInit(M,H);if(!H.staff)return;
   for(const s of H.staff){if(s.vacant)continue;s.loy=clampv(s.loy+(0.6-s.loy)*0.02,0,1);
-    const quit=s.loy<0.3?0.06:0,retire=t-s.t>36&&s.age>58?0.006:0;if(stR(H)<quit+retire){s.vacant=1;s.leftT=t;hallNote(H,t,staffLabel(H,s)+(quit?' resigned, saying the job had become impossible.':' announced their retirement.'),quit?'warn':'info');}}
+    const quit=s.loy<0.3?0.06:0,retire=t-s.t>36&&s.age>58?0.006:0;if(stR(H)<quit+retire){s.vacant=1;s.leftT=t;hallNote(H,t,staffLabel(H,s)+(quit?' resigned, saying the job had become impossible.':' announced their retirement.')+(typeof exitLine==='function'?exitLine(s):''),quit?'warn':'info');}}
   // a skilled head may be recruited away
   if(!H.poach&&t-(H.staffT||0)>8&&stR(H)<0.03){const s=H.staff.filter(x=>!x.vacant&&x.skill>0.65).sort((a,b)=>b.skill-a.skill)[0];if(s)H.poach=s.k;}
   // a board seat opens about twice a year
@@ -49,7 +49,7 @@ const CAND=[['An insider: the deputy who has run the office for years','Knows ev
 const STAFF_SCENES=[
   {id:'st-hire',pri:2,when:(M,H)=>!!(H.staff&&H.staff.some(s=>s.vacant&&M.t-s.leftT>=1)),who:()=>'Your chief of staff',
     txt:(M,H)=>{const s=H.staff.find(x=>x.vacant);return'“We need a new '+s.title.toLowerCase()+'. The search turned up three people worth your time. Whoever you pick, the department will take its cue from them for years.”';},
-    ch:CAND.map(([l,n,sk,lo,tr])=>({l,n,fx:(M,H)=>{const s=H.staff.find(x=>x.vacant);if(!s)return;const uid=700000+Math.floor(stR(H)*90000);Object.assign(s,{vacant:0,uid,name:stName(uid),skill:sk,loy:lo,t:M.t,age:36+Math.floor(stR(H)*20)});
+    ch:CAND.map(([l,n,sk,lo,tr])=>({l,n,fx:(M,H)=>{const s=H.staff.find(x=>x.vacant);if(!s)return;const uid=700000+Math.floor(stR(H)*90000);Object.assign(s,{vacant:0,uid,name:stName(uid),skill:sk,loy:lo,t:M.t,age:36+Math.floor(stR(H)*20),grudge:null,bond:null});
       if(tr)for(const b of H.board||[])b.trust=clampv(b.trust+tr,0,1);hallNote(H,M.t,'You named '+s.name+' '+s.title.toLowerCase()+'.','good');stAgain(H,'st-hire');}}))},
   {id:'st-poach',pri:1,when:(M,H)=>!!(H.poach&&staffOf(H,H.poach)),who:(M,H)=>{const s=staffOf(H,H.poach);if(s)H.poachWho=staffLabel(H,s);return H.poachWho||'A member of your staff';},txt:(M,H)=>'“I wanted you to hear it from me: a bigger city has offered me their top job, for about thirty thousand dollars more. I like it here. I also have kids heading to college.”',
     ch:[{l:'Match part of the offer',n:'Costs money every year; they stay, and they know you value them',fx:(M,H)=>{const s=staffOf(H,H.poach);if(s){s.loy=clampv(s.loy+0.25,0,1);}H.need.admin*=1.002;H.poach=null;stAgain(H,'st-poach');}},

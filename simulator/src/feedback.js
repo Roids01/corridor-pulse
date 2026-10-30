@@ -1,16 +1,20 @@
 // ===== Playtest feedback, and an anonymous record of how each term went =====
 // Saved privately for the game's owner where the viewer may save (feedback/<viewer>/…; only the owner reads it). Visitors who can't
 // save (anyone from outside the owner's organization opening the public link) can copy their answers or save them as a file to send.
-const FB_VERSION='2026-10-27';
+const FB_VERSION='2026-10-30';
 let FB=null;// the open form
 function fbSummary(){const M=A&&A.M;if(!M)return{};const r=typeof rcRole==='function'?rcRole(M):null,X=r&&r.X;
   const s={role:r?r.k:'none',place:M.hall?M.hall.name:M.rep?'State House':M.gov2?'Massachusetts':'',era:M.hall&&M.hall.era||'',ideo:(M.hall&&M.hall.ideo)||(M.school&&M.school.ideo)||(M.gov2&&M.gov2.party)||(M.rep&&M.rep.party)||'',
     months:X?Math.max(0,M.t-X.t0):0,approval:X&&X.approval!==undefined?Math.round(X.approval*100):null,over:X&&X.over?String(X.over.why||'').slice(0,160):'',households:M.hh?M.hh.length:0,
     screen:window.innerWidth<761?'phone':'desktop',guided:!(typeof guideOff==='function'&&guideOff()),v:FB_VERSION};
-  if(M.hall&&M.hall.s311)s.c311=Math.round((M.hall.s311.ot||0)*100);return s;}
+  if(M.hall&&M.hall.s311)s.c311=Math.round((M.hall.s311.ot||0)*100);
+  // the story so far: recent decisions, and where your people stand
+  try{const inb=(X&&X.inbox)||[];s.choices=inb.filter(n=>/asked\. You chose|asked; you decided|: you said,|you never answered/.test(n.txt)).slice(0,8).map(n=>String(n.txt).slice(0,180));
+    if(X&&X.staff&&typeof staffFates==='function')s.staff=staffFates(M,X).slice(0,4);}catch(e){}
+  return s;}
 function fbText(f,s){return['A Thousand Households: playtest feedback ('+new Date().toISOString().slice(0,10)+')','',
   'How much fun: '+(f.fun||'–')+' of 5','Clear what to do: '+(f.clear||'–'),'What confused you or felt off: '+(f.confused||'–'),'What would make it better: '+(f.better||'–'),'',
-  'Game: '+(s.role==='none'?'no role yet':[s.role,s.place,s.era,s.ideo].filter(Boolean).join(' · ')+'; '+s.months+' months in')+(s.approval!=null?'; approval '+s.approval+'%':'')+(s.over?'; ended: '+s.over:'')+'; '+s.screen+', '+s.households+' households'].join('\n');}
+  'Game: '+(s.role==='none'?'no role yet':[s.role,s.place,s.era,s.ideo].filter(Boolean).join(' · ')+'; '+s.months+' months in')+(s.approval!=null?'; approval '+s.approval+'%':'')+(s.over?'; ended: '+s.over:'')+'; '+s.screen+', '+s.households+' households'].concat(s.choices&&s.choices.length?['','Recent decisions:'].concat(s.choices.map(x=>'- '+x)):[]).concat(s.staff&&s.staff.length?['','Your people:'].concat(s.staff.map(x=>'- '+x)):[]).join('\n');}
 function fbCfg(){return(typeof window!=='undefined'&&window.TH_CONFIG)||{};}
 // on the game's own website, Netlify Forms takes the answers (the hidden form in the page registers them at deploy)
 function fbCanNet(){try{return/^https?:$/.test(location.protocol)&&!/claude\.ai|claudeusercontent|anthropic|localhost|127\.0\.0\.1/.test(location.hostname)&&fbCfg().netlifyForms!==false;}catch(e){return false;}}
@@ -32,7 +36,7 @@ function renderFeedback(){let el=document.getElementById('fb-sheet');if(!FB){if(
     '<label class="fb-l">Was it clear what to do?</label><div class="fb-seg">'+clear+'</div>'+
     '<label class="fb-l" for="fb-c">What confused you or felt off?</label><textarea id="fb-c" rows="3" maxlength="2000">'+esc(FB.confused)+'</textarea>'+
     '<label class="fb-l" for="fb-b">What would make it better?</label><textarea id="fb-b" rows="3" maxlength="2000">'+esc(FB.better)+'</textarea>'+
-    '<p class="note">Sent with it: '+esc([s.role!=='none'?s.role:'no role yet',s.place,s.ideo].filter(Boolean).join(' · ')+(s.months?', '+s.months+' months in':'')+(s.approval!=null?', approval '+s.approval+'%':'')+', '+s.screen)+'. No names, no account details.</p>'+
+    '<p class="note">Sent with it: '+esc([s.role!=='none'?s.role:'no role yet',s.place,s.ideo].filter(Boolean).join(' · ')+(s.months?', '+s.months+' months in':'')+(s.approval!=null?', approval '+s.approval+'%':'')+', '+s.screen)+', plus your last few decisions. No names, no account details.</p>'+
     '<div class="row">'+(can?'<button class="primary" data-fb-send>Send</button>':(fbCfg().feedbackEmail?'<button class="primary" data-fb-mail>Email it</button>':'')+(fbCfg().feedbackForm?'<button'+(fbCfg().feedbackEmail?'':' class="primary"')+' data-fb-form>Open the feedback form</button>':''))+'<button data-fb-copy'+(can||fbCfg().feedbackEmail||fbCfg().feedbackForm?'':' class="primary"')+'>Copy it</button><button data-fb-file>Save as a file</button></div>'+
     (can?'':fbCfg().feedbackEmail||fbCfg().feedbackForm?'<p class="note">'+(fbCfg().feedbackForm?'“Open the feedback form” copies your answers first, so you can paste them in.':'“Email it” opens your mail app with your answers filled in.')+'</p>':'<p class="note">This view can’t send directly. Copy it, or save it as a file, and send it to whoever shared the game with you.</p>')+'<p class="note" id="fb-msg">'+esc(FB.msg||'')+'</p>')+'</div>';}
 function fbRead(){const c=document.getElementById('fb-c'),b=document.getElementById('fb-b');if(c)FB.confused=c.value;if(b)FB.better=b.value;}

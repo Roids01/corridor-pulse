@@ -6386,7 +6386,7 @@ function staffBonus(H,k){if(!H||!H.staff)return 0;const hs=H.staff.filter(s=>s.d
 if(typeof qTarget==='function'){const q0=qTarget;qTarget=function(H,k,r){return q0(H,k,r)+staffBonus(H,k);};}
 function staffMonth(M,H,t){if(!staffOn(H))return;staffInit(M,H);if(!H.staff)return;
   for(const s of H.staff){if(s.vacant)continue;s.loy=clampv(s.loy+(0.6-s.loy)*0.02,0,1);
-    const quit=s.loy<0.3?0.06:0,retire=t-s.t>36&&s.age>58?0.006:0;if(stR(H)<quit+retire){s.vacant=1;s.leftT=t;hallNote(H,t,staffLabel(H,s)+(quit?' resigned, saying the job had become impossible.':' announced their retirement.'),quit?'warn':'info');}}
+    const quit=s.loy<0.3?0.06:0,retire=t-s.t>36&&s.age>58?0.006:0;if(stR(H)<quit+retire){s.vacant=1;s.leftT=t;hallNote(H,t,staffLabel(H,s)+(quit?' resigned, saying the job had become impossible.':' announced their retirement.')+(typeof exitLine==='function'?exitLine(s):''),quit?'warn':'info');}}
   // a skilled head may be recruited away
   if(!H.poach&&t-(H.staffT||0)>8&&stR(H)<0.03){const s=H.staff.filter(x=>!x.vacant&&x.skill>0.65).sort((a,b)=>b.skill-a.skill)[0];if(s)H.poach=s.k;}
   // a board seat opens about twice a year
@@ -6412,7 +6412,7 @@ const CAND=[['An insider: the deputy who has run the office for years','Knows ev
 const STAFF_SCENES=[
   {id:'st-hire',pri:2,when:(M,H)=>!!(H.staff&&H.staff.some(s=>s.vacant&&M.t-s.leftT>=1)),who:()=>'Your chief of staff',
     txt:(M,H)=>{const s=H.staff.find(x=>x.vacant);return'“We need a new '+s.title.toLowerCase()+'. The search turned up three people worth your time. Whoever you pick, the department will take its cue from them for years.”';},
-    ch:CAND.map(([l,n,sk,lo,tr])=>({l,n,fx:(M,H)=>{const s=H.staff.find(x=>x.vacant);if(!s)return;const uid=700000+Math.floor(stR(H)*90000);Object.assign(s,{vacant:0,uid,name:stName(uid),skill:sk,loy:lo,t:M.t,age:36+Math.floor(stR(H)*20)});
+    ch:CAND.map(([l,n,sk,lo,tr])=>({l,n,fx:(M,H)=>{const s=H.staff.find(x=>x.vacant);if(!s)return;const uid=700000+Math.floor(stR(H)*90000);Object.assign(s,{vacant:0,uid,name:stName(uid),skill:sk,loy:lo,t:M.t,age:36+Math.floor(stR(H)*20),grudge:null,bond:null});
       if(tr)for(const b of H.board||[])b.trust=clampv(b.trust+tr,0,1);hallNote(H,M.t,'You named '+s.name+' '+s.title.toLowerCase()+'.','good');stAgain(H,'st-hire');}}))},
   {id:'st-poach',pri:1,when:(M,H)=>!!(H.poach&&staffOf(H,H.poach)),who:(M,H)=>{const s=staffOf(H,H.poach);if(s)H.poachWho=staffLabel(H,s);return H.poachWho||'A member of your staff';},txt:(M,H)=>'“I wanted you to hear it from me: a bigger city has offered me their top job, for about thirty thousand dollars more. I like it here. I also have kids heading to college.”',
     ch:[{l:'Match part of the offer',n:'Costs money every year; they stay, and they know you value them',fx:(M,H)=>{const s=staffOf(H,H.poach);if(s){s.loy=clampv(s.loy+0.25,0,1);}H.need.admin*=1.002;H.poach=null;stAgain(H,'st-poach');}},
@@ -6483,7 +6483,7 @@ function cabInit(M,G){if(G.staff)return;const reuse={};if(typeof GCAST!=='undefi
 function cabMonth(M,G,t){if(!G||G.over||G.ai)return;cabInit(M,G);
   for(const s of G.staff){if(s.vacant)continue;s.loy=clampv(s.loy+(0.6-s.loy)*0.02,0,1);
     if(s.loy<0.35&&xR(G)<0.06){G.buzz=(G.buzz||0)-0.01;govNote(G,t,'A memo from the '+s.title.toLowerCase()+'’s office leaked to the press, questioning your priorities.','warn');s.leaked=(s.leaked||0)+1;}
-    if((s.loy<0.25&&xR(G)<0.08)||(s.leaked>=2&&xR(G)<0.2)){s.vacant=1;s.leftT=t;govNote(G,t,xLabel(s)+' resigned.','warn');}}
+    if((s.loy<0.25&&xR(G)<0.08)||(s.leaked>=2&&xR(G)<0.2)){s.vacant=1;s.leftT=t;govNote(G,t,xLabel(s)+' resigned.'+(typeof exitLine==='function'?exitLine(s):''),'warn');}}
   xDesk(M,G,t,GSTAFF_SCENES,(X,tt,txt,k)=>govNote(X,tt,txt,k));}
 // a strong secretary holds costs down when the new fiscal year begins; a weak one lets them run
 if(typeof govNewYear==='function'){const f=govNewYear;govNewYear=function(M,G,t){const r=f.apply(this,arguments);try{if(G.staff)for(const s of G.staff)for(const k of s.lines)if(G.spend[k]!==undefined)G.spend[k]*=1-(s.vacant?-0.003:(s.skill-0.6)*0.012);}catch(e){}return r;};}
@@ -6494,7 +6494,7 @@ if(typeof govMonth==='function'){const f=govMonth;govMonth=function(M,P,t){const
 function repStaffInit(M,R){if(R.staff)return;R.staff=xPeople(R,REP_OFFICE[R.chamber]||REP_OFFICE.House);for(const s of R.staff)s.t=M.t+s.t;}
 function repStaffBonus(R,what){if(!R||!R.staff)return 0;if(what==='bill')return(xSkill(R,'ld')-0.6)*0.15;if(what==='cases')return(xSkill(R,'cs')-0.6)*0.25;if(what==='cap')return xSkill(R,'cs')>=0.7?1:0;return 0;}
 function repStaffMonth(M,R,t){if(!R||R.over)return;repStaffInit(M,R);
-  for(const s of R.staff){if(s.vacant)continue;s.loy=clampv(s.loy+(0.6-s.loy)*0.02,0,1);if((s.loy<0.25&&xR(R)<0.08)||(t-s.t>30&&xR(R)<0.008)){s.vacant=1;s.leftT=t;repNote(R,t,xLabel(s)+' left your office.','warn');}}
+  for(const s of R.staff){if(s.vacant)continue;s.loy=clampv(s.loy+(0.6-s.loy)*0.02,0,1);if((s.loy<0.25&&xR(R)<0.08)||(t-s.t>30&&xR(R)<0.008)){s.vacant=1;s.leftT=t;repNote(R,t,xLabel(s)+' left your office.'+(typeof exitLine==='function'?exitLine(s):''),'warn');}}
   const c=xOf(R,'comms');if(c&&typeof rApp==='function')rApp(R,(c.skill-0.6)*0.002);
   xDesk(M,R,t,RSTAFF_SCENES,(X,tt,txt,k)=>repNote(X,tt,txt,k));}
 if(typeof repMonth==='function'){const f=repMonth;repMonth=function(M,P,t){const r=f.apply(this,arguments);try{if(M.rep)repStaffMonth(M,M.rep,t);}catch(e){}return r;};}
@@ -6507,7 +6507,7 @@ function xChoose(M,X,L,i,auto){const D=X.stDesk;if(!D)return;const sc=L.find(x=>
 const xAgain=(X,id)=>{X.stSeen=(X.stSeen||[]).filter(x=>x!==id);};
 const xVac=X=>(X.staff||[]).find(s=>s.vacant);
 const XCAND=[['Promote the deputy','Knows the work; loyal to you',0.55,0.85,0],['Recruit a national expert','Sharper; less loyal',0.78,0.5,0],['The person legislative leaders suggested','Smooths things with the Legislature; an average manager',0.45,0.65,0.04]];
-const xHire=(cands,trustFx)=>cands.map(([l,n,sk,lo,tr])=>({l,n,fx:(M,X)=>{const s=xVac(X);if(!s)return;const uid=800000+Math.floor(xR(X)*90000);Object.assign(s,{vacant:0,uid,name:xName(uid),skill:sk,loy:lo,t:M.t,age:36+Math.floor(xR(X)*20),leaked:0});if(tr)trustFx(X,tr);}}));
+const xHire=(cands,trustFx)=>cands.map(([l,n,sk,lo,tr])=>({l,n,fx:(M,X)=>{const s=xVac(X);if(!s)return;const uid=800000+Math.floor(xR(X)*90000);Object.assign(s,{vacant:0,uid,name:xName(uid),skill:sk,loy:lo,t:M.t,age:36+Math.floor(xR(X)*20),leaked:0,grudge:null,bond:null});if(tr)trustFx(X,tr);}}));
 const GSTAFF_SCENES=[
   {id:'gs-hire',pri:2,again:1,when:(M,G)=>!!xVac(G),who:()=>'Your chief of staff',txt:(M,G)=>'“We need a new '+xVac(G).title.toLowerCase()+'. Three names made the short list. Whoever you pick runs a department bigger than most companies in the state.”',
     ch:xHire(XCAND,(G,tr)=>{for(const c of ['house','senate'])if(G.leg&&G.leg[c])G.leg[c].trust=clampv(G.leg[c].trust+tr,0,1);})},
@@ -6549,7 +6549,7 @@ const RSTAFF_SCENES=[
 // what the staff tab shows: people, their ratings, and the desk
 function xStaffHTML(M,X,role){const sk=v=>v>=0.7?'Strong':v>=0.5?'Solid':'Struggling',lo=v=>v>=0.7?'Loyal':v>=0.45?'Steady':'Restless',yrs=s=>{const y=Math.floor((M.t-s.t)/12);return y<1?'new this year':y+' year'+(y>1?'s':'')+' in the job';};
   const L=role==='gov'?GSTAFF_SCENES:RSTAFF_SCENES,D=X.stDesk&&L.find(x=>x.id===X.stDesk.id);let desk='';
-  if(D){const w=typeof D.who==='function'?D.who(M,X):D.who;desk='<div class="hall-budget hall-story st-desk"><div class="hs-kicker">On your desk from staff</div><p class="hs-who">'+(typeof whoPic==='function'?whoPic(w):'')+'<span>'+esc(w)+'</span></p><p class="hs-line">'+(typeof gloss==='function'?gloss(esc(D.txt(M,X))):esc(D.txt(M,X)))+'</p><div class="hall-choices">'+D.ch.map((c,i)=>'<button data-xst-choice="'+i+'" data-xst="'+role+'"><b>'+esc(c.l)+'</b><span>'+esc(c.n)+'</span></button>').join('')+'</div><p class="note">Unanswered for three months, it goes ahead on its own.</p></div>';}
+  if(D){const w=typeof D.who==='function'?D.who(M,X):D.who;desk='<div class="hall-budget hall-story st-desk"><div class="hs-kicker">'+esc(D.kicker||'On your desk from staff')+'</div><p class="hs-who">'+(typeof whoPic==='function'?whoPic(w):'')+'<span>'+esc(w)+'</span></p><p class="hs-line">'+(typeof gloss==='function'?gloss(esc(D.txt(M,X))):esc(D.txt(M,X)))+'</p><div class="hall-choices">'+D.ch.map((c,i)=>'<button data-xst-choice="'+i+'" data-xst="'+role+'"><b>'+esc(c.l)+'</b><span>'+esc(c.n)+'</span></button>').join('')+'</div><p class="note">Unanswered for three months, it goes ahead on its own.</p></div>';}
   const top=role==='gov'?'Governor':(X.chamber==='Senate'?'Senator':'Representative');
   return desk+'<h3>'+(role==='gov'?'Your cabinet':'Your office')+'</h3><p class="note">'+esc(role==='gov'?CAB_NOTE:REP_NOTE[X.chamber]||REP_NOTE.House)+'</p><div class="org"><div class="org-top"><b>You</b><span>'+top+'</span></div><div class="org-grid">'+X.staff.map(s=>s.vacant?'<div class="org-c vac"><div class="org-pic"></div><div><b>'+esc(s.title)+'</b><span class="chal-meta">Vacant: hiring</span></div></div>':
     '<div class="org-c"><div class="org-pic">'+(typeof portraitSVG==='function'?portraitSVG({uid:s.uid,age:s.age}):'')+'</div><div><span class="org-t">'+esc(s.title)+'</span><b>'+esc(s.name)+'</b><span class="chal-meta">'+yrs(s)+'</span><span class="org-tags"><i class="'+(s.skill>=0.7?'g':s.skill>=0.5?'':'b')+'">'+sk(s.skill)+'</i><i class="'+(s.loy>=0.7?'g':s.loy>=0.45?'':'b')+'">'+lo(s.loy)+'</i></span></div></div>').join('')+'</div></div>';}
@@ -6597,6 +6597,100 @@ function scPulse(M,SC){if(!SC.q)return'';const L=SC_LINES.map(l=>[l,SC.q[l.k]]).
   let h='<div class="vp"><b>What parents are raising</b><p class="note">Each part of the schools’ budget, from what parents complain about most to least. Service levels run from 0 to 100.</p><ul class="vp-bars">'+L.map(([l,v])=>'<li><span>'+esc(l.name)+'</span><i class="'+(v<40?'lo':v<60?'mid':'hi')+'" style="width:'+Math.round(clampv(v,0,100)*0.9)+'%"></i><b>'+Math.round(v)+'</b></li>').join('')+'</ul>';
   if(SC.voices&&SC.voices.length)h+='<div class="r311-voices"><b>From parents</b>'+SC.voices.map(v=>'<p class="rv '+v.k+'">'+esc(v.txt)+'<span class="chal-meta">'+esc(v.who)+', '+esc(typeof scWhen==='function'?scWhen(M,v.t):'')+'</span></p>').join('')+'</div>';
   return h+'</div>';}
+
+// ---- arcs, rivals, emergencies, echoes and fates: the people around you remember ----
+const aR=(X,a,b)=>hu((X.t0||1)*7+a,b||3);
+const aName=(X,s)=>{const u=900000+Math.floor(aR(X,s,11)*90000);return{uid:u,name:FIRST[(u*13)%FIRST.length]+' '+LAST[(u*17+5)%LAST.length]};};
+// a person's memory of you: a grudge or a bond, said when they leave and at the end
+const keepMem=(s,kind,line)=>{if(s){s[kind]=line;}};
+function exitLine(s){return s.grudge?' On the way out: '+s.grudge:s.bond?' On the way out: '+s.bond:'';}
+// what happened to everyone, for the epilogue
+function staffLogTick(X,t){for(const s of X.staff||[])if(s.vacant&&!s.loggedT){s.loggedT=t||1;(X.staffLog=X.staffLog||[]).push({name:s.name,title:s.title,t,grudge:s.grudge,bond:s.bond,uid:s.uid});}else if(!s.vacant&&s.loggedT)s.loggedT=0;}
+const FATES=['now runs operations for a bigger city','works for a nonprofit in the neighborhood','lobbies at the State House','went back to school','teaches at a community college','retired to the Cape'];
+function staffFates(M,X){const L=[];const used=new Set();for(const e of (X.staffLog||[]).slice(-3)){let i=e.uid%FATES.length;while(used.has(i)&&used.size<FATES.length)i=(i+1)%FATES.length;used.add(i);L.push(e.name+', who left as '+e.title.toLowerCase()+', '+FATES[i]+(e.grudge?'. Ask about you, and you hear: '+e.grudge:e.bond?'. Ask about you, and you hear: '+e.bond:'.'));}
+  const cur=(X.staff||[]).filter(s=>!s.vacant);const best=cur.filter(s=>s.loy>=0.7).sort((a,b)=>b.skill-a.skill)[0],worst=cur.filter(s=>s.loy<0.4)[0];
+  if(best)L.push(best.name+' stayed on as '+best.title.toLowerCase()+(best.bond?' and still says: '+best.bond:' and calls it the best job they ever had.'));if(worst)L.push(worst.name+' is quietly looking for another job.');
+  if(X.arc&&X.arc.fate)L.push(X.arc.fate);if(X.rivalC&&X.rivalC.fate)L.push(X.rivalC.fate);return L;}
+// ===== City Hall =====
+const depTitle=H=>H.id==='boston'?'chief of staff':H.id==='chelsea'?'deputy city manager':'assistant city manager';
+const depOf=H=>{if(!H.arc){const n=aName(H,5);H.arc={name:n.name,uid:n.uid,trust:0.5};}return H.arc;};
+const rivalOf=H=>{if(!H.rivalC&&H.board&&H.board.length){const b=H.board.slice().sort((a,c)=>a.trust-c.trust)[0];H.rivalC={i:b.i,name:b.name,seat:b.seat,heat:0};}return H.rivalC;};
+const rivalB=H=>{const r=rivalOf(H);return r&&(H.board||[]).find(b=>b.name===r.name);};
+if(typeof STAFF_SCENES!=='undefined')STAFF_SCENES.push(
+  // the deputy: ally or rival, depending on how you treat them
+  {id:'arc-d1',at:6,pri:1,when:(M,H)=>!!H.staff,who:(M,H)=>'Your '+depTitle(H)+', '+depOf(H).name,txt:(M,H)=>'“Let me take the council liaison work off your plate. I know most of them from the neighborhood. You’d have more time for the budget, and I’d have more of a voice. Your call.”',
+    ch:[{l:'Hand them the council work',n:'Your deputy grows; so does their reach',fx:(M,H)=>{const d=depOf(H);d.trust+=0.2;d.reach=1;for(const b of H.board||[])b.trust=clampv(b.trust+0.01,0,1);}},
+      {l:'Keep it yourself',n:'You stay in control; they feel boxed in',fx:(M,H)=>{depOf(H).trust-=0.15;}}]},
+  {id:'arc-d2',at:14,pri:1,when:(M,H)=>!!H.arc,who:()=>'Your chief of staff',txt:(M,H)=>'“People saw '+depOf(H).name+' at lunch with Councillor '+(rivalOf(H)||{name:'—'}).name+' three times this month. Councillor '+(rivalOf(H)||{name:'—'}).name+' is the one who keeps saying the city needs new management.”',
+    ch:[{l:'Ask '+'them about it, directly',n:'Clears the air, or doesn’t',fx:(M,H)=>{const d=depOf(H);d.asked=1;if(d.trust>=0.5){d.trust+=0.1;}else d.trust-=0.1;}},
+      {l:'Bring them closer: a raise and a bigger title',n:'Buys loyalty, maybe',fx:(M,H)=>{const d=depOf(H);d.trust+=0.2;H.need.admin*=1.001;}},
+      {l:'Say nothing; watch',n:'You learn more; they may too',fx:(M,H)=>{depOf(H).trust-=0.05;}}]},
+  {id:'arc-d3',at:22,pri:2,when:(M,H)=>!!H.arc,who:(M,H)=>'Your '+depTitle(H)+', '+depOf(H).name,txt:(M,H)=>depOf(H).trust>=0.55?'“Councillor '+(rivalOf(H)||{name:'—'}).name+' asked me to help count votes against your contract. I said no, and I told three other councillors why. I wanted you to hear it from me.”':'“I’ve been offered something. If the council ever looks for new management, some of them would like it to be me. I haven’t said yes.”',
+    ch:[{l:'Thank them, and mean it',n:'',fx:(M,H)=>{const d=depOf(H);if(d.trust>=0.55){d.ally=1;for(const b of H.board||[])b.trust=clampv(b.trust+0.03,0,1);d.fate=d.name+', your '+depTitle(H)+', turned down a chance to replace you and stayed beside you through the term.';}else{d.trust+=0.05;d.fate=d.name+', your '+depTitle(H)+', kept their options open to the end.';}}},
+      {l:'Tell them to decide where they stand, today',n:'',fx:(M,H)=>{const d=depOf(H);if(d.trust>=0.55){d.ally=1;d.fate=d.name+' stayed loyal, though they never forgot being doubted.';}else{d.rival=1;for(const b of H.board||[])b.trust=clampv(b.trust-0.03,0,1);fxBuzz(H,-0.008);d.fate=d.name+' resigned as '+depTitle(H)+' and joined Councillor '+(rivalOf(H)||{name:''}).name+'’s campaign to replace you.';}}}]},
+  // the rival on the council
+  {id:'arc-r1',at:10,pri:1,when:(M,H)=>!!rivalB(H),who:()=>'Your chief of staff',txt:(M,H)=>'“Councillor '+rivalOf(H).name+' spent ten minutes at last night’s meeting on your 311 numbers and the overtime bill. It’s going on social media. They’re building a case.”',
+    ch:[{l:'Answer it point by point at the next meeting',n:'A public fight; you have the numbers',fx:(M,H)=>{rivalOf(H).heat+=1;fxBuzz(H,0.004);}},
+      {l:'Meet the councillor privately',n:'Lowers the temperature, for a while',fx:(M,H)=>{const b=rivalB(H);if(b)b.trust=clampv(b.trust+0.06,0,1);}},
+      {l:'Ignore it',n:'It keeps going',fx:(M,H)=>{rivalOf(H).heat+=2;fxBuzz(H,-0.005);}}]},
+  {id:'arc-r2',at:16,pri:1,when:(M,H)=>!!rivalB(H),who:()=>'Your chief of staff',txt:(M,H)=>'“Councillor '+rivalOf(H).name+' filed an order for an outside audit of your office’s contracts. It needs six votes. It might get them.”',
+    ch:[{l:'Welcome the audit',n:'Nothing to hide; it eats staff time for months',fx:(M,H)=>{H.need.admin*=1.004;rivalOf(H).heat=Math.max(0,rivalOf(H).heat-1);fxBuzz(H,0.004);}},
+      {l:'Count votes against it',n:'You might win; it looks defensive',fx:(M,H)=>{const r=rivalOf(H);r.heat+=1;fxBuzz(H,-0.006);if(H.arc&&H.arc.ally)for(const b of H.board||[])b.trust=clampv(b.trust+0.01,0,1);}}]},
+  {id:'arc-r3',at:24,pri:2,when:(M,H)=>!!rivalB(H),who:()=>'Your chief of staff',txt:(M,H)=>{const r=rivalOf(H),b=rivalB(H),avg=(H.board||[]).reduce((a,x)=>a+x.trust,0)/Math.max(1,(H.board||[]).length);return'“Councillor '+r.name+' wants the council to start looking for your replacement at your evaluation. '+(avg>=0.55?'I count four votes for it. Not enough.':'I count five votes for it. One more and you’re in real trouble.')+(H.arc&&H.arc.ally?' Your '+depTitle(H)+' is working the phones for you.':'')+'”';},
+    ch:[{l:'Go to each councillor yourself',n:'A week of meetings',fx:(M,H)=>{for(const b of H.board||[])b.trust=clampv(b.trust+0.025,0,1);rivalOf(H).fate='Councillor '+rivalOf(H).name+' pushed to replace you, and came up short.';}},
+      {l:'Make your case in public, at the meeting',n:'Riskier; the city watches',fx:(M,H)=>{fxBuzz(H,0.008);const r=rivalOf(H);r.fate='Councillor '+r.name+' and you fought it out in public at your evaluation; the city remembers both of you for it.';}}]},
+  // one emergency a term: winter brings a blizzard, any other season a fire; your department heads decide how it goes
+  {id:'crisis-c',pri:2,kicker:'Emergency',when:(M,H)=>!!H.staff&&M.t-H.t0>=9&&!H.crisis,who:(M,H)=>{const w=(M.t-1)%12<=2||(M.t-1)%12===11;const s=staffOf(H,w?'dpw':'fire');return s?staffLabel(H,s):'Your staff';},
+    txt:(M,H)=>{const w=(M.t-1)%12<=2||(M.t-1)%12===11;H.crisis={k:w?'snow':'fire',t:M.t};return w?'“Two feet by morning, and it isn’t stopping. Plows are out, two are broken down, and the hospital wants the roads to its door clear by six. What do you want first?”':'“Six-alarm fire on a block of triple-deckers. Everyone is out, we think. Forty families are on the sidewalk in their pajamas, and the Red Cross is twenty minutes away.”';},
+    ch:[{l:'Everything to the emergency, whatever it costs',n:'Reserves take the hit',fx:(M,H)=>crisisOut(M,H,0)},{l:'Handle it with what we have',n:'Cheaper; it depends on your people',fx:(M,H)=>crisisOut(M,H,1)}]});
+function crisisOut(M,H,i){if(!H.crisis){const w=(M.t-1)%12<=2||(M.t-1)%12===11;H.crisis={k:w?'snow':'fire',t:M.t};}const c=H.crisis,s=staffOf(H,c.k==='snow'?'dpw':'fire'),sk=s?s.skill:0.4,good=sk+(i===0?0.2:0)>=0.62;H.crisis.done=1;
+  if(i===0)H.reserves=Math.max(0,H.reserves-S$(H,c.k==='snow'?0.6:0.4));
+  if(good){fxBuzz(H,0.012);if(s){s.loy=clampv(s.loy+0.08,0,1);keepMem(s,'bond','“You let us do our jobs that night. I won’t forget it.”');}hallNote(H,M.t,c.k==='snow'?'The city dug out in a day and a half. '+(s?s.name+' slept at the garage.':''):'Every family from the fire had a bed that night. '+(s?s.name+' stood beside you at the press conference.':''),'good');}
+  else{fxBuzz(H,-0.015);if(s)keepMem(s,'grudge','“We needed more that night, and we didn’t get it.”');hallNote(H,M.t,c.k==='snow'?'Side streets stayed buried for four days. The ambulance got stuck twice; the paper had the photos.':'Families from the fire spent two nights in the high school gym before the city found rooms.','bad');}}
+// echoes in existing city matters
+for(const [id,i,k,who,line] of [['t-overtime',0,'bond','fire','“You backed us when it counted.”'],['t-overtime',1,'grudge','fire','“You picked the budget over my firefighters.”'],['st-snow',1,'grudge','dpw','“We plowed for thirty hours and the paper called us slow.”'],['st-clerk',0,'bond','clerk','“You never once asked me to hide anything.”'],['st-poach',0,'bond','finance','“You matched the offer. Nobody had ever done that for me.”']]){
+  const L=(id.startsWith('t-')?(typeof SCENES!=='undefined'?SCENES:[]):STAFF_SCENES||[]),sc=L.find(x=>x.id===id);if(!sc||!sc.ch[i])continue;const f=sc.ch[i].fx;sc.ch[i].fx=(M,H)=>{f(M,H);const s=id==='st-poach'?staffOf(H,H.poach)||staffOf(H,who):staffOf(H,who);keepMem(s,k,line);};}
+if(typeof hallEpilogue==='function'){const f=hallEpilogue;hallEpilogue=function(M,H){const L=f.apply(this,arguments)||[];try{if(H&&H.staff)for(const x of staffFates(M,H))L.push(x);}catch(e){}return L;};}
+// ===== Governor =====
+const lgOf=G=>{if(!G.lg){const n=aName(G,9);G.lg={name:n.name,uid:n.uid,trust:0.5};}return G.lg;};
+if(typeof GSTAFF_SCENES!=='undefined')GSTAFF_SCENES.push(
+  {id:'arc-lg1',at:6,pri:1,when:()=>true,who:(M,G)=>'Lieutenant Governor '+lgOf(G).name,txt:()=>'“I want a real portfolio, not ribbon cuttings. Give me housing: I’ll run the push to build, take the heat from the towns, and you take the credit. Deal?”',
+    ch:[{l:'Give them housing',n:'A partner with their own following',fx:(M,G)=>{const l=lgOf(G);l.trust+=0.2;l.port=1;}},{l:'Keep the portfolio close',n:'Control; a restless number two',fx:(M,G)=>{lgOf(G).trust-=0.15;}}]},
+  {id:'arc-lg2',at:14,pri:1,when:()=>true,who:()=>'Your chief of staff',txt:(M,G)=>'“The lieutenant governor told a business breakfast that your budget ‘asks too much of working families and too little of the State House.’ It’s in every paper this morning.”',
+    ch:[{l:'Call them in for a private conversation',n:'',fx:(M,G)=>{const l=lgOf(G);if(l.trust>=0.5)l.trust+=0.1;else l.trust-=0.1;}},{l:'Answer it publicly',n:'A split everyone can see',fx:(M,G)=>{lgOf(G).trust-=0.2;G.buzz=(G.buzz||0)-0.006;}},{l:'Let it go',n:'',fx:()=>{}}]},
+  {id:'arc-lg3',at:22,pri:2,when:()=>true,who:(M,G)=>'Lieutenant Governor '+lgOf(G).name,txt:(M,G)=>lgOf(G).trust>=0.5?'“People keep asking me to run against you in the primary. I keep telling them no. I thought you should know who’s asking.”':'“I’m forming an exploratory committee. You’ll understand. It isn’t personal.”',
+    ch:[{l:'Thank them',n:'',fx:(M,G)=>{const l=lgOf(G);l.fate=l.trust>=0.5?'Lieutenant Governor '+l.name+' turned down every offer to run against you.':'Lieutenant Governor '+l.name+' ran against you in the primary.';if(l.trust<0.5&&G.rival)G.rival.str=clampv(G.rival.str+0.1,0,1);}},
+      {l:'Make it clear you’ll fight',n:'',fx:(M,G)=>{const l=lgOf(G);G.buzz=(G.buzz||0)-0.004;l.fate='Lieutenant Governor '+l.name+(l.trust>=0.5?' stayed loyal, though the two of you barely spoke after that.':' ran against you, and it got personal.');if(l.trust<0.5&&G.rival)G.rival.str=clampv(G.rival.str+0.15,0,1);}}]},
+  {id:'crisis-g',pri:2,kicker:'Emergency',when:(M,G)=>M.t-G.t0>=10&&!G.crisis,who:(M,G)=>{const s=xOf(G,'dot');return s?xLabel(s):'Your secretary of transportation';},txt:(M,G)=>{G.crisis={t:M.t};return'“An Orange Line train derailed at rush hour. Dozens hurt, nobody killed, thank God. The line is shut, a hundred thousand riders need another way in, and the federal safety agency is on its way.”';},
+    ch:[{l:'Shuttle buses, free commuter rail, and you at the scene',n:'Expensive; visible',fx:(M,G)=>gCrisisOut(M,G,0)},{l:'Let the MBTA run the response',n:'Cheaper; it depends on your secretary',fx:(M,G)=>gCrisisOut(M,G,1)}]});
+function gCrisisOut(M,G,i){G.crisis=G.crisis||{t:M.t};const s=xOf(G,'dot'),good=(s?s.skill:0.4)+(i===0?0.2:0)>=0.62;G.crisis.done=1;if(i===0&&G.spend.transport!==undefined)G.spend.transport*=1.004;
+  if(good){G.approval=clampv(G.approval+0.01,0,1);if(s){s.loy=clampv(s.loy+0.08,0,1);keepMem(s,'bond','“You came to the tracks that night. The crews saw it.”');}govNote(G,M.t,'The Orange Line reopened in nine days. '+(s?s.name+' briefed the press every morning.':''),'good');}
+  else{G.approval=clampv(G.approval-0.015,0,1);if(s)keepMem(s,'grudge','“We were left to answer for it alone.”');govNote(G,M.t,'Shuttle buses ran hours late for three weeks; the federal report blamed years of deferred maintenance, and the papers blamed you.','bad');}}
+for(const [id,i,k,key,line] of [['gs-testify',1,'bond','dot','“You let me defend my people.”'],['gs-run',1,'grudge','',''],['gs-turf',0,'grudge','hlc','“You picked their plan without reading mine.”'],['gs-turf',1,'grudge','hhs','“You picked their plan without reading mine.”']]){const sc=(typeof GSTAFF_SCENES!=='undefined'?GSTAFF_SCENES:[]).find(x=>x.id===id);if(!sc||!sc.ch[i])continue;const f=sc.ch[i].fx;
+  sc.ch[i].fx=(M,G)=>{const pre=id==='gs-run'?(G.staff||[]).find(x=>!x.vacant&&x.skill>=0.65):null;f(M,G);if(id==='gs-run'){keepMem(pre,'grudge','“I gave up a seat in Congress for this job.”');}else keepMem(xOf(G,key),k,line);};}
+if(typeof govEpilogue==='function'){const f=govEpilogue;govEpilogue=function(M,G){const L=f.apply(this,arguments)||[];try{if(G&&G.staff)for(const x of staffFates(M,G))L.push(x);if(G.lg&&G.lg.fate)L.push(G.lg.fate);}catch(e){}return L;};}
+// ===== Legislator =====
+if(typeof RSTAFF_SCENES!=='undefined')RSTAFF_SCENES.push(
+  {id:'arc-c1',at:6,pri:1,when:(M,R)=>!!xOf(R,'cos'),who:(M,R)=>xLabel(xOf(R,'cos')),txt:()=>'“If you want to survive a primary, you need a war chest. I can set up three fundraisers this spring. Two of the hosts are developers with business before your committee.”',
+    ch:[{l:'Do the fundraisers',n:'Money in the bank; questions later',fx:(M,R)=>{R.chest=(R.chest||0)+1;R.trust=clampv(R.trust+0.02,0,1);const s=xOf(R,'cos');if(s)s.loy=clampv(s.loy+0.05,0,1);}},{l:'Small donors only',n:'Less money; clean hands',fx:(M,R)=>{if(typeof rApp==='function')rApp(R,0.004);}}]},
+  {id:'arc-c2',at:13,pri:1,when:(M,R)=>!!xOf(R,'cos'),who:()=>'A reporter from the State House News Service',txt:(M,R)=>'“I have an email from your chief of staff promising a lobbyist “fifteen minutes with the boss” after a fundraiser. Did you know about this?”',
+    ch:[{l:'“I didn’t, and it won’t happen again.” Reprimand them',n:'Honest; your chief of staff takes it hard',fx:(M,R)=>{const s=xOf(R,'cos');if(s){s.loy=clampv(s.loy-0.12,0,1);keepMem(s,'grudge','“I took the fall for something everyone in that building does.”');}if(typeof rApp==='function')rApp(R,-0.003);}},
+      {l:'Stand by them',n:'Loyalty, and a worse story',fx:(M,R)=>{const s=xOf(R,'cos');if(s){s.loy=clampv(s.loy+0.1,0,1);keepMem(s,'bond','“You stood by me when it would have been easy not to.”');}if(typeof rApp==='function')rApp(R,-0.008);}}]},
+  {id:'arc-ex',at:20,pri:2,when:(M,R)=>!!(R.exAide),who:(M,R)=>R.exAide,txt:(M,R)=>'“I’m running for this seat in the primary. You stayed neutral when I needed you. I learned how this works from you. Nothing personal.”',
+    ch:[{l:'Wish them luck',n:'Gracious; they still run',fx:(M,R)=>{R.primaryAdj=(R.primaryAdj||0)-0.02;R.exFate=R.exAide+', your former aide, ran against you in the primary.';}},{l:'Go hard at them from day one',n:'You may win; it gets ugly',fx:(M,R)=>{R.primaryAdj=(R.primaryAdj||0)-0.01;if(typeof rApp==='function')rApp(R,-0.004);R.exFate=R.exAide+', your former aide, ran against you, and it got ugly.';}}]},
+  {id:'crisis-r',pri:2,kicker:'Emergency',when:(M,R)=>M.t-R.t0>=8&&!R.crisis,who:(M,R)=>{const s=xOf(R,'district')||xOf(R,'cs');return s?xLabel(s):'Your office';},txt:(M,R)=>{R.crisis={t:M.t};return'“The river came over the banks overnight. Two streets in the district are underwater, the senior housing on the corner lost power, and people are calling us because they can’t get through to anyone else.”';},
+    ch:[{l:'Close the State House office; everyone to the district',n:'Bills wait; people see you',fx:(M,R)=>rCrisisOut(M,R,0)},{l:'Work the phones from Boston',n:'Efficient, if your staff is good',fx:(M,R)=>rCrisisOut(M,R,1)}]});
+function rCrisisOut(M,R,i){R.crisis=R.crisis||{t:M.t};const s=xOf(R,'district')||xOf(R,'cs'),good=(s?s.skill:0.45)+(i===0?0.25:0)>=0.62;R.crisis.done=1;
+  if(good){if(typeof rApp==='function')rApp(R,0.012);if(s){s.loy=clampv(s.loy+0.08,0,1);keepMem(s,'bond','“That week, we were the office people called first.”');}repNote(R,M.t,'Your office got the seniors moved to a shelter by noon and FEMA forms filled out by Friday.','good');}
+  else{if(typeof rApp==='function')rApp(R,-0.01);repNote(R,M.t,'The seniors waited eleven hours for help. Neighbors said the State House felt very far away.','bad');}}
+{const sc=(typeof RSTAFF_SCENES!=='undefined'?RSTAFF_SCENES:[]).find(x=>x.id==='rs-run');if(sc&&sc.ch[1]){const f=sc.ch[1].fx;sc.ch[1].fx=(M,R)=>{const s=R.staff.find(x=>!x.vacant&&x.k!=='cos');f(M,R);if(s){keepMem(s,'grudge','“You couldn’t even say my name in public.”');R.exAide=s.name;}};}}
+for(const [id,i,k,key,line] of [['rs-mistake',0,'bond','cs','“You owned it. That’s rare in that building.”'],['rs-mistake',1,'grudge','cs','“You threw me under the bus over the heating case.”'],['rs-poach',1,'grudge','ld','“I could have been on Ways and Means.”']]){const sc=(typeof RSTAFF_SCENES!=='undefined'?RSTAFF_SCENES:[]).find(x=>x.id===id);if(!sc||!sc.ch[i])continue;const f=sc.ch[i].fx;sc.ch[i].fx=(M,R)=>{const pre=xOf(R,key);f(M,R);keepMem(pre,k,line);};}
+if(typeof repEpilogue==='function'){const f=repEpilogue;repEpilogue=function(M,R){const L=f.apply(this,arguments)||[];try{if(R&&R.staff)for(const x of staffFates(M,R))L.push(x);if(R.exFate)L.push(R.exFate);}catch(e){}return L;};}
+
+// log who leaves, every month, in every office
+if(typeof hallMonth==='function'){const f=hallMonth;hallMonth=function(M,P,t){const r=f.apply(this,arguments);try{if(M.hall)staffLogTick(M.hall,t);}catch(e){}return r;};}
+if(typeof govMonth==='function'){const f=govMonth;govMonth=function(M,P,t){const r=f.apply(this,arguments);try{if(M.gov2)staffLogTick(M.gov2,t);}catch(e){}return r;};}
+if(typeof repMonth==='function'){const f=repMonth;repMonth=function(M,P,t){const r=f.apply(this,arguments);try{if(M.rep)staffLogTick(M.rep,t);}catch(e){}return r;};}
 
 // households, median income (ACS), renter share, typical rent ($/mo), share of jobs located here, and the industry mix of those jobs
 // industry mix order: health, education, tech/finance/professional, shops & food, construction, manufacturing, maritime, government & other, airport & tourism.
@@ -8575,7 +8669,7 @@ function govForm(G){const f=G&&G.form||'';return f?f.charAt(0).toLowerCase()+f.s
 function staffSection(M,H){const R=hallRole(H.F),sk=v=>v>=0.7?'Strong':v>=0.5?'Solid':'Struggling',lo=v=>v>=0.7?'Loyal':v>=0.45?'Steady':'Restless',yrs=s=>{const y=Math.floor((M.t-s.t)/12);return y<1?'new this year':y+' year'+(y>1?'s':'')+' in the job';};
   const DN={admin:'City hall and services',safety:'Police and fire',works:'Streets and public works',housing:'Housing and human services'};
   const D=H.stDesk&&STAFF_SCENES.find(x=>x.id===H.stDesk.id);
-  let desk='';if(D){const w=typeof D.who==='function'?D.who(M,H):D.who;desk='<div class="hall-budget hall-story st-desk"><div class="hs-kicker">On your desk from staff</div><p class="hs-who">'+whoPic(w)+'<span>'+esc(w)+'</span></p><p class="hs-line">'+gloss(esc(D.txt(M,H)))+'</p><div class="hall-choices">'+D.ch.map((c,i)=>'<button data-st-choice="'+i+'"><b>'+esc(c.l)+'</b><span>'+esc(c.n)+'</span></button>').join('')+'</div><p class="note">Unanswered for three months, it goes ahead on its own.</p></div>';}
+  let desk='';if(D){const w=typeof D.who==='function'?D.who(M,H):D.who;desk='<div class="hall-budget hall-story st-desk"><div class="hs-kicker">'+esc(D.kicker||'On your desk from staff')+'</div><p class="hs-who">'+whoPic(w)+'<span>'+esc(w)+'</span></p><p class="hs-line">'+gloss(esc(D.txt(M,H)))+'</p><div class="hall-choices">'+D.ch.map((c,i)=>'<button data-st-choice="'+i+'"><b>'+esc(c.l)+'</b><span>'+esc(c.n)+'</span></button>').join('')+'</div><p class="note">Unanswered for three months, it goes ahead on its own.</p></div>';}
   let h=desk+'<h3>Your administration</h3><p class="note">'+esc(CHARTER_NOTE[H.id]||'You appoint the department heads who answer to you; boards and commissions are appointed under the city’s charter.')+' A strong department head gets more out of the same money; cuts, overtime caps and bad news cost their loyalty, and restless people leave.</p>';
   h+='<div class="org"><div class="org-top"><b>You</b><span>'+esc(hcap(R.title))+'</span></div><div class="org-grid">'+H.staff.map(s=>s.vacant?'<div class="org-c vac"><div class="org-pic"></div><div><b>'+esc(s.title)+'</b><span class="chal-meta">Vacant: hiring</span></div></div>':
     '<div class="org-c"><div class="org-pic">'+(typeof portraitSVG==='function'?portraitSVG({uid:s.uid,age:s.age}):'')+'</div><div><span class="org-t">'+esc(s.title)+'</span><b>'+esc(s.name)+'</b><span class="chal-meta">'+esc(DN[s.dept]||'')+' · '+yrs(s)+'</span><span class="org-tags"><i class="'+(s.skill>=0.7?'g':s.skill>=0.5?'':'b')+'">'+sk(s.skill)+'</i><i class="'+(s.loy>=0.7?'g':s.loy>=0.45?'':'b')+'">'+lo(s.loy)+'</i></span></div></div>').join('')+'</div></div>';
@@ -9350,16 +9444,20 @@ if(typeof document!=='undefined'){
 // ===== Playtest feedback, and an anonymous record of how each term went =====
 // Saved privately for the game's owner where the viewer may save (feedback/<viewer>/…; only the owner reads it). Visitors who can't
 // save (anyone from outside the owner's organization opening the public link) can copy their answers or save them as a file to send.
-const FB_VERSION='2026-10-27';
+const FB_VERSION='2026-10-30';
 let FB=null;// the open form
 function fbSummary(){const M=A&&A.M;if(!M)return{};const r=typeof rcRole==='function'?rcRole(M):null,X=r&&r.X;
   const s={role:r?r.k:'none',place:M.hall?M.hall.name:M.rep?'State House':M.gov2?'Massachusetts':'',era:M.hall&&M.hall.era||'',ideo:(M.hall&&M.hall.ideo)||(M.school&&M.school.ideo)||(M.gov2&&M.gov2.party)||(M.rep&&M.rep.party)||'',
     months:X?Math.max(0,M.t-X.t0):0,approval:X&&X.approval!==undefined?Math.round(X.approval*100):null,over:X&&X.over?String(X.over.why||'').slice(0,160):'',households:M.hh?M.hh.length:0,
     screen:window.innerWidth<761?'phone':'desktop',guided:!(typeof guideOff==='function'&&guideOff()),v:FB_VERSION};
-  if(M.hall&&M.hall.s311)s.c311=Math.round((M.hall.s311.ot||0)*100);return s;}
+  if(M.hall&&M.hall.s311)s.c311=Math.round((M.hall.s311.ot||0)*100);
+  // the story so far: recent decisions, and where your people stand
+  try{const inb=(X&&X.inbox)||[];s.choices=inb.filter(n=>/asked\. You chose|asked; you decided|: you said,|you never answered/.test(n.txt)).slice(0,8).map(n=>String(n.txt).slice(0,180));
+    if(X&&X.staff&&typeof staffFates==='function')s.staff=staffFates(M,X).slice(0,4);}catch(e){}
+  return s;}
 function fbText(f,s){return['A Thousand Households: playtest feedback ('+new Date().toISOString().slice(0,10)+')','',
   'How much fun: '+(f.fun||'–')+' of 5','Clear what to do: '+(f.clear||'–'),'What confused you or felt off: '+(f.confused||'–'),'What would make it better: '+(f.better||'–'),'',
-  'Game: '+(s.role==='none'?'no role yet':[s.role,s.place,s.era,s.ideo].filter(Boolean).join(' · ')+'; '+s.months+' months in')+(s.approval!=null?'; approval '+s.approval+'%':'')+(s.over?'; ended: '+s.over:'')+'; '+s.screen+', '+s.households+' households'].join('\n');}
+  'Game: '+(s.role==='none'?'no role yet':[s.role,s.place,s.era,s.ideo].filter(Boolean).join(' · ')+'; '+s.months+' months in')+(s.approval!=null?'; approval '+s.approval+'%':'')+(s.over?'; ended: '+s.over:'')+'; '+s.screen+', '+s.households+' households'].concat(s.choices&&s.choices.length?['','Recent decisions:'].concat(s.choices.map(x=>'- '+x)):[]).concat(s.staff&&s.staff.length?['','Your people:'].concat(s.staff.map(x=>'- '+x)):[]).join('\n');}
 function fbCfg(){return(typeof window!=='undefined'&&window.TH_CONFIG)||{};}
 // on the game's own website, Netlify Forms takes the answers (the hidden form in the page registers them at deploy)
 function fbCanNet(){try{return/^https?:$/.test(location.protocol)&&!/claude\.ai|claudeusercontent|anthropic|localhost|127\.0\.0\.1/.test(location.hostname)&&fbCfg().netlifyForms!==false;}catch(e){return false;}}
@@ -9381,7 +9479,7 @@ function renderFeedback(){let el=document.getElementById('fb-sheet');if(!FB){if(
     '<label class="fb-l">Was it clear what to do?</label><div class="fb-seg">'+clear+'</div>'+
     '<label class="fb-l" for="fb-c">What confused you or felt off?</label><textarea id="fb-c" rows="3" maxlength="2000">'+esc(FB.confused)+'</textarea>'+
     '<label class="fb-l" for="fb-b">What would make it better?</label><textarea id="fb-b" rows="3" maxlength="2000">'+esc(FB.better)+'</textarea>'+
-    '<p class="note">Sent with it: '+esc([s.role!=='none'?s.role:'no role yet',s.place,s.ideo].filter(Boolean).join(' · ')+(s.months?', '+s.months+' months in':'')+(s.approval!=null?', approval '+s.approval+'%':'')+', '+s.screen)+'. No names, no account details.</p>'+
+    '<p class="note">Sent with it: '+esc([s.role!=='none'?s.role:'no role yet',s.place,s.ideo].filter(Boolean).join(' · ')+(s.months?', '+s.months+' months in':'')+(s.approval!=null?', approval '+s.approval+'%':'')+', '+s.screen)+', plus your last few decisions. No names, no account details.</p>'+
     '<div class="row">'+(can?'<button class="primary" data-fb-send>Send</button>':(fbCfg().feedbackEmail?'<button class="primary" data-fb-mail>Email it</button>':'')+(fbCfg().feedbackForm?'<button'+(fbCfg().feedbackEmail?'':' class="primary"')+' data-fb-form>Open the feedback form</button>':''))+'<button data-fb-copy'+(can||fbCfg().feedbackEmail||fbCfg().feedbackForm?'':' class="primary"')+'>Copy it</button><button data-fb-file>Save as a file</button></div>'+
     (can?'':fbCfg().feedbackEmail||fbCfg().feedbackForm?'<p class="note">'+(fbCfg().feedbackForm?'“Open the feedback form” copies your answers first, so you can paste them in.':'“Email it” opens your mail app with your answers filled in.')+'</p>':'<p class="note">This view can’t send directly. Copy it, or save it as a file, and send it to whoever shared the game with you.</p>')+'<p class="note" id="fb-msg">'+esc(FB.msg||'')+'</p>')+'</div>';}
 function fbRead(){const c=document.getElementById('fb-c'),b=document.getElementById('fb-b');if(c)FB.confused=c.value;if(b)FB.better=b.value;}
