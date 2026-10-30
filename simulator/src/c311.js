@@ -65,8 +65,11 @@ function c311Month(M,H,t){if((H.yearOf||2026)<2005)return;// before 311 lines, c
   // new requests: the real-scale volume, and the ones that reach your desk
   const w=mix311(M,H,t),tw=w.reduce((a,b)=>a+b,0),sh0=T311.reduce((a,T)=>a+T.share,0);
   // the real-scale count follows the season's mix (spring potholes, summer rodents, winter snow and heat), normal month-to-month swings, and repeat calls when things sit
-  const real=Math.round((H.realHH||1)*R311_RATE/12*clampv(Math.pow(tw/sh0,0.5),0.85,1.15)*(0.96+hu(t*13+7,(H.cid||1))*0.08)*(1+Math.min(0.2,over.length*0.02)));
-  S.prevBy=S.by||null;S.by=T311.map((T,i)=>[T.k,Math.round(real*w[i]/tw)]).sort((a,b)=>b[1]-a[1]);
+  // each kind of request rises and falls on its own: its season, its own month-to-month swing, and repeat calls when things sit
+  const base=(H.realHH||1)*R311_RATE/12*(1+Math.min(0.2,over.length*0.02)),cnt=T311.map((T,i)=>base*w[i]/sh0*(0.88+hu(t*31+i*7,(H.cid||1)+i)*0.24));
+  const raw=cnt.reduce((a,b)=>a+b,0),cap=base*1.3,k311=raw>cap?cap/raw:1;// a snowstorm month can't swamp the whole system
+  const real=Math.round(raw*k311);
+  S.prevBy=S.by||null;S.by=T311.map((T,i)=>[T.k,Math.round(cnt[i]*k311)]).sort((a,b)=>b[1]-a[1]);
   const n=Math.max(2,Math.min(9,Math.round(4.3*tw/0.99+(hallRnd(H)-0.5)*2)));
   const st=streets311(M,H),hh=M.hh.filter(h=>h.zone===H.z);
   for(let i=0;i<n;i++){let x=hallRnd(H)*tw,k=0;for(;k<T311.length-1;k++){x-=w[k];if(x<0)break;}const T=T311[k];
