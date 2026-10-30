@@ -174,6 +174,12 @@ const EFFS=[
   {id:'meters',yr:2,name:'Raise meter rates and parking fines',note:'Steady revenue; shoppers and shop owners grumble',local:0.4,org:['chamber',-0.06]},
   {id:'surplus',yr:2,name:'Sell surplus city land for housing',note:'A one-time boost to reserves, and homes on the lots; neighbors may object',once:2,homes:12,org:['builders',0.05]},
   {id:'retire',yr:2,name:'Offer an early-retirement incentive',note:'Fewer senior salaries in City Hall; pension costs rise a little',need:{admin:-0.03},fixed:0.003},
+  // policies and local options (shown under Policies, not Savings)
+  {id:'speed25',kind:'policy',yr:1,name:'Lower the speed limit to 25 mph on city streets',note:'State law lets cities do it; signs cost a little, drivers complain, crashes hurt less',cost:0.05,org:['greenroots',0.05]},
+  {id:'busfree',kind:'policy',yr:2,name:'Pay the MBTA to run a city bus route fare-free',note:'Riders save about $70 a month; the city pays the MBTA every year',add:{works:0.6},org:['colab',0.06]},
+  {id:'workoff',kind:'local',yr:1,name:'Senior work-off abatement',note:'Older homeowners volunteer for the city and earn up to $1,500 off their tax bill',local:-0.05},
+  {id:'deferral',kind:'local',yr:2,name:'Tax deferral for older homeowners',note:'Seniors can put off their tax bill until the house is sold; the city waits for its money',local:-0.04},
+  {id:'transfer',kind:'local',yr:2,name:'Ask the Legislature for a tax on high-end home sales',note:'A home-rule petition; if the state says yes, sales over $2 million pay a fee for affordable housing',ask:'transfer'},
   {id:'inclusion',yr:3,name:'Require more affordable units in new buildings',note:'More affordable homes over time; developers say fewer buildings will pencil out',homes:20,org:['devs',-0.1]}];
 function effActive(H,p){const used=H.effUsed||[];return(p.eff||[]).map(id=>EFFS.find(e=>e.id===id)).filter(e=>e&&!used.includes(e.id)&&(!e.ideo||[].concat(e.ideo).includes(H.ideo)));}
 function effAvail(H){const used=H.effUsed||[];return EFFS.filter(e=>!used.includes(e.id)&&(!e.ideo||[].concat(e.ideo).includes(H.ideo))&&(!e.yr||(H.year||0)>=e.yr)&&!(e.not&&e.not.includes(H.id)));}
@@ -247,7 +253,7 @@ function hallSubmit(M,H,p0,force){const p=JSON.parse(JSON.stringify(p0)),log=[];
     if(!res.pass){amendBy(M,H,p,log,(pp)=>{const w2=hallWhip(M,H,pp);return w2.yes>w2.n/2;});amended=true;}
     roll=typeof cAfterVote==='function'?cAfterVote(M,H,wh,p):null;for(const x of wh.members)if(!x.protest)x.b.trust=clampv(x.b.trust+(x.s>0?0.03:-0.04),0,1);}
   if(p.pcVotes>0){H.pc=Math.max(0,(H.pc||0)-p.pcVotes*(typeof PC_PER_VOTE!=='undefined'?PC_PER_VOTE:8));log.push('You spent political capital to win over '+p.pcVotes+' holdout'+(p.pcVotes>1?'s':'')+'.');}
-  pr=hallProject(M,H,p);for(const e of effActive(H,p)){(H.effUsed=H.effUsed||[]).push(e.id);if(typeof pcCost==='function')H.pc=Math.max(0,(H.pc||0)-pcCost(e));if(e.org&&typeof fxOrg==='function')fxOrg(H,e.org[0],e.org[1]);if(e.cost)H.reserves=Math.max(0,H.reserves-S$(H,e.cost));if(e.once)H.reserves+=S$(H,e.once);if(e.homes)H.builtAff+=Math.round(e.homes*(H.gscale||1));if(e.flag&&H.flags){H.flags[e.flag]=1;(H.ft=H.ft||{})[e.flag]=M.t;}log.push(e.name+'.');}
+  pr=hallProject(M,H,p);for(const e of effActive(H,p)){(H.effUsed=H.effUsed||[]).push(e.id);(H.effT=H.effT||{})[e.id]=M.t;if(e.ask&&typeof hallAsk==='function')hallAsk(M,H,e.ask);if(typeof pcCost==='function')H.pc=Math.max(0,(H.pc||0)-pcCost(e));if(e.org&&typeof fxOrg==='function')fxOrg(H,e.org[0],e.org[1]);if(e.cost)H.reserves=Math.max(0,H.reserves-S$(H,e.cost));if(e.once)H.reserves+=S$(H,e.once);if(e.homes)H.builtAff+=Math.round(e.homes*(H.gscale||1));if(e.flag&&H.flags){H.flags[e.flag]=1;(H.ft=H.ft||{})[e.flag]=M.t;}log.push(e.name+'.');}
   H.adopted={p,pr,t:M.t};H.adoptedLast=H.adopted;H.gapLeft=Math.max(0,pr.gap);H.lastVote={log,amended,ballot,res,t:M.t,roll};
   if(ballot&&ballot.pass){H.excl+=ballot.amt;}
   if(p.shift!==undefined&&H.cls){const old=H.cls.shift;H.cls.shift=clampv(p.shift,1,1.75);if(Math.abs(old-H.cls.shift)>0.01)log.push('Tax classification set: commercial property pays '+Math.round(H.cls.shift*100)+'% of its share.');}
@@ -307,6 +313,7 @@ const ASKS=[
   {id:'ch90',owner:'MassDOT',txt:'Extra Chapter 90 money for local streets',wait:6,p:0.5,why:'The state shares Chapter 90 road money with every town by a formula of road miles, population and jobs, a few hundred million dollars a year statewide; extra comes only when the Legislature adds it.'},
   {id:'ch70',owner:'Legislature',txt:'More Chapter 70 school aid',wait:6,p:0.4,why:'School aid is set in the state budget each July by a formula the Legislature controls. FY2026: $7.36 billion statewide, up 6.7%, with at least $150 more per student for every district; aid follows enrollment and local wealth.'},
   {id:'loan',owner:'Legislature',txt:'A state fiscal-stability loan, with oversight',wait:4,p:0.55,why:'What Lawrence got in 2010: borrowing authority to close its deficit, in return for a state-appointed fiscal overseer who must approve its budgets. Only worth asking when the books won’t balance.'},
+  {id:'transfer',owner:'Legislature',txt:'A home-rule petition for a tax on high-end home sales',wait:12,p:0.2,why:'Boston, Somerville and others have asked for years; the Legislature has not passed one. A city needs its permission to tax property sales.'},
   {id:'rentcap',owner:'Legislature',txt:'A home-rule petition for rent stabilization',wait:12,p:0.12,why:'Rent control has been banned statewide since a 1994 ballot question; a city can only ask the Legislature to let it act.'}];
 function hallAsk(M,H,id){const a=ASKS.find(x=>x.id===id);if(!a||H.req.some(r=>r.id===id&&r.status==='waiting'))return;if(id==='rentcap'&&H.rentcap)return;
   H.req.push({id,status:'waiting',due:M.t+a.wait,t:M.t});hallNote(H,M.t,'You asked '+a.owner+': '+a.txt.toLowerCase()+'. An answer is expected in about '+a.wait+' months.','info');}
@@ -314,13 +321,13 @@ function hallAsk(M,H,id){const a=ASKS.find(x=>x.id===id);if(!a||H.req.some(r=>r.
 function askOdds(M,H,a){let p=a.p;if((a.id==='busfreq'||a.id==='statelane')&&H.lanes)p+=0.15;
   if(a.id==='loan'){const tot=DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend.fixed);p=H.reserves<0.02*tot?0.7:0.1;}return p;}
 const ASK_GET={busfreq:'Buses through town come more often.',statelane:'Buses on the state highway through town run faster.',ch90:'Extra road money this budget year, about 15% of public works.',ch70:'School aid grows about 6% more this budget year.',
-  loan:'Reserves grow by about 6% of the budget. A state overseer must approve your budgets, and repayments add to fixed costs.',rentcap:'The city may cap rent increases for tenants who stay.'};
+  transfer:'About $1.5 million a year for affordable housing, from sales over $2 million.',loan:'Reserves grow by about 6% of the budget. A state overseer must approve your budgets, and repayments add to fixed costs.',rentcap:'The city may cap rent increases for tenants who stay.'};
 function askTip(M,H,a){if(a.id==='busfreq'||a.id==='statelane')return H.lanes?'Your bus lanes already improve the odds.':'Bus lanes on your own streets improve the odds.';return'';}
 function hallAnswer(M,H,r){const a=ASKS.find(x=>x.id===r.id),z=M.zones[H.z];let p=askOdds(M,H,a);
   const yes=hallRnd(H)<p;r.status=yes?'yes':'no';
   if(yes){if(r.id==='busfreq'){z.busBoost=0.75;M.transit.forceTT=true;}if(r.id==='statelane'){z.stateLanes=true;M.transit.forceTT=true;}
     if(r.id==='loan'){const tot=DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend.fixed);H.reserves+=0.06*tot;H.spend.fixed+=0.006*tot;H.overseer=true;H.overseerT=M.t;H.distress=Math.min(H.distress||0,1);}
-    if(r.id==='ch90'){H.grant=(H.grant||0)+0.15*H.spend.works;}if(r.id==='ch70'){H.aidG=0.06;}if(r.id==='rentcap'){H.rentcap=true;z.rentcap=true;}}
+    if(r.id==='transfer'){H.rev.local+=S$(H,1.5);}if(r.id==='ch90'){H.grant=(H.grant||0)+0.15*H.spend.works;}if(r.id==='ch70'){H.aidG=0.06;}if(r.id==='rentcap'){H.rentcap=true;z.rentcap=true;}}
   else if(r.id==='ch70')H.aidG=0.02;
   const own=typeof ownerName==='function'?ownerName(H,a.owner):a.owner;hallNote(H,M.t,own[0].toUpperCase()+own.slice(1)+' '+(yes?'said yes':'said no')+': '+a.txt.toLowerCase()+'.'+(yes?(r.id==='loan'?' Reserves are refilled; the loan is repaid over ten years; the overseer now approves your budgets.':''):' You can ask again.'),yes?'good':'warn');}
 

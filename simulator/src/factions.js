@@ -58,7 +58,7 @@ function facWinner(M,H,b,slates){const o=b.owners!==undefined?b.owners:0.25;cons
 // a councillor's vote moves with their faction's mood
 function facVote(H,b){if(!H.fac||!b.fac||!H.fac[b.fac])return 0;const st=H.fac[b.fac];return(st.sup-50)/250-(st.rad>=65?0.08:0);}
 // tools that cost political capital to adopt
-const PC_COST={pilot:5,overtime:6,inclusion:6,privatize:15,wage25:15,social:10,landsale:10,byright:10,gic:10,zbb:5,freebus:8,clt:8,pb:5,tif:10,police:8,freeze:6,prek:8,parkmin:6,bid:5,housingtrust:6,resbond:6,commission:4,opendata:2,seniorrelief:6};
+const PC_COST={transfer:6,busfree:4,pilot:5,overtime:6,inclusion:6,privatize:15,wage25:15,social:10,landsale:10,byright:10,gic:10,zbb:5,freebus:8,clt:8,pb:5,tif:10,police:8,freeze:6,prek:8,parkmin:6,bid:5,housingtrust:6,resbond:6,commission:4,opendata:2,seniorrelief:6};
 function pcCost(e){return PC_COST[e.id]||0;}
 const PC_PER_VOTE=8;
 

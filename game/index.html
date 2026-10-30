@@ -2258,6 +2258,12 @@ const EFFS=[
   {id:'meters',yr:2,name:'Raise meter rates and parking fines',note:'Steady revenue; shoppers and shop owners grumble',local:0.4,org:['chamber',-0.06]},
   {id:'surplus',yr:2,name:'Sell surplus city land for housing',note:'A one-time boost to reserves, and homes on the lots; neighbors may object',once:2,homes:12,org:['builders',0.05]},
   {id:'retire',yr:2,name:'Offer an early-retirement incentive',note:'Fewer senior salaries in City Hall; pension costs rise a little',need:{admin:-0.03},fixed:0.003},
+  // policies and local options (shown under Policies, not Savings)
+  {id:'speed25',kind:'policy',yr:1,name:'Lower the speed limit to 25 mph on city streets',note:'State law lets cities do it; signs cost a little, drivers complain, crashes hurt less',cost:0.05,org:['greenroots',0.05]},
+  {id:'busfree',kind:'policy',yr:2,name:'Pay the MBTA to run a city bus route fare-free',note:'Riders save about $70 a month; the city pays the MBTA every year',add:{works:0.6},org:['colab',0.06]},
+  {id:'workoff',kind:'local',yr:1,name:'Senior work-off abatement',note:'Older homeowners volunteer for the city and earn up to $1,500 off their tax bill',local:-0.05},
+  {id:'deferral',kind:'local',yr:2,name:'Tax deferral for older homeowners',note:'Seniors can put off their tax bill until the house is sold; the city waits for its money',local:-0.04},
+  {id:'transfer',kind:'local',yr:2,name:'Ask the Legislature for a tax on high-end home sales',note:'A home-rule petition; if the state says yes, sales over $2 million pay a fee for affordable housing',ask:'transfer'},
   {id:'inclusion',yr:3,name:'Require more affordable units in new buildings',note:'More affordable homes over time; developers say fewer buildings will pencil out',homes:20,org:['devs',-0.1]}];
 function effActive(H,p){const used=H.effUsed||[];return(p.eff||[]).map(id=>EFFS.find(e=>e.id===id)).filter(e=>e&&!used.includes(e.id)&&(!e.ideo||[].concat(e.ideo).includes(H.ideo)));}
 function effAvail(H){const used=H.effUsed||[];return EFFS.filter(e=>!used.includes(e.id)&&(!e.ideo||[].concat(e.ideo).includes(H.ideo))&&(!e.yr||(H.year||0)>=e.yr)&&!(e.not&&e.not.includes(H.id)));}
@@ -2331,7 +2337,7 @@ function hallSubmit(M,H,p0,force){const p=JSON.parse(JSON.stringify(p0)),log=[];
     if(!res.pass){amendBy(M,H,p,log,(pp)=>{const w2=hallWhip(M,H,pp);return w2.yes>w2.n/2;});amended=true;}
     roll=typeof cAfterVote==='function'?cAfterVote(M,H,wh,p):null;for(const x of wh.members)if(!x.protest)x.b.trust=clampv(x.b.trust+(x.s>0?0.03:-0.04),0,1);}
   if(p.pcVotes>0){H.pc=Math.max(0,(H.pc||0)-p.pcVotes*(typeof PC_PER_VOTE!=='undefined'?PC_PER_VOTE:8));log.push('You spent political capital to win over '+p.pcVotes+' holdout'+(p.pcVotes>1?'s':'')+'.');}
-  pr=hallProject(M,H,p);for(const e of effActive(H,p)){(H.effUsed=H.effUsed||[]).push(e.id);if(typeof pcCost==='function')H.pc=Math.max(0,(H.pc||0)-pcCost(e));if(e.org&&typeof fxOrg==='function')fxOrg(H,e.org[0],e.org[1]);if(e.cost)H.reserves=Math.max(0,H.reserves-S$(H,e.cost));if(e.once)H.reserves+=S$(H,e.once);if(e.homes)H.builtAff+=Math.round(e.homes*(H.gscale||1));if(e.flag&&H.flags){H.flags[e.flag]=1;(H.ft=H.ft||{})[e.flag]=M.t;}log.push(e.name+'.');}
+  pr=hallProject(M,H,p);for(const e of effActive(H,p)){(H.effUsed=H.effUsed||[]).push(e.id);(H.effT=H.effT||{})[e.id]=M.t;if(e.ask&&typeof hallAsk==='function')hallAsk(M,H,e.ask);if(typeof pcCost==='function')H.pc=Math.max(0,(H.pc||0)-pcCost(e));if(e.org&&typeof fxOrg==='function')fxOrg(H,e.org[0],e.org[1]);if(e.cost)H.reserves=Math.max(0,H.reserves-S$(H,e.cost));if(e.once)H.reserves+=S$(H,e.once);if(e.homes)H.builtAff+=Math.round(e.homes*(H.gscale||1));if(e.flag&&H.flags){H.flags[e.flag]=1;(H.ft=H.ft||{})[e.flag]=M.t;}log.push(e.name+'.');}
   H.adopted={p,pr,t:M.t};H.adoptedLast=H.adopted;H.gapLeft=Math.max(0,pr.gap);H.lastVote={log,amended,ballot,res,t:M.t,roll};
   if(ballot&&ballot.pass){H.excl+=ballot.amt;}
   if(p.shift!==undefined&&H.cls){const old=H.cls.shift;H.cls.shift=clampv(p.shift,1,1.75);if(Math.abs(old-H.cls.shift)>0.01)log.push('Tax classification set: commercial property pays '+Math.round(H.cls.shift*100)+'% of its share.');}
@@ -2391,6 +2397,7 @@ const ASKS=[
   {id:'ch90',owner:'MassDOT',txt:'Extra Chapter 90 money for local streets',wait:6,p:0.5,why:'The state shares Chapter 90 road money with every town by a formula of road miles, population and jobs, a few hundred million dollars a year statewide; extra comes only when the Legislature adds it.'},
   {id:'ch70',owner:'Legislature',txt:'More Chapter 70 school aid',wait:6,p:0.4,why:'School aid is set in the state budget each July by a formula the Legislature controls. FY2026: $7.36 billion statewide, up 6.7%, with at least $150 more per student for every district; aid follows enrollment and local wealth.'},
   {id:'loan',owner:'Legislature',txt:'A state fiscal-stability loan, with oversight',wait:4,p:0.55,why:'What Lawrence got in 2010: borrowing authority to close its deficit, in return for a state-appointed fiscal overseer who must approve its budgets. Only worth asking when the books won’t balance.'},
+  {id:'transfer',owner:'Legislature',txt:'A home-rule petition for a tax on high-end home sales',wait:12,p:0.2,why:'Boston, Somerville and others have asked for years; the Legislature has not passed one. A city needs its permission to tax property sales.'},
   {id:'rentcap',owner:'Legislature',txt:'A home-rule petition for rent stabilization',wait:12,p:0.12,why:'Rent control has been banned statewide since a 1994 ballot question; a city can only ask the Legislature to let it act.'}];
 function hallAsk(M,H,id){const a=ASKS.find(x=>x.id===id);if(!a||H.req.some(r=>r.id===id&&r.status==='waiting'))return;if(id==='rentcap'&&H.rentcap)return;
   H.req.push({id,status:'waiting',due:M.t+a.wait,t:M.t});hallNote(H,M.t,'You asked '+a.owner+': '+a.txt.toLowerCase()+'. An answer is expected in about '+a.wait+' months.','info');}
@@ -2398,13 +2405,13 @@ function hallAsk(M,H,id){const a=ASKS.find(x=>x.id===id);if(!a||H.req.some(r=>r.
 function askOdds(M,H,a){let p=a.p;if((a.id==='busfreq'||a.id==='statelane')&&H.lanes)p+=0.15;
   if(a.id==='loan'){const tot=DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend.fixed);p=H.reserves<0.02*tot?0.7:0.1;}return p;}
 const ASK_GET={busfreq:'Buses through town come more often.',statelane:'Buses on the state highway through town run faster.',ch90:'Extra road money this budget year, about 15% of public works.',ch70:'School aid grows about 6% more this budget year.',
-  loan:'Reserves grow by about 6% of the budget. A state overseer must approve your budgets, and repayments add to fixed costs.',rentcap:'The city may cap rent increases for tenants who stay.'};
+  transfer:'About $1.5 million a year for affordable housing, from sales over $2 million.',loan:'Reserves grow by about 6% of the budget. A state overseer must approve your budgets, and repayments add to fixed costs.',rentcap:'The city may cap rent increases for tenants who stay.'};
 function askTip(M,H,a){if(a.id==='busfreq'||a.id==='statelane')return H.lanes?'Your bus lanes already improve the odds.':'Bus lanes on your own streets improve the odds.';return'';}
 function hallAnswer(M,H,r){const a=ASKS.find(x=>x.id===r.id),z=M.zones[H.z];let p=askOdds(M,H,a);
   const yes=hallRnd(H)<p;r.status=yes?'yes':'no';
   if(yes){if(r.id==='busfreq'){z.busBoost=0.75;M.transit.forceTT=true;}if(r.id==='statelane'){z.stateLanes=true;M.transit.forceTT=true;}
     if(r.id==='loan'){const tot=DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend.fixed);H.reserves+=0.06*tot;H.spend.fixed+=0.006*tot;H.overseer=true;H.overseerT=M.t;H.distress=Math.min(H.distress||0,1);}
-    if(r.id==='ch90'){H.grant=(H.grant||0)+0.15*H.spend.works;}if(r.id==='ch70'){H.aidG=0.06;}if(r.id==='rentcap'){H.rentcap=true;z.rentcap=true;}}
+    if(r.id==='transfer'){H.rev.local+=S$(H,1.5);}if(r.id==='ch90'){H.grant=(H.grant||0)+0.15*H.spend.works;}if(r.id==='ch70'){H.aidG=0.06;}if(r.id==='rentcap'){H.rentcap=true;z.rentcap=true;}}
   else if(r.id==='ch70')H.aidG=0.02;
   const own=typeof ownerName==='function'?ownerName(H,a.owner):a.owner;hallNote(H,M.t,own[0].toUpperCase()+own.slice(1)+' '+(yes?'said yes':'said no')+': '+a.txt.toLowerCase()+'.'+(yes?(r.id==='loan'?' Reserves are refilled; the loan is repaid over ten years; the overseer now approves your budgets.':''):' You can ask again.'),yes?'good':'warn');}
 
@@ -3890,7 +3897,7 @@ function facWinner(M,H,b,slates){const o=b.owners!==undefined?b.owners:0.25;cons
 // a councillor's vote moves with their faction's mood
 function facVote(H,b){if(!H.fac||!b.fac||!H.fac[b.fac])return 0;const st=H.fac[b.fac];return(st.sup-50)/250-(st.rad>=65?0.08:0);}
 // tools that cost political capital to adopt
-const PC_COST={pilot:5,overtime:6,inclusion:6,privatize:15,wage25:15,social:10,landsale:10,byright:10,gic:10,zbb:5,freebus:8,clt:8,pb:5,tif:10,police:8,freeze:6,prek:8,parkmin:6,bid:5,housingtrust:6,resbond:6,commission:4,opendata:2,seniorrelief:6};
+const PC_COST={transfer:6,busfree:4,pilot:5,overtime:6,inclusion:6,privatize:15,wage25:15,social:10,landsale:10,byright:10,gic:10,zbb:5,freebus:8,clt:8,pb:5,tif:10,police:8,freeze:6,prek:8,parkmin:6,bid:5,housingtrust:6,resbond:6,commission:4,opendata:2,seniorrelief:6};
 function pcCost(e){return PC_COST[e.id]||0;}
 const PC_PER_VOTE=8;
 
@@ -6246,6 +6253,72 @@ if(typeof RSCENES!=='undefined')RSCENES.push(
      ['Require new buildings to build higher and pay for protection','Developers grumble; the cost shifts to them',0.006,0,{dsa:2,dem:2,biz:-3}],
      ['Local first: the city and owners should carry it','Taxpayers elsewhere agree; the waterfront doesn’t',0.002,0.01,{rep:3,lib:3,dem:-2}]],1));
 
+// ---- what the new tools set in motion: City Hall follow-ups, and the governor's executive actions ----
+const effSince=(M,H,id)=>(H.effUsed||[]).includes(id)&&H.effT&&H.effT[id]!==undefined?M.t-H.effT[id]:-1;
+if(typeof SCENES!=='undefined')SCENES.push(
+  {id:'t-overtime',pri:1,when:(M,H)=>effSince(M,H,'overtime')>=4,who:()=>'The president of the firefighters’ union',txt:()=>'“A three-alarm fire on Broadway last night, and the second engine came from Everett, because your overtime cap left one of our companies dark. Nobody died. Next time, maybe.”',
+    ch:[{l:'Exempt the fire department from the cap',n:'The savings shrink; the union stands down',fx:(M,H)=>{H.need.safety*=1.012;fxOrg(H,'unions',0.06);}},
+      {l:'Hold the cap; sign a mutual-aid deal with Everett and Revere',n:'The savings hold; the union files a grievance',fx:(M,H)=>{fxOrg(H,'unions',-0.06);fxBuzz(H,-0.006);}},
+      {l:'Ask the chief to redeploy before deciding',n:'A month of headlines while you wait',fx:(M,H)=>{fxBuzz(H,-0.01);}}]},
+  {id:'t-pilot',pri:1,when:(M,H)=>effSince(M,H,'pilot')>=5,who:()=>'A vice president of the hospital system',txt:()=>'“We’re prepared to pay more toward city services. In return, the board would like the city to approve our new parking garage this year, without the traffic study.”',
+    ch:[{l:'Take the deal',n:'Money now; the neighbors near the garage are furious',fx:(M,H)=>{H.rev.local+=S$(H,0.2);fxBuzz(H,-0.006);}},
+      {l:'Take the money, keep the traffic study',n:'They pay a little less, and the process holds',fx:(M,H)=>{H.rev.local+=S$(H,0.08);}},
+      {l:'Walk away from the table',n:'No money; the hospital remembers',fx:(M,H)=>{H.rev.local-=S$(H,0.1);fxOrg(H,'chamber',-0.04);}}]},
+  {id:'t-surplus',pri:1,when:(M,H)=>effSince(M,H,'surplus')>=6,who:()=>'Neighbors at the corner lot',txt:()=>'“The kids play ball on that lot. We planted the garden on it. Now there’s a fence and a sign for twelve condos. Nobody asked us.”',
+    ch:[{l:'Keep a corner of the lot as a park',n:'Fewer homes; the neighbors come around',fx:(M,H)=>{H.builtAff=Math.max(0,H.builtAff-Math.round(4*(H.gscale||1)));fxBuzz(H,0.008);}},
+      {l:'Build all twelve; promise a park elsewhere',n:'Homes now; a promise to keep',fx:(M,H)=>{fxBuzz(H,-0.008);}},
+      {l:'Hold a neighborhood meeting first',n:'It slows the builder down',fx:(M,H)=>{fxOrg(H,'builders',-0.04);fxBuzz(H,0.003);}}]},
+  {id:'t-inclusion',pri:1,when:(M,H)=>effSince(M,H,'inclusion')>=6,who:()=>'A developer with a project on Everett Avenue',txt:()=>'“With your new affordable-housing requirement, our 150 units don’t pencil out. We’re pausing the project unless the city meets us halfway.”',
+    ch:[{l:'Lower the requirement for this one project',n:'The building goes ahead; housing advocates cry foul',fx:(M,H)=>{fxOrg(H,'devs',0.08);fxOrg(H,'tenants',-0.06);}},
+      {l:'Hold firm',n:'The site sits empty for now',fx:(M,H)=>{fxOrg(H,'devs',-0.06);fxOrg(H,'tenants',0.04);}},
+      {l:'Offer a tax break in return for the full share',n:'Both sides get something; the city gives up some tax',fx:(M,H)=>{H.rev.local-=S$(H,0.1);H.builtAff+=Math.round(6*(H.gscale||1));}}]},
+  {id:'t-meters',pri:1,when:(M,H)=>effSince(M,H,'meters')>=4,who:()=>'Shop owners from Broadway',txt:()=>'“Since the meter increase, people drive to the mall instead. Saturday sales are down a fifth. Give us something.”',
+    ch:[{l:'Make the first 15 minutes free',n:'Some of the money goes; the shops cheer',fx:(M,H)=>{H.rev.local-=S$(H,0.12);fxOrg(H,'chamber',0.06);}},
+      {l:'Keep the rates; run meters until 8 p.m. instead of 10',n:'A gesture',fx:(M,H)=>{H.rev.local-=S$(H,0.04);fxOrg(H,'chamber',0.02);}},
+      {l:'Keep them as they are',n:'The money holds; the shops grumble',fx:(M,H)=>{fxOrg(H,'chamber',-0.04);}}]},
+  {id:'t-retire',pri:1,when:(M,H)=>effSince(M,H,'retire')>=6,who:()=>'Your finance director',txt:()=>'“Three of the people who took the early retirement ran the assessor’s office. Abatement requests are backing up, and the state wants our new values by fall.”',
+    ch:[{l:'Hire two experienced assessors back as consultants',n:'Costs money; the work gets done',fx:(M,H)=>{H.need.admin*=1.01;}},
+      {l:'Contract the revaluation out',n:'Faster; a little more expensive',fx:(M,H)=>{H.reserves=Math.max(0,H.reserves-S$(H,0.15));}},
+      {l:'Let the backlog ride',n:'Tax bills go out late; residents notice',fx:(M,H)=>{fxBuzz(H,-0.012);}}]},
+  {id:'t-busfree',pri:1,when:(M,H)=>effSince(M,H,'busfree')>=6,who:()=>'A rider on the fare-free route',txt:()=>'“I save seventy dollars a month, and the bus is full now. Too full: I let two go by this morning. Can the city pay for more buses too?”',
+    ch:[{l:'Pay the MBTA for more trips',n:'Costs more every year',fx:(M,H)=>{H.spend.works+=S$(H,0.3);fxOrg(H,'colab',0.04);}},
+      {l:'Ask the MBTA to add trips on its own dime',n:'Sends it to the State tab',fx:(M,H)=>{if(typeof hallAsk==='function')hallAsk(M,H,'busfreq');}},
+      {l:'Leave it as it is',n:'Crowded but free',fx:()=>{}}]});
+
+// ---- the governor's executive actions: chosen with the January budget, they take effect when the budget is signed ----
+const GACTS=[
+  {id:'gas',name:'Raise the gas tax by 5 cents a gallon',note:'About $150 million a year for roads and transit; drivers notice at the pump',rev:0.15,ap:-0.015,leg:{house:-0.02}},
+  {id:'holiday',name:'A sales-tax holiday weekend in August',note:'Shoppers love it; it costs about $30 million',rev:-0.03,ap:0.008},
+  {id:'freeze',yr:1,name:'A hiring freeze across state agencies',note:'Saves about 1.5% of agency budgets; services slow and unions object',need:{other:-0.015},ap:-0.004},
+  {id:'shelter',yr:1,name:'Limit how long families can stay in emergency shelter',note:'Cuts shelter costs; advocates and the Senate push back',need:{humansvc:-0.02},leg:{senate:-0.05}},
+  {id:'permits',yr:1,name:'Order state agencies to speed housing permits',note:'No cost; builders cheer, some towns grumble',ap:0.003},
+  {id:'mbtaboard',yr:2,name:'Appoint a reform slate to the MBTA board',note:'Promises better service for the same money; the unions are wary',need:{transport:-0.01},leg:{house:-0.01}}];
+function gactAvail(G){const u=G.actsUsed||[];return GACTS.filter(a=>!u.includes(a.id)&&(!a.yr||(G.yr||0)>=a.yr));}
+function gactOn(G,p){const u=G.actsUsed||[];return(p.acts||[]).map(id=>GACTS.find(a=>a.id===id)).filter(a=>a&&!u.includes(a.id));}
+if(typeof govProject==='function'){const f0=govProject;govProject=function(M,G,p){const pr=f0(M,G,p);let dt=0,dr=0;for(const a of gactOn(G,p||{})){dr+=a.rev||0;for(const k in a.need||{})dt+=(pr.spend[k]||0)*a.need[k];}
+  if(dt||dr){pr.tot+=dt;pr.rt+=dr;pr.gap=pr.tot-pr.rt-(pr.draw||0);}return pr;};}
+if(typeof govSign==='function'){const f1=govSign;govSign=function(M,G,bill){const acts=gactOn(G,bill&&bill.p||{});const r=f1.apply(this,arguments);
+  for(const a of acts){(G.actsUsed=G.actsUsed||[]).push(a.id);(G.actT=G.actT||{})[a.id]=M.t;if(a.rev&&G.rev0)G.rev0.othertax+=a.rev;for(const k in a.need||{})if(G.spend[k]!==undefined)G.spend[k]*=1+a.need[k];
+    if(a.ap)G.approval=clampv(G.approval+a.ap,0,1);if(a.leg&&G.leg)for(const c in a.leg)if(G.leg[c])G.leg[c].trust=clampv(G.leg[c].trust+a.leg[c],0,1);if(typeof govNote==='function')govNote(G,M.t,'In effect: '+a.name.toLowerCase()+'.','info');}
+  return r;};}
+const actSince=(M,G,id)=>(G.actsUsed||[]).includes(id)&&G.actT?M.t-G.actT[id]:-1;
+if(typeof GSCENES!=='undefined')GSCENES.push(
+  {id:'ga-gas',when:(M,G)=>actSince(M,G,'gas')>=4,who:()=>'A trucking company owner from Worcester County',txt:()=>'“Five cents a gallon is two thousand dollars a month across my fleet. Commuters in my town feel it too, and we don’t have a train to take instead.”',
+    ch:[{l:'“It’s paying for the bridges your trucks drive on.”',n:'You hold the line',fx:(M,G)=>{G.approval=clampv(G.approval-0.004,0,1);}},
+      {l:'Promise a rebate for low-income drivers',n:'Costs part of the new money',fx:(M,G)=>{if(G.rev0)G.rev0.othertax-=0.04;G.approval=clampv(G.approval+0.006,0,1);}}]},
+  {id:'ga-shelter',when:(M,G)=>actSince(M,G,'shelter')>=4,who:()=>'A caseworker at a family shelter',txt:()=>'“A mother and two kids aged out of their stay on Friday. They’re in her car tonight, in a hospital parking lot. There are forty more families coming up on the limit this month.”',
+    ch:[{l:'Allow extensions for families with young children',n:'Some savings go; advocates soften',fx:(M,G)=>{if(G.spend.humansvc!==undefined)G.spend.humansvc*=1.008;if(G.leg&&G.leg.senate)G.leg.senate.trust=clampv(G.leg.senate.trust+0.03,0,1);}},
+      {l:'Hold the limit; fund more rehousing help',n:'The limit stays; more families get placed faster',fx:(M,G)=>{if(G.spend.housing!==undefined)G.spend.housing*=1.01;}},
+      {l:'Hold the limit as it is',n:'The savings hold; the story runs',fx:(M,G)=>{G.approval=clampv(G.approval-0.008,0,1);}}]},
+  {id:'ga-freeze',when:(M,G)=>actSince(M,G,'freeze')>=5,who:()=>'Your secretary of transportation',txt:()=>'“The hiring freeze hit the Registry hardest. Wait times for a license appointment are up to six weeks, and the inspectors we lost haven’t been replaced.”',
+    ch:[{l:'Exempt the Registry and inspectors',n:'Some savings go',fx:(M,G)=>{if(G.spend.other!==undefined)G.spend.other*=1.004;}},
+      {l:'Keep the freeze; move more services online',n:'Slow, but the savings hold',fx:(M,G)=>{G.approval=clampv(G.approval-0.005,0,1);}}]},
+  {id:'ga-mbta',when:(M,G)=>actSince(M,G,'mbtaboard')>=5,who:()=>'The MBTA’s general manager',txt:()=>'“Your new board wants a faster capital plan and fewer slow zones by spring. I can do one of those with the money I have, not both.”',
+    ch:[{l:'Slow zones first',n:'Riders feel it soon',fx:(M,G)=>{G.approval=clampv(G.approval+0.006,0,1);}},
+      {l:'The long-term capital plan first',n:'Less to show this year',fx:()=>{}},
+      {l:'Find more money for both',n:'Costs more next year',fx:(M,G)=>{if(G.spend.transport!==undefined)G.spend.transport*=1.01;}}]});
+if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{GACTS,gactAvail});
+
 // households, median income (ACS), renter share, typical rent ($/mo), share of jobs located here, and the industry mix of those jobs
 // industry mix order: health, education, tech/finance/professional, shops & food, construction, manufacturing, maritime, government & other, airport & tourism.
 // noCar: share of households without a car (approximate, from ACS neighborhood figures).
@@ -8278,7 +8351,7 @@ function budgetPanel0(M,H,yr){if(!HDRAFT)HDRAFT=hallBase(H);const p=HDRAFT,pr=ha
     (H.noLimit?'':levyMeter({levy:H.rev.levy,prop:pr.levy,limit:pr.lim,ceiling:H.ceiling}))+
     '</div></div><div class="bg-step" data-g="res"><div class="hall-rev">'+'<h4 class="bstep">4 · Reserves <span>'+fmtM(H.reserves)+' in the bank</span></h4>'+(function(){const gap0=Math.max(0,pr.gap+(p.draw||0)),mx=+(H.reserves*0.6).toFixed(1),opts=[['None',0],['Half the gap',+Math.min(mx,gap0/2).toFixed(1)],['Cover the gap',+Math.min(mx,gap0+0.05).toFixed(1)]];
       return'<div class="lv lv-wide" role="group" aria-label="Reserves">'+opts.map(([n,x])=>'<button type="button" data-bl="draw" data-v="'+x+'" class="'+(near(p.draw||0,x)?'on':'')+'"'+(x>mx?' disabled':'')+'><span>'+n+'</span><small>'+fmtM(x)+'</small></button>').join('')+'</div><div class="fine"><button type="button" data-blstep="draw" data-dv="-0.5" aria-label="Draw half a million less">−</button><span>'+fmtM(p.draw||0)+' from reserves'+(gap0>mx?' · the gap is bigger than you can safely draw':'')+'</span><button type="button" data-blstep="draw" data-dv="0.5" aria-label="Draw half a million more">+</button></div>';})()+
-    '</div></div><div class="bg-step" data-g="send">'+(H.guide?'<details class="bg-more"><summary>More: policies and local options (optional)</summary>':'')+'<div class="hall-rev">'+'<h4 class="bstep">5 · Policies <span>yours to decide</span></h4>'+
+    '</div></div><div class="bg-step" data-g="send">'+(H.guide?'<details class="bg-more"><summary>More: policies and local options (optional)</summary>':'')+'<div class="hall-rev">'+'<h4 class="bstep">5 · Policies <span>yours to decide</span></h4>'+polEffs(H,p)+
     '<label class="chk"><input type="checkbox" data-hl="upzone" id="hl-up"'+(p.upzone?' checked':'')+'> Rezone for more housing near transit <span class="chal-meta">yours to decide · homeowners often object</span></label>'+
     '<label class="chk"><input type="checkbox" data-hl="lanes" id="hl-lanes"'+(p.lanes?' checked':'')+'> '+(H.id==='chelsea'&&(!H.era||H.era==='present')?'Keep the Broadway bus and bike lane <span class="chal-meta">permanent since 2023 · the city’s to keep or remove</span>':'Bus lanes on '+(H.F.city?'city':'town')+' streets <span class="chal-meta">yours · not on state roads</span>')+'</label></div>'+
     cls+opt+(H.orgs?grantsPanel(M,H,p)+asksPanel(H,p):'')+
@@ -8322,7 +8395,10 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-pcv]');if(!t||!HDRAFT)return;HDRAFT.pcVotes=+t.dataset.pcv;renderHall();});
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-plan]');if(!t||!HPLANS)return;const pl=HPLANS.list[+t.dataset.plan];if(!pl)return;const keep=HDRAFT||{};HDRAFT=JSON.parse(JSON.stringify(pl.p));for(const k of ['shift','resex','meals','cpa','upzone','lanes','grants'])if(keep[k]!==undefined)HDRAFT[k]=keep[k];renderHall();const el=document.querySelector('#hall-card .depts');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});});
 // savings and new revenue: switches, each usable once
-function effPanel(H,p){const used=H.effUsed||[],on=new Set(p.eff||[]);const left=effAvail(H);
+// policies and local options that open up over the term: same toggles as the savings
+function polEffs(H,p){const on=new Set(p.eff||[]),L=effAvail(H).filter(e=>e.kind);if(!L.length)return'';
+  return'<div class="effs pol-effs">'+L.map(e=>{const c=typeof pcCost==='function'?pcCost(e):0,short=c>0&&!on.has(e.id)&&(H.pc||0)<c;return'<button type="button" class="eff'+(on.has(e.id)?' on':'')+'" data-eff="'+e.id+'" aria-pressed="'+on.has(e.id)+'"'+(short?' disabled':'')+'><b>'+esc(e.name)+(e.yr&&e.yr===(H.year||0)?' <em class="eff-new">New this year</em>':'')+(c?' <em class="pcc">'+c+' capital</em>':'')+'</b><span>'+(e.kind==='local'?'Local option · ':'')+esc(e.note)+(e.cost?' · costs '+fmtM(S$(H,e.cost))+' now':'')+(e.local?' · '+(e.local>0?'+':'−')+fmtM(Math.abs(S$(H,e.local)))+' a year':'')+(e.add?' · '+fmtM(Object.values(e.add).reduce((a,b)=>a+S$(H,b),0))+' a year':'')+'</span></button>';}).join('')+'</div>';}
+function effPanel(H,p){const used=H.effUsed||[],on=new Set(p.eff||[]);const left=effAvail(H).filter(e=>!e.kind);
   return'<h4 class="bstep">2 · Savings and new revenue <span>real tools cities use; each works once'+(used.length?' · '+used.length+' already used':'')+'</span></h4>'+(left.length?'<div class="effs">'+left.map(e=>{const c=typeof pcCost==='function'?pcCost(e):0,short=c>0&&!on.has(e.id)&&(H.pc||0)<c;return'<button type="button" class="eff'+(on.has(e.id)?' on':'')+'" data-eff="'+e.id+'" aria-pressed="'+on.has(e.id)+'"'+(short?' disabled':'')+'><b>'+esc(e.name)+(e.yr&&e.yr===(H.year||0)?' <em class="eff-new">New this year</em>':'')+(c?' <em class="pcc">'+c+' capital</em>':'')+'</b><span>'+esc(e.note)+(e.cost?' · costs '+fmtM(S$(H,e.cost))+' now':'')+(e.once?' · adds '+fmtM(S$(H,e.once))+' to reserves':'')+(e.local?' · '+(e.local>0?'+':'−')+fmtM(Math.abs(S$(H,e.local)))+' a year':'')+(short?' · not enough political capital':'')+'</span></button>';}).join('')+'</div>':'<p class="note">You’ve used every tool on the list.</p>');}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-bd],[data-bdstep],[data-bl],[data-blstep],[data-eff]');if(!t||!t.closest('#hall-card')||!HDRAFT)return;const H=A.M.hall;if(!H)return;
   if(t.dataset.bd)HDRAFT.d[t.dataset.bd]=+t.dataset.v;
@@ -8603,7 +8679,7 @@ function govBudgetPanel(M,G){if(!GDRAFT)GDRAFT=govBase(G);const p=GDRAFT;
     '<div class="hall-rev"><label>Income tax rate <input type="range" min="4" max="6.5" step="0.1" value="'+p.tax.income+'" data-gt="income" id="gt-income"> <b>'+p.tax.income.toFixed(1)+'%</b></label><span class="note">5% now. Each tenth of a point is about '+fmtB(G.rev0.income/50)+'. Raising it needs the Legislature, which has not raised the broad rate since 1989; cutting it is what voters asked for in 2000.</span>'+
     '<label>Surtax on income over $1 million <input type="range" min="0" max="6" step="1" value="'+p.tax.surtax+'" data-gt="surtax" id="gt-surtax"> <b>'+p.tax.surtax+'%</b></label><span class="note">4% since the 2022 ballot question; its money is restricted to education and transportation. Changing it means another constitutional amendment: years.</span>'+
     '<label>Draw on the rainy day fund <input type="range" min="0" max="'+Math.max(0.5,+(G.rainy*0.4).toFixed(1))+'" step="0.1" value="'+p.draw+'" data-gt="draw" id="gt-draw"> <b>'+fmtB(p.draw)+'</b></label><span class="note">'+fmtB(G.rainy)+' available. The rating agencies watch it; so do the House and Senate budget chairs.</span></div>'+
-    '<p class="hall-sum">Spending '+fmtB(pr.tot)+' · revenue '+fmtB(pr.rt)+(p.draw?' · fund '+fmtB(p.draw):'')+' · '+gapTxt+'</p>'+(pr.floors.length?'<p class="note neg">Below what the law requires: '+pr.floors.map(f=>f.name).join(', ')+'. The courts and Washington will notice.</p>':'')+
+    gactPanel(G,p)+'<p class="hall-sum">Spending '+fmtB(pr.tot)+' · revenue '+fmtB(pr.rt)+(p.draw?' · fund '+fmtB(p.draw):'')+' · '+gapTxt+'</p>'+(pr.floors.length?'<p class="note neg">Below what the law requires: '+pr.floors.map(f=>f.name).join(', ')+'. The courts and Washington will notice.</p>':'')+
     '<div class="row"><button data-gov-level>Baseline growth</button><button class="primary" data-gov-send>Send to the Legislature</button></div></div>';}
 function govEventCard(M,G){const e=GEVENTS.find(x=>x.id===G.pending.id);if(!e)return'';return'<div class="hall-budget hall-event"><h3>'+esc(typeof e.title==='function'?e.title(M,G):e.title)+'</h3><p>'+esc(e.txt(M,G))+'</p><div class="hall-choices">'+e.ch.map((c,i)=>'<button data-gov-ev="'+i+'"><b>'+esc(c.l)+'</b><span>'+esc(c.n)+'</span></button>').join('')+'</div></div>';}
 function govSceneCard(M,G){const s=GSCENES.find(x=>x.id===G.pending.id);if(!s)return'';return'<div class="hall-budget hall-story">'+sceneArt('gov')+'<div class="hs-kicker">'+esc(govDate(G,M.t))+' · '+esc(sceneWhere(s,s.who(),'The corner office'))+'</div><p class="hs-who">'+whoPic(s.who())+'<span>'+esc(s.who())+'</span></p><p class="hs-line">'+gloss(esc(s.txt(M,G)))+'</p><div class="hall-choices">'+s.ch.map((c,i)=>'<button data-gov-scene="'+i+'"><b>'+esc(c.l)+'</b><span>'+esc(c.n)+'</span></button>').join('')+'</div></div>';}
@@ -8639,6 +8715,11 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
   if(t.dataset.govShare!==undefined){const msg=x=>{const m=$('gov-share-msg');if(m)m.textContent=x;};let c;try{c=govImage(M,G);}catch(e){msg('Couldn’t draw the card here.');return;}
     c.toBlob(async bl=>{const name='my-term-governor.png';const dl=window.claude&&typeof window.claude.use==='function'?await window.claude.use('downloads'):null;if(dl){try{await dl.save({filename:name,data:bl});msg('Saved a 1200×630 image you can post.');}catch(e){msg(e&&e.code==='declined'?'Not saved.':'Couldn’t save the card here.');}return;}
       const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);msg('Saved a 1200×630 image you can post.');},'image/png');return;}});
+
+// executive actions: chosen with the January budget, in effect when the budget is signed
+function gactPanel(G,p){if(typeof gactAvail!=='function')return'';const L=gactAvail(G),on=new Set(p.acts||[]);if(!L.length)return'';
+  return'<h4 class="bstep">Executive actions <span>yours to take; each once, in effect when you sign the budget</span></h4><div class="effs">'+L.map(a=>'<button type="button" class="eff'+(on.has(a.id)?' on':'')+'" data-gact="'+a.id+'" aria-pressed="'+on.has(a.id)+'"><b>'+esc(a.name)+(a.yr&&a.yr===(G.yr||0)?' <em class="eff-new">New this year</em>':'')+'</b><span>'+esc(a.note)+(a.rev?' · '+(a.rev>0?'+':'−')+fmtB(Math.abs(a.rev))+' a year':'')+'</span></button>').join('')+'</div>';}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-gact]');if(!t||!GDRAFT)return;const id=t.dataset.gact,A=GDRAFT.acts=GDRAFT.acts||[];const i=A.indexOf(id);if(i>=0)A.splice(i,1);else A.push(id);renderGov();});
 
 // ===== The State House card =====
 let RPICK=[],RTAB=null;
