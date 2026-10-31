@@ -82,7 +82,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   writeFileSync(join(here, "index.html"), site);
   // the game on its own website: ../game is what the athousandhouseholds Netlify project publishes (base directory "game")
   mkdirSync(join(here, "..", "game"), { recursive: true });
-  writeFileSync(join(here, "..", "game", "index.html"), buildPortable());
+  // visitor counts on the real website only (Cloudflare Web Analytics: no cookies, no personal data); not in previews or local tests
+  const CF_BEACON = '<script>(function(){var h=location.hostname;if(!/(^|\\.)athousandhouseholds\\.(com|org)$|netlify\\.app$/.test(h))return;var s=document.createElement("script");s.type="module";s.src="https://static.cloudflareinsights.com/beacon.min.js";s.setAttribute("data-cf-beacon",\'{"token": "b61faf5dabe341f4978e5775323949a1"}\');document.body.appendChild(s);})();</script>';
+  writeFileSync(join(here, "..", "game", "index.html"), buildPortable().replace(/<\/body>(?![\s\S]*<\/body>)/, CF_BEACON + "</body>"));
   let msg = "simulator/index.html " + Math.round(site.length / 1024) + " KB";
   if (process.argv.includes("--standalone")) {
     mkdirSync(join(here, "dist"), { recursive: true });
