@@ -56,3 +56,22 @@ if(typeof hallMonth==='function'){const _hmC=hallMonth;hallMonth=function(M,P,t)
 const SIMPLIFIES='<details class="src-page"><summary>What this game simplifies</summary><ul class="hall-own"><li>The real job is dozens of small decisions a day. The game shows you about one a month and lists the rest under “Handled this month.”</li><li>Projects take years of permits, bids and construction. Here they take months to a couple of years.</li><li>A city manager is judged mostly by the council, the bond rating and the state’s auditors. Resident approval stands in for much of that.</li><li>Union contracts, civil service rules, lawsuits and the state’s oversight shape far more than the game shows.</li><li>The people are invented and their reactions are tuned for the game, not predicted from real ones.</li></ul></details>';
 if(typeof document!=='undefined')document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-dg]');if(!b||typeof A==='undefined'||!A.M||!A.M.hall)return;dgAnswer(A.M,A.M.hall,b.dataset.dg==='a');if(typeof renderHall==='function')renderHall();});
 if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{hallDigest,dgAnswer,digestHTML,spokenHTML,councilVotes,pipelineHTML,outsideMonth});
+// ---- since last month: what moved, and why ----
+const WC_LBL={hb:'the mood around City Hall',tax:'taxes',schools:'schools',safety:'public safety',roads:'streets and 311',housing:'rents and housing',jobs:'jobs',env:'parks and air'};
+function wcSnap(M,H){const v=typeof councilVotes==='function'?councilVotes(H):{on:0};return{t:M.t,ap:H.approval*100,res:H.reserves,on:v.on,mp:Object.assign({},H.mp||{})};}
+function wcMonth(M,H){const now=wcSnap(M,H),p=H.wcPrev;if(p&&p.t<now.t){const why=Object.keys(WC_LBL).map(k=>[k,((now.mp[k]||0)-(p.mp[k]||0))*100]).filter(x=>Math.abs(x[1])>=0.3&&Math.sign(x[1])===Math.sign(now.ap-p.ap)).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,2);
+    H.wc={t:now.t,dap:now.ap-p.ap,ap:now.ap,dres:now.res-p.res,res:now.res,don:now.on-p.on,on:now.on,why};}H.wcPrev=now;}
+function wcHTML(M,H){const w=H.wc;if(!w||w.t<M.t-1)return'';const R=typeof hallRole==='function'?hallRole(H.F):{};const sg=(v,f)=>(v>0?'▲ ':v<0?'▼ ':'')+f(Math.abs(v));
+  const ap=Math.round(w.dap*10)/10,parts=['<span><b>Approval</b> '+Math.round(w.ap)+'%'+(Math.abs(ap)>=0.5?' <em class="'+(ap<0?'dn':'up')+'">'+sg(ap,v=>v.toFixed(1))+'</em>':' <em>steady</em>')+(w.why.length&&Math.abs(ap)>=0.5?' <i>'+w.why.map(([k,d])=>WC_LBL[k]+' '+(d>0?'+':'−')+Math.abs(d).toFixed(1)).join(', ')+'</i>':'')+'</span>'];
+  if(Math.abs(w.dres)>=0.05)parts.push('<span><b>Reserves</b> '+fmtM(w.res)+' <em class="'+(w.dres<0?'dn':'up')+'">'+sg(w.dres,v=>fmtM(v))+'</em></span>');
+  if(R.boss!=='voters'&&w.don)parts.push('<span><b>Votes you can count on</b> '+w.on+' <em class="'+(w.don<0?'dn':'up')+'">'+sg(w.don,v=>String(v))+'</em></span>');
+  return'<div class="wc" aria-label="Since last month"><span class="wc-h">Since last month</span>'+parts.join('')+'</div>';}
+// ---- each January: last year's births and deaths, at the city's real scale ----
+function bdYear(M,H,t){if((t-1)%12!==0||M.births==null)return;const ppl=x=>((x.size0||1)>1.2?2:1)+(x.kids||[]).length;
+  const all=M.hh.length||1,real=H.realHH||M.hh.filter(x=>x.zone===H.z).length;// per household: the region's rate times the city's real households
+  const p=H.bdLast;H.bdLast={b:M.births||0,d:M.deaths||0,all,t};if(!p||t-p.t<12)return;
+  // the whole region's rates, applied to the city's real population (one city has too few simulated households to count on its own)
+  const nb=Math.round((H.bdLast.b-p.b)/((all+p.all)/2)*real/10)*10,nd=Math.round((H.bdLast.d-p.d)/((all+p.all)/2)*real/10)*10;if(nb+nd<=0)return;
+  hallNote(H,t,'Last year in '+(H.name||'the city')+', about '+nb.toLocaleString('en-US')+' babies were born and about '+nd.toLocaleString('en-US')+' residents died.','info');}
+if(typeof hallMonth==='function'){const _hmW=hallMonth;hallMonth=function(M,P,t){_hmW(M,P,t);if(M.hall&&!M.school&&!M.hall.ai){wcMonth(M,M.hall);}};}
+if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{wcMonth,wcHTML,bdYear});

@@ -27,6 +27,7 @@ const SRC_ROWS=[
   ['gov','The state’s website accessibility deadline: April 26, 2027','U.S. Justice Department rule, as extended in April 2026','o'],
   ['rep','160 House and 40 Senate districts, with their towns','Massachusetts legislative districts','o'],
   ['rep','How bills move: committees, reporting deadlines, conference','Joint rules of the Legislature, simplified','c'],
+  ['all','Births and deaths: statewide about 11 births and 7 deaths per 1,000 people a year (Massachusetts: about 10 and 9). Chelsea’s younger households likely have more births than the game gives them','Calibrated to U.S. life tables and typical birth rates','c'],
   ['all','Households: wages, rents, jobs, moves, ages','Calibrated to Census medians and unemployment near 4 to 5%','c'],
   ['all','Approval, political capital, factions and how much each choice moves them','Game design, tuned so a steady official lands near half approval','s'],
   ['all','Six-month forecasts','The game’s own simulation, run forward on copies','s'],

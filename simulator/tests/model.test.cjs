@@ -639,7 +639,8 @@ test("311: limited crews, district stakes, escalation, state follow-ups, a stand
 });
 
 test("Councillors and neighbors: orders, the president's race, a roll call with reasons, diaries that say why, and evictions within months", () => {
-  const M = S.newModel(Object.assign({ seed: 33 }, PLACES.corridor())), P = Object.assign({}, S.DEFAULTS);
+  // a councillor's order comes up about once in 40 months, so the seed is one where it does
+  const M = S.newModel(Object.assign({ seed: 36 }, PLACES.corridor())), P = Object.assign({}, S.DEFAULTS);
   for (let i = 0; i < 2; i++) S.step(M, P);
   S.eraStart(M, M.zones.findIndex((z) => z.id === "chelsea"), "present", { diff: "easy" });
   const H = M.hall; H.ideo = "ind"; H.pending = null; let orders = 0, roll = null;
@@ -759,4 +760,14 @@ test("The School Committee has a superintendent's team, special-education costs 
   assert.ok(SC.cbLast > 0.5, "the circuit breaker paid back part of last year's costs: " + SC.cbLast);
   assert.ok(seen.filter((x) => /^sc2-/.test(x)).length >= 4, "the new storylines appear: " + seen.join(","));
   assert.ok(S.sc2HTML(M, SC).includes("Special education"));
+});
+
+test("People are born and die at believable rates, including before 68", () => {
+  const M = S.newModel(Object.assign({ seed: 7 }, PLACES.ma(), { nh: 3000 })), P = Object.assign({}, S.DEFAULTS);
+  for (let i = 0; i < 12; i++) S.step(M, P);
+  const b0 = M.births || 0, d0 = M.deaths || 0; for (let i = 0; i < 24; i++) S.step(M, P);
+  const ppl = M.hh.reduce((a, h) => a + ((h.size0 || 1) > 1.2 ? 2 : 1) + (h.kids || []).length, 0);
+  const br = (M.births - b0) / 2 / ppl * 1000, dr = (M.deaths - d0) / 2 / ppl * 1000;
+  assert.ok(br > 6 && br < 18, "births per 1,000: " + br); assert.ok(dr > 4 && dr < 12, "deaths per 1,000: " + dr);
+  assert.ok(M.hh.some((h) => (h.story || []).some((s) => /Lost a family member/.test(s.txt))), "some households lose someone before 68 and carry on");
 });
