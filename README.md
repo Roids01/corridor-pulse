@@ -27,7 +27,7 @@ The game is live at **https://athousandhouseholds.com** (athousandhouseholds.org
 
 ## Economy simulator
 
-`simulator/index.html` (at `/simulator/`) is **A Thousand Households**, an agent-based economy you can run for a simple textbook economy, the United States, Boston, Chelsea, the Chelsea–Boston corridor (13 neighbourhoods) or Greater Boston (Boston and the 177 MBTA Communities). Thousands of households in nine industries live, work, commute, rent, age, move and vote with their feet; you can throw shocks at it, change policies, compare futures and ask **What did it do?** for a plain-English report. It runs entirely in the browser. On this site it also shows the street map, live MBTA vehicles and alerts, and the collector's latest weather warnings and economic numbers.
+`simulator/index.html` (at `/simulator/`) is **A Thousand Households**, an agent-based economy you can run for a simple textbook economy, the United States, Boston, Chelsea, the Chelsea–Boston corridor (13 neighborhoods) or Greater Boston (Boston and the 177 MBTA Communities). Thousands of households in nine industries live, work, commute, rent, age, move and vote with their feet; you can throw shocks at it, change policies, compare futures and ask **What did it do?** for a plain-English report. It runs entirely in the browser. On this site it also shows the street map, live MBTA vehicles and alerts, and the collector's latest weather warnings and economic numbers.
 
 How it works, how to build and test it, and where every number comes from: [simulator/README.md](simulator/README.md).
 
