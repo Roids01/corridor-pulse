@@ -9,6 +9,12 @@
 <meta property="og:description" content="A free game about running a Massachusetts city, school committee or the Commonwealth: real budgets, real places, invented people.">
 <link rel="icon" href="/icon.png">
 <link rel="apple-touch-icon" href="/icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#1f1c17">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Households">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta property="og:image" content="https://athousandhouseholds.com/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -261,6 +267,7 @@ table.ind{width:100%;min-width:0;border-collapse:collapse;font-size:var(--fs-s);
 html.txt-lg{--fs-xs:13px;--fs-s:14.5px;--fs-m:16px}html.txt-lg body{font-size:17px}
 .th-pick{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:var(--fs-s)}.th-pick span{color:var(--muted);margin-right:4px}.th-pick button{padding:4px 10px}.th-pick button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .wc{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;font-size:var(--fs-s);border:1px solid var(--line);background:var(--surface);padding:8px 12px;margin:8px 0 10px}.wc-h{font-family:var(--f-mono);font-size:var(--fs-xs);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);width:100%}.wc em{font-style:normal;font-family:var(--f-mono)}.wc em.up{color:var(--accent)}.wc em.dn{color:var(--red)}.wc i{color:var(--muted);font-style:normal}
+.brand-h1{display:flex;align-items:center;gap:14px}.brand-mark{width:72px;height:45px;flex:none}.bm-dim{fill:var(--muted);opacity:.45}.bm-lit{fill:var(--red)}@media (max-width:560px){.brand-mark{width:56px;height:35px}.brand-h1{gap:10px}}
 .dg{margin:4px 0 8px;font-size:var(--fs-s)}.dg summary{cursor:pointer}.dg ul{margin:6px 0 0;padding-left:1.1em;color:var(--muted)}.dg li{margin:2px 0}.dg-flag{border:1px solid var(--line);border-left:3px solid var(--accent);padding:8px 12px;margin:0 0 10px}.dg-flag p{margin:0 0 8px}.dg-flag .row{display:flex;flex-wrap:wrap;gap:8px}.spoken{margin:6px 0 12px}.spoken-bar{height:10px;background:var(--rule);max-width:520px}.spoken-bar span{display:block;height:100%;background:var(--muted)}.spoken p{font-size:var(--fs-s);margin:6px 0 0}.pipe{margin:8px 0 12px}.pipe ul{margin:4px 0;padding-left:1.1em;font-size:var(--fs-s)}
 .src-page{margin:0 0 14px;border:1px solid var(--line);padding:8px 12px}.src-page summary{cursor:pointer;font-weight:600}.src-t{width:100%;border-collapse:collapse;font-size:var(--fs-s);margin-top:6px}.src-t th,.src-t td{text-align:left;vertical-align:top;padding:5px 8px 5px 0;border-bottom:1px solid var(--line);white-space:normal}.src-t thead th{font-size:var(--fs-xs);color:var(--muted);font-weight:normal}.src-t td{font-family:var(--f-body)}.src-t td:nth-child(2){color:var(--muted)}.src-k{font-size:var(--fs-xs);border:1px solid currentColor;padding:0 5px;white-space:nowrap}.src-o{color:var(--accent)}.src-i,.src-s{color:var(--muted)}.src-t,.src-t td,.src-t th{min-width:0!important}@media (max-width:560px){.src-t thead{display:none}.src-t,.src-t tbody,.src-t tr,.src-t td{display:block;width:auto}.src-t tr{border-bottom:1px solid var(--line);padding:6px 0}.src-t td{border:0;padding:1px 0}}
 .r311-key{display:block;font-size:var(--fs-xs);color:var(--muted);margin:2px 0 6px}
@@ -668,7 +675,7 @@ body.ledger-open{overflow:hidden}.ledger-sheet{position:fixed;inset:0;z-index:70
   <div class="officebar" id="officebar" hidden></div>
   <header>
     <div>
-      <h1>A Thousand <em>Households</em></h1>
+      <h1 class="brand-h1"><svg class="brand-mark" viewBox="0 0 400 250" aria-hidden="true" focusable="false"><defs><pattern id="bm-dim" width="20" height="20" patternUnits="userSpaceOnUse"><circle class="bm-dim" cx="10" cy="10" r="7"/></pattern><pattern id="bm-lit" width="20" height="20" patternUnits="userSpaceOnUse"><circle class="bm-lit" cx="10" cy="10" r="7"/></pattern><clipPath id="bm-house"><path d="M200 38 L315 120 L288 120 L288 222 L218 222 L218 160 L182 160 L182 222 L112 222 L112 120 L85 120 Z"/></clipPath></defs><rect width="400" height="250" fill="url(#bm-dim)"/><rect width="400" height="250" fill="url(#bm-lit)" clip-path="url(#bm-house)"/></svg><span>A Thousand <em>Households</em></span></h1>
       <p class="lede">An agent-based economy. Thousands of households, hundreds of firms in nine industries, one bank, town and state governments and a central bank each follow simple rules every month. Booms, recessions, inflation and inequality are not programmed in. They emerge.</p>
     </div>
     <div class="run">
