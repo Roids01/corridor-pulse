@@ -95,7 +95,7 @@ function hallMarks(M,H,d){const mo=(M.t-1)%12,m={season:seasonOf(M)},done=k=>H.b
   m.crosswalk=done('roads');m.park=done('env');m.lights=done('safety')||H.q.safety>=70;m.trees=done('env')?0.9:(H.env||50)>=56?0.6:(H.env||50)>=48?0.3:0.1;
   if(done('housing'))m.storefront='TENANT HELP';else if(done('jobs'))m.storefront='SUMMER JOBS';else if(done('schools'))m.storefront='AFTER SCHOOL';
   m.potholes=H.q.works<48;m.trash=(H.backlog||0)>=6||(H.c311||[]).filter(c=>c.status==='open').length>=10;
-  m.busLane=!!H.lanes&&(H.id!=='chelsea'||d===6||d===4||d<0);
+  m.busLane=!!H.lanes&&(H.id!=='chelsea'||d===3||d===6||d===4||d<0);// Chelsea: Broadway's lane through Bellingham Square, Chelsea Square and the Box District, and Shurtleff Street
   const sn=H.lastChoice&&H.lastChoice.id==='snow'&&M.t-H.lastChoice.t<=1;m.snow=sn?(H.lastChoice.i===2?'deep':'light'):(mo===0||mo===1)?'light':null;
   const lu=(H.later||[]).find(L=>L.id==='units'&&!L.done);const added=(M.zones[H.z].added||0)-(H.added00===undefined?(H.added00=M.zones[H.z].added||0):H.added00);m.newBuilding=lu?'crane':added>0&&stH(d+1,3)<0.5?'building':null;
   m.protest=(H.seen||[]).includes('fx-cut1')&&M.t-(H.adoptedLast?H.adoptedLast.t:-99)<=3;
