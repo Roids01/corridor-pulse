@@ -86,6 +86,9 @@ input[type=range]:disabled{opacity:.4}
 table.ind{width:100%;min-width:0;border-collapse:collapse;font-size:var(--fs-s);table-layout:fixed}table.ind th:first-child{width:58%;white-space:normal}table.ind.hist th:first-child{width:18%}table.ind.hist .num{white-space:normal}table.ind th,table.ind td{overflow-wrap:anywhere}table.ind th,table.ind td{padding:4px 4px;border-bottom:1px solid var(--line);text-align:left;font-weight:400}table.ind thead th{color:var(--muted);font-size:var(--fs-s)}table.ind th[scope=row]{color:var(--ink)}table.ind .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}table.ind th i.b{display:block;height:5px;border-radius:2px;background:var(--accent);margin-top:4px;opacity:.85}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .gbonly[hidden]{display:none}
 .spark{width:100%;height:110px;display:block}
+.fam-me summary{cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;list-style:none}.fam-me summary::-webkit-details-marker{display:none}.fam-me summary h2{margin:0}.fam-me summary h2::before{content:'▸ ';color:var(--accent)}.fam-me[open] summary h2::before{content:'▾ '}
+.me-form{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px 14px;margin:12px 0 6px}.me-form label{display:grid;gap:4px;font-size:var(--fs-s)}.me-form .row{grid-column:1/-1;align-items:center;gap:12px}
+.me-form input,.me-form select{width:100%;box-sizing:border-box;min-height:38px}.me-form input{padding:6px 10px;font:inherit;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}.me-inc{display:flex;align-items:center;gap:4px}
 .fam-kinds{display:flex;flex-wrap:wrap;gap:6px}.fam-kinds button{font-size:var(--fs-s);padding:4px 10px;border-radius:999px}#fam-card .fam-kinds button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--surface)}
 .fam-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;align-items:start}@media (max-width:760px){.fam-grid{grid-template-columns:minmax(0,1fr)}}
 .timeline li.auto span{color:var(--muted)}
@@ -838,6 +841,18 @@ body.ledger-open{overflow:hidden}.ledger-sheet{position:fixed;inset:0;z-index:70
     <div class="card" id="col-card" hidden></div>
     <div class="card duel" id="duel-card"></div>
     <div class="card" id="fam-card"></div>
+    <details class="card fam-me" id="fam-me"><summary><h2>Your stand-in</h2><span class="note">Find the household most like yours and follow it</span></summary>
+      <form id="me-form" class="me-form">
+        <label id="me-where-l">Where you live <select id="me-where"></select></label>
+        <label>Household income, a year <span class="me-inc"><span>$</span><input id="me-inc" type="number" inputmode="numeric" min="0" step="1000" value="65000"></span></label>
+        <label>Housing <select id="me-home"><option value="rent">I rent</option><option value="sub">Subsidized rent</option><option value="own">I own (mortgage)</option><option value="free">I own outright</option></select></label>
+        <label>Children at home <select id="me-kids"><option>0</option><option>1</option><option>2</option><option value="3">3 or more</option></select></label>
+        <label>Your age <input id="me-age" type="number" inputmode="numeric" min="18" max="99" value="38"></label>
+        <label>Work <select id="me-work"><option value="job">Working</option><option value="none">Looking for work</option><option value="ret">Retired</option></select></label>
+        <div class="row"><button type="submit" class="primary">Follow my stand-in</button><span class="note" id="me-out" aria-live="polite"></span></div>
+      </form>
+      <p class="note">Nothing you type leaves this page. The match is the closest of this economy’s households on income, housing, place, children, age and work, so it shifts as the economy changes; follow again any time.</p>
+    </details>
     <div class="card" id="hist-card" hidden></div>
     <div class="card" id="saved-card"><h2>Saved economies</h2><div id="saved-body"><p class="note">Loading…</p></div>
       <div class="row" style="margin-top:10px"><button id="b-share">Share this economy</button></div><div id="share-box" hidden></div>
@@ -7942,7 +7957,7 @@ let fam=null;
 // follow a particular household (from the city view)
 function famFollow(h){const M=A.M;fam={id:h.uid,t0:M.t,log:[],events:[{t:M.t,txt:'We start following this household'+(M.zones?' in '+M.zones[h.zone].name:'')+'.'}],seen:new Set(h.story.map(s=>s.t+'|'+s.txt))};famRecord();renderFam(true);const c=$('fam-card');if(c)c.scrollIntoView({behavior:'smooth',block:'nearest'});}
 // who to follow: a Chelsea renter, a family with young children, a nurse, a retiree, a family from abroad, or anyone
-const FAM_KINDS=[['chelsea','A Chelsea renter',M=>!!M.zones],['kids','Young kids',()=>true],['nurse','A nurse',()=>true],['retiree','A retiree',()=>true],['abroad','From abroad',()=>true],['renter','Any renter',()=>true],['any','Anyone',()=>true]];
+const FAM_KINDS=[['me','Like me',()=>true],['chelsea','A Chelsea renter',M=>!!M.zones],['kids','Young kids',()=>true],['nurse','A nurse',()=>true],['retiree','A retiree',()=>true],['abroad','From abroad',()=>true],['renter','Any renter',()=>true],['any','Anyone',()=>true]];
 function famPick(kind){const M=A.M;let pool=M.hh;fam&&(fam.kind=kind);
   if(kind==='chelsea'&&M.zones){const ci=M.zones.findIndex(z=>z.id==='chelsea');if(ci>=0)pool=M.hh.filter(h=>h.zone===ci&&h.renter&&!h.owner);}
   else if(kind==='kids')pool=M.hh.filter(h=>h.kids&&h.kids.some(a=>a<6)&&!h.ret);
@@ -7980,7 +7995,7 @@ function renderFam(force){const el=$('fam-card');if(!el||!A)return;if(!fam||(!fa
   const month=!fam.ended&&typeof hhMonthHTML==='function'?hhMonthHTML(M,h):'';
   el.innerHTML=head+'<div class="fam-grid"><div>'+'<canvas class="spark" id="fam-spark" aria-label="This household’s monthly income and housing costs over time"></canvas>'+'</div>'+(month?'<div id="fam-month">'+month+'</div>':'')+'</div>'+
     '<ol class="timeline">'+ev.map(e=>'<li'+(e.auto?' class="auto"':'')+'><time>'+when(e.t)+'</time><span>'+esc(e.txt)+'</span></li>').join('')+'</ol>'+
-    '<div class="row">'+(fam.events.length>10&&force!=='all'?'<button data-fam="all">Whole story ('+fam.events.length+')</button>':'')+'<button data-fam="'+(fam.kind||'renter')+'">Another '+(fam.kind==='nurse'?'nurse':fam.kind==='retiree'?'retiree':'family')+' like this</button></div>';
+    '<div class="row">'+(fam.events.length>10&&force!=='all'?'<button data-fam="all">Whole story ('+fam.events.length+')</button>':'')+'<button data-fam="'+(fam.kind||'renter')+'">Another '+(fam.kind==='me'?'household like yours':(fam.kind==='nurse'?'nurse':fam.kind==='retiree'?'retiree':'family')+' like this')+'</button></div>';
   drawSpark();}
 function drawSpark(){const cv=$('fam-spark');if(!cv||!fam)return;const r=cv.getBoundingClientRect();if(!r.width)return;const dpr=Math.min(2,window.devicePixelRatio||1);cv.width=r.width*dpr;cv.height=r.height*dpr;
   const ctx=cv.getContext&&cv.getContext('2d');if(!ctx)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,r.width,r.height);const L=fam.log;if(L.length<2)return;
@@ -7993,7 +8008,7 @@ function drawSpark(){const cv=$('fam-spark');if(!cv||!fam)return;const r=cv.getB
   const line=(k,col)=>{ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();L.forEach((p,i)=>{const y=Y(p[k]);i?ctx.lineTo(X(i),y):ctx.moveTo(X(i),y);});ctx.stroke();
     ctx.fillStyle=col;ctx.font='600 11px "IBM Plex Sans", sans-serif';ctx.textBaseline='middle';const last=L[L.length-1][k];ctx.fillText(lab(k),8+W,Math.max(10,Math.min(H,Y(last))));};
   line('inc',TOK['--serA']||'#13805f');if(L.some(p=>p.rent>0))line('rent',TOK['--serB']||'#7a4fc9');}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-fam]');if(!b)return;if(b.dataset.fam==='all'){fam.expanded='all';renderFam('all');}else famPick(b.dataset.fam);});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-fam]');if(!b)return;if(b.dataset.fam==='all'){fam.expanded='all';renderFam('all');}else if(b.dataset.fam==='me')meFollow(6);else famPick(b.dataset.fam);});
 
 
 // ---------- colleges card ----------
@@ -8005,6 +8020,28 @@ function renderColleges(){const el=$('col-card');if(!el||!A)return;const C=A.M.c
     '<table class="ind"><thead><tr><th scope="col">Largest</th><th scope="col" class="num">Students</th><th scope="col" class="num">In dorms</th></tr></thead><tbody>'+
     top.map(c=>'<tr><th scope="row">'+esc(COLLEGES[c.i].n)+'</th><td class="num">'+fmtN(c.s).toLocaleString('en-US')+'</td><td class="num">'+Math.round(c.dorm*100)+'%</td></tr>').join('')+'</tbody></table>'+
     (ccs.some(c=>c.enr)?'<p class="note"><b style="color:var(--ink)">Studying at community colleges in the simulation:</b> '+ccs.filter(c=>c.enr).map(c=>esc(COLLEGES[c.i].n)+' '+c.enr).join(' · ')+'. Each simulated household stands for many real ones.</p>':'<p class="note">Turn on job training or free community college to see people from the simulation enroll.</p>');}
+
+// ===== Your stand-in: the household in this economy most like yours =====
+function meRead(){const g=id=>$(id);return{where:g('me-where')?g('me-where').value:'',inc:+(g('me-inc')||{}).value||0,home:(g('me-home')||{}).value||'rent',kids:+(g('me-kids')||{}).value||0,age:+(g('me-age')||{}).value||38,work:(g('me-work')||{}).value||'job'};}
+function meScore(M,h,f){const yr=Math.max(1,(h.gross||0)*M.money*12),want=Math.max(1,f.inc);let d=Math.abs(Math.log(yr/want))*2;
+  const home=h.renter?(h.sub?'sub':'rent'):(h.mbal>0?'own':'free');d+=home===f.home?0:((home==='rent'||home==='sub')===(f.home==='rent'||f.home==='sub')?0.6:2);
+  if(M.zones&&f.where!==''&&+f.where!==h.zone)d+=1.2;
+  const nk=h.kids?h.kids.length:0;d+=Math.abs(Math.min(3,nk)-f.kids)*0.5;d+=Math.abs((h.age||40)-f.age)/15;
+  const work=h.ret?'ret':h.emp!==null?'job':'none';d+=work===f.work?0:1.2;return d;}
+function meMatch(f){const M=A.M;return M.hh.map(h=>[meScore(M,h,f),h]).sort((a,b)=>a[0]-b[0]);}
+function meFillZones(){const s=$('me-where'),l=$('me-where-l');if(!s||!A)return;const Z=A.M.zones;l.hidden=!Z;if(!Z)return;const key=Z.map(z=>z.id).join();if(s.dataset.k===key)return;s.dataset.k=key;
+  let saved=null;try{saved=JSON.parse(localStorage.getItem('ath-me')||'null');}catch(e){}
+  s.innerHTML='<option value="">Anywhere</option>'+Z.map((z,i)=>'<option value="'+i+'">'+esc(z.name)+'</option>').join('');
+  const ci=Z.findIndex(z=>z.id==='chelsea');s.value=saved&&saved.whereId?String(Math.max(-1,Z.findIndex(z=>z.id===saved.whereId))):ci>=0?String(ci):'';if(s.value==='-1')s.value='';}
+function meLoad(){let f=null;try{f=JSON.parse(localStorage.getItem('ath-me')||'null');}catch(e){}if(!f)return;for(const[k,id]of[['inc','me-inc'],['home','me-home'],['kids','me-kids'],['age','me-age'],['work','me-work']]){const e=$(id);if(e&&f[k]!=null)e.value=f[k];}}
+function meFollow(pickFrom=1){if(!A)return;meFillZones();const f=meRead(),M=A.M;try{localStorage.setItem('ath-me',JSON.stringify({...f,whereId:M.zones&&f.where!==''?M.zones[+f.where].id:''}));}catch(e){}
+  const ranked=meMatch(f);if(!ranked.length)return;const top=ranked.slice(0,pickFrom),[sc,h]=top[Math.floor(Math.random()*top.length)];
+  famFollow(h);fam.kind='me';fam.events[0].txt='We start following your stand-in'+(M.zones?' in '+M.zones[h.zone].name:'')+': the household most like yours.';renderFam(true);
+  const yr=Math.round((h.gross||0)*M.money*12/1000);const fit=sc<0.8?'a close match':sc<2?'a fair match':'the nearest this economy has';
+  const o=$('me-out');if(o)o.textContent='Household '+(h.uid+1)+', earning about $'+yr+'k a year: '+fit+'.';}
+document.addEventListener('submit',e=>{if(e.target&&e.target.id==='me-form'){e.preventDefault();meFollow(1);}});
+document.addEventListener('toggle',e=>{if(e.target&&e.target.id==='fam-me'&&e.target.open)meFillZones();},true);
+if(typeof window!=='undefined')setTimeout(meLoad,0);
 
 // ===== Compare two policies: the same economy run forward twice, without and with one policy =====
 // Both futures start from this month with the same people and the same luck, so the gap between them is the
@@ -8998,7 +9035,7 @@ const ETABS=[
   {k:'win',l:'Who’s better off',ids:['win-card'],note:'Which households gained or lost since the start, your last policy change or the last shock. The best place to see what a policy did.'},
   {k:'duel',l:'Compare policies',ids:['duel-card'],note:'Run the economy forward twice from today, without and with one policy, and see the difference in jobs, rents, evictions and who comes out ahead.'},
   {k:'money',l:'Where the money goes',ids:['flow-card','ind-card'],note:'This month’s money flows between households, businesses and government, and how jobs split across industries.'},
-  {k:'people',l:'People and businesses',ids:['fam-card','hh-card','firm-card'],note:'Follow one family through the years, or look up any household or business to see its pay, rent, savings and story.'},
+  {k:'people',l:'People and businesses',ids:['fam-card','fam-me','hh-card','firm-card'],note:'Follow one family through the years, or look up any household or business to see its pay, rent, savings and story.'},
   {k:'places',l:'Places',ids:['place-card','zone-card','col-card'],note:'About the place you’re simulating: where the data comes from, the neighborhood you clicked on the map, and the colleges.'},
   {k:'log',l:'History and saves',ids:['log-card','hist-card','saved-card'],note:'What happened and when, plus saved economies you can return to, share or reopen from a code.'},
   {k:'all',l:'Everything',ids:[],note:'Every view at once, one after another.'}];

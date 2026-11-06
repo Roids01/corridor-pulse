@@ -48,3 +48,13 @@ test("a new convergence becomes a critical change", () => {
   assert.match(c[0].title, /Sudan: 3 warning signs at once/);
   assert.deepEqual(diffWorld(next, next), []);
 });
+
+import { riskDaily } from "./risk.mjs";
+test("daily risk keeps each day's highest score and drops old days", () => {
+  let d = riskDaily(null, "2026-11-06T01:00:00Z", [{ country: "Sudan", score: 70 }]);
+  d = riskDaily(d, "2026-11-06T09:00:00Z", [{ country: "Sudan", score: 77 }, { country: "Haiti", score: 40 }]);
+  d = riskDaily(d, "2026-11-06T12:00:00Z", [{ country: "Sudan", score: 72 }]);
+  assert.deepEqual(d.d["2026-11-06"], { Sudan: 77, Haiti: 40 });
+  for (let i = 1; i <= 5; i++) d = riskDaily(d, `2026-11-${String(6 + i).padStart(2, "0")}T00:00:00Z`, [{ country: "Sudan", score: 60 + i }], 3);
+  assert.deepEqual(Object.keys(d.d), ["2026-11-09", "2026-11-10", "2026-11-11"]);
+});

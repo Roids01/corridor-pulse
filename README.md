@@ -198,6 +198,19 @@ Every country ranked. `netlify/functions/countries-collect.mjs` checks daily and
 
 The page opens with eight top-five boards (highest risk now, rising fastest, battle deaths, newly displaced, refugees, inflation, military spending, largest economies), then a table you can search, filter by region and rank by any measure. Click a country for its profile: live risk and warning signs, advisory, outage, disasters and places in the reporting, every World Bank figure with its rank among countries and a bar for where it sits, small charts over the years, and today's headlines. Profiles open from `#c=SDN` or `#name=Sudan`; Ctrl+K search opens them too. The Global Watch briefing adds the country's key numbers and a link to its full profile.
 
+**Risk history.** After each run the world collector adds the day's highest risk score per country to a 120-day record (`risk-daily` blob, `/api/riskhist`). Profiles chart it day by day and the table has a 30-day change column; both fill in as days accumulate.
+
+**Watchlist.** Tap ☆ on a row or profile to star a country (kept in this browser). **★ Watchlist** filters the table to them; Global Watch gets a "Your watchlist" panel and Home a "Countries you watch" strip with today's scores and 24-hour moves.
+
+**Compare.** In a profile, pick a country under "Compare … with" (or open `#cmp=SDN,UKR`) for both side by side: risk lines on one chart, live signals, and every World Bank figure with year and rank, the better figure highlighted where one direction is clearly better.
+
+## More on each page
+
+- **Global Watch:** an earthquake layer and panel (every M4.5+ quake in the past week, straight from the USGS feed; tap one to fly there).
+- **Home:** "Sky tonight", worked out on the device (`sky.js`): sunrise, sunset, first light and dark, daylight and its change since yesterday, where the sun is now, the moon's phase with the next full and new moon, and days to the shortest day.
+- **Civic guide:** "Mentions on city pages" lists every line on the watched chelseama.gov pages that names a watched word (Prattville, Washington Ave, Broadway, rent, zoning, budget, snow emergency, tax rate, bike lane, parking and more), filterable by word. New mentions go into What changed and your alerts. Add your own as `CIVIC_KEYWORDS` (comma-separated).
+- **Simulator:** "Your stand-in" on the People tab finds the household most like yours (income, housing, place, children, age, work) and follows it; the "Like me" chip does the same with what you entered last.
+
 ## Weekly digest
 
 `netlify/functions/digest-write.mjs` runs Sunday mornings. It counts the week's changes by kind, lists the critical ones and the week's moves in Brent, the VIX and the top country risk score, and writes a short digest (with Claude when `ANTHROPIC_API_KEY` is set, otherwise a plain computed summary). It sits behind the **This week** button on the brief panel and goes to ntfy.
@@ -228,6 +241,7 @@ The `pi/` folder turns a Raspberry Pi into two things (full steps in `pi/README.
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_SECRET`, `TELEGRAM_CHAT_ID` | The Telegram bot |
 | `OPENSKY_CLIENT_ID`, `OPENSKY_CLIENT_SECRET` | More reliable plane data (optional) |
 | `MBTA_API_KEY` | Higher MBTA rate limits for the door-to-door timer (recommended) |
+| `CIVIC_KEYWORDS` | Extra words to watch for on the city's pages, comma-separated |
 
 ## Development
 

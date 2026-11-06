@@ -324,3 +324,15 @@ html[data-theme="light"] .panel{box-shadow:0 1px 2px rgba(60,40,10,.06)}
 .ckinds button[aria-pressed="true"]{border-color:var(--amber);color:var(--amber)}
 .changes li.flash{animation:cflash 1.6s ease}
 @keyframes cflash{0%,40%{background:color-mix(in srgb,var(--amber) 22%,transparent)}100%{background:transparent}}
+
+/* sky tonight */
+.sky-top{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.sunarc{display:block;width:100%;max-width:420px;height:auto;margin:10px auto 4px}.sunarc .arc{fill:none;stroke:var(--amber);stroke-dasharray:3 4;opacity:.7}.sunarc .hz{stroke:var(--line)}.sunarc .sun{fill:var(--amber);filter:drop-shadow(0 0 6px var(--amber))}.sunarc .ax{font-family:var(--mono);font-size:9px;fill:var(--muted)}
+.moonrow{display:flex;gap:12px;align-items:center;font-size:14.5px}.moon{width:46px;height:46px;flex:0 0 46px}.moon .dark{fill:var(--panel-2);stroke:var(--line)}.moon .lit{fill:#e9e4d0}
+.moonrow .ts{font-size:12px;color:var(--muted)}
+/* watchlist strip */
+.wstrip{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.wcard{display:grid;grid-template-columns:1fr auto;gap:2px 6px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel-2);color:var(--ink);text-decoration:none}
+.wcard:hover,.wcard:focus-visible{border-color:var(--cyan)}.wcard.rising{border-color:var(--crit)}
+.wcard .wn{grid-column:1/-1;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wcard .ws{font-family:var(--mono);font-size:22px;color:var(--amber)}
+.wcard .wd{font-family:var(--mono);font-size:11px;color:var(--muted);align-self:end}.wcard .wd.up{color:var(--crit)}.wcard .wd.dn{color:var(--ok)}

@@ -32,6 +32,13 @@
   const offline = () => { let b = document.querySelector(".offline-bar"); if (navigator.onLine) { if (b) b.remove(); return; } if (!b) { b = document.createElement("div"); b.className = "offline-bar"; b.textContent = "Offline · showing the last data this device saw"; document.body.prepend(b); } };
   window.addEventListener("online", offline); window.addEventListener("offline", offline); offline();
 
+  // Your watchlist of countries, shared by every page (kept in this browser)
+  window.cpWatch = {
+    get() { try { return JSON.parse(localStorage.getItem("cp-watch") || "[]"); } catch (e) { return []; } },
+    has(n) { return this.get().includes(n); },
+    toggle(n) { const w = this.get(), i = w.indexOf(n); if (i >= 0) w.splice(i, 1); else w.push(n); try { localStorage.setItem("cp-watch", JSON.stringify(w.slice(0, 30))); } catch (e) {} document.dispatchEvent(new Event("watch:change")); return i < 0; }
+  };
+
   const nav = document.querySelector("nav.nav");
   if (!nav) return;
   const here = location.pathname;

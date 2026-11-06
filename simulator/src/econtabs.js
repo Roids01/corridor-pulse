@@ -6,7 +6,7 @@ const ETABS=[
   {k:'win',l:'Who’s better off',ids:['win-card'],note:'Which households gained or lost since the start, your last policy change or the last shock. The best place to see what a policy did.'},
   {k:'duel',l:'Compare policies',ids:['duel-card'],note:'Run the economy forward twice from today, without and with one policy, and see the difference in jobs, rents, evictions and who comes out ahead.'},
   {k:'money',l:'Where the money goes',ids:['flow-card','ind-card'],note:'This month’s money flows between households, businesses and government, and how jobs split across industries.'},
-  {k:'people',l:'People and businesses',ids:['fam-card','hh-card','firm-card'],note:'Follow one family through the years, or look up any household or business to see its pay, rent, savings and story.'},
+  {k:'people',l:'People and businesses',ids:['fam-card','fam-me','hh-card','firm-card'],note:'Follow one family through the years, or look up any household or business to see its pay, rent, savings and story.'},
   {k:'places',l:'Places',ids:['place-card','zone-card','col-card'],note:'About the place you’re simulating: where the data comes from, the neighborhood you clicked on the map, and the colleges.'},
   {k:'log',l:'History and saves',ids:['log-card','hist-card','saved-card'],note:'What happened and when, plus saved economies you can return to, share or reopen from a code.'},
   {k:'all',l:'Everything',ids:[],note:'Every view at once, one after another.'}];

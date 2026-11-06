@@ -54,3 +54,21 @@ test("parsePermits reads Boston's columns and sorts newest first", () => {
   const p = parsePermits([{ permitnumber: "A1", description: "Erect", comments: "New 6 story lab", declared_valuation: "$12,500,000.00", issued_date: "2026-10-01 00:00:00", address: "1 Francis St" }, { permitnumber: "A2", description: "Plumbing", declared_valuation: "1000", issued_date: "2026-10-20" }, { permitnumber: "", issued_date: "2026-10-21" }]);
   assert.equal(p.length, 2); assert.equal(p[0].id, "A2"); assert.equal(p[1].value, 12500000);
 });
+
+import { findMentions, keywordList } from "./civic.mjs";
+import { diffCivic } from "./changes.mjs";
+test("keyword watch finds whole words, keeps first-seen times, and new lines become events", () => {
+  const kw = keywordList({ CIVIC_KEYWORDS: "Mill Creek, rent" });
+  assert.ok(kw.includes("mill creek") && kw.includes("prattville") && kw.filter((k) => k === "rent").length === 1);
+  const T = Date.parse("2026-11-06T12:00:00Z");
+  const txt = "Current events at City Hall\nPublic hearing on the Prattville traffic study, November 18\nRent stabilization working group meets Thursday\nMill  Creek cleanup day";
+  const a = findMentions(txt, kw, {}, T, "https://x", "Council");
+  assert.equal(a.items.length, 3); // "Current" does not count as "rent"
+  assert.deepEqual(a.items[0].kw, ["prattville"]);
+  const b = findMentions(txt + "\nNew bike lanes proposed for Broadway", kw, a.seen, T + 36e5, "https://x", "Council");
+  assert.equal(b.items.find((m) => /Prattville/.test(m.text)).first, new Date(T).toISOString());
+  const prev = { t: "x", mSeen: a.seen, meetings: [] }, next = { t: new Date(T + 36e5).toISOString(), mentions: b.items, meetings: [] };
+  const evs = diffCivic(prev, next);
+  assert.equal(evs.length, 1); assert.match(evs[0].title, /bike lane/); assert.match(evs[0].title, /broadway/);
+  assert.equal(diffCivic({ t: "x", meetings: [] }, next).length, 0); // first run: no flood of alerts
+});

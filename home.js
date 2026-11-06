@@ -92,6 +92,45 @@
     $("#u-grid").textContent = "ISO New England · " + ago(g.t);
   }
 
+  /* ---------- sky tonight (worked out here, no feed needed) ---------- */
+  const dur = (ms) => { const m = Math.round(Math.abs(ms) / 6e4); return Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0") + " min"; };
+  const mmss = (ms) => { const s = Math.round(Math.abs(ms) / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+  const dayOf = (ms) => new Date(ms).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "America/New_York" });
+  function moonSvg(m) {
+    // lit part of the disc: an ellipse terminator across a half circle
+    const r = 26, k = Math.cos(2 * Math.PI * m.age / 29.530588853), sweepOuter = m.waxing ? 1 : 0, rx = Math.abs(k) * r;
+    const lit = `M30,${30 - r} A${r},${r} 0 0 ${sweepOuter} 30,${30 + r} A${rx.toFixed(2)},${r} 0 0 ${(k > 0) === m.waxing ? 0 : 1} 30,${30 - r} Z`;
+    return `<svg class="moon" viewBox="0 0 60 60" role="img" aria-label="${esc(m.name)}, ${Math.round(m.lit * 100)}% lit"><circle cx="30" cy="30" r="${r}" class="dark"/><path d="${lit}" class="lit"/></svg>`;
+  }
+  function renderSky() {
+    const el = $("#sky"); if (!el || !window.cpSky) return;
+    const now = Date.now(), S = window.cpSky.sky(now), M = S.moon;
+    const after = S.set && now > S.set, next = after ? window.cpSky.sunTimes(window.cpSky.nyDay(now + 864e5), 42.3918, -71.0328) : null;
+    const pos = S.rise && S.set ? Math.max(0, Math.min(1, (now - S.rise) / (S.set - S.rise))) : 0;
+    const arcX = 10 + pos * 280, arcY = 70 - Math.sin(pos * Math.PI) * 55;
+    el.innerHTML = `<div class="sky-top">
+        <div><div class="tk">Sunrise</div><div class="tv sm">${clock(after ? next.rise : S.rise)}</div><div class="ts">${after ? "tomorrow · " : ""}first light ${clock(S.dawn)}</div></div>
+        <div><div class="tk">Sunset</div><div class="tv sm">${clock(S.set)}</div><div class="ts">dark by ${clock(S.dusk)}</div></div>
+        <div><div class="tk">Daylight</div><div class="tv sm">${dur(S.len)}</div><div class="ts">${S.change < 0 ? "−" : "+"}${mmss(S.change)} vs. yesterday</div></div></div>
+      <svg class="sunarc" viewBox="0 0 300 80" role="img" aria-label="${S.up ? "Where the sun is between sunrise and sunset" : "The sun is down"}"><path d="M10,70 Q150,-40 290,70" class="arc"/><line x1="0" x2="300" y1="70" y2="70" class="hz"/>${S.up ? `<circle cx="${arcX.toFixed(1)}" cy="${arcY.toFixed(1)}" r="7" class="sun"/>` : ""}<text x="10" y="79" class="ax">${clock(S.rise)}</text><text x="290" y="79" text-anchor="end" class="ax">${clock(S.set)}</text><text x="150" y="79" text-anchor="middle" class="ax">noon ${clock(S.noon)}</text></svg>
+      <div class="moonrow">${moonSvg(M)}<div><b>${esc(M.name)}</b>, ${Math.round(M.lit * 100)}% lit<div class="ts">Full moon ${dayOf(M.nextFull)} · new moon ${dayOf(M.nextNew)}</div></div></div>
+      <p class="note">${S.daysToSolstice > 0 && S.daysToSolstice < 183 ? `${S.daysToSolstice} days to the shortest day (${dur(S.winterLen)} of daylight on December 21). ` : S.change > 0 ? "Days are getting longer. " : ""}Golden hour starts about ${clock(S.golden)}. Times for Chelsea, worked out on this device.</p>`;
+    $("#u-sky").textContent = dayOf(now);
+  }
+  /* ---------- countries you starred on the Countries page ---------- */
+  async function renderWatch() {
+    const el = $("#watch"); if (!el) return;
+    const W = window.cpWatch ? window.cpWatch.get() : [];
+    if (!W.length) { el.innerHTML = '<p class="muted">Star the countries you follow on the <a href="/countries.html">Countries</a> page and their live risk scores show up here.</p>'; $("#u-watch").textContent = ""; return; }
+    let R = [];
+    try { const r = await fetch("/api/world", { signal: AbortSignal.timeout(12000) }); if (r.ok) { const j = await r.json(); R = (j.world && j.world.risk) || []; } } catch (e) {}
+    const rows = W.map((n) => { const r = R.find((x) => x.country === n); return { n, r }; }).sort((a, b) => ((b.r && b.r.score) || 0) - ((a.r && a.r.score) || 0));
+    el.innerHTML = `<div class="wstrip">${rows.map(({ n, r }) => `<a class="wcard${r && r.d24 >= 5 ? " rising" : ""}" href="/countries.html#name=${encodeURIComponent(n)}"><span class="wn">${esc(n)}</span><span class="ws">${r ? r.score : "—"}</span><span class="wd ${r && r.d24 > 0 ? "up" : r && r.d24 < 0 ? "dn" : ""}">${r ? (r.d24 > 0 ? "▲ " + r.d24 : r.d24 < 0 ? "▼ " + -r.d24 : "steady") : "quiet"}</span></a>`).join("")}</div>`;
+    $("#u-watch").textContent = W.length + " starred";
+  }
+  document.addEventListener("watch:change", renderWatch);
+  renderSky(); renderWatch(); setInterval(renderSky, 60000); setInterval(renderWatch, 600000);
+
   async function load() {
     let H = null;
     try { const r = await fetch("/api/home", { signal: AbortSignal.timeout(12000) }); if (r.ok) H = await r.json(); } catch (e) {}

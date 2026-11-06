@@ -65,6 +65,7 @@
       <button class="chip" id="l-hot" data-l="hot" aria-pressed="true"><i class="sw hot"></i>Conflict</button>
       <button class="chip" id="l-dis" data-l="dis" aria-pressed="true"><i class="sw dis"></i>Disasters</button>
       <button class="chip" id="l-mil" data-l="mil" aria-pressed="true"><i class="sw mil"></i>Military air</button>
+      <button class="chip" id="l-eq" data-l="eq" aria-pressed="true"><i class="sw eq"></i>Earthquakes</button>
       <button class="chip" id="l-acled" data-l="acled" aria-pressed="true" hidden><i class="sw acled"></i>ACLED events</button>
       <label class="chip shade" for="shade">Shade <select id="shade"><option value="none">nothing</option><option value="adv">travel advisories</option><option value="risk">country risk score</option><option value="out">internet outages</option></select></label>
       <span class="spacer"></span>
@@ -125,6 +126,18 @@
     <div class="ph"><h2>Disaster alerts</h2><span class="upd" id="u-dis"></span></div>
     <ul class="feed" id="dislist"><li class="muted">Loading…</li></ul>
     <p class="note">GDACS, run by the UN and the European Commission, rates each earthquake, cyclone, flood, volcano, drought and wildfire by its likely humanitarian impact: red, orange or green.</p>
+  </section>
+
+  <section class="panel span-6" id="p-quakes">
+    <div class="ph"><h2>Earthquakes · 7 days</h2><span class="upd" id="u-eq"></span></div>
+    <div id="eqlist"><p class="muted">Loading…</p></div>
+    <p class="note">Every magnitude 4.5 and larger quake in the past week, from the U.S. Geological Survey. Each step up in magnitude is about 32 times the energy. Tap one to find it on the map.</p>
+  </section>
+
+  <section class="panel span-6" id="p-watch">
+    <div class="ph"><h2>Your watchlist</h2><span class="upd" id="u-watch"></span></div>
+    <div id="watchlist"></div>
+    <p class="note">Countries you starred on the <a href="/countries.html">Countries</a> page, with today's risk score and the change over 24 hours. Kept in this browser only.</p>
   </section>
 
   <section class="panel span-4" id="p-outages">

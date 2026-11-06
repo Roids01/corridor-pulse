@@ -65,6 +65,10 @@ body{font-size:16.5px;line-height:1.6}
 .cg .zn li:first-child{border-top:0}
 .zn .ad{font-weight:600}.zn .ad.near{color:var(--amber)}
 .zn .meta{display:block;font-size:12.5px;color:var(--muted)}
+.kwchips{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 8px}.kwchips button{font:12px var(--mono);background:var(--panel-2);color:var(--muted);border:1px solid var(--line);border-radius:12px;padding:2px 9px;cursor:pointer}
+.kwchips button[aria-pressed="true"]{color:var(--amber);border-color:var(--amber)}.kwchips button b{color:var(--ink);font-weight:600;margin-left:4px}
+.zn mark{background:rgba(255,176,32,.22);color:inherit;border-radius:2px;padding:0 1px}.zn .kw{font-family:var(--mono);font-size:11px;color:var(--amber);text-transform:uppercase;letter-spacing:.05em}
+.lv-wide{grid-column:1/-1}
 .zn .val{font-family:var(--mono);font-size:12px;color:var(--cyan);margin-left:6px}
 .lgs{display:grid;gap:12px}
 .lgs .lwho{display:flex;gap:10px;align-items:center}
@@ -169,6 +173,11 @@ body{font-size:16.5px;line-height:1.6}
   <div class="lv-card">
     <h2 class="lv-h">Building permits near Brigham Circle <span class="lv-src" id="pm-src">data.boston.gov</span></h2>
     <ul class="zn" id="permits"><li class="muted">Loading…</li></ul>
+  </div>
+  <div class="lv-card lv-wide">
+    <h2 class="lv-h">Mentions on city pages <span class="lv-src" id="mn-src"></span></h2>
+    <div class="kwchips" id="kwchips" role="group" aria-label="Show mentions of"></div>
+    <ul class="zn" id="mentions"><li class="muted">Loading…</li></ul>
   </div>
   <p class="lv-note" id="pages-watch"></p>
 </section>
@@ -309,7 +318,7 @@ body{font-size:16.5px;line-height:1.6}
   const ago = (t) => { const m = Math.round((Date.now() - Date.parse(t)) / 6e4); return m < 60 ? m + " min ago" : m < 2880 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " days ago"; };
   fetch("/api/civic").then((r) => (r.ok ? r.json() : null)).catch(() => null).then((j) => {
     const C = j && j.civic;
-    if (!C) { $("#meetings").innerHTML = '<li class="muted">The city calendar hasn’t been read yet. See the <a href="https://www.chelseama.gov/city-council">City Council page</a> for dates.</li>'; $("#legis").innerHTML = '<p class="muted">Not available yet.</p>'; return; }
+    if (!C) { $("#meetings").innerHTML = '<li class="muted">The city calendar hasn’t been read yet. See the <a href="https://www.chelseama.gov/city-council">City Council page</a> for dates.</li>'; $("#legis").innerHTML = '<p class="muted">Not available yet.</p>'; $("#mentions").innerHTML = '<li class="muted">Not available yet.</li>'; return; }
     const M = (C.meetings || []).filter((m) => m.t > Date.now() - 6 * 36e5).slice(0, 6);
     $("#meetings").innerHTML = M.length ? M.map((m) => { const d = new Date(m.t);
       return `<li><span class="dt">${d.toLocaleDateString("en-US", { ...tz, month: "short" })}<b>${d.toLocaleDateString("en-US", { ...tz, day: "numeric" })}</b></span><span class="ti">${esc(m.title)}<span>${d.toLocaleDateString("en-US", { ...tz, weekday: "long" })}${m.timed ? " · " + d.toLocaleTimeString("en-US", { ...tz, hour: "numeric", minute: "2-digit" }) : ""} · <a href="${esc(safe(m.source))}">city page</a></span></span></li>`; }).join("")
@@ -322,6 +331,19 @@ body{font-size:16.5px;line-height:1.6}
       return `<div><div class="lwho">${l.image ? `<img src="${esc(safe(l.image))}" alt="" loading="lazy">` : ""}<div><b>${esc(l.name)}</b><span>${esc(l.chamber === "Senate" ? "State senator" : "State representative")} · ${esc(l.district)}${l.party ? " · " + esc(l.party) : ""}</span></div></div>`
         + (B.length ? `<ul>${B.slice(0, 3).map((b) => `<li><a class="bid" href="${esc(safe(b.url))}">${esc(b.id)}</a>${esc(b.title)}<span class="act">${esc(b.action)}${b.date ? " · " + esc(String(b.date).slice(0, 10)) : ""}</span></li>`).join("")}</ul>` : "")
         + "</div>"; }).join("") + "</div>";
+    // keyword mentions, filterable by keyword
+    const MN = C.mentions || [], KW = (C.keywords || []).filter((k) => MN.some((m) => m.kw.includes(k)));
+    let kwSel = "";
+    const mark = (t, ks) => ks.reduce((h, k) => h.replace(new RegExp("\\b(" + k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+") + "s?)\\b", "gi"), "<mark>$1</mark>"), esc(t));
+    const drawMentions = () => {
+      const L = MN.filter((m) => !kwSel || m.kw.includes(kwSel));
+      $("#mentions").innerHTML = L.length ? L.slice(0, 12).map((m) => `<li><span class="kw">${esc(m.kw.join(" · "))}</span> <span class="meta" style="display:inline">${esc(m.page)} · first seen ${esc(ago(m.first))}</span><br>${mark(m.text, m.kw)} <a href="${esc(safe(m.source))}">page</a></li>`).join("")
+        : `<li class="muted">${MN.length ? "No mentions of that one right now." : C.mentions ? "None of the watched words are on the city pages right now." : "Keyword watch starts with the next city check."}</li>`;
+      $("#kwchips").innerHTML = KW.map((k) => `<button type="button" data-kw="${esc(k)}" aria-pressed="${kwSel === k}">${esc(k)}<b>${MN.filter((m) => m.kw.includes(k)).length}</b></button>`).join("");
+    };
+    $("#kwchips").addEventListener("click", (e) => { const b = e.target.closest("[data-kw]"); if (!b) return; kwSel = kwSel === b.dataset.kw ? "" : b.dataset.kw; drawMentions(); });
+    drawMentions();
+    $("#mn-src").textContent = (C.keywords || []).length ? (C.keywords.length + " words watched · add yours as CIVIC_KEYWORDS") : "";
     const Z = C.zoning || [];
     $("#zoning").innerHTML = Z.length ? Z.slice(0, 8).map((z) => `<li><span class="ad${z.near ? " near" : ""}">${esc(z.addr)}</span>${z.near ? ' <span class="pill warn">near you</span>' : ""}<span class="meta">${esc(z.text)} · <a href="${esc(safe(z.source))}">city page</a></span></li>`).join("")
       : '<li class="muted">No addressed zoning or planning items on the city pages we watch right now. Hearings are also posted on the <a href="https://www.chelseama.gov/calendar.php">city calendar</a>.</li>';

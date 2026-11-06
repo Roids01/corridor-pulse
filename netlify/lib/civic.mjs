@@ -100,6 +100,24 @@ export function findZoning(text, prevSeen = {}, now = Date.now(), source = "") {
   }
   return { items: out, seen };
 }
+// Keyword watch: any line on the watched city pages that names a word or place you care about. Add your own
+// in Netlify as CIVIC_KEYWORDS (comma-separated); they are added to these.
+export const KEYWORDS = ["Prattville", "Washington Ave", "Garfield Ave", "Broadway", "rent", "zoning", "budget", "snow emergency", "tax rate", "bike lane", "parking", "Silver Line", "Route 1"];
+export const keywordList = (env = {}) => [...new Set([...KEYWORDS, ...String(env.CIVIC_KEYWORDS || "").split(",").map((k) => k.trim()).filter(Boolean)].map((k) => k.toLowerCase()))];
+const reEsc = (k) => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+export function findMentions(text, keywords, prevSeen = {}, now = Date.now(), source = "", page = "") {
+  const out = [], seen = {};
+  const res = keywords.map((k) => [k, new RegExp("\\b" + reEsc(k).replace(/\s+/g, "\\s+") + "s?\\b", "i")]);
+  for (const line of String(text || "").split("\n")) {
+    const L = line.trim(); if (L.length < 12 || L.length > 600) continue;
+    const hits = res.filter(([, re]) => re.test(L)).map(([k]) => k); if (!hits.length) continue;
+    const at = L.search(res.find(([k]) => k === hits[0])[1]), excerpt = (at > 90 ? "…" + L.slice(at - 80) : L).slice(0, 220);
+    const key = page + "|" + L.toLowerCase().slice(0, 90);
+    seen[key] = prevSeen[key] || now;
+    out.push({ kw: hits, text: excerpt, first: new Date(seen[key]).toISOString(), source, page, key });
+  }
+  return { items: out, seen };
+}
 // Boston building permits around Brigham Circle and Mission Hill (ZIP 02115 and 02120), newest first.
 export const PERMIT_ZIPS = ["02115", "02120", "2115", "2120"];
 const pf = (r, ...ks) => { for (const k of ks) { if (r[k] != null && r[k] !== "") return r[k]; } return null; };
@@ -116,7 +134,8 @@ export async function collectCivic(fetchFn, prev = null, env = {}, now = Date.no
   const errors = [], P = prev || {};
   const pages = await Promise.all(PAGES.map((p) => settle(getText(fetchFn, p.url))));
   const pageState = {}, changed = [];
-  let meetings = [], zoning = [], zSeen = {};
+  let meetings = [], zoning = [], zSeen = {}, mentions = [], mSeen = {};
+  const KW = keywordList(env);
   PAGES.forEach((p, i) => {
     const r = pages[i], old = (P.pages || {})[p.id];
     if (!r.ok) { if (p.id !== "council-old") errors.push(p.name + ": " + r.err); if (old) pageState[p.id] = old; return; }
@@ -125,7 +144,13 @@ export async function collectCivic(fetchFn, prev = null, env = {}, now = Date.no
     if (old && old.hash !== h) changed.push({ id: p.id, name: p.name, url: p.url });
     if (p.meetings) meetings = meetings.concat(findMeetings(text, now, p.url));
     const z = findZoning(text, P.zSeen || {}, now, p.url); zoning = zoning.concat(z.items); Object.assign(zSeen, z.seen);
+    const mm = findMentions(text, KW, P.mSeen || {}, now, p.url, p.name); mentions = mentions.concat(mm.items); Object.assign(mSeen, mm.seen);
   });
+  // mentions: newest first, kept 30 days after first seen; pages that failed this time keep their old ones
+  for (const [k, v] of Object.entries(P.mSeen || {})) if (!mSeen[k] && now - v < 30 * 864e5 && PAGES.some((p, i) => !pages[i].ok && k.startsWith(p.name + "|"))) mSeen[k] = v;
+  const mk = new Set();
+  mentions = mentions.concat((P.mentions || []).filter((m) => PAGES.some((p, i) => !pages[i].ok && p.name === m.page)))
+    .filter((m) => now - Date.parse(m.first) < 30 * 864e5 && !mk.has(m.key) && mk.add(m.key)).sort((a, b) => (a.first < b.first ? 1 : -1)).slice(0, 40);
   // dedupe across pages and keep what's coming up
   const seen = new Set();
   meetings = meetings.sort((a, b) => a.t - b.t).filter((m) => { const k = new Date(m.t).toISOString().slice(0, 10) + m.title.toLowerCase().slice(0, 24); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 20);
@@ -153,5 +178,5 @@ export async function collectCivic(fetchFn, prev = null, env = {}, now = Date.no
     const pr = await settle(ckanRows(fetchFn, ["approved-building-permits"], { filters: JSON.stringify({ zip: PERMIT_ZIPS }), sort: "issued_date desc", limit: "80" }));
     if (pr.ok) { const list = parsePermits(pr.v); permits = { list: list.slice(0, 40), big: list.filter((p) => p.value >= 250000).slice(0, 10) }; permitsAt = new Date(now).toISOString(); } else errors.push("boston permits: " + pr.err);
   }
-  return { t: new Date(now).toISOString(), zoning, zSeen, permits, permitsAt, meetings: meetings.length ? meetings : (P.meetings || []).filter((m) => m.t > now - 864e5), pages: pageState, changed, legislators, bills, osAt, openStates: !!env.OPENSTATES_API_KEY, errors };
+  return { t: new Date(now).toISOString(), keywords: KW, mentions, mSeen, zoning, zSeen, permits, permitsAt, meetings: meetings.length ? meetings : (P.meetings || []).filter((m) => m.t > now - 864e5), pages: pageState, changed, legislators, bills, osAt, openStates: !!env.OPENSTATES_API_KEY, errors };
 }
