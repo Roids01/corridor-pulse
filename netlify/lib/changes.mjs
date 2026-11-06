@@ -116,6 +116,10 @@ export function diffCivic(prev, next) {
   for (const p of next.changed || []) out.push(ev(t, "city", p.id === "council" || p.id === "calendar" ? "warn" : "info", "Chelsea updated its " + p.name + " page", "Something on chelseama.gov changed since the last check", { link: p.url }));
   const had = new Set((prev.meetings || []).map((m) => m.t + m.title));
   const soon = (next.meetings || []).filter((m) => !had.has(m.t + m.title) && m.t - Date.parse(t) < 14 * 864e5);
+  if (prev.mSeen) {
+    const fresh = (next.mentions || []).filter((m) => !(m.key in prev.mSeen));
+    for (const m of fresh.slice(0, 3)) out.push(ev(t, "city", "info", "Chelsea's " + m.page + " page mentions " + m.kw.map((k) => "“" + k + "”").join(", "), m.text, { link: m.source }));
+  }
   for (const m of soon.slice(0, 3)) out.push(ev(t, "city", "info", "New on the calendar: " + m.title, new Date(m.t).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", hour: m.timed ? "numeric" : undefined, minute: m.timed ? "2-digit" : undefined }), { link: "/civic.html#coming-up" }));
   return out;
 }

@@ -6,6 +6,7 @@ import { collectWorld } from "../lib/world.mjs";
 import { diffWorld } from "../lib/changes.mjs";
 import { recordChanges } from "../lib/notify.mjs";
 import { saveFrame } from "../lib/replay.mjs";
+import { riskDaily } from "../lib/risk.mjs";
 import { collectAcled } from "../lib/acled.mjs";
 
 export default async () => {
@@ -16,6 +17,8 @@ export default async () => {
   await recordHealth(store, "world", snap.t, snap.errors);
   const ch = diffWorld(prev, snap);
   await recordChanges(store, "changes-world", ch);
+  // each country's score day by day, for the Countries page
+  try { await store.setJSON("risk-daily", riskDaily(await store.get("risk-daily", { type: "json" }), snap.t, snap.risk || [])); } catch (e) { console.log("risk-daily:", e.message); }
   // map replay: one frame an hour
   try { const [ais, shipping] = await Promise.all([store.get("ais", { type: "json" }), store.get("shipping", { type: "json" })]); await saveFrame(store, { world: snap, ais, shipping }); } catch (e) { console.log("replay:", e.message); }
   // ACLED, every 6 hours, only with an account

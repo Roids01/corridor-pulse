@@ -49,3 +49,17 @@ body.noscroll{overflow:hidden}
 .cp-go{display:flex;flex-wrap:wrap;gap:8px}.cp-go .chip{text-decoration:none;color:var(--cyan)}
 @media (max-width:640px){.cprof{padding:0}.cp-box{border-radius:0;min-height:100%;padding:14px}.cp-head h2{font-size:24px}}
 @media (max-width:640px){.boards{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;padding-bottom:6px}.board{flex:0 0 84%;scroll-snap-align:start}}
+.star{background:transparent;border:0;color:var(--muted);font-size:17px;line-height:1;cursor:pointer;padding:2px 4px}.star.on{color:var(--amber)}.star:hover{color:var(--amber)}
+.ct .st{width:28px;padding-left:0;padding-right:0}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#watch-only[aria-pressed="true"]{border-color:var(--amber);color:var(--amber)}
+.cp-head .star{font-size:26px;margin-left:auto}.cp-head .star+.cp-x{margin-left:4px}
+.rhist{display:block;width:100%;height:120px;background:var(--panel-2);border:1px solid var(--line);border-radius:6px}
+.rhist line.g{stroke:var(--line);stroke-width:1;vector-effect:non-scaling-stroke}.rhist path{fill:none;stroke-width:2;vector-effect:non-scaling-stroke}.rhist .l0{stroke:var(--amber)}.rhist .l1{stroke:var(--cyan)}
+.rhx{display:flex;justify-content:space-between;gap:10px;font-family:var(--mono);font-size:11px;color:var(--muted)}.rhx .k0{color:var(--amber)}.rhx .k1{color:var(--cyan)}
+.cp-cmp label{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13.5px;color:var(--muted)}.cp-cmp select{font:inherit;background:var(--panel-2);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:5px 8px}
+.cp-head.cmp{display:grid;grid-template-columns:1fr auto 1fr auto;align-items:center}.cp-head.cmp>div{display:flex;align-items:center;gap:10px;min-width:0}.cp-head.cmp h2{font-size:24px}.cp-head .vs{font-family:var(--mono);color:var(--muted)}
+.cmpt{width:100%;border-collapse:collapse;font-size:14px}.cmpt th,.cmpt td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}.cmpt th[scope=row]{font-weight:500;color:var(--muted)}
+.cmpt .num{text-align:right;font-family:var(--mono)}.cmpt td small{display:block;font-size:10px;color:var(--muted)}.cmpt td.win{color:var(--ok);font-weight:600}
+.cmpt tr.grp th{font-family:var(--display);font-size:14px;letter-spacing:.1em;text-transform:uppercase;color:var(--amber);padding-top:12px}
+.cp-go button.chip{color:var(--cyan)}
+@media (max-width:640px){.cp-head.cmp{grid-template-columns:1fr 1fr auto}.cp-head.cmp .vs{display:none}.cp-head.cmp h2{font-size:18px}}

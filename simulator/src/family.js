@@ -3,7 +3,7 @@ let fam=null;
 // follow a particular household (from the city view)
 function famFollow(h){const M=A.M;fam={id:h.uid,t0:M.t,log:[],events:[{t:M.t,txt:'We start following this household'+(M.zones?' in '+M.zones[h.zone].name:'')+'.'}],seen:new Set(h.story.map(s=>s.t+'|'+s.txt))};famRecord();renderFam(true);const c=$('fam-card');if(c)c.scrollIntoView({behavior:'smooth',block:'nearest'});}
 // who to follow: a Chelsea renter, a family with young children, a nurse, a retiree, a family from abroad, or anyone
-const FAM_KINDS=[['chelsea','A Chelsea renter',M=>!!M.zones],['kids','Young kids',()=>true],['nurse','A nurse',()=>true],['retiree','A retiree',()=>true],['abroad','From abroad',()=>true],['renter','Any renter',()=>true],['any','Anyone',()=>true]];
+const FAM_KINDS=[['me','Like me',()=>true],['chelsea','A Chelsea renter',M=>!!M.zones],['kids','Young kids',()=>true],['nurse','A nurse',()=>true],['retiree','A retiree',()=>true],['abroad','From abroad',()=>true],['renter','Any renter',()=>true],['any','Anyone',()=>true]];
 function famPick(kind){const M=A.M;let pool=M.hh;fam&&(fam.kind=kind);
   if(kind==='chelsea'&&M.zones){const ci=M.zones.findIndex(z=>z.id==='chelsea');if(ci>=0)pool=M.hh.filter(h=>h.zone===ci&&h.renter&&!h.owner);}
   else if(kind==='kids')pool=M.hh.filter(h=>h.kids&&h.kids.some(a=>a<6)&&!h.ret);
@@ -41,7 +41,7 @@ function renderFam(force){const el=$('fam-card');if(!el||!A)return;if(!fam||(!fa
   const month=!fam.ended&&typeof hhMonthHTML==='function'?hhMonthHTML(M,h):'';
   el.innerHTML=head+'<div class="fam-grid"><div>'+'<canvas class="spark" id="fam-spark" aria-label="This household’s monthly income and housing costs over time"></canvas>'+'</div>'+(month?'<div id="fam-month">'+month+'</div>':'')+'</div>'+
     '<ol class="timeline">'+ev.map(e=>'<li'+(e.auto?' class="auto"':'')+'><time>'+when(e.t)+'</time><span>'+esc(e.txt)+'</span></li>').join('')+'</ol>'+
-    '<div class="row">'+(fam.events.length>10&&force!=='all'?'<button data-fam="all">Whole story ('+fam.events.length+')</button>':'')+'<button data-fam="'+(fam.kind||'renter')+'">Another '+(fam.kind==='nurse'?'nurse':fam.kind==='retiree'?'retiree':'family')+' like this</button></div>';
+    '<div class="row">'+(fam.events.length>10&&force!=='all'?'<button data-fam="all">Whole story ('+fam.events.length+')</button>':'')+'<button data-fam="'+(fam.kind||'renter')+'">Another '+(fam.kind==='me'?'household like yours':(fam.kind==='nurse'?'nurse':fam.kind==='retiree'?'retiree':'family')+' like this')+'</button></div>';
   drawSpark();}
 function drawSpark(){const cv=$('fam-spark');if(!cv||!fam)return;const r=cv.getBoundingClientRect();if(!r.width)return;const dpr=Math.min(2,window.devicePixelRatio||1);cv.width=r.width*dpr;cv.height=r.height*dpr;
   const ctx=cv.getContext&&cv.getContext('2d');if(!ctx)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,r.width,r.height);const L=fam.log;if(L.length<2)return;
@@ -54,7 +54,7 @@ function drawSpark(){const cv=$('fam-spark');if(!cv||!fam)return;const r=cv.getB
   const line=(k,col)=>{ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();L.forEach((p,i)=>{const y=Y(p[k]);i?ctx.lineTo(X(i),y):ctx.moveTo(X(i),y);});ctx.stroke();
     ctx.fillStyle=col;ctx.font='600 11px "IBM Plex Sans", sans-serif';ctx.textBaseline='middle';const last=L[L.length-1][k];ctx.fillText(lab(k),8+W,Math.max(10,Math.min(H,Y(last))));};
   line('inc',TOK['--serA']||'#13805f');if(L.some(p=>p.rent>0))line('rent',TOK['--serB']||'#7a4fc9');}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-fam]');if(!b)return;if(b.dataset.fam==='all'){fam.expanded='all';renderFam('all');}else famPick(b.dataset.fam);});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-fam]');if(!b)return;if(b.dataset.fam==='all'){fam.expanded='all';renderFam('all');}else if(b.dataset.fam==='me')meFollow(6);else famPick(b.dataset.fam);});
 
 
 // ---------- colleges card ----------
@@ -66,3 +66,25 @@ function renderColleges(){const el=$('col-card');if(!el||!A)return;const C=A.M.c
     '<table class="ind"><thead><tr><th scope="col">Largest</th><th scope="col" class="num">Students</th><th scope="col" class="num">In dorms</th></tr></thead><tbody>'+
     top.map(c=>'<tr><th scope="row">'+esc(COLLEGES[c.i].n)+'</th><td class="num">'+fmtN(c.s).toLocaleString('en-US')+'</td><td class="num">'+Math.round(c.dorm*100)+'%</td></tr>').join('')+'</tbody></table>'+
     (ccs.some(c=>c.enr)?'<p class="note"><b style="color:var(--ink)">Studying at community colleges in the simulation:</b> '+ccs.filter(c=>c.enr).map(c=>esc(COLLEGES[c.i].n)+' '+c.enr).join(' · ')+'. Each simulated household stands for many real ones.</p>':'<p class="note">Turn on job training or free community college to see people from the simulation enroll.</p>');}
+
+// ===== Your stand-in: the household in this economy most like yours =====
+function meRead(){const g=id=>$(id);return{where:g('me-where')?g('me-where').value:'',inc:+(g('me-inc')||{}).value||0,home:(g('me-home')||{}).value||'rent',kids:+(g('me-kids')||{}).value||0,age:+(g('me-age')||{}).value||38,work:(g('me-work')||{}).value||'job'};}
+function meScore(M,h,f){const yr=Math.max(1,(h.gross||0)*M.money*12),want=Math.max(1,f.inc);let d=Math.abs(Math.log(yr/want))*2;
+  const home=h.renter?(h.sub?'sub':'rent'):(h.mbal>0?'own':'free');d+=home===f.home?0:((home==='rent'||home==='sub')===(f.home==='rent'||f.home==='sub')?0.6:2);
+  if(M.zones&&f.where!==''&&+f.where!==h.zone)d+=1.2;
+  const nk=h.kids?h.kids.length:0;d+=Math.abs(Math.min(3,nk)-f.kids)*0.5;d+=Math.abs((h.age||40)-f.age)/15;
+  const work=h.ret?'ret':h.emp!==null?'job':'none';d+=work===f.work?0:1.2;return d;}
+function meMatch(f){const M=A.M;return M.hh.map(h=>[meScore(M,h,f),h]).sort((a,b)=>a[0]-b[0]);}
+function meFillZones(){const s=$('me-where'),l=$('me-where-l');if(!s||!A)return;const Z=A.M.zones;l.hidden=!Z;if(!Z)return;const key=Z.map(z=>z.id).join();if(s.dataset.k===key)return;s.dataset.k=key;
+  let saved=null;try{saved=JSON.parse(localStorage.getItem('ath-me')||'null');}catch(e){}
+  s.innerHTML='<option value="">Anywhere</option>'+Z.map((z,i)=>'<option value="'+i+'">'+esc(z.name)+'</option>').join('');
+  const ci=Z.findIndex(z=>z.id==='chelsea');s.value=saved&&saved.whereId?String(Math.max(-1,Z.findIndex(z=>z.id===saved.whereId))):ci>=0?String(ci):'';if(s.value==='-1')s.value='';}
+function meLoad(){let f=null;try{f=JSON.parse(localStorage.getItem('ath-me')||'null');}catch(e){}if(!f)return;for(const[k,id]of[['inc','me-inc'],['home','me-home'],['kids','me-kids'],['age','me-age'],['work','me-work']]){const e=$(id);if(e&&f[k]!=null)e.value=f[k];}}
+function meFollow(pickFrom=1){if(!A)return;meFillZones();const f=meRead(),M=A.M;try{localStorage.setItem('ath-me',JSON.stringify({...f,whereId:M.zones&&f.where!==''?M.zones[+f.where].id:''}));}catch(e){}
+  const ranked=meMatch(f);if(!ranked.length)return;const top=ranked.slice(0,pickFrom),[sc,h]=top[Math.floor(Math.random()*top.length)];
+  famFollow(h);fam.kind='me';fam.events[0].txt='We start following your stand-in'+(M.zones?' in '+M.zones[h.zone].name:'')+': the household most like yours.';renderFam(true);
+  const yr=Math.round((h.gross||0)*M.money*12/1000);const fit=sc<0.8?'a close match':sc<2?'a fair match':'the nearest this economy has';
+  const o=$('me-out');if(o)o.textContent='Household '+(h.uid+1)+', earning about $'+yr+'k a year: '+fit+'.';}
+document.addEventListener('submit',e=>{if(e.target&&e.target.id==='me-form'){e.preventDefault();meFollow(1);}});
+document.addEventListener('toggle',e=>{if(e.target&&e.target.id==='fam-me'&&e.target.open)meFillZones();},true);
+if(typeof window!=='undefined')setTimeout(meLoad,0);

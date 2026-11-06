@@ -270,3 +270,17 @@ code{font-family:var(--mono);font-size:.92em;color:var(--ink)}
 .cfacts{display:grid;grid-template-columns:1fr 1fr;gap:6px}.cfacts div{background:var(--panel-2);border:1px solid var(--line);border-radius:4px;padding:6px 9px;display:grid;gap:1px}
 .cfacts span{font-size:11.5px;color:var(--muted)}.cfacts b{font-family:var(--mono);font-size:16px}.cfacts em{font-style:normal;font-family:var(--mono);font-size:10.5px;color:var(--muted)}
 .cdrawer .row{display:flex;flex-wrap:wrap;gap:8px}.cdrawer .row a{text-decoration:none;color:var(--cyan)}
+
+/* earthquakes */
+.sw.eq{background:transparent;border:2px solid #b48cff;border-radius:50%}
+.eq{fill:#b48cff;fill-opacity:.18;stroke:#b48cff;cursor:pointer}.eq.new{fill-opacity:.45}
+.eqf{list-style:none;margin:10px 0 0;padding:0}.eqf li{border-bottom:1px solid var(--line)}
+.eqb{all:unset;box-sizing:border-box;display:flex;gap:10px;align-items:center;width:100%;padding:7px 2px;cursor:pointer}.eqb:hover .pl,.eqb:focus-visible .pl{color:var(--cyan)}.eqb:focus-visible{outline:2px solid var(--cyan)}
+.eqb .mag{flex:0 0 40px;text-align:center;font-family:var(--mono);font-weight:700;padding:3px 0;border-radius:4px;background:rgba(180,140,255,.15);color:#b48cff}
+.eqb .mag.m6{background:rgba(255,176,32,.18);color:var(--amber)}.eqb .mag.m7,.eqb .mag.m8{background:rgba(255,77,77,.2);color:var(--crit)}
+.eqb .pl{flex:1;min-width:0;font-size:14px}.eqb small{display:block;color:var(--muted);font-size:11.5px}
+/* watchlist */
+.wl{display:grid;gap:6px}
+.wl-r{all:unset;box-sizing:border-box;display:grid;grid-template-columns:1fr auto auto;gap:2px 10px;align-items:baseline;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel-2);cursor:pointer}
+.wl-r:hover,.wl-r:focus-visible{border-color:var(--cyan)}.wl-r b{font-size:15px}.wl-r .rs{font-family:var(--mono);font-size:18px;color:var(--amber)}.wl-r .rd{font-family:var(--mono);font-size:12px;color:var(--muted)}.wl-r .rd.up{color:var(--crit)}.wl-r .rd.down{color:var(--ok)}
+.wl-r>.muted{grid-column:1/-1;font-size:12px}.wl-r .rsig{grid-column:1/-1;display:flex;gap:4px;flex-wrap:wrap}.wl-r .rsig em{font-style:normal;font-size:10.5px;font-family:var(--mono);text-transform:uppercase;border:1px solid var(--line);border-radius:3px;padding:0 4px;color:var(--muted)}

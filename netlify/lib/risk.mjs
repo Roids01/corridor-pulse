@@ -56,3 +56,13 @@ export function withTrend(scores, hist, t) {
   if (!base) base = (hist || [])[0] || null;
   return scores.map((c) => ({ ...c, d24: base && base.t !== t ? c.score - (base.s[c.country] || 0) : null }));
 }
+
+// A day-by-day record: each country's highest score that day, kept 120 days, for charts and 30-day changes.
+export function riskDaily(doc, t, scores, days = 120) {
+  const day = String(t).slice(0, 10), D = { ...((doc && doc.d) || {}) };
+  const today = { ...(D[day] || {}) };
+  for (const c of scores.slice(0, 120)) today[c.country] = Math.max(today[c.country] || 0, c.score);
+  D[day] = today;
+  const keep = Object.keys(D).sort().slice(-days);
+  return { d: Object.fromEntries(keep.map((k) => [k, D[k]])) };
+}

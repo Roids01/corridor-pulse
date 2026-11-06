@@ -70,7 +70,8 @@
   // light or dark: re-read the colors when the theme changes
   document.addEventListener("theme:change", () => { Object.assign(COLOR, { oil: css("--oil"), box: css("--box"), bulk: css("--bulk") }); Object.assign(AIS_COLOR, { tanker: css("--oil"), cargo: css("--box"), passenger: css("--ship-other"), other: css("--ship-other"), unknown: css("--ship-other") }); Object.assign(ST_COLOR, { normal: css("--ok"), reduced: css("--warn"), disrupted: css("--crit"), surge: css("--cyan"), nodata: css("--muted") }); try { renderAll(); } catch (e) {} });
   const KIND_LABEL = { tanker: "Tanker", cargo: "Cargo", passenger: "Passenger", other: "Other", unknown: "Not yet identified" };
-  const layers = { flow: true, ais: true, inc: true, storm: true, hot: true, dis: true, mil: true, acled: true };
+  const layers = { flow: true, ais: true, inc: true, storm: true, hot: true, dis: true, mil: true, acled: true, eq: true };
+  let EQ = null; // USGS earthquakes, magnitude 4.5+, past week
   let ACL = null, HB = null; // ACLED events (private view only) and the Boston Harbor list
   let shade = "none"; // country shading: none | adv (travel advisories) | out (internet outages)
 
@@ -92,7 +93,7 @@
   const g = svg.append("g");
   const gSphere = g.append("path").attr("class", "sphere");
   const gGrat = g.append("path").attr("class", "grat"), gLand = g.append("path").attr("class", "land"), gCountries = g.append("g").attr("class", "countries");
-  const gLanes = g.append("g"), gFlow = g.append("g"), gHot = g.append("g"), gDis = g.append("g"), gStorm = g.append("g"), gInc = g.append("g"), gCp = g.append("g");
+  const gLanes = g.append("g"), gFlow = g.append("g"), gHot = g.append("g"), gEq = g.append("g"), gDis = g.append("g"), gStorm = g.append("g"), gInc = g.append("g"), gCp = g.append("g");
   let countries = null, WD = null; // country outlines for shading; the Global Watch snapshot from /api/world
   let land = null, transform = d3.zoomIdentity, Wd = 0, Ht = 0, current = null;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -172,6 +173,7 @@
     gCountries.selectAll("path").attr("stroke-width", .5 / k);
     gHot.selectAll("circle").attr("transform", (d) => place([d.lon, d.lat]));
     gDis.selectAll("g").attr("transform", (d) => place([d.lon, d.lat]));
+    gEq.selectAll("circle").attr("transform", (d) => place([d.lon, d.lat])).attr("stroke-width", 1 / Math.sqrt(k));
   }
   // ---- Global Watch layers: country shading, conflict hotspots, disasters ----
   const NAME_FIX = { "Burma (Myanmar)": "Myanmar", "Burma": "Myanmar", "Democratic Republic of the Congo": "Dem. Rep. Congo", "Republic of the Congo": "Congo", "Central African Republic": "Central African Rep.", "South Sudan": "S. Sudan", "Bosnia and Herzegovina": "Bosnia and Herz.", "Dominican Republic": "Dominican Rep.", "Equatorial Guinea": "Eq. Guinea", "North Korea": "North Korea", "Korea, North": "North Korea", "Korea, South": "South Korea", "South Korea": "South Korea", "Cote d'Ivoire": "Côte d'Ivoire", "Côte d’Ivoire": "Côte d'Ivoire", "Eswatini": "eSwatini", "Solomon Islands": "Solomon Is.", "Western Sahara": "W. Sahara", "United States": "United States of America", "Czechia": "Czechia", "The Bahamas": "Bahamas", "The Gambia": "Gambia", "Timor-Leste": "Timor-Leste", "North Macedonia": "Macedonia", "Mainland China": "China", "China": "China", "Russia": "Russia", "Iran": "Iran", "Syria": "Syria", "Venezuela": "Venezuela", "Laos": "Laos", "Vietnam": "Vietnam", "Palestine": "Palestine", "Israel, the West Bank and Gaza": "Israel" };
@@ -207,7 +209,38 @@
     const sel = gDis.selectAll("g").data(ds, (d) => d.id).join((e) => { const x = e.append("g").attr("class", "dis"); x.append("path").attr("d", "M0,-7 L7,0 L0,7 L-7,0 Z"); x.append("text").attr("y", 3.2).attr("text-anchor", "middle"); return x; });
     sel.attr("data-level", (d) => d.level).select("text").text((d) => d.type.slice(0, 2));
     sel.on("mouseenter", (ev, d) => showTip(ev, `<b>${esc(d.kind)}${d.country ? " · " + esc(d.country) : ""}</b><br>${esc(d.level)} alert${d.sev ? " · " + esc(d.sev) : ""}`)).on("mouseleave", hideTip);
+    const qs = layers.eq && EQ ? EQ : [];
+    gEq.selectAll("circle").data(qs, (d) => d.id).join("circle").attr("class", (d) => "eq" + (d.age < 864e5 ? " new" : "")).attr("r", (d) => Math.max(2, (d.mag - 4) * 3.2))
+      .on("mouseenter", (ev, d) => showTip(ev, `<b>M ${d.mag.toFixed(1)}</b> · ${esc(d.place)}<br>${ago(new Date(d.time).toISOString())}${d.tsunami ? " · tsunami bulletin" : ""}${d.alert ? " · PAGER " + esc(d.alert) : ""}`)).on("mouseleave", hideTip)
+      .on("click", (ev, d) => flyTo(d.lon, d.lat));
   }
+  function flyTo(lon, lat, k = 5) { stopTour(); if (globe) return turnTo([lon, lat], 3); svg.transition().duration(reduce ? 0 : 800).call(zoom.transform, d3.zoomIdentity.translate(Wd / 2, Ht / 2).scale(k).translate(-projection([lon, lat])[0], -projection([lon, lat])[1])); }
+  function parseQuakes(j) {
+    const now = Date.now();
+    return ((j && j.features) || []).map((f) => { const p = f.properties || {}, c = (f.geometry || {}).coordinates || []; return { id: f.id, mag: +p.mag || 0, place: p.place || "", time: p.time, age: now - p.time, lon: c[0], lat: c[1], depth: c[2], tsunami: !!p.tsunami, alert: p.alert || null, felt: p.felt || 0, url: p.url }; })
+      .filter((q) => q.lon != null && q.mag >= 4.5).sort((a, b) => b.mag - a.mag || b.time - a.time);
+  }
+  function renderQuakes() {
+    const el = $("#eqlist"); if (!el) return;
+    if (!EQ) { el.innerHTML = '<p class="muted">Couldn\'t reach the USGS feed.</p>'; return; }
+    const big = EQ.filter((q) => q.mag >= 6).length, day = EQ.filter((q) => q.age < 864e5).length;
+    const ALERT = { green: "ok", yellow: "warn", orange: "crit", red: "crit" };
+    el.innerHTML = `<div class="harbor-sum"><div><span class="k">M4.5+ this week</span><span class="v">${EQ.length}</span></div><div><span class="k">M6 and up</span><span class="v">${big}</span></div><div><span class="k">Last 24 h</span><span class="v">${day}</span></div></div>
+      <ul class="feed eqf">${EQ.slice(0, 10).map((q) => `<li><button class="eqb" data-eq="${esc(q.id)}"><span class="mag m${Math.min(8, Math.floor(q.mag))}">${q.mag.toFixed(1)}</span><span class="pl">${esc(q.place || "Unnamed location")}<small>${ago(new Date(q.time).toISOString())} · ${Math.round(q.depth || 0)} km deep${q.tsunami ? " · tsunami bulletin" : ""}${q.felt ? " · felt by " + q.felt.toLocaleString() : ""}</small></span>${q.alert ? `<span class="pill ${ALERT[q.alert] || ""}">${esc(q.alert)}</span>` : ""}</button></li>`).join("")}</ul>`;
+    $("#u-eq").textContent = "USGS · " + EQ.length + " quakes";
+  }
+  $("#eqlist") && $("#eqlist").addEventListener("click", (e) => { const b = e.target.closest("[data-eq]"); if (!b || !EQ) return; const q = EQ.find((x) => x.id === b.dataset.eq); if (q) { box.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" }); flyTo(q.lon, q.lat, 6); } });
+  function renderWatch() {
+    const el = $("#watchlist"); if (!el) return;
+    const W = window.cpWatch ? window.cpWatch.get() : [], R = (WD && WD.risk) || [];
+    if (!W.length) { el.innerHTML = '<p class="muted">Nothing starred yet. Open <a href="/countries.html">Countries</a> and tap ☆ next to the places you follow; they\'ll show up here, on Home, and in alerts on this page.</p>'; $("#u-watch").textContent = ""; return; }
+    const rows = W.map((n) => { const r = R.find((x) => x.country === n); return { n, r, rank: r ? R.indexOf(r) + 1 : null }; }).sort((a, b) => ((b.r && b.r.score) || 0) - ((a.r && a.r.score) || 0));
+    el.innerHTML = `<div class="wl">${rows.map(({ n, r, rank }) => `<button class="wl-r" data-country="${esc(n)}"><b>${esc(n)}</b><span class="rs">${r ? r.score : "—"}</span><span class="rd ${r && r.d24 > 0 ? "up" : r && r.d24 < 0 ? "down" : ""}">${r && r.d24 ? (r.d24 > 0 ? "+" : "−") + Math.abs(r.d24) : r ? "±0" : ""}</span><span class="muted">${rank ? "#" + rank + " of " + R.length : "not on the list today"}</span>${r && r.signals.length ? `<span class="rsig">${r.signals.map((x) => `<em>${esc(x)}</em>`).join("")}</span>` : ""}</button>`).join("")}</div>`;
+    const up = rows.filter((x) => x.r && x.r.d24 >= 5).length;
+    $("#u-watch").textContent = W.length + " starred" + (up ? " · " + up + " rising" : "");
+  }
+  $("#watchlist") && $("#watchlist").addEventListener("click", (e) => { const b = e.target.closest("[data-country]"); if (b) openCountry(b.dataset.country); });
+  document.addEventListener("watch:change", () => renderWatch());
   const zoom = d3.zoom().scaleExtent([1, 40]).filter((ev) => (globe ? ev.type === "wheel" : (!ev.ctrlKey || ev.type === "wheel") && !ev.button))
     .on("zoom", (ev) => { if (globe) { globeK = Math.min(8, ev.transform.k); GLOBE.scale(globeBase * globeK); transform = d3.zoomIdentity; reproject(); } else { transform = ev.transform; applyZoom(); } hideTip(); if (ev.sourceEvent) stopTour(); });
   svg.call(zoom).on("dblclick.zoom", null);
@@ -695,7 +728,7 @@
     if (DATA && DATA.meta && DATA.meta.chokepoints) CPS = DATA.meta.chokepoints;
     $("#risk-asof").textContent = DATA && DATA.meta ? new Date(DATA.meta.riskAsOf + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "—";
     drawCountries(); drawWorld(); drawCps(); drawIncidents(); drawStorms(); applyZoom();
-    renderWorld(); renderRisk(); renderThesis(); renderStrip(); renderLedger(); renderDetail(); renderPrices(); renderLocal(); renderTrends(); renderHarbor(); renderAcled(); renderIncidents(); renderWeather(); renderSim();
+    renderWorld(); renderRisk(); renderThesis(); renderStrip(); renderLedger(); renderDetail(); renderPrices(); renderLocal(); renderTrends(); renderHarbor(); renderAcled(); renderQuakes(); renderWatch(); renderIncidents(); renderWeather(); renderSim();
     const S = DATA && DATA.shipping, A = DATA && DATA.ais;
     $("#u-map").textContent = A ? `${A.ships.length} live ships · sampled ${ago(A.t)}` : S ? "Live ships appear after the first 15-minute sample" : "";
     $("#u-map").classList.toggle("err", !S);
@@ -706,6 +739,7 @@
     catch (e) { if (!DATA) { DATA = DATA || undefined; $("#u-map").textContent = "Couldn't reach the shipping data. Showing typical flows only."; $("#u-map").classList.add("err"); } }
     try { const r = await fetch("/api/world", { signal: AbortSignal.timeout(12000) }); if (r.ok) { const j = await r.json(); WD = j.world; DATA_W_META = j.meta; } } catch (e) {}
     try { const r = await fetch("/api/harbor", { signal: AbortSignal.timeout(8000) }); if (r.ok) HB = await r.json(); } catch (e) {}
+    try { const r = await fetch("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_week.geojson", { signal: AbortSignal.timeout(10000) }); if (r.ok) EQ = parseQuakes(await r.json()); } catch (e) {}
     let vk = null; try { vk = localStorage.getItem("cp-view"); } catch (e) {}
     if (vk) { try { const r = await fetch("/api/acled?k=" + encodeURIComponent(vk), { signal: AbortSignal.timeout(12000), cache: "no-store" }); ACL = r.ok ? await r.json() : null; } catch (e) {} }
     RP.live = null; // fresh live data underneath any replay
