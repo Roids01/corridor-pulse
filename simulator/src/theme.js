@@ -1,6 +1,7 @@
 // ---- light or dark, by the player's choice: "system" follows the device; the choice is remembered on this browser ----
 const TH_KEY='th-theme';
-function thGet(){try{const v=localStorage.getItem(TH_KEY);return v==='light'||v==='dark'?v:'system';}catch(e){return'system';}}
+// on the Corridor Pulse site, a light or dark choice made there carries over until you pick one here
+function thGet(){try{const v=localStorage.getItem(TH_KEY);if(v==='light'||v==='dark')return v;const cp=localStorage.getItem('cp-theme');return cp==='light'||cp==='dark'?cp:'system';}catch(e){return'system';}}
 function thIsDark(){const v=thGet();if(v!=='system')return v==='dark';try{return matchMedia('(prefers-color-scheme: dark)').matches;}catch(e){return false;}}
 function thApply(v){const r=document.documentElement;if(v==='light'||v==='dark')r.setAttribute('data-theme',v);else r.removeAttribute('data-theme');
   try{if(v==='system')localStorage.removeItem(TH_KEY);else localStorage.setItem(TH_KEY,v);}catch(e){}

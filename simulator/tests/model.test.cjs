@@ -787,3 +787,18 @@ test("today's oil rise starts the economy with an energy shock, and winter bring
   assert.equal(ev.when(M, H, 6), false, "not in July");
   assert.equal(ev.when(calm, H, 11), false, "not without an energy shock");
 });
+
+test("world events from Corridor Pulse: oil and gas shocks raise prices, a port strike hits the port", () => {
+  const base = run("corridor", { seed: 21, months: 36 }), P = Object.assign({}, S.DEFAULTS);
+  const go = (kind, months) => { const M = S.cloneModel(base); M.dead = []; if (kind) S.applyShock(M, kind); for (let i = 0; i < months; i++) S.step(M, P); return M; };
+  const ctrl6 = go(null, 6), ctrl3 = go(null, 3);
+  for (const k of ["redsea", "warrisk", "coldsnap", "lng"]) {
+    const M = go(k, k === "coldsnap" ? 3 : 6), ref = k === "coldsnap" ? ctrl3 : ctrl6;
+    assert.ok(M.cpi > ref.cpi, `${k}: prices end higher than without it (${M.cpi.toFixed(4)} vs ${ref.cpi.toFixed(4)})`);
+    assert.ok(M.hist.gdp.every(Number.isFinite), `${k}: output stays finite`);
+  }
+  const strike = go("portstrike", 2), ctrl2 = go(null, 2);
+  const seaSales = (M) => { const k = S.SECTORS.findIndex((x) => x.id === "sea"); return M.firms.filter((f) => (f.sec || 0) === k).reduce((a, f) => a + (f.rev || 0), 0); };
+  assert.ok(seaSales(strike) < seaSales(ctrl2) * 0.9, "the port strike cuts the port's sales");
+  assert.ok(strike.marks.some((m) => m.kind === "portstrike"), "the event is marked on the charts");
+});

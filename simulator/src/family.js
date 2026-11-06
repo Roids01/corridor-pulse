@@ -2,25 +2,46 @@
 let fam=null;
 // follow a particular household (from the city view)
 function famFollow(h){const M=A.M;fam={id:h.uid,t0:M.t,log:[],events:[{t:M.t,txt:'We start following this household'+(M.zones?' in '+M.zones[h.zone].name:'')+'.'}],seen:new Set(h.story.map(s=>s.t+'|'+s.txt))};famRecord();renderFam(true);const c=$('fam-card');if(c)c.scrollIntoView({behavior:'smooth',block:'nearest'});}
-function famPick(kind){const M=A.M;let pool=M.hh;
+// who to follow: a Chelsea renter, a family with young children, a nurse, a retiree, a family from abroad, or anyone
+const FAM_KINDS=[['chelsea','A Chelsea renter',M=>!!M.zones],['kids','Young kids',()=>true],['nurse','A nurse',()=>true],['retiree','A retiree',()=>true],['abroad','From abroad',()=>true],['renter','Any renter',()=>true],['any','Anyone',()=>true]];
+function famPick(kind){const M=A.M;let pool=M.hh;fam&&(fam.kind=kind);
   if(kind==='chelsea'&&M.zones){const ci=M.zones.findIndex(z=>z.id==='chelsea');if(ci>=0)pool=M.hh.filter(h=>h.zone===ci&&h.renter&&!h.owner);}
+  else if(kind==='kids')pool=M.hh.filter(h=>h.kids&&h.kids.some(a=>a<6)&&!h.ret);
+  else if(kind==='nurse')pool=M.hh.filter(h=>h.rn);
+  else if(kind==='retiree')pool=M.hh.filter(h=>h.ret&&!h.dis);
+  else if(kind==='abroad')pool=M.hh.filter(h=>h.intl);
   else if(kind!=='any')pool=M.hh.filter(h=>h.renter&&!h.owner);
   if(!pool.length)pool=M.hh;const h=pool[Math.floor(Math.random()*pool.length)];
-  fam={id:h.uid,t0:M.t,log:[],events:[{t:M.t,txt:'We start following this household'+(M.zones?' in '+M.zones[h.zone].name:'')+'.'}],seen:new Set(h.story.map(s=>s.t+'|'+s.txt))};famRecord();renderFam(true);}
+  fam={id:h.uid,kind,t0:M.t,log:[],events:[{t:M.t,txt:'We start following this household'+(M.zones?' in '+M.zones[h.zone].name:'')+'.'}],seen:new Set(h.story.map(s=>s.t+'|'+s.txt))};famRecord();renderFam(true);}
+function famMonth(){const el=$('fam-month'),h=famHH();if(el&&h&&typeof hhMonthHTML==='function')el.innerHTML=hhMonthHTML(A.M,h);}
 function famHH(){return fam&&A?A.M.hh.find(x=>x.uid===fam.id):null;}
 function famRecord(){if(!fam)return;const M=A.M,h=famHH();if(!h){if(!fam.ended){fam.ended=M.t;fam.events.push({t:M.t,txt:'This household has left the region, or its head has died. Their story ends here.'});}return;}
   const rent=h.renter?(h.sub?0.3*Math.max(0,h.gross||0):(M.zones&&M.zones[h.zone]?M.zones[h.zone].rentU*h.size:0)):(h.mbal>0?h.mpay||0:0);
-  fam.log.push({t:M.t,inc:(h.inc||0)+rent,rent,emp:h.emp!==null,zone:h.zone});if(fam.log.length>600)fam.log.shift();
+  const prev=fam.log[fam.log.length-1],cur={t:M.t,inc:(h.inc||0)+rent,rent,emp:h.emp!==null,zone:h.zone,sav:h.savings||0,arr:h.arr||0,th:Math.max(0,(h.gross||0)-(h.bTx||0)),wage:h.emp!==null?h.wage||0:0,fid:h.firm?h.firm.id:null};
+  fam.log.push(cur);if(fam.log.length>600)fam.log.shift();
+  // a diary in plain words: the changes a family would notice, not every wiggle
+  if(prev){const money=M.money,d$=v=>'$'+Math.round(Math.abs(v)*money).toLocaleString('en-US'),add=txt=>fam.events.push({t:M.t,txt,auto:true});
+    if(h.renter&&prev.rent>0&&cur.zone===prev.zone&&cur.rent>prev.rent*1.04)add('Rent went up '+Math.round((cur.rent/prev.rent-1)*100)+'%, to '+d$(cur.rent)+' a month.');
+    if(cur.arr>=1&&!prev.arr)add('Fell behind on rent this month.');
+    if(!cur.arr&&prev.arr>=2)add('Caught up on the rent.');
+    const left=cur.inc-cur.rent,pl=prev.inc-prev.rent;
+    if(cur.rent>0&&prev.sav<3*prev.rent&&cur.sav>=3*cur.rent)add('Built up three months of rent in savings.');
+    // pay at the same job: raises and cuts in hours (new jobs and layoffs are already in the story)
+    if(cur.fid!==null&&cur.fid===prev.fid&&prev.wage>0){const r=cur.wage/prev.wage;if(r>=1.05)add('A raise at work: about '+d$(cur.wage-prev.wage)+' more a month before taxes.');else if(r<=0.9)add('Fewer hours or a pay cut at work: about '+d$(prev.wage-cur.wage)+' less a month.');}
+    if((M.t-fam.t0)%12===0&&M.t-fam.t0>=12){const y=fam.log.find(r=>r.t===M.t-12);if(y&&y.th>0){const ch=Math.round((cur.th/y.th-1)*100);add('A year on: take-home pay '+(Math.abs(ch)<1?'about the same':(ch>0?'up ':'down ')+Math.abs(ch)+'%')+(cur.rent>0?'; '+(h.renter?'rent ':'mortgage ')+d$(cur.rent)+' a month':'')+(cur.rent>0?(cur.sav>0.5*cur.rent?'; savings worth '+Math.round(cur.sav/Math.max(1e-9,cur.rent))+' month'+(Math.round(cur.sav/Math.max(1e-9,cur.rent))===1?'':'s')+' of it':'; no savings'):'')+'.');}}
+    void left;void pl;}
   for(const s of h.story){const k=s.t+'|'+s.txt;if(!fam.seen.has(k)){fam.seen.add(k);fam.events.push({t:s.t,txt:s.txt});}}
   if(fam.events.length>400)fam.events.splice(1,1);}
 function renderFam(force){const el=$('fam-card');if(!el||!A)return;if(!fam||(!famHH()&&!fam.ended)){famPick(A.M.zones?'chelsea':'renter');return;}
   const M=A.M,h=famHH()||{uid:fam.id,story:[],kids:[],age:0},f=h.firm,yrs=Math.floor((M.t-fam.t0)/12);
   const where=M.zones&&M.zones[h.zone]?M.zones[h.zone].name:'';
-  const head='<h2>Follow a family</h2><p class="note">'+(fam.ended?'Household '+(h.uid+1)+'. ':'Household '+(h.uid+1)+': head of household aged '+Math.floor(h.age)+(h.kids.length?', '+h.kids.length+' child'+(h.kids.length===1?'':'ren')+' at home':'')+(where?', living in '+esc(where):'')+(h.renter?(h.sub?', in subsidized housing':', renting'):', owns their home')+'. ')+(fam.ended?'':h.ret?(h.dis?'Out of the workforce: living on disability benefits or caring for family. ':'Retired.'):f?'Works'+(h.rn?' as a registered nurse':'')+' at '+firmLabel(f)+' ('+esc(SECTORS[f.sec||0].name.toLowerCase())+')'+(M.zones&&f.zone>=0?' in '+esc(M.zones[f.zone].name):'')+'.':'Looking for work.')+(yrs?' Followed for '+yrs+' year'+(yrs===1?'':'s')+'.':'')+'</p>';
+  const chips='<div class="fam-kinds" role="group" aria-label="Who to follow">'+FAM_KINDS.filter(k=>k[2](M)).map(([k,l])=>'<button type="button" data-fam="'+k+'" aria-pressed="'+(fam.kind===k)+'">'+esc(l)+'</button>').join('')+'</div>';
+  const head='<h2>Follow a family</h2>'+chips+'<p class="note">'+(fam.ended?'Household '+(h.uid+1)+'. ':'Household '+(h.uid+1)+': head of household aged '+Math.floor(h.age)+(h.kids.length?', '+h.kids.length+' child'+(h.kids.length===1?'':'ren')+' at home':'')+(where?', living in '+esc(where):'')+(h.renter?(h.sub?', in subsidized housing':', renting'):', owns their home')+'. ')+(fam.ended?'':h.ret?(h.dis?'Out of the workforce: living on disability benefits or caring for family. ':'Retired.'):f?'Works'+(h.rn?' as a registered nurse':'')+' at '+firmLabel(f)+' ('+esc(SECTORS[f.sec||0].name.toLowerCase())+')'+(M.zones&&f.zone>=0?' in '+esc(M.zones[f.zone].name):'')+'.':'Looking for work.')+(yrs?' Followed for '+yrs+' year'+(yrs===1?'':'s')+'.':'')+'</p>';
   const ev=fam.events.slice().reverse().slice(0,force==='all'?400:10);
-  el.innerHTML=head+'<canvas class="spark" id="fam-spark" aria-label="This household’s monthly income and housing costs over time"></canvas>'+
-    '<ol class="timeline">'+ev.map(e=>'<li><time>'+when(e.t)+'</time><span>'+esc(e.txt)+'</span></li>').join('')+'</ol>'+
-    '<div class="row">'+(fam.events.length>10&&force!=='all'?'<button data-fam="all">Whole story ('+fam.events.length+')</button>':'')+(M.zones?'<button data-fam="chelsea">A Chelsea family</button>':'')+'<button data-fam="renter">Another family</button></div>';
+  const month=!fam.ended&&typeof hhMonthHTML==='function'?hhMonthHTML(M,h):'';
+  el.innerHTML=head+'<div class="fam-grid"><div>'+'<canvas class="spark" id="fam-spark" aria-label="This household’s monthly income and housing costs over time"></canvas>'+'</div>'+(month?'<div id="fam-month">'+month+'</div>':'')+'</div>'+
+    '<ol class="timeline">'+ev.map(e=>'<li'+(e.auto?' class="auto"':'')+'><time>'+when(e.t)+'</time><span>'+esc(e.txt)+'</span></li>').join('')+'</ol>'+
+    '<div class="row">'+(fam.events.length>10&&force!=='all'?'<button data-fam="all">Whole story ('+fam.events.length+')</button>':'')+'<button data-fam="'+(fam.kind||'renter')+'">Another '+(fam.kind==='nurse'?'nurse':fam.kind==='retiree'?'retiree':'family')+' like this</button></div>';
   drawSpark();}
 function drawSpark(){const cv=$('fam-spark');if(!cv||!fam)return;const r=cv.getBoundingClientRect();if(!r.width)return;const dpr=Math.min(2,window.devicePixelRatio||1);cv.width=r.width*dpr;cv.height=r.height*dpr;
   const ctx=cv.getContext&&cv.getContext('2d');if(!ctx)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,r.width,r.height);const L=fam.log;if(L.length<2)return;

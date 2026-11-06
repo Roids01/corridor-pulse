@@ -75,6 +75,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 input[type=range]:disabled{opacity:.4}
 .seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:6px;overflow:hidden}
 .seg button{border:0;border-radius:0;background:transparent;padding:6px}
+.ctl .seg button{width:100%}
 .seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
 .shocks{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .shocks button{text-align:left;font-size:var(--fs-s);line-height:1.25;padding:8px 9px}
@@ -85,6 +86,19 @@ input[type=range]:disabled{opacity:.4}
 table.ind{width:100%;min-width:0;border-collapse:collapse;font-size:var(--fs-s);table-layout:fixed}table.ind th:first-child{width:58%;white-space:normal}table.ind.hist th:first-child{width:18%}table.ind.hist .num{white-space:normal}table.ind th,table.ind td{overflow-wrap:anywhere}table.ind th,table.ind td{padding:4px 4px;border-bottom:1px solid var(--line);text-align:left;font-weight:400}table.ind thead th{color:var(--muted);font-size:var(--fs-s)}table.ind th[scope=row]{color:var(--ink)}table.ind .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}table.ind th i.b{display:block;height:5px;border-radius:2px;background:var(--accent);margin-top:4px;opacity:.85}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .gbonly[hidden]{display:none}
 .spark{width:100%;height:110px;display:block}
+.fam-kinds{display:flex;flex-wrap:wrap;gap:6px}.fam-kinds button{font-size:var(--fs-s);padding:4px 10px;border-radius:999px}#fam-card .fam-kinds button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.fam-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;align-items:start}@media (max-width:760px){.fam-grid{grid-template-columns:minmax(0,1fr)}}
+.timeline li.auto span{color:var(--muted)}
+.duel .dctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.duel .dctl label{font-weight:600}.duel .dctl select{flex:1 1 220px;min-width:0}
+.duel .dyears{display:inline-grid;grid-template-columns:repeat(3,auto)}.duel .dyears button{padding:6px 10px}.duel .dyears button[aria-pressed="true"]{background:var(--accent-soft);color:var(--ink)}
+.duel .dprog{display:flex;flex-direction:column;gap:6px;font-size:var(--fs-s);color:var(--muted)}.duel .dbar{height:6px;border-radius:3px;background:var(--grid);overflow:hidden}.duel .dbar i{display:block;height:100%;background:var(--accent);transition:width .2s}
+.duel .dhead{font-size:17px;line-height:1.45;margin:4px 0 0}.duel .dg{color:var(--accent);font-weight:600}.duel .db{color:var(--red);font-weight:600}
+.duel .dlegend{display:flex;gap:14px;font-size:var(--fs-s)}
+.duel .dcharts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.duel .dchart{margin:0;border:1px solid var(--line);border-radius:8px;padding:8px 10px 6px;background:var(--bg)}.duel .dchart figcaption{font-size:var(--fs-xs);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.duel .dchart svg{display:block;width:100%;height:74px}.duel .dchart path{fill:none;stroke-width:2;vector-effect:non-scaling-stroke}.duel .dchart .la{stroke:var(--serA)}.duel .dchart .lb{stroke:var(--serB)}
+.duel .dyrs{display:flex;justify-content:space-between;font-family:var(--f-mono);font-size:10px;color:var(--muted)}
+.duel .tblwrap{overflow-x:auto}.duel .dtab th[scope=row]{font-weight:500}
 .histchart{width:100%;height:220px;display:block}
 .livebox{border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin-top:8px;font-size:var(--fs-s)}
 .codebox{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.codebox input{flex:1;min-width:0;font:inherit;font-size:var(--fs-s);padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}
@@ -138,6 +152,9 @@ table.ind{width:100%;min-width:0;border-collapse:collapse;font-size:var(--fs-s);
 .mapcard.full{position:fixed;inset:0;z-index:900;border-radius:0;overflow:auto;background:var(--surface)}.mapcard.full #map,.mapcard.full .mapwrap,.mapcard.full .mapbox.gb #map{height:calc(100vh - 210px)}
 @media (max-width:640px){.cityhud .ch-mut{display:none}.cityhud{font-size:var(--fs-xs);padding:6px 8px}.cityhud .ch-time{font-size:16px}.maprank{grid-template-columns:1fr}.lg-scale i{width:110px}.maptools{width:100%}.chips{font-size:var(--fs-s)}}
 .shocks button span{display:block;font-size:var(--fs-xs);color:var(--muted)}
+.livetag{display:inline-block;font-family:var(--f-mono);font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--red);border:1px solid currentColor;border-radius:3px;padding:0 4px;line-height:15px;vertical-align:1px}
+.shocks button.is-live{border-color:var(--red);box-shadow:inset 3px 0 0 var(--red)}
+.shocks button .why{display:block;margin-top:3px;color:var(--red);font-size:var(--fs-xs)}
 .charts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 @media (max-width:1180px){.charts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:560px){.charts{grid-template-columns:minmax(0,1fr)}}
@@ -150,7 +167,7 @@ table.ind{width:100%;min-width:0;border-collapse:collapse;font-size:var(--fs-s);
 .pv-page footer{margin-top:18px;padding-top:10px;border-top:1px solid #e3e1dc;font-size:var(--fs-xs);color:#5f6b66}
 @media (max-width:640px){.pv-page{padding:20px 16px}}
 @media print{body.printing>*:not(#printview){display:none!important}body.printing{background:#fff}.printview{position:static;padding:0;background:#fff;overflow:visible}.pv-bar{display:none}.pv-page{box-shadow:none;max-width:none;padding:0}}
-.chal .chal-list{display:flex;flex-direction:column;gap:8px;margin-top:8px}.chal-item{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;border-top:1px solid var(--line);padding-top:8px}.chal-item button{flex:none}
+.chal .chal-list{display:flex;flex-direction:column;gap:8px;margin-top:8px}@media (min-width:1100px){.chal .chal-list{display:grid;grid-template-columns:1fr 1fr;gap:10px}.chal .chal-list .chal-item{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg)}}@media (max-width:640px){.chal .chal-list{flex-direction:row;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;padding-bottom:6px;margin-right:-4px}.chal .chal-list .chal-item{flex:0 0 84%;scroll-snap-align:start;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg)}.chal .chal-list .chal-item .note{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}}.chal-item{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;border-top:1px solid var(--line);padding-top:8px}.chal-item button{flex:none}
 .chal-meta{font-size:var(--fs-s);color:var(--muted)}.chal-bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:6px 0}.chal-bar i{display:block;height:100%;background:var(--accent)}
 .chal-goals{list-style:none;padding:0;margin:8px 0 0}.chal-goals li{padding:4px 0;border-top:1px solid var(--line)}.chal-goals li span{display:inline-block;width:1.2em;font-weight:700}.chal-goals li.ok span{color:var(--accent)}.chal-goals li.no span{color:var(--red)}
 .chal-result{font-size:18px;margin:6px 0}
@@ -727,6 +744,15 @@ body.ledger-open{overflow:hidden}.ledger-sheet{position:fixed;inset:0;z-index:70
           <button data-shock="energy:0.7">Heating spike<span>Heating bills up 70% for a winter</span></button>
         </div>
         <div class="shocks" id="transit-shocks" hidden style="margin-top:6px">
+        </div>
+        <span class="lbl" style="margin-top:10px">World events</span>
+        <small id="world-note">What today’s headlines would do to the region. A <b class="livetag">Live</b> tag means Corridor Pulse sees it happening now.</small>
+        <div class="shocks world" id="world-shocks">
+          <button data-shock="redsea">Red Sea closed<span>Ships go around Africa; freight and fuel up</span></button>
+          <button data-shock="warrisk">A wider war abroad<span>Oil up 40%; travel and investment pull back</span></button>
+          <button data-shock="coldsnap">Cold snap, gas squeeze<span>Energy up 60% for a winter</span></button>
+          <button data-shock="lng">Everett LNG offline<span>New England loses its gas backstop</span></button>
+          <button data-shock="portstrike">Port strike<span>Conley and the fuel docks shut 2 months</span></button>
         </div></div>
       <div class="ctl"><span class="lbl">More taxes and transfers</span>
       <div class="sub"><div class="top"><label for="c-corpTax">Corporate tax</label><output id="o-corpTax"></output></div><input type="range" id="c-corpTax" min="0" max="50" step="1"></div>
@@ -810,6 +836,7 @@ body.ledger-open{overflow:hidden}.ledger-sheet{position:fixed;inset:0;z-index:70
     <div class="card" id="place-card"></div>
     <div class="card" id="ind-card"></div>
     <div class="card" id="col-card" hidden></div>
+    <div class="card duel" id="duel-card"></div>
     <div class="card" id="fam-card"></div>
     <div class="card" id="hist-card" hidden></div>
     <div class="card" id="saved-card"><h2>Saved economies</h2><div id="saved-body"><p class="note">Loading…</p></div>
@@ -2075,6 +2102,21 @@ function applyShock(M,kind){CUR=M;const t=M.t;
     logEv(M,'Nor’easter storm surge: the harbor closes, ferries stop, and coastal businesses lose most of three months','shock');}
   if(kind==='cliff'){M.enrollMult=0.85;addSectorShock(M,'edu',['exp','hh'],0.88,48,'College enrollment has settled at its new level');logEv(M,'Enrollment cliff: fewer 18-year-olds, so colleges enroll 15% fewer students over the next few years','shock');}
   if(kind==='labboom'){addSectorShock(M,'prof',['exp'],1.25,24,'The biotech boom cools');addSectorShock(M,'health',['exp'],1.15,24);logEv(M,'Biotech boom: drug and research companies expand for two years and need lab space','shock');}
+  // ---- world events (Corridor Pulse flags these when the real world looks like them) ----
+  // their sector hits are queued and added together, so adding one doesn't shorten the others
+  const wq=[];
+  // energy shocks fade over their length: peak rise = eAmp*months/12
+  if(kind==='redsea'){M.shock.energy=9;M.shock.eAmp=0.25*12/9;wq.push(['make',['exp'],0.85,9,'Factory supply chains have caught up']);wq.push(['sea',['exp'],0.9,9]);wq.push(['retail',['hh'],0.96,6]);
+    logEv(M,'Red Sea closed to shipping: ships go around Africa, freight and fuel costs climb, factory parts run late for most of a year','shock');}
+  if(kind==='coldsnap'){M.shock.energy=3;M.shock.eAmp=0.6*12/3;wq.push(['other',['hh'],0.95,3]);wq.push(['retail',['hh'],0.95,3,'Shoppers are back after the cold']);
+    logEv(M,'Cold snap and a gas squeeze: pipelines run full, New England burns oil for power, and energy costs jump 60% for a winter','shock');}
+  if(kind==='lng'){M.shock.energy=6;M.shock.eAmp=0.3*12/6;wq.push(['sea',['exp'],0.9,6,'LNG cargoes are arriving again']);
+    logEv(M,'The Everett LNG terminal goes offline: New England loses its winter gas backstop and energy costs rise 30%, fading over six months','shock');}
+  if(kind==='portstrike'){wq.push(['sea',['exp','hh'],0.3,3,'The port is working again']);wq.push(['make',['exp'],0.85,4]);wq.push(['retail',['hh'],0.95,3]);wq.push(['build',['exp'],0.92,4]);
+    logEv(M,'Port strike: Conley Terminal and the fuel docks close for two months; goods and building materials back up','shock');}
+  if(kind==='warrisk'){M.shock.energy=12;M.shock.eAmp=0.4;M.wary=Math.max(M.wary||0,3);wq.push(['prof',['exp'],0.92,12,'Business confidence has recovered']);wq.push(['air',['exp'],0.85,9,'Travel is back to normal']);wq.push(['make',['exp'],0.9,9]);
+    logEv(M,'A wider war abroad: oil up 40%, travel and business investment pull back for most of a year','shock');}
+  if(wq.length){for(const [id,what,mult,months,end] of wq)(M.sshock=M.sshock||[]).push({k:SECTORS.findIndex(x=>x.id===id),what,mult,months,end});sectorShocks(M);}
   if(kind==='bailout'){const loans=M.firms.reduce((a,f)=>a+f.debt,0);const need=Math.max(0,0.13*loans-M.bank.capital);M.bank.capital+=need;M.gov.debt+=need;logEv(M,'Government recapitalizes the bank','shock');}
   if(M.zones&&M.transit){const tr=M.transit,N=netOf(M),gb=isTowns(M);const has=l=>!!N.lines[l];
     const shut=(ls,months,why,f)=>{ls=ls.filter(has);if(!ls.length)return;for(const l of ls){tr.status[l]=f===undefined?SHUTTLE:f;tr.out[l]=months;}logEv(M,why,'shock');};
@@ -7717,8 +7759,13 @@ const WHY={
  covid:'COVID-19 shut offices, restaurants and travel. Many people could not work, and spending on anything in person collapsed for months.',
  cliff:'With fewer 18-year-olds, colleges enroll fewer students and lose tuition, so they cut staff, and apartments near campus open up.',
  labboom:'Drug and research companies sell mostly outside the region. When they expand, they hire, fill lab space and set off a round of lab construction.',
- rail:'With no commuter rail, people in rail towns without a car had no good way to reach jobs in Boston.'};
-const SHOCK_SECTORS={cliff:['edu'],labboom:['prof','health'],travel:['air'],tourboom:['air','retail'],flood:['sea','retail'],techbust:['prof'],research:['health','edu'],fish:['sea'],wind:['sea','build'],storm:['sea','retail']};
+ rail:'With no commuter rail, people in rail towns without a car had no good way to reach jobs in Boston.',
+ redsea:'With the Red Sea closed, ships sailed around Africa: freight and fuel cost more, factories waited longer for parts, and prices rose for most of a year.',
+ warrisk:'A wider war abroad pushed oil up, and firms and travelers held back: less business investment, fewer visitors, higher prices.',
+ coldsnap:'A cold snap filled the gas pipelines, so New England burned oil for power and heat. Energy cost far more for a winter, squeezing households and firms.',
+ lng:'Without the Everett LNG terminal, New England lost its winter gas backstop, so energy cost more until supply caught up.',
+ portstrike:'With Conley Terminal and the fuel docks shut, port work stopped and goods and building materials backed up for a couple of months.'};
+const SHOCK_SECTORS={redsea:['make','sea'],warrisk:['air','prof'],portstrike:['sea','make'],lng:['sea'],cliff:['edu'],labboom:['prof','health'],travel:['air'],tourboom:['air','retail'],flood:['sea','retail'],techbust:['prof'],research:['health','edu'],fish:['sea'],wind:['sea','build'],storm:['sea','retail']};
 function realN(n){const pl=PLACES[place];if(!pl||!pl.realHH)return'';const v=Math.abs(n)*pl.realHH/A.M.nh;if(v<50)return'';const r=v>=1e6?(v/1e6).toFixed(1)+' million':v>=10000?Math.round(v/1000).toLocaleString('en-US')+',000':v>=1000?(Math.round(v/100)*100).toLocaleString('en-US'):Math.round(v/10)*10+'';return r;}
 const sgn=(v,d)=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(d===undefined?1:d);
 // two independent pairs (the real run and its shadow, plus a twin pair with different luck): an effect counts only when both pairs agree
@@ -7894,25 +7941,46 @@ if(typeof module!=='undefined')module.exports={HIST_UNEMPLOYED,HIST_LF,HIST_CPI,
 let fam=null;
 // follow a particular household (from the city view)
 function famFollow(h){const M=A.M;fam={id:h.uid,t0:M.t,log:[],events:[{t:M.t,txt:'We start following this household'+(M.zones?' in '+M.zones[h.zone].name:'')+'.'}],seen:new Set(h.story.map(s=>s.t+'|'+s.txt))};famRecord();renderFam(true);const c=$('fam-card');if(c)c.scrollIntoView({behavior:'smooth',block:'nearest'});}
-function famPick(kind){const M=A.M;let pool=M.hh;
+// who to follow: a Chelsea renter, a family with young children, a nurse, a retiree, a family from abroad, or anyone
+const FAM_KINDS=[['chelsea','A Chelsea renter',M=>!!M.zones],['kids','Young kids',()=>true],['nurse','A nurse',()=>true],['retiree','A retiree',()=>true],['abroad','From abroad',()=>true],['renter','Any renter',()=>true],['any','Anyone',()=>true]];
+function famPick(kind){const M=A.M;let pool=M.hh;fam&&(fam.kind=kind);
   if(kind==='chelsea'&&M.zones){const ci=M.zones.findIndex(z=>z.id==='chelsea');if(ci>=0)pool=M.hh.filter(h=>h.zone===ci&&h.renter&&!h.owner);}
+  else if(kind==='kids')pool=M.hh.filter(h=>h.kids&&h.kids.some(a=>a<6)&&!h.ret);
+  else if(kind==='nurse')pool=M.hh.filter(h=>h.rn);
+  else if(kind==='retiree')pool=M.hh.filter(h=>h.ret&&!h.dis);
+  else if(kind==='abroad')pool=M.hh.filter(h=>h.intl);
   else if(kind!=='any')pool=M.hh.filter(h=>h.renter&&!h.owner);
   if(!pool.length)pool=M.hh;const h=pool[Math.floor(Math.random()*pool.length)];
-  fam={id:h.uid,t0:M.t,log:[],events:[{t:M.t,txt:'We start following this household'+(M.zones?' in '+M.zones[h.zone].name:'')+'.'}],seen:new Set(h.story.map(s=>s.t+'|'+s.txt))};famRecord();renderFam(true);}
+  fam={id:h.uid,kind,t0:M.t,log:[],events:[{t:M.t,txt:'We start following this household'+(M.zones?' in '+M.zones[h.zone].name:'')+'.'}],seen:new Set(h.story.map(s=>s.t+'|'+s.txt))};famRecord();renderFam(true);}
+function famMonth(){const el=$('fam-month'),h=famHH();if(el&&h&&typeof hhMonthHTML==='function')el.innerHTML=hhMonthHTML(A.M,h);}
 function famHH(){return fam&&A?A.M.hh.find(x=>x.uid===fam.id):null;}
 function famRecord(){if(!fam)return;const M=A.M,h=famHH();if(!h){if(!fam.ended){fam.ended=M.t;fam.events.push({t:M.t,txt:'This household has left the region, or its head has died. Their story ends here.'});}return;}
   const rent=h.renter?(h.sub?0.3*Math.max(0,h.gross||0):(M.zones&&M.zones[h.zone]?M.zones[h.zone].rentU*h.size:0)):(h.mbal>0?h.mpay||0:0);
-  fam.log.push({t:M.t,inc:(h.inc||0)+rent,rent,emp:h.emp!==null,zone:h.zone});if(fam.log.length>600)fam.log.shift();
+  const prev=fam.log[fam.log.length-1],cur={t:M.t,inc:(h.inc||0)+rent,rent,emp:h.emp!==null,zone:h.zone,sav:h.savings||0,arr:h.arr||0,th:Math.max(0,(h.gross||0)-(h.bTx||0)),wage:h.emp!==null?h.wage||0:0,fid:h.firm?h.firm.id:null};
+  fam.log.push(cur);if(fam.log.length>600)fam.log.shift();
+  // a diary in plain words: the changes a family would notice, not every wiggle
+  if(prev){const money=M.money,d$=v=>'$'+Math.round(Math.abs(v)*money).toLocaleString('en-US'),add=txt=>fam.events.push({t:M.t,txt,auto:true});
+    if(h.renter&&prev.rent>0&&cur.zone===prev.zone&&cur.rent>prev.rent*1.04)add('Rent went up '+Math.round((cur.rent/prev.rent-1)*100)+'%, to '+d$(cur.rent)+' a month.');
+    if(cur.arr>=1&&!prev.arr)add('Fell behind on rent this month.');
+    if(!cur.arr&&prev.arr>=2)add('Caught up on the rent.');
+    const left=cur.inc-cur.rent,pl=prev.inc-prev.rent;
+    if(cur.rent>0&&prev.sav<3*prev.rent&&cur.sav>=3*cur.rent)add('Built up three months of rent in savings.');
+    // pay at the same job: raises and cuts in hours (new jobs and layoffs are already in the story)
+    if(cur.fid!==null&&cur.fid===prev.fid&&prev.wage>0){const r=cur.wage/prev.wage;if(r>=1.05)add('A raise at work: about '+d$(cur.wage-prev.wage)+' more a month before taxes.');else if(r<=0.9)add('Fewer hours or a pay cut at work: about '+d$(prev.wage-cur.wage)+' less a month.');}
+    if((M.t-fam.t0)%12===0&&M.t-fam.t0>=12){const y=fam.log.find(r=>r.t===M.t-12);if(y&&y.th>0){const ch=Math.round((cur.th/y.th-1)*100);add('A year on: take-home pay '+(Math.abs(ch)<1?'about the same':(ch>0?'up ':'down ')+Math.abs(ch)+'%')+(cur.rent>0?'; '+(h.renter?'rent ':'mortgage ')+d$(cur.rent)+' a month':'')+(cur.rent>0?(cur.sav>0.5*cur.rent?'; savings worth '+Math.round(cur.sav/Math.max(1e-9,cur.rent))+' month'+(Math.round(cur.sav/Math.max(1e-9,cur.rent))===1?'':'s')+' of it':'; no savings'):'')+'.');}}
+    void left;void pl;}
   for(const s of h.story){const k=s.t+'|'+s.txt;if(!fam.seen.has(k)){fam.seen.add(k);fam.events.push({t:s.t,txt:s.txt});}}
   if(fam.events.length>400)fam.events.splice(1,1);}
 function renderFam(force){const el=$('fam-card');if(!el||!A)return;if(!fam||(!famHH()&&!fam.ended)){famPick(A.M.zones?'chelsea':'renter');return;}
   const M=A.M,h=famHH()||{uid:fam.id,story:[],kids:[],age:0},f=h.firm,yrs=Math.floor((M.t-fam.t0)/12);
   const where=M.zones&&M.zones[h.zone]?M.zones[h.zone].name:'';
-  const head='<h2>Follow a family</h2><p class="note">'+(fam.ended?'Household '+(h.uid+1)+'. ':'Household '+(h.uid+1)+': head of household aged '+Math.floor(h.age)+(h.kids.length?', '+h.kids.length+' child'+(h.kids.length===1?'':'ren')+' at home':'')+(where?', living in '+esc(where):'')+(h.renter?(h.sub?', in subsidized housing':', renting'):', owns their home')+'. ')+(fam.ended?'':h.ret?(h.dis?'Out of the workforce: living on disability benefits or caring for family. ':'Retired.'):f?'Works'+(h.rn?' as a registered nurse':'')+' at '+firmLabel(f)+' ('+esc(SECTORS[f.sec||0].name.toLowerCase())+')'+(M.zones&&f.zone>=0?' in '+esc(M.zones[f.zone].name):'')+'.':'Looking for work.')+(yrs?' Followed for '+yrs+' year'+(yrs===1?'':'s')+'.':'')+'</p>';
+  const chips='<div class="fam-kinds" role="group" aria-label="Who to follow">'+FAM_KINDS.filter(k=>k[2](M)).map(([k,l])=>'<button type="button" data-fam="'+k+'" aria-pressed="'+(fam.kind===k)+'">'+esc(l)+'</button>').join('')+'</div>';
+  const head='<h2>Follow a family</h2>'+chips+'<p class="note">'+(fam.ended?'Household '+(h.uid+1)+'. ':'Household '+(h.uid+1)+': head of household aged '+Math.floor(h.age)+(h.kids.length?', '+h.kids.length+' child'+(h.kids.length===1?'':'ren')+' at home':'')+(where?', living in '+esc(where):'')+(h.renter?(h.sub?', in subsidized housing':', renting'):', owns their home')+'. ')+(fam.ended?'':h.ret?(h.dis?'Out of the workforce: living on disability benefits or caring for family. ':'Retired.'):f?'Works'+(h.rn?' as a registered nurse':'')+' at '+firmLabel(f)+' ('+esc(SECTORS[f.sec||0].name.toLowerCase())+')'+(M.zones&&f.zone>=0?' in '+esc(M.zones[f.zone].name):'')+'.':'Looking for work.')+(yrs?' Followed for '+yrs+' year'+(yrs===1?'':'s')+'.':'')+'</p>';
   const ev=fam.events.slice().reverse().slice(0,force==='all'?400:10);
-  el.innerHTML=head+'<canvas class="spark" id="fam-spark" aria-label="This household’s monthly income and housing costs over time"></canvas>'+
-    '<ol class="timeline">'+ev.map(e=>'<li><time>'+when(e.t)+'</time><span>'+esc(e.txt)+'</span></li>').join('')+'</ol>'+
-    '<div class="row">'+(fam.events.length>10&&force!=='all'?'<button data-fam="all">Whole story ('+fam.events.length+')</button>':'')+(M.zones?'<button data-fam="chelsea">A Chelsea family</button>':'')+'<button data-fam="renter">Another family</button></div>';
+  const month=!fam.ended&&typeof hhMonthHTML==='function'?hhMonthHTML(M,h):'';
+  el.innerHTML=head+'<div class="fam-grid"><div>'+'<canvas class="spark" id="fam-spark" aria-label="This household’s monthly income and housing costs over time"></canvas>'+'</div>'+(month?'<div id="fam-month">'+month+'</div>':'')+'</div>'+
+    '<ol class="timeline">'+ev.map(e=>'<li'+(e.auto?' class="auto"':'')+'><time>'+when(e.t)+'</time><span>'+esc(e.txt)+'</span></li>').join('')+'</ol>'+
+    '<div class="row">'+(fam.events.length>10&&force!=='all'?'<button data-fam="all">Whole story ('+fam.events.length+')</button>':'')+'<button data-fam="'+(fam.kind||'renter')+'">Another '+(fam.kind==='nurse'?'nurse':fam.kind==='retiree'?'retiree':'family')+' like this</button></div>';
   drawSpark();}
 function drawSpark(){const cv=$('fam-spark');if(!cv||!fam)return;const r=cv.getBoundingClientRect();if(!r.width)return;const dpr=Math.min(2,window.devicePixelRatio||1);cv.width=r.width*dpr;cv.height=r.height*dpr;
   const ctx=cv.getContext&&cv.getContext('2d');if(!ctx)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,r.width,r.height);const L=fam.log;if(L.length<2)return;
@@ -7937,6 +8005,90 @@ function renderColleges(){const el=$('col-card');if(!el||!A)return;const C=A.M.c
     '<table class="ind"><thead><tr><th scope="col">Largest</th><th scope="col" class="num">Students</th><th scope="col" class="num">In dorms</th></tr></thead><tbody>'+
     top.map(c=>'<tr><th scope="row">'+esc(COLLEGES[c.i].n)+'</th><td class="num">'+fmtN(c.s).toLocaleString('en-US')+'</td><td class="num">'+Math.round(c.dorm*100)+'%</td></tr>').join('')+'</tbody></table>'+
     (ccs.some(c=>c.enr)?'<p class="note"><b style="color:var(--ink)">Studying at community colleges in the simulation:</b> '+ccs.filter(c=>c.enr).map(c=>esc(COLLEGES[c.i].n)+' '+c.enr).join(' · ')+'. Each simulated household stands for many real ones.</p>':'<p class="note">Turn on job training or free community college to see people from the simulation enroll.</p>');}
+
+// ===== Compare two policies: the same economy run forward twice, without and with one policy =====
+// Both futures start from this month with the same people and the same luck, so the gap between them is the
+// policy. A second pair with different luck checks the result: a difference counts as sure only when both agree.
+const DUEL_PRESETS=[
+  {k:'rentcap',l:'Cap rent increases',on:P=>{P.rentcap=true;},off:P=>{P.rentcap=false;},need:'zones'},
+  {k:'counsel',l:'Eviction protections',on:P=>{P.counsel=true;},off:P=>{P.counsel=false;},need:'zones'},
+  {k:'vouchers',l:'More rental vouchers',on:P=>{P.vouchers=true;},off:P=>{P.vouchers=false;},need:'zones'},
+  {k:'mbta3a',l:'Build under the MBTA Communities law',on:P=>{P.mbta3a=true;},off:P=>{P.mbta3a=false;},need:'gb'},
+  {k:'childcare',l:'Affordable childcare',on:P=>{P.childcare=true;},off:P=>{P.childcare=false;}},
+  {k:'freeFares',l:'Fare-free transit',on:P=>{P.freeFares=true;},off:P=>{P.freeFares=false;},need:'zones'},
+  {k:'training',l:'Job training for people out of work',on:P=>{P.training=true;},off:P=>{P.training=false;}},
+  {k:'nursing',l:'Train more nurses',on:P=>{P.nursing=true;},off:P=>{P.nursing=false;}},
+  {k:'ubi',l:'Basic income (10% of the average wage)',on:P=>{P.ubi=10;},off:P=>{P.ubi=0;}},
+  {k:'minWage',l:'Minimum wage up by a third',on:P=>{P.minWage=Math.min(100,Math.round(DEFAULTS.minWage*4/3));},off:P=>{P.minWage=DEFAULTS.minWage;}},
+  {k:'tax',l:'Income tax 5 points higher',on:P=>{P.incomeTax=DEFAULTS.incomeTax+5;},off:P=>{P.incomeTax=DEFAULTS.incomeTax;}},
+  {k:'gov',l:'Government spending 5 points higher',on:P=>{P.gov=DEFAULTS.gov+5;},off:P=>{P.gov=DEFAULTS.gov;}}];
+// what we measure each month; good: which way is better for people (null: neither)
+const DUEL_METRICS=[
+  {k:'u',l:'Unemployment',fmt:v=>v.toFixed(1)+'%',dfmt:v=>sgnD(v,1)+' pts',good:-1},
+  {k:'rent',l:'Typical rent',fmt:v=>'$'+Math.round(v).toLocaleString('en-US'),dfmt:v=>sgnD(v,0,'$'),good:-1,zones:true},
+  {k:'burden',l:'Renters paying over 30% of income',fmt:v=>Math.round(v)+'%',dfmt:v=>sgnD(v,1)+' pts',good:-1,zones:true},
+  {k:'evict',l:'Evictions from now on',fmt:v=>Math.round(v).toLocaleString('en-US'),dfmt:v=>sgnD(v,0),good:-1,zones:true},
+  {k:'low',l:'Lowest-income fifth: money left each month',fmt:v=>'$'+Math.round(v).toLocaleString('en-US'),dfmt:v=>sgnD(v,0,'$'),good:1},
+  {k:'mid',l:'Middle fifth: money left each month',fmt:v=>'$'+Math.round(v).toLocaleString('en-US'),dfmt:v=>sgnD(v,0,'$'),good:1},
+  {k:'infl',l:'Inflation',fmt:v=>v.toFixed(1)+'%',dfmt:v=>sgnD(v,1)+' pts',good:-1},
+  {k:'built',l:'New homes built',fmt:v=>Math.round(v).toLocaleString('en-US'),dfmt:v=>sgnD(v,0),good:1,zones:true},
+  {k:'hprice',l:'Typical home price',fmt:v=>'$'+Math.round(v/1000).toLocaleString('en-US')+'k',dfmt:v=>sgnD(v/1000,0,'$')+'k',good:null,zones:true},
+  {k:'gini',l:'Inequality (Gini)',fmt:v=>v.toFixed(3),dfmt:v=>sgnD(v,3),good:-1},
+  {k:'debt',l:'Government debt (% of a year’s output)',fmt:v=>v.toFixed(0)+'%',dfmt:v=>sgnD(v,1)+' pts',good:-1},
+  {k:'pop',l:'Households in the region',fmt:v=>Math.round(v).toLocaleString('en-US'),dfmt:v=>sgnD(v,0),good:null}];
+function sgnD(v,d,pre){const a=Math.abs(v),s=(pre||'')+(d===0?Math.round(a).toLocaleString('en-US'):a.toFixed(d));return(v>0?'+':v<0?'−':'±')+s;}
+function duelMeasure(M,t0Evict){const H=M.hist,last=(a,k)=>{const s=(a||[]).slice(-(k||1));return s.length?s.reduce((x,y)=>x+y,0)/s.length:0;},money=M.money;
+  const G=groups(M);let rn=0,rb=0;for(const h of M.hh)if(h.renter&&!h.sub&&!h.dbl&&(h.gross||0)>0){rn++;if(h.burden>0.3)rb++;}
+  return{t:M.t,u:last(H.unemp,3),rent:last(H.rent,3)*money,burden:rn?rb/rn*100:0,evict:(M.evictions||0)-t0Evict,low:G.low.inc*money,mid:G.mid.inc*money,infl:last(H.infl,6),built:M.builtAll||0,hprice:last(H.hprice,3)*money,gini:last(H.gini,3),debt:last(H.debt,3),pop:M.hh.length};}
+let DUEL={k:'rentcap',pref:'rentcap',years:5,run:null,res:null};
+function duelAvail(M){const z=!!M.zones,gb=M.net==='gb'||M.net==='ma';return DUEL_PRESETS.filter(p=>!p.need||(p.need==='zones'&&z)||(p.need==='gb'&&gb));}
+function duelStart(){if(!A)return;const M=A.M,pr=DUEL_PRESETS.find(p=>p.k===DUEL.k);if(!pr)return;
+  const PA=Object.assign({},A.P),PB=Object.assign({},A.P);pr.off(PA);pr.on(PB);
+  const months=DUEL.years*12,e0=M.evictions||0;
+  const mk=(m,P)=>{const c=cloneModel(m);c.dead=[];return{M:c,P:Object.assign({},P),s:[duelMeasure(c,e0)]};};
+  const X=perturb(cloneModel(M));
+  DUEL.run={pr,months,done:0,t0:M.t,e0,pairs:[[mk(M,PA),mk(M,PB)],[mk(X,PA),mk(X,PB)]],pair:0,id:Math.random()};DUEL.res=null;renderDuel();duelTick(DUEL.run.id);}
+function duelTick(id){const R=DUEL.run;if(!R||R.id!==id)return;const pair=R.pairs[R.pair];const t1=performance.now();
+  while(performance.now()-t1<40&&R.done<R.months){for(const r of pair){step(r.M,r.P);if((r.M.t-R.t0)%3===0||R.done===R.months-1)r.s.push(duelMeasure(r.M,R.e0));}R.done++;}
+  if(R.done>=R.months){if(R.pair===0){R.pair=1;R.done=0;DUEL.res=duelResult(R);}else{DUEL.res=duelResult(R,true);DUEL.run=null;renderDuel();return;}}
+  renderDuelProgress();setTimeout(()=>duelTick(id),0);}
+// the final six months of each run, compared
+function duelResult(R,both){const mets=DUEL_METRICS.filter(m=>!m.zones||A.M.zones),end=s=>{const x=s.slice(-3);const o={};for(const m of mets)o[m.k]=x.reduce((a,v)=>a+v[m.k],0)/x.length;return o;};
+  const [a1,b1]=R.pairs[0],e1a=end(a1.s),e1b=end(b1.s);let e2a=null,e2b=null;if(both){e2a=end(R.pairs[1][0].s);e2b=end(R.pairs[1][1].s);}
+  const rows=mets.map(m=>{const d1=e1b[m.k]-e1a[m.k],d2=both?e2b[m.k]-e2a[m.k]:null,scale=Math.max(1e-9,Math.abs(e1a[m.k])),small=Math.abs(d1)/scale<0.004&&Math.abs(d1)<(m.k==='u'||m.k==='infl'||m.k==='burden'?0.15:m.k==='gini'?0.002:m.k==='debt'?0.3:0.5);
+    const agree=both?(Math.sign(d1)===Math.sign(d2)&&!small):null;return{m,a:e1a[m.k],b:e1b[m.k],d:d1,small,agree};});
+  return{id:R.id+(both?'b':'a'),pr:R.pr,years:R.months/12,rows,series:{a:a1.s,b:b1.s},both};}
+function duelHeadline(res){const good=res.rows.filter(r=>r.m.good&&!r.small&&r.agree!==false).sort((x,y)=>Math.abs(y.d/(Math.abs(y.a)||1))-Math.abs(x.d/(Math.abs(x.a)||1))).slice(0,3);
+  if(!good.length)return'Over '+res.years+' years, <b>'+esc(res.pr.l.toLowerCase())+'</b> barely moves the big numbers here.';
+  const bit=r=>{const better=Math.sign(r.d)===r.m.good;return'<span class="'+(better?'dg':'db')+'">'+esc(r.m.l.toLowerCase().replace(/: money left each month/,'’s money left'))+' '+r.m.dfmt(r.d)+'</span>';};
+  return'After '+res.years+' years with <b>'+esc(res.pr.l.toLowerCase())+'</b>: '+good.map(bit).join(', ')+'.';}
+function duelChart(res,k,label){const a=res.series.a.map(s=>s[k]),b=res.series.b.map(s=>s[k]),all=a.concat(b),lo=Math.min(...all),hi=Math.max(...all),W=260,H=74,n=a.length;
+  if(!n||!isFinite(lo))return'';const pad=(hi-lo)*0.1||Math.abs(hi)*0.05||1,Y=v=>H-6-((v-(lo-pad))/((hi+pad)-(lo-pad)))*(H-14),X=i=>(i/(Math.max(1,n-1)))*W;
+  const path=s=>s.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+','+Y(v).toFixed(1)).join('');
+  return'<figure class="dchart"><figcaption>'+esc(label)+'</figcaption><svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="img" aria-label="'+esc(label)+' without and with the policy"><path d="'+path(a)+'" class="la"/><path d="'+path(b)+'" class="lb"/></svg><div class="dyrs"><span>now</span><span>'+res.years+' yrs</span></div></figure>';}
+function renderDuelProgress(){const R=DUEL.run,el=$('duel-prog');if(!R||!el)return;const tot=R.months*2,done=R.pair*R.months+R.done;el.innerHTML='<div class="dbar"><i style="width:'+Math.round(done/tot*100)+'%"></i></div><span>'+(R.pair===0?'Running both futures: year '+Math.ceil(Math.max(1,R.done)/12)+' of '+R.months/12:'Checking with different luck: year '+Math.ceil(Math.max(1,R.done)/12)+' of '+R.months/12)+'</span>';
+  if(R.pair===1&&DUEL.res&&!$('duel-res').dataset.shown){renderDuelResult();}}
+function renderDuelResult(){const el=$('duel-res');if(!el)return;const res=DUEL.res;if(!res){el.innerHTML='';delete el.dataset.shown;delete el.dataset.rid;return;}if(el.dataset.rid===res.id)return;el.dataset.rid=res.id;el.dataset.shown='1';
+  const keys=[['u','Unemployment'],A.M.zones?['rent','Typical rent']:['infl','Inflation'],['low','Lowest fifth: money left'],A.M.zones?['burden','Renters over 30% of income']:['gini','Inequality']];
+  el.innerHTML='<p class="dhead">'+duelHeadline(res)+'</p>'+
+    '<div class="dlegend"><span class="chip a"><i></i>Without</span><span class="chip b"><i></i>With '+esc(res.pr.l.toLowerCase())+'</span></div>'+
+    '<div class="dcharts">'+keys.map(([k,l])=>duelChart(res,k,l)).join('')+'</div>'+
+    '<div class="tblwrap"><table class="ind dtab"><thead><tr><th scope="col">After '+res.years+' years</th><th scope="col" class="num">Without</th><th scope="col" class="num">With</th><th scope="col" class="num">Difference</th><th scope="col" class="num" title="Does a second run with different luck agree?">Sure?</th></tr></thead><tbody>'+
+    res.rows.map(r=>{const cls=r.small||r.m.good===null?'':Math.sign(r.d)===r.m.good?'dg':'db';return'<tr><th scope="row">'+esc(r.m.l)+'</th><td class="num">'+r.m.fmt(r.a)+'</td><td class="num">'+r.m.fmt(r.b)+'</td><td class="num '+cls+'">'+(r.small?'about the same':r.m.dfmt(r.d))+'</td><td class="num">'+(r.agree===null?'<span class="muted">checking…</span>':r.small?'':r.agree?'✓':'<span class="muted" title="The second run disagrees: this could be luck">luck?</span>')+'</td></tr>';}).join('')+'</tbody></table></div>'+
+    (res.both?'<p class="note">Both runs start from this month with the same households. A ✓ means a second pair of runs with different luck moved the same way. Green is better for people, red worse; prices and population are neither.</p><div class="row">'+(B?'':'<button data-duel-adopt>Turn it on in my economy</button>')+'<button data-duel-fork>Watch it month by month (A and B)</button></div>':'');}
+function renderDuel(){const el=$('duel-card');if(!el||!A)return;const av=duelAvail(A.M);DUEL.k=av.some(p=>p.k===DUEL.pref)?DUEL.pref:av[0].k;const busy=!!DUEL.run;
+  if(!el.dataset.built){el.dataset.built='1';el.innerHTML='<h2>Compare two policies</h2><p class="note">Run this economy forward twice from today, once without a policy and once with it: same people, same luck. The gap between the two futures is what the policy does.</p>'+
+    '<div class="dctl"><label for="duel-k">Policy</label><select id="duel-k"></select><span class="seg dyears" role="group" aria-label="How far ahead"><button data-duel-y="2">2 years</button><button data-duel-y="5">5 years</button><button data-duel-y="10">10 years</button></span><button class="primary" id="duel-go">Run both futures</button></div>'+
+    '<div id="duel-prog" class="dprog" aria-live="polite"></div><div id="duel-res"></div>';
+    $('duel-k').addEventListener('change',e=>{DUEL.k=DUEL.pref=e.target.value;});$('duel-go').addEventListener('click',()=>{if(DUEL.run){DUEL.run=null;renderDuel();return;}const r=$('duel-res');if(r){r.innerHTML='';delete r.dataset.shown;delete r.dataset.rid;}duelStart();});}
+  const sel=$('duel-k'),opts=av.map(p=>'<option value="'+p.k+'"'+(p.k===DUEL.k?' selected':'')+'>'+esc(p.l)+'</option>').join('');if(sel.dataset.o!==opts){sel.innerHTML=opts;sel.dataset.o=opts;}
+  sel.disabled=busy;for(const b of el.querySelectorAll('[data-duel-y]')){b.setAttribute('aria-pressed',String(+b.dataset.duelY===DUEL.years));b.disabled=busy;}
+  $('duel-go').textContent=busy?'Stop':'Run both futures';
+  const pg=$('duel-prog');if(!busy&&pg)pg.innerHTML=DUEL.res?'':'<span class="muted">First results in about '+(DUEL.years<=2?'10':DUEL.years<=5?'25':'50')+' seconds on a laptop, then a second run with different luck checks them. The page keeps working meanwhile.</span>';
+  if(!busy)renderDuelResult();}
+document.addEventListener('click',e=>{const y=e.target.closest&&e.target.closest('[data-duel-y]');if(y&&!DUEL.run){DUEL.years=+y.dataset.duelY;renderDuel();return;}
+  if(e.target.closest&&e.target.closest('[data-duel-adopt]')&&DUEL.res&&!B){DUEL.res.pr.on(A.P);if(typeof syncControls==='function')syncControls();if(typeof say==='function')say(DUEL.res.pr.l+' is on in your economy. Press Play to watch it work.');dirty=true;renderAll();return;}
+  if(e.target.closest&&e.target.closest('[data-duel-fork]')&&DUEL.res&&!B){const pr=DUEL.res.pr;pr.off(A.P);if(typeof syncControls==='function')syncControls();$('b-compare').click();pr.on(B.P);if(typeof syncControls==='function')syncControls();if(typeof say==='function')say('A is without '+pr.l.toLowerCase()+', B is with it. Press Play and watch the lines split.');if(typeof etabGo==='function')etabGo('trends');dirty=true;renderAll();}});
 
 // ===== Shareable scenarios: a seed plus every policy change and shock rebuilds exactly the same economy =====
 let nextSeed=null; // seed for the next new economy (set when opening a shared code)
@@ -8844,6 +8996,7 @@ const ETABS=[
   {k:'trends',l:'Trends',ids:['charts'],note:'The big numbers month by month: output, prices, jobs, interest rates, inequality, rents, home prices, people and debt. Hover a chart to read any month; “Why?” explains what moves it.'},
   {k:'real',l:'Real life check',ids:['real-card'],note:'How this simulated economy compares with real figures for Chelsea, Boston and Massachusetts, with the source for each.'},
   {k:'win',l:'Who’s better off',ids:['win-card'],note:'Which households gained or lost since the start, your last policy change or the last shock. The best place to see what a policy did.'},
+  {k:'duel',l:'Compare policies',ids:['duel-card'],note:'Run the economy forward twice from today, without and with one policy, and see the difference in jobs, rents, evictions and who comes out ahead.'},
   {k:'money',l:'Where the money goes',ids:['flow-card','ind-card'],note:'This month’s money flows between households, businesses and government, and how jobs split across industries.'},
   {k:'people',l:'People and businesses',ids:['fam-card','hh-card','firm-card'],note:'Follow one family through the years, or look up any household or business to see its pay, rent, savings and story.'},
   {k:'places',l:'Places',ids:['place-card','zone-card','col-card'],note:'About the place you’re simulating: where the data comes from, the neighborhood you clicked on the map, and the colleges.'},
@@ -8884,7 +9037,8 @@ document.addEventListener('click',e=>{const u=e.target.closest&&e.target.closest
 
 // ---- light or dark, by the player's choice: "system" follows the device; the choice is remembered on this browser ----
 const TH_KEY='th-theme';
-function thGet(){try{const v=localStorage.getItem(TH_KEY);return v==='light'||v==='dark'?v:'system';}catch(e){return'system';}}
+// on the Corridor Pulse site, a light or dark choice made there carries over until you pick one here
+function thGet(){try{const v=localStorage.getItem(TH_KEY);if(v==='light'||v==='dark')return v;const cp=localStorage.getItem('cp-theme');return cp==='light'||cp==='dark'?cp:'system';}catch(e){return'system';}}
 function thIsDark(){const v=thGet();if(v!=='system')return v==='dark';try{return matchMedia('(prefers-color-scheme: dark)').matches;}catch(e){return false;}}
 function thApply(v){const r=document.documentElement;if(v==='light'||v==='dark')r.setAttribute('data-theme',v);else r.removeAttribute('data-theme');
   try{if(v==='system')localStorage.removeItem(TH_KEY);else localStorage.setItem(TH_KEY,v);}catch(e){}
@@ -10065,7 +10219,7 @@ function warm(){const pl=PLACES[place],P=Object.assign({},DEFAULTS);
   if(M.zones)for(const z of M.zones){z.movedIn=0;z.movedOut=0;z.displacedOut=0;z.yrDisplaced=0;z.rent0=z.rentU;}M.moves=[];
   const live=startMode==='live'?(nextLive||liveNumbers()):null;nextLive=null;if(live)applyLive(M,live);
   return{M,P,seed0:seed,log:[],lastP:JSON.stringify(P),size:sizeMult,live};}
-function reset(){fam=null;ghost=null;report=null;if($('report'))$('report').hidden=true;MAPM.sel=-1;MAPM.dots=null;A=warm();B=null;editing='A';checkpoints=[];logStart();step(A.M,A.P);checkpoint();followHH=null;followFirm=null;pickHH();pickFirm();updateCompareUI();renderRewind();dirty=true;renderAll();setTimeout(hideBuild,0);}
+function reset(){if(typeof DUEL!=='undefined'){DUEL.run=null;DUEL.res=null;}fam=null;ghost=null;report=null;if($('report'))$('report').hidden=true;MAPM.sel=-1;MAPM.dots=null;A=warm();B=null;editing='A';checkpoints=[];logStart();step(A.M,A.P);checkpoint();followHH=null;followFirm=null;pickHH();pickFirm();updateCompareUI();renderRewind();dirty=true;renderAll();setTimeout(hideBuild,0);}
 function logStart(){const L=A.live;A.M.events.unshift({t:0,txt:PLACES[place].name+': a new economy opens for business'+(L?', starting from today’s numbers: unemployment '+L.unemp.toFixed(1)+'% ('+L.labels.unemp+'), prices '+L.infl.toFixed(1)+'% higher than a year earlier ('+L.labels.infl+'), interest rate '+L.rate.toFixed(2)+'% and 30-year mortgages at '+L.mort.toFixed(2)+'% ('+L.labels.mort+')'+(L.energy!=null&&L.energy>=10?', and oil up '+Math.round(L.energy)+'% ('+L.labels.energy+'), so energy costs start high':''):''),kind:'good'});}
 function checkpoint(){const M=A.M;if(checkpoints.length&&checkpoints[checkpoints.length-1].t===M.t)return;checkpoints.push({t:M.t,data:serialize(M,true),P:Object.assign({},A.P)});if(checkpoints.length>(M.nh>2000?25:45))checkpoints.splice(1,1);renderRewind();}
 // ---------- charts ----------
@@ -10185,7 +10339,7 @@ function renderPlace(){const pl=PLACES[place],M=A.M;let h='<h2>'+esc(pl.name)+'<
     if(place==='chelsea'||place==='boston')h+='<p class="note"><button data-goto="corridor">See Chelsea and Boston on the map</button> <button data-goto="gb">See all of Greater Boston</button></p>';
     h+='<p class="note"><b style="color:var(--ink)">In the simulation now:</b> median take-home pay '+withScale(()=>fmt$(takeHome))+' a month, unemployment '+M.hist.unemp.at(-1).toFixed(1)+'%.</p><p class="note">'+esc(pl.note)+'</p><p class="note">Sources: '+pl.src.map(([t,u])=>'<a href="'+u+'" target="_blank" rel="noopener">'+esc(t)+'</a>').join(' · ')+'</p>';}
   $('place-card').innerHTML=h;}
-function renderAll(){if(typeof renderEcon==="function")renderEcon();renderChal();renderHall();renderGov();renderRep();applyMode();if(typeof renderRoleCharts==="function")renderRoleCharts();renderColleges();renderFam();renderInd();renderReportBar();renderValues();drawCharts();renderLog();renderHH();renderFirm();renderTable();renderPlace();$('mapcard').hidden=!A.M.zones;if(A.M.zones)syncMapPlace();$('transit-shocks').hidden=!A.M.zones;$('transit-policy').hidden=!A.M.zones;$('town-policy').hidden=!A.M.zones;$('p-dorms').hidden=!A.M.zones;$('p-housing').hidden=!A.M.zones;$('p-convert').hidden=!A.M.zones;$('p-override').hidden=!(A.M.net==='gb'||A.M.net==='ma');document.querySelectorAll('.gbonly').forEach(e=>e.hidden=!(A.M.net==='gb'||A.M.net==='ma'));if(!(A.M.net==='gb'||A.M.net==='ma')&&(MAPM.metric==='svc'||MAPM.metric==='school'))MAPM.metric='unemp';$('s-metric').value=MAPM.metric;renderTransitShocks();MAPM.viewKey=null;renderZoneCard();if(window.__onMapShown)window.__onMapShown();}
+function renderAll(){if(typeof renderEcon==="function")renderEcon();renderChal();renderHall();renderGov();renderRep();applyMode();if(typeof renderRoleCharts==="function")renderRoleCharts();renderColleges();renderFam();if(typeof renderDuel==='function')renderDuel();renderInd();renderReportBar();renderValues();drawCharts();renderLog();renderHH();renderFirm();renderTable();renderPlace();$('mapcard').hidden=!A.M.zones;if(A.M.zones)syncMapPlace();$('transit-shocks').hidden=!A.M.zones;$('transit-policy').hidden=!A.M.zones;$('town-policy').hidden=!A.M.zones;$('p-dorms').hidden=!A.M.zones;$('p-housing').hidden=!A.M.zones;$('p-convert').hidden=!A.M.zones;$('p-override').hidden=!(A.M.net==='gb'||A.M.net==='ma');document.querySelectorAll('.gbonly').forEach(e=>e.hidden=!(A.M.net==='gb'||A.M.net==='ma'));if(!(A.M.net==='gb'||A.M.net==='ma')&&(MAPM.metric==='svc'||MAPM.metric==='school'))MAPM.metric='unemp';$('s-metric').value=MAPM.metric;renderTransitShocks();MAPM.viewKey=null;renderZoneCard();if(window.__onMapShown)window.__onMapShown();}
 // ---------- controls ----------
 const SL=[['incomeTax','%'],['corpTax','%'],['gov','%'],['benefit','%'],['ubi','%'],['minWage','%']];
 function syncControls(){const br=cur(),P=br.P;for(const[k,u]of SL){$('c-'+k).value=P[k];$('o-'+k).textContent=P[k]+u;}
@@ -10338,7 +10492,7 @@ function frame(now){const dt=Math.min(0.25,(now-last)/1000);last=now;
     while(acc>=1&&n<10){advance();acc-=1;n++;if(performance.now()-t0>40){acc=Math.min(acc,1);restUntil=performance.now()+(performance.now()-t0);break;}}}
   uiAcc+=dt;if(dirty&&uiAcc>0.12){uiAcc=0;dirty=false;renderValues();drawCharts();renderLog();const br=cur();if(br.P.auto){$('o-rate').textContent=(br.M.r*100).toFixed(2)+'%';$('c-rate').value=br.M.r*100;}
     if(typeof polPanelRender==='function')polPanelRender();
-    slow+=1;if(slow%8===0){if(typeof renderEcon==='function')renderEcon();renderInd();renderColleges();renderReportBar();if(fam&&fam.events.length!==fam.shown){fam.shown=fam.events.length;renderFam(fam.expanded);}else drawSpark();renderHH();renderFirm();renderTable();renderPlace();renderZoneCard();renderHall();renderGov();renderRep();renderOfficeBar();if(typeof renderRoleCharts==="function")renderRoleCharts();if(!B)renderRewind();}}
+    slow+=1;if(slow%8===0){if(typeof renderEcon==='function')renderEcon();renderInd();renderColleges();renderReportBar();if(fam&&fam.events.length!==fam.shown){fam.shown=fam.events.length;renderFam(fam.expanded);}else{drawSpark();famMonth();}renderHH();renderFirm();renderTable();renderPlace();renderZoneCard();renderHall();renderGov();renderRep();renderOfficeBar();if(typeof renderRoleCharts==="function")renderRoleCharts();if(!B)renderRewind();}}
   if(A.M.zones)drawMap(now);
   requestAnimationFrame(frame);}
 if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',readTok);
@@ -10435,20 +10589,53 @@ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[da
   const onPulseSite = /^https?:$/.test(location.protocol) && /^\/simulator\//.test(location.pathname); // the simulator page on Corridor Pulse, any address
   const onGameSite = !onPulseSite && /(^|\.)athousandhouseholds\.(com|org)$/.test(host);
   const BASE = onPulseSite ? '' : onGameSite ? PULSE : null;
-  let pulse = null, ship = null, changes = null;
+  let pulse = null, ship = null, changes = null, world = null, home = null;
   window.__liveShip = () => ship;
   if (BASE !== null) {
     const poll = async (path, set) => { try { const r = await fetch(BASE + path); if (r.ok) set(await r.json()); } catch (e) {} };
     const pollPulse = () => poll('/api/pulse?days=1', (j) => { pulse = j; });
     const pollShip = () => poll('/api/shipping', (j) => { ship = j && j.shipping; relobby(); });
     const pollChanges = () => poll('/api/changes', (j) => { changes = (j && j.changes) || []; renderStrip(); relobby(); });
-    pollPulse(); pollShip(); pollChanges(); setInterval(pollPulse, 600000); setInterval(pollShip, 1800000); setInterval(pollChanges, 300000);
+    const pollWorld = () => poll('/api/world', (j) => { world = j && j.world; markWorld(); relobby(); });
+    const pollHome = () => poll('/api/home', (j) => { home = j && j.t ? j : null; markWorld(); relobby(); });
+    pollPulse(); pollShip(); pollChanges(); pollWorld(); pollHome(); setInterval(pollPulse, 600000); setInterval(pollShip, 1800000); setInterval(pollChanges, 300000); setInterval(pollWorld, 900000); setInterval(pollHome, 900000);
   }
   const SITE = onGameSite ? PULSE : '';
   const SHIP_URL = SITE + '/shipping.html';
 
   // ---- running a real-world scenario in the game ----
-  const shockLabel = (k) => k.startsWith('energy:') ? 'Energy costs up ' + Math.round(+k.split(':')[1] * 100) + '% (from Corridor Pulse)' : k === 'flood' ? '100-year coastal storm (from Corridor Pulse)' : 'Nor’easter (from Corridor Pulse)';
+  const WORLD_NAME = { redsea: 'Red Sea closed', warrisk: 'A wider war abroad', coldsnap: 'Cold snap, gas squeeze', lng: 'Everett LNG offline', portstrike: 'Port strike' };
+  const shockLabel = (k) => k.startsWith('energy:') ? 'Energy costs up ' + Math.round(+k.split(':')[1] * 100) + '% (from Corridor Pulse)' : WORLD_NAME[k] ? WORLD_NAME[k] + ' (from Corridor Pulse)' : k === 'flood' ? '100-year coastal storm (from Corridor Pulse)' : 'Nor’easter (from Corridor Pulse)';
+
+  // ---- world events: which of them the real world looks like right now ----
+  const CP = { hormuz: 'Hormuz', bab: 'Bab el-Mandeb', suez: 'Suez', panama: 'Panama' };
+  function worldSignals() {
+    const out = {};
+    const tr = (ship && ship.traffic) || {};
+    const red = ['bab', 'suez'].filter((k) => tr[k] && tr[k].status === 'disrupted');
+    if (red.length) out.redsea = 'Traffic at ' + red.map((k) => CP[k]).join(' and ') + ' is down sharply right now.';
+    const top = world && world.risk && world.risk[0], ratio = pulse && pulse.latest && pulse.latest.conflict && pulse.latest.conflict.ratio;
+    const hz = tr.hormuz && tr.hormuz.status === 'disrupted';
+    if (hz) out.warrisk = 'Shipping through Hormuz is down sharply right now.';
+    else if (ratio != null && ratio >= 1.5) out.warrisk = 'Conflict reporting is running ' + ratio.toFixed(1) + '× its weekly average.';
+    else if (top && top.score >= 80 && (top.d24 || 0) >= 8) out.warrisk = top.country + '’s risk score jumped to ' + top.score + ' in a day.';
+    const g = home && home.grid, wa = (home && home.winter && home.winter.alerts) || [], gd = home && home.garden;
+    const cold = wa.find((a) => /cold|chill|freez|winter storm|blizzard/i.test(a.event || ''));
+    if (g && g.oilPct >= 3) out.coldsnap = 'New England is burning oil for ' + g.oilPct + '% of its power right now.';
+    else if (cold) out.coldsnap = 'The weather service has a ' + cold.event + ' out for Chelsea.';
+    else if (gd && gd.tonightLevel === 'hard freeze' && new Date().getMonth() <= 2) out.coldsnap = 'A hard freeze is forecast for Chelsea tonight (' + gd.tonight + '°F).';
+    return out;
+  }
+  window.__liveWorld = worldSignals;
+  function markWorld() {
+    const box = document.getElementById('world-shocks'); if (!box) return;
+    const sig = worldSignals();
+    for (const b of box.querySelectorAll('[data-shock]')) {
+      const why = sig[b.dataset.shock]; b.classList.toggle('is-live', !!why);
+      let w = b.querySelector('.why'); if (why) { if (!w) { w = document.createElement('span'); w.className = 'why'; b.appendChild(w); } w.textContent = 'Live: ' + why; } else if (w) w.remove();
+    }
+  }
+  if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded', markWorld);
   const ready = () => typeof A !== 'undefined' && A && A.M && A.M.hh;
   function runShock(k) { const x = document.createElement('button'); x.dataset.shock = k; x.hidden = true; x.textContent = shockLabel(k); document.body.appendChild(x); x.click(); x.remove(); }
   // from the lobby: open the economy (Explore), then run the scenario once it's ready
@@ -10465,7 +10652,8 @@ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[da
   function activeShocks() {
     const out = [];
     for (const e of (changes || [])) { if (!e.sim || e.sim.startsWith('energy:') || Date.now() - Date.parse(e.t) > 2 * 864e5) continue; if (!out.includes(e.sim)) out.push(e.sim); }
-    return out.slice(0, 1); // one weather scenario at a time; oil comes in through today's numbers
+    const w = worldSignals(); for (const k of ['redsea', 'warrisk', 'coldsnap']) if (w[k] && out.length < 2 && !out.includes(k)) out.push(k);
+    return out.slice(0, 2); // one weather scenario and one world event at most; oil comes in through today's numbers
   }
   function playToday() {
     try {
@@ -10478,6 +10666,7 @@ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[da
     const bits = [];
     if (L) { bits.push('unemployment ' + L.unemp.toFixed(1) + '%', 'prices ' + (L.infl >= 0 ? '+' : '') + L.infl.toFixed(1) + '% over a year', 'mortgages at ' + L.mort.toFixed(2) + '%'); if (L.energy != null && L.energy >= 10) bits.push('oil up ' + Math.round(L.energy) + '%'); }
     if (sh.includes('flood')) bits.push('a coastal flood running'); if (sh.includes('storm')) bits.push('a nor’easter running');
+    for (const k of ['redsea', 'warrisk', 'coldsnap']) if (sh.includes(k)) bits.push(WORLD_NAME[k].toLowerCase() + ' running');
     if (typeof say === 'function') say('Chelsea today: ' + (bits.length ? bits.join(', ') : 'the latest real numbers') + '. Press Play to see where it goes.');
     setTimeout(() => { const el = document.getElementById('kpis'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 500);
   }
@@ -10522,8 +10711,9 @@ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[da
     const b = ship && ship.prices && ship.prices.brent;
     if (b && b.ch90 != null && b.ch90 >= 5 && !seen.has('energy')) { const amp = Math.min(2, b.ch90 / 100), k = 'energy:' + amp.toFixed(2);
       if (![...seen].some((x) => x.startsWith('energy:'))) out.push({ k, t: 'Oil is up ' + Math.round(b.ch90) + '% in three months', d: 'Brent crude is $' + b.value.toFixed(0) + ' a barrel. Play it as energy costs ' + Math.round(amp * 100) + '% higher for a year.' }); }
-    const down = ship && ship.traffic ? Object.entries(ship.traffic).filter(([, v]) => v && v.status === 'disrupted').map(([k]) => ({ hormuz: 'Hormuz', bab: 'Bab el-Mandeb', suez: 'Suez', panama: 'Panama' }[k])).filter(Boolean) : [];
-    if (down.length && out.length < 3) out.push({ k: 'energy:0.50', t: 'Shipping is down sharply at ' + down.slice(0, 2).join(' and '), d: 'What if it keeps up? Play it as energy costs half again higher for a year.' });
+    const W = worldSignals();
+    const WD = { redsea: 'Play it as the Red Sea staying closed: freight and fuel up, factory parts late for most of a year.', warrisk: 'Play it as a wider war: oil up 40%, travel and business investment pulling back.', coldsnap: 'Play it as a cold snap with a gas squeeze: energy up 60% for a winter.' };
+    for (const k of ['redsea', 'warrisk', 'coldsnap']) if (W[k] && out.length < 3 && !seen.has(k)) { seen.add(k); out.push({ k, t: W[k].replace(/ right now\.$/, '.').replace(/\.$/, ''), d: WD[k] }); }
     return out.slice(0, 3);
   }
   window.__liveLobby = () => {
@@ -10541,9 +10731,9 @@ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[da
 
   // A link from Chokepoint Watch like /simulator/#shock=energy:1.00 runs that energy shock once the economy is ready.
   let hash = ''; try { hash = decodeURIComponent(location.hash || ''); } catch (e) {}
-  { const m = /^#shock=(energy:\d+(?:\.\d+)?|flood|storm)$/.exec(hash); if (m) { const kind = m[1], amp = kind.startsWith('energy:') ? +kind.split(':')[1] : null; let tries = 0;
-    const LABEL = amp != null ? 'Energy costs up ' + Math.round(amp * 100) + '% (from Corridor Pulse)' : kind === 'flood' ? '100-year coastal storm (from Corridor Pulse)' : 'Nor’easter (from Corridor Pulse)';
-    const SAY = amp != null ? 'Energy costs are up ' + Math.round(amp * 100) + '% for a year, as set on Corridor Pulse. Press Play to watch prices, jobs and rents respond.' : kind === 'flood' ? 'A coastal flood is hitting the shore, as flagged on Corridor Pulse. Press Play to see homes, businesses and rents respond.' : 'A nor’easter is shutting the harbor and ferries, as flagged on Corridor Pulse. Press Play to watch the coast recover.';
+  { const m = /^#shock=(energy:\d+(?:\.\d+)?|flood|storm|redsea|warrisk|coldsnap|lng|portstrike)$/.exec(hash); if (m) { const kind = m[1], amp = kind.startsWith('energy:') ? +kind.split(':')[1] : null; let tries = 0;
+    const LABEL = shockLabel(kind);
+    const SAY = WORLD_NAME[kind] ? WORLD_NAME[kind] + ', as flagged on Corridor Pulse. Press Play to watch prices, jobs and rents respond.' : amp != null ? 'Energy costs are up ' + Math.round(amp * 100) + '% for a year, as set on Corridor Pulse. Press Play to watch prices, jobs and rents respond.' : kind === 'flood' ? 'A coastal flood is hitting the shore, as flagged on Corridor Pulse. Press Play to see homes, businesses and rents respond.' : 'A nor’easter is shutting the harbor and ferries, as flagged on Corridor Pulse. Press Play to watch the coast recover.';
     const go = () => {
       if (typeof A === 'undefined' || !A || !A.M || !A.M.hh) { if (++tries === 4 && typeof say === 'function') say('Pick Explore or a role to start; the scenario from Corridor Pulse runs as soon as the economy is ready.'); if (tries < 2400) setTimeout(go, 500); return; }
       const b = document.createElement('button'); b.dataset.shock = kind; b.hidden = true; b.textContent = LABEL; document.body.appendChild(b); b.click(); b.remove();

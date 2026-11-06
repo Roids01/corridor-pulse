@@ -37,8 +37,13 @@ const WHY={
  covid:'COVID-19 shut offices, restaurants and travel. Many people could not work, and spending on anything in person collapsed for months.',
  cliff:'With fewer 18-year-olds, colleges enroll fewer students and lose tuition, so they cut staff, and apartments near campus open up.',
  labboom:'Drug and research companies sell mostly outside the region. When they expand, they hire, fill lab space and set off a round of lab construction.',
- rail:'With no commuter rail, people in rail towns without a car had no good way to reach jobs in Boston.'};
-const SHOCK_SECTORS={cliff:['edu'],labboom:['prof','health'],travel:['air'],tourboom:['air','retail'],flood:['sea','retail'],techbust:['prof'],research:['health','edu'],fish:['sea'],wind:['sea','build'],storm:['sea','retail']};
+ rail:'With no commuter rail, people in rail towns without a car had no good way to reach jobs in Boston.',
+ redsea:'With the Red Sea closed, ships sailed around Africa: freight and fuel cost more, factories waited longer for parts, and prices rose for most of a year.',
+ warrisk:'A wider war abroad pushed oil up, and firms and travelers held back: less business investment, fewer visitors, higher prices.',
+ coldsnap:'A cold snap filled the gas pipelines, so New England burned oil for power and heat. Energy cost far more for a winter, squeezing households and firms.',
+ lng:'Without the Everett LNG terminal, New England lost its winter gas backstop, so energy cost more until supply caught up.',
+ portstrike:'With Conley Terminal and the fuel docks shut, port work stopped and goods and building materials backed up for a couple of months.'};
+const SHOCK_SECTORS={redsea:['make','sea'],warrisk:['air','prof'],portstrike:['sea','make'],lng:['sea'],cliff:['edu'],labboom:['prof','health'],travel:['air'],tourboom:['air','retail'],flood:['sea','retail'],techbust:['prof'],research:['health','edu'],fish:['sea'],wind:['sea','build'],storm:['sea','retail']};
 function realN(n){const pl=PLACES[place];if(!pl||!pl.realHH)return'';const v=Math.abs(n)*pl.realHH/A.M.nh;if(v<50)return'';const r=v>=1e6?(v/1e6).toFixed(1)+' million':v>=10000?Math.round(v/1000).toLocaleString('en-US')+',000':v>=1000?(Math.round(v/100)*100).toLocaleString('en-US'):Math.round(v/10)*10+'';return r;}
 const sgn=(v,d)=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(d===undefined?1:d);
 // two independent pairs (the real run and its shadow, plus a twin pair with different luck): an effect counts only when both pairs agree

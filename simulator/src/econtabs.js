@@ -4,6 +4,7 @@ const ETABS=[
   {k:'trends',l:'Trends',ids:['charts'],note:'The big numbers month by month: output, prices, jobs, interest rates, inequality, rents, home prices, people and debt. Hover a chart to read any month; “Why?” explains what moves it.'},
   {k:'real',l:'Real life check',ids:['real-card'],note:'How this simulated economy compares with real figures for Chelsea, Boston and Massachusetts, with the source for each.'},
   {k:'win',l:'Who’s better off',ids:['win-card'],note:'Which households gained or lost since the start, your last policy change or the last shock. The best place to see what a policy did.'},
+  {k:'duel',l:'Compare policies',ids:['duel-card'],note:'Run the economy forward twice from today, without and with one policy, and see the difference in jobs, rents, evictions and who comes out ahead.'},
   {k:'money',l:'Where the money goes',ids:['flow-card','ind-card'],note:'This month’s money flows between households, businesses and government, and how jobs split across industries.'},
   {k:'people',l:'People and businesses',ids:['fam-card','hh-card','firm-card'],note:'Follow one family through the years, or look up any household or business to see its pay, rent, savings and story.'},
   {k:'places',l:'Places',ids:['place-card','zone-card','col-card'],note:'About the place you’re simulating: where the data comes from, the neighborhood you clicked on the map, and the colleges.'},
