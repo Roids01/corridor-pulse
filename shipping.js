@@ -550,14 +550,6 @@
     $("#u-risk").textContent = (conv.length ? conv.length + " with 3+ warning signs · " : "") + "updated " + ago(WD.t);
   }
   $("#risklist") && $("#risklist").addEventListener("click", (e) => { const b = e.target.closest("[data-country]"); if (!b) return; const sel = $("#shade"); sel.value = "risk"; shade = "risk"; drawCountries(); applyZoom(); box.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" }); });
-  async function renderBrief() {
-    const el = $("#p-brief"); if (!el) return;
-    let B = null; try { const r = await fetch("/api/brief", { signal: AbortSignal.timeout(8000) }); if (r.ok) B = (await r.json()).brief; } catch (e) {}
-    if (!B || !B.text) { el.hidden = true; return; }
-    el.hidden = false; $("#brief-text").innerHTML = B.text.split(/\n\s*\n/).map((p) => `<p>${esc(p.trim())}</p>`).join("");
-    $("#u-brief").textContent = new Date(B.t).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit" }) + " · written by Claude from this site's data";
-  }
-  renderBrief(); setInterval(renderBrief, 30 * 6e4);
   $("#globe") && $("#globe").addEventListener("click", () => setGlobe(!globe));
   try { if (localStorage.getItem("gw-globe") === "1") setTimeout(() => setGlobe(true), 0); } catch (e) {}
   let DATA_W_META = null;
@@ -584,5 +576,7 @@
   layout(); renderAll(); load(); setInterval(load, 300000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
   if (location.hash === "#tour") setTimeout(startTour, 2500);
+  // wall mode: spin up the globe and run the tour
+  if (/[?&]wall\b/.test(location.search)) setTimeout(() => { box.scrollIntoView({ block: "start" }); if (!globe) setGlobe(true); startTour(); }, 2500);
   requestAnimationFrame(frame);
 })();

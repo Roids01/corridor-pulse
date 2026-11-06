@@ -66,9 +66,7 @@
       <button class="chip" id="l-mil" data-l="mil" aria-pressed="true"><i class="sw mil"></i>Military air</button>
       <label class="chip shade" for="shade">Shade <select id="shade"><option value="none">nothing</option><option value="adv">travel advisories</option><option value="risk">country risk score</option><option value="out">internet outages</option></select></label>
       <span class="spacer"></span>
-      <button class="chip act" id="globe" aria-pressed="false">◐ Globe</button>
-      <button class="chip act" id="tour" aria-pressed="false">▶ Tour</button>
-      <button class="chip act" id="reset">World view</button>
+      <span class="acts"><button class="chip act" id="globe" aria-pressed="false">◐ Globe</button><button class="chip act" id="tour" aria-pressed="false">▶ Tour</button><button class="chip act" id="reset">World view</button></span>
     </div>
     <div class="mapbox" id="mapbox">
       <svg id="smap" role="img" aria-label="World map of shipping lanes, chokepoints, live ships, incidents and storms"></svg>
@@ -88,7 +86,7 @@
   <h2 class="band">The world <span>Conflict, disasters, networks, markets</span></h2>
 
   <section class="panel span-12 brief" id="p-brief" hidden>
-    <div class="ph"><h2>Morning brief</h2><span class="upd" id="u-brief"></span></div>
+    <div class="ph"><h2 id="brief-h">Morning brief</h2><span class="seg" role="group" aria-label="Brief or weekly digest"><button data-brief="day" aria-pressed="true">Today</button><button data-brief="week" aria-pressed="false">This week</button></span><span class="upd" id="u-brief"></span></div>
     <div class="brief-text" id="brief-text"></div>
   </section>
 

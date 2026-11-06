@@ -6,9 +6,11 @@ A live command center for the Chelsea to Brigham Circle corridor, plus a global 
 
 | Panel | Source | Refresh |
 |---|---|---|
-| Commute boards (Route 111, Blue Line, Green Line E) | MBTA V3 API | 30 s |
+| Commute boards (Route 111, Blue Line, Green Line E), with how full each vehicle is when the MBTA reports it | MBTA V3 API | 30 s |
 | MBTA service alerts | MBTA V3 API | 60 s |
-| Weather, forecast and watches/warnings (Chelsea, Brigham Circle) | National Weather Service | 10 min |
+| Elevator and escalator outages at 21 corridor stations | MBTA V3 API | 5 min |
+| Weather, 12-hour temperature and rain strip, forecast and watches/warnings (Chelsea, Brigham Circle) | National Weather Service | 10 min |
+| Neighborhood air sensors (map layer and card) | PurpleAir, with `PURPLEAIR_API_KEY` | 30 min |
 | Air quality | Open-Meteo air quality API | 10 min |
 | Earthquakes M4.5+ (24 h) | USGS | 15 min |
 | Open natural events (wildfires, storms, volcanoes) | NASA EONET | 15 min |
@@ -139,22 +141,31 @@ The MBTA allows about 20 requests a minute without a key, which covers one perso
 1. Netlify → **Add new project → Import an existing project → GitHub** → pick `corridor-pulse`.
 2. Leave build settings blank and deploy. `netlify.toml` publishes the folder as-is.
 
-## Run it on a Raspberry Pi screen
+## Wall mode and keyboard shortcuts
 
-Open the Netlify address in Chromium in kiosk mode:
+Add `?wall` to any page address (or press **W**) for a wall screen: the header hides, the page scrolls itself section by section, and it moves on through the live dashboard (75 s), Global Watch with the spinning globe and chokepoint tour (150 s) and the civic guide (45 s), then starts over. A small tag in the corner counts down; **Esc** or **W** leaves.
 
-```
-chromium-browser --kiosk --noerrdialogs --disable-infobars https://YOUR-SITE.netlify.app
-```
+Shortcuts on every page: **1–5** switch pages, **W** wall mode, **F** full screen, **G** globe and **T** tour on Global Watch, **?** shows the list.
+
+## Weekly digest
+
+`netlify/functions/digest-write.mjs` runs Sunday mornings. It counts the week's changes by kind, lists the critical ones and the week's moves in Brent, the VIX and the top country risk score, and writes a short digest (with Claude when `ANTHROPIC_API_KEY` is set, otherwise a plain computed summary). It sits behind the **This week** button on the brief panel and goes to ntfy.
+
+## Neighborhood air (PurpleAir)
+
+Make a free account at develop.purpleair.com, create a read key, and add it in Netlify as `PURPLEAIR_API_KEY`. The local collector then reads outdoor sensors between Chelsea and Brigham Circle every 30 minutes, converts PM2.5 to the EPA air quality index (2024 breakpoints), and shows a map layer and a "Neighborhood air" card. Low-cost sensors run a little high next to official monitors.
+
+## Run it on a Raspberry Pi
+
+The `pi/` folder turns a Raspberry Pi into two things (full steps in `pi/README.md`):
+
+- **A wall screen.** `pi/kiosk.sh` opens the site in Chromium kiosk mode with `?wall`.
+- **A continuous ship stream.** `pi/ais-stream.mjs` keeps one aisstream.io connection open all day and posts the current ships to `/api/ingest` every minute, instead of the 15-minute samples Netlify can take. Set the same long random `INGEST_TOKEN` in Netlify and in `pi/.env`. While the Pi is posting, the Netlify ship sampler stands aside; if the Pi goes quiet for 5 minutes, Netlify takes over again. `pi/corridor-ais.service` runs it at boot with systemd.
 
 ## Roadmap
 
-- Boston 311 trends by neighborhood (data collected daily by GitHub Actions)
-- Bluebikes availability near your stops
 - Door-to-door commute time vs. a typical day
 - ACLED conflict events (needs an ACLED account)
-- Move AIS collection to the Raspberry Pi for a continuous stream instead of 15-minute samples
-- Telegram alerts for severe weather, transit disruptions and big earthquakes
 
 ## Development
 
