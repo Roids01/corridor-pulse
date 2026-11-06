@@ -5,7 +5,8 @@ import { ckanRows } from "./ckan.mjs";
 
 const settle = async (p) => { try { return { ok: true, v: await p }; } catch (e) { return { ok: false, err: String(e.message || e) }; } };
 async function getText(fetchFn, url, ms = 15000) {
-  const r = await fetchFn(url, { signal: AbortSignal.timeout(ms), headers: { "User-Agent": "corridor-pulse (personal civic dashboard)", Accept: "text/html,application/xhtml+xml" } });
+  // the city's site turns away requests that don't look like a browser
+  const r = await fetchFn(url, { signal: AbortSignal.timeout(ms), headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36 corridor-pulse/1.0", Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8", "Accept-Language": "en-US,en;q=0.9" } });
   if (!r.ok) throw new Error("HTTP " + r.status + " " + url.split("?")[0]);
   return r.text();
 }

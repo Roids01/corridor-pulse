@@ -31,6 +31,69 @@ export function parseGeo(j) {
   return out.length ? out.slice(0, 250) : null;
 }
 
+// GDELT retired the GEO API in 2026, so hotspots now come from GDELT 2.0's event files: every 15 minutes, a zipped
+// table of coded events with places and coordinates. We keep fights, assaults and mass violence (CAMEO root codes
+// 18, 19, 20) located at least to a province, and add them up over a rolling 24 hours.
+export const GDELT_LAST = "http://data.gdeltproject.org/gdeltv2/lastupdate.txt";
+export const GDELT_FILES = "http://data.gdeltproject.org/gdeltv2/";
+export function exportUrls(lastTxt, back = 0) {
+  const m = /(https?:\/\/\S+\/(\d{14})\.export\.CSV\.zip)/i.exec(String(lastTxt || "")); if (!m) return [];
+  const t0 = Date.UTC(+m[2].slice(0, 4), +m[2].slice(4, 6) - 1, +m[2].slice(6, 8), +m[2].slice(8, 10), +m[2].slice(10, 12));
+  const p = (n) => String(n).padStart(2, "0"), name = (ms) => { const d = new Date(ms); return `${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}${p(d.getUTCHours())}${p(d.getUTCMinutes())}00`; };
+  return Array.from({ length: back + 1 }, (_, i) => ({ url: GDELT_FILES + name(t0 - i * 9e5) + ".export.CSV.zip", t: t0 - i * 9e5 }));
+}
+// the first file in a zip archive (GDELT's hold exactly one), found through the central directory
+export function unzipFirst(buf, inflateRaw) {
+  const b = Buffer.from(buf); let e = -1;
+  for (let i = b.length - 22; i >= Math.max(0, b.length - 66000); i--) if (b.readUInt32LE(i) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw new Error("not a zip");
+  const cd = b.readUInt32LE(e + 16); if (b.readUInt32LE(cd) !== 0x02014b50) throw new Error("bad zip directory");
+  const method = b.readUInt16LE(cd + 10), size = b.readUInt32LE(cd + 20), off = b.readUInt32LE(cd + 42);
+  const start = off + 30 + b.readUInt16LE(off + 26) + b.readUInt16LE(off + 28), data = b.subarray(start, start + size);
+  return (method === 8 ? inflateRaw(data) : data).toString("utf8");
+}
+const VIOLENT = new Set(["18", "19", "20"]);
+export function parseEvents(csv) {
+  const agg = {};
+  for (const line of String(csv || "").split("\n")) {
+    const c = line.split("\t"); if (c.length < 61 || !VIOLENT.has(c[28])) continue;
+    if (c[51] === "1" || !c[51]) continue; // country-level only: too coarse to map
+    const lat = +c[56], lon = +c[57]; if (!isFinite(lat) || !isFinite(lon) || (lat === 0 && lon === 0)) continue;
+    const name = String(c[52] || "").slice(0, 80), k = name + "|" + lat.toFixed(1) + "," + lon.toFixed(1);
+    const a = (agg[k] = agg[k] || { name, lat: Math.round(lat * 100) / 100, lon: Math.round(lon * 100) / 100, n: 0, urls: [] });
+    a.n += Math.max(1, +c[33] || 1);
+    const u = String(c[60] || "").trim(); if (/^https?:/.test(u) && a.urls.length < 3 && !a.urls.includes(u)) a.urls.push(u);
+  }
+  return agg;
+}
+// keep 24 hours of runs: each run's counts by place, and each place's name, position and a few links
+export function mergeHot(acc, runs, now = Date.now()) {
+  const A = { runs: ((acc && acc.runs) || []).filter((r) => now - r.t < 24 * 36e5), places: (acc && acc.places) || {}, last: (acc && acc.last) || null };
+  for (const r of runs) {
+    if (now - r.t >= 24 * 36e5 || A.runs.some((x) => x.t === r.t)) continue;
+    const top = Object.entries(r.agg).sort((a, b) => b[1].n - a[1].n).slice(0, 300);
+    A.runs.push({ t: r.t, p: Object.fromEntries(top.map(([k, v]) => [k, v.n])) });
+    for (const [k, v] of top) { const pl = A.places[k] || { name: v.name, lat: v.lat, lon: v.lon, urls: [] }; for (const u of v.urls) if (pl.urls.length < 3 && !pl.urls.includes(u)) pl.urls.push(u); A.places[k] = pl; }
+    A.last = Math.max(A.last || 0, r.t);
+  }
+  const used = new Set(A.runs.flatMap((r) => Object.keys(r.p)));
+  for (const k of Object.keys(A.places)) if (!used.has(k)) delete A.places[k];
+  const tot = {}; for (const r of A.runs) for (const [k, n] of Object.entries(r.p)) tot[k] = (tot[k] || 0) + n;
+  const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return u; } };
+  const hotspots = Object.entries(tot).sort((a, b) => b[1] - a[1]).slice(0, 250).map(([k, n]) => { const p = A.places[k]; return { name: p.name, lat: p.lat, lon: p.lon, n, links: p.urls.map((u) => ({ url: u, title: host(u) })) }; });
+  return { acc: A, hotspots: hotspots.length ? hotspots : null };
+}
+async function fetchHot(fetchFn, acc, now) {
+  const { inflateRawSync } = await import("node:zlib");
+  const r = await fetchFn(GDELT_LAST, { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error("HTTP " + r.status + " " + GDELT_LAST);
+  // the first time, read the last two hours so the map isn't empty
+  const files = exportUrls(await r.text(), acc && acc.runs && acc.runs.length ? 2 : 7).filter((f) => !(acc && acc.runs || []).some((x) => x.t === f.t));
+  const got = await Promise.all(files.map(async (f) => { try { const x = await fetchFn(f.url, { signal: AbortSignal.timeout(15000) }); if (!x.ok) return null; return { t: f.t, agg: parseEvents(unzipFirst(await x.arrayBuffer(), inflateRawSync)) }; } catch (e) { return null; } }));
+  const ok = got.filter(Boolean); if (files.length && !ok.length) throw new Error("no event files");
+  return mergeHot(acc, ok, now);
+}
+export { fetchHot };
+
 // ---------- Disasters with an alert level (GDACS: UN and European Commission) ----------
 export const GDACS = "https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH";
 export const GDACS_TYPE = { EQ: "Earthquake", TC: "Tropical cyclone", FL: "Flood", VO: "Volcano", DR: "Drought", WF: "Wildfire", TS: "Tsunami" };
@@ -137,7 +200,7 @@ export async function collectWorld(fetchFn, prev = null, now = Date.now()) {
   const iq = new URLSearchParams({ from: String(Math.floor(now / 1000) - 24 * 3600), until: String(Math.floor(now / 1000)), entityType: "country" });
   const cosd = day(now - 120 * 864e5);
   const fast = await Promise.all([
-    settle(getJSON(fetchFn, GDELT_GEO, 15000)),
+    settle(fetchHot(fetchFn, (prev || {}).hotAcc, now)),
     settle(getJSON(fetchFn, GDACS + "?" + gq, 15000)),
     settle(getJSON(fetchFn, IODA + "?" + iq, 15000)),
     settle(getJSON(fetchFn, MIL, 15000))
@@ -151,7 +214,8 @@ export async function collectWorld(fetchFn, prev = null, now = Date.now()) {
   const P = prev || {};
   const out = {
     t: new Date(now).toISOString(),
-    hotspots: keep(fast[0], parseGeo, "gdelt geo", P.hotspots),
+    hotspots: keep(fast[0], (h) => h.hotspots, "gdelt events", P.hotspots),
+    hotAcc: fast[0].ok ? fast[0].v.acc : P.hotAcc || null,
     disasters: keep(fast[1], (j) => parseGdacs(j, now), "gdacs", P.disasters),
     outages: keep(fast[2], parseIoda, "ioda", P.outages),
     mil: keep(fast[3], parseMil, "adsb.lol", P.mil),

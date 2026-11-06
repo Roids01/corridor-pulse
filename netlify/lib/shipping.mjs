@@ -233,20 +233,25 @@ export async function collectShipping(fetchFn, prev = null, now = Date.now()) {
   const needBase = !prev || !prev.baseline || !Object.keys(prev.baseline).length || now - Date.parse(prev.baselineAt || 0) > 7 * 864e5;
   const cosd = iso(now - 400 * 864e5);
   const gq = encodeURIComponent(SHIP_QUERY);
+  // PortWatch and NGA publish once a day and throttle busy callers, so ask them every 6 hours
+  const P0 = prev || {}, age = (t) => (t ? now - Date.parse(t) : Infinity);
+  const needPw = age(P0.seriesAt) > 6 * 36e5 || !P0.series || !Object.keys(P0.series).length, needAsam = age(P0.asamAt) > 6 * 36e5 || !(P0.asam && P0.asam.length);
+  const skip = Promise.resolve({ ok: true, v: null, skipped: true });
   const [pw, base, asam, nhc, eon, news, gat, ...px] = await Promise.all([
-    settle(fetchPortwatch(fetchFn, 120, now)),
+    needPw ? settle(fetchPortwatch(fetchFn, 120, now)) : skip,
     needBase ? settle(fetchBaseline(fetchFn)) : Promise.resolve({ ok: true, v: null }),
-    settle(getJSON(fetchFn, ASAM, 12000)),
+    needAsam ? settle(getJSON(fetchFn, ASAM, 15000)) : skip,
     settle(getJSON(fetchFn, NHC, 8000)),
     settle(getJSON(fetchFn, EONET_STORMS, 10000)),
-    settle(getJSON(fetchFn, `https://api.gdeltproject.org/api/v2/doc/doc?query=${gq}&mode=artlist&format=json&maxrecords=75&timespan=3d&sort=datedesc`, 10000)),
+    settle(getJSON(fetchFn, `https://api.gdeltproject.org/api/v2/doc/doc?query=${gq}&mode=artlist&format=json&maxrecords=75&timespan=3d&sort=datedesc`, 15000)),
     settle(getDecoded(fetchFn, GATUN)),
     ...PRICES.map((p) => settle(getText(fetchFn, `https://fred.stlouisfed.org/graph/fredgraph.csv?id=${p.fred}&cosd=${cosd}`)))
   ]);
   const keep = (r, f, name, old) => { if (r.ok) { try { const v = f(r.v); if (v != null) return v; } catch (e) { errors.push(name + ": parse"); return old ?? null; } } else errors.push(name + ": " + r.err); return old ?? null; };
 
   const baseline = needBase ? keep(base, (v) => (Object.keys(v).length ? v : null), "portwatch baseline", prev && prev.baseline) || {} : prev.baseline;
-  const series = keep(pw, (rows) => { const g = groupSeries(rows); return Object.keys(g).length ? g : null; }, "portwatch", prev && prev.series) || {};
+  const series = pw.skipped ? P0.series || {} : keep(pw, (rows) => { const g = groupSeries(rows); return Object.keys(g).length ? g : null; }, "portwatch", prev && prev.series) || {};
+  const seriesAt = !pw.skipped && pw.ok ? new Date(now).toISOString() : P0.seriesAt || null, asamAt = !asam.skipped && asam.ok ? new Date(now).toISOString() : P0.asamAt || null;
   const traffic = {};
   for (const c of CHOKEPOINTS) traffic[c.id] = trafficStatus(series[c.id], (baseline || {})[c.id]);
   const prices = {};
@@ -257,7 +262,8 @@ export async function collectShipping(fetchFn, prev = null, now = Date.now()) {
     baseline: baseline || {}, baselineAt: needBase && base.ok && base.v && Object.keys(base.v).length ? new Date(now).toISOString() : (prev && prev.baselineAt) || null,
     series: Object.fromEntries(Object.entries(series).map(([k, v]) => [k, v.slice(-120)])),
     traffic, prices,
-    asam: keep(asam, (j) => parseAsam(j, 180, now), "asam", prev && prev.asam) || [],
+    asam: asam.skipped ? P0.asam || [] : keep(asam, (j) => parseAsam(j, 180, now), "asam", prev && prev.asam) || [],
+    seriesAt, asamAt,
     news: keep(news, filterShipNews, "gdelt shipping", prev && prev.news) || [],
     storms,
     gatun: keep(gat, parseGatun, "gatun lake", prev && prev.gatun),
