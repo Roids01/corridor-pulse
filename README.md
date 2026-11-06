@@ -43,10 +43,15 @@ How it works, how to build and test it, and where every number comes from: [simu
 | Attacks, piracy and suspicious approaches | NGA anti-shipping activity messages | hourly |
 | Shipping headlines, tagged by chokepoint | GDELT Project | hourly |
 | Tropical storms | NOAA National Hurricane Center, NASA EONET | hourly |
+| Gatun Lake level (Panama Canal water) | Panama Canal Authority | hourly |
 
 The map's "typical flows" are drawn to scale with each route's usual volume; they aren't live. Each chokepoint has two labels: **traffic**, measured from PortWatch, and **risk**, a written note in `netlify/lib/shipping.mjs` (`CHOKEPOINTS`). Update the notes and `RISK_AS_OF` there when the picture changes.
 
+The headline sentence, the ledger and the **Tour** are sorted with the most disrupted chokepoint first. **Tour** (or `shipping.html#tour`, handy for a Pi kiosk) glides from chokepoint to chokepoint every 12 seconds with a big caption. *Ships in view · 7 days* charts the live-ship samples per chokepoint, and *Boston Harbor right now* lists the ships between the Mystic, Chelsea Creek and the outer harbor.
+
 The *From Hormuz to Chelsea Creek* panel follows a price move from a chokepoint to NY Harbor wholesale prices, the terminals on Chelsea Creek, home heating bills and Logan, plus the Everett LNG terminal. *Run it in A Thousand Households* opens the simulator with an energy shock (`/simulator/#shock=energy:1.00`), and the simulator's live box offers today's oil move as a shock too.
+
+**In the game.** `simulator/src/live.js` reads `/api/pulse` and `/api/shipping` on this site and, on athousandhouseholds.com, from `https://roidswarroom.netlify.app` (both APIs send CORS headers for athousandhouseholds.com and .org only). With it, *Start from today's numbers* also starts with an energy shock when Brent is up 10% or more over 90 days, the live box shows oil prices and disrupted chokepoints, and a city manager may face **Heating bills come due** in winter while energy costs are high (worded with the real NY Harbor price when it's available).
 
 **Collectors.** `netlify/functions/shipping-collect.mjs` (hourly at :47) saves blob `shipping`; `netlify/functions/ais-collect.mjs` (every 15 minutes) listens to aisstream.io for 18 seconds and saves `ais`, `ais-types` and `ais-history`. `netlify/functions/shipping.mjs` serves them at `/api/shipping`.
 

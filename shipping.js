@@ -1,4 +1,4 @@
-// Chokepoint Watch: map, ledger, prices, incidents, storms and the Chelsea Creek panel.
+// Chokepoint Watch: map, tour, ledger, prices, Chelsea Creek, ship trends, Boston Harbor, incidents, weather and water.
 // Data comes from /api/shipping (netlify/functions/shipping.mjs), refreshed every 5 minutes.
 (() => {
   "use strict";
@@ -9,21 +9,25 @@
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const ago = (t) => { const m = Math.round((Date.now() - (typeof t === "number" ? t : Date.parse(t))) / 6e4); if (!isFinite(m)) return ""; if (m < 60) return m + " min ago"; if (m < 2880) return Math.round(m / 60) + " h ago"; return Math.round(m / 1440) + " days ago"; };
   const day = (t) => new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-  const pct = (v, dp = 0) => (v == null || !isFinite(v) ? "—" : (v >= 0 ? "+" : "") + v.toFixed(dp) + "%");
+  const pct = (v, dp = 0) => (v == null || !isFinite(v) ? "—" : (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(dp) + "%");
+  const ic = (name, color) => `<svg class="ic"${color ? ` style="color:${color}"` : ""} aria-hidden="true"><use href="#i-${name}"/></svg>`;
 
-  // ---- clocks ----
   const tick = () => { const d = new Date(); $("#clock-utc").textContent = d.toISOString().slice(11, 16); $("#clock-local").textContent = d.toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }); };
   tick(); setInterval(tick, 15000);
 
-  // ---- built-in places so the map draws even before the data arrives ----
+  // Built-in places so the map draws before the data arrives.
   const FALLBACK = [
     ["hormuz", "Strait of Hormuz", [56.45, 26.55]], ["malacca", "Strait of Malacca", [100.8, 2.9]], ["bab", "Bab el-Mandeb", [43.4, 12.6]],
     ["suez", "Suez Canal", [32.55, 30.4]], ["cape", "Cape of Good Hope", [18.5, -35.2]], ["panama", "Panama Canal", [-79.7, 9.1]],
     ["taiwan", "Taiwan Strait", [119.6, 24.2]], ["turkish", "Turkish Straits", [29.05, 41.1]], ["danish", "Danish Straits", [11.0, 55.6]],
     ["gibraltar", "Strait of Gibraltar", [-5.6, 35.95]], ["dover", "Dover Strait", [1.45, 51.0]]
   ].map(([id, name, at]) => ({ id, name, at }));
+  const SHORT = { hormuz: "Hormuz", malacca: "Malacca", bab: "Bab el-Mandeb", suez: "Suez", cape: "the Cape", panama: "Panama", taiwan: "the Taiwan Strait", turkish: "the Turkish Straits", danish: "the Danish Straits", gibraltar: "Gibraltar", dover: "Dover" };
+  const CARGO = { hormuz: ["oil"], malacca: ["oil", "box"], bab: ["oil", "box"], suez: ["box", "oil"], cape: ["box", "oil", "grain"], panama: ["box", "grain", "oil"], taiwan: ["box"], turkish: ["grain", "oil"], danish: ["oil"], gibraltar: ["box"], dover: ["box"] };
   const STATUS_LABEL = { normal: "Normal traffic", reduced: "Reduced traffic", disrupted: "Traffic down sharply", surge: "Traffic surging", nodata: "No traffic data" };
   const RISK_LABEL = { normal: "Low risk", watch: "Watch", high: "High risk" };
+  const SEV = { disrupted: 0, reduced: 1, surge: 2, nodata: 4, normal: 5 };
+  const factIcon = (label) => (/oil|lng|condensate|tanker/i.test(label) ? "oil" : /container/i.test(label) ? "box" : /grain|wheat/i.test(label) ? "grain" : /helium/i.test(label) ? "chip" : "ship");
 
   // ---- typical flows: [lon, lat] waypoints; weight sets ship count; mix splits ships by cargo ----
   const W = {
@@ -57,6 +61,7 @@
   const COLOR = { oil: css("--oil"), box: css("--box"), bulk: css("--bulk") };
   const AIS_COLOR = { tanker: css("--oil"), cargo: css("--box"), passenger: css("--ship-other"), other: css("--ship-other"), unknown: css("--ship-other") };
   const ST_COLOR = { normal: css("--ok"), reduced: css("--warn"), disrupted: css("--crit"), surge: css("--cyan"), nodata: css("--muted") };
+  const KIND_LABEL = { tanker: "Tanker", cargo: "Cargo", passenger: "Passenger", other: "Other", unknown: "Not yet identified" };
   const layers = { flow: true, ais: true, inc: true, storm: true };
 
   LANES.forEach((l) => {
@@ -74,7 +79,7 @@
   const projection = d3.geoNaturalEarth1().rotate([-20, 0]), path = d3.geoPath(projection);
   const g = svg.append("g");
   const gGrat = g.append("path").attr("class", "grat"), gLand = g.append("path").attr("class", "land");
-  const gLanes = g.append("g"), gStorm = g.append("g"), gInc = g.append("g"), gCp = g.append("g");
+  const gLanes = g.append("g"), gFlow = g.append("g"), gStorm = g.append("g"), gInc = g.append("g"), gCp = g.append("g");
   let land = null, transform = d3.zoomIdentity, Wd = 0, Ht = 0, current = null;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   let DATA = null, CPS = FALLBACK;
@@ -91,24 +96,28 @@
     drawLanes(); drawCps(); drawIncidents(); drawStorms(); applyZoom();
   }
   function drawLanes() {
-    gLanes.selectAll("path").data(LANES).join("path").attr("class", "lane").attr("d", (l) => path(l.geo)).attr("stroke", (l) => COLOR[l.main]).style("display", layers.flow ? null : "none");
+    gLanes.selectAll("path").data(LANES).join("path").attr("class", "lane").attr("d", (l) => path(l.geo)).attr("stroke", (l) => COLOR[l.main]);
+    gFlow.selectAll("path").data(LANES).join("path").attr("class", "flow").attr("d", (l) => path(l.geo)).attr("stroke", (l) => COLOR[l.main]).style("animation-duration", (l, i) => (5 + (i % 4)) + "s");
+    gLanes.style("display", layers.flow ? null : "none"); gFlow.style("display", layers.flow ? null : "none");
   }
-  const statusOf = (id) => (DATA && DATA.shipping && DATA.shipping.traffic && DATA.shipping.traffic[id] ? DATA.shipping.traffic[id].status : "nodata");
+  const trafficOf = (id) => (DATA && DATA.shipping && DATA.shipping.traffic ? DATA.shipping.traffic[id] : null);
+  const statusOf = (id) => (trafficOf(id) ? trafficOf(id).status : "nodata");
   function drawCps() {
     const sel = gCp.selectAll("g.cp").data(CPS, (d) => d.id).join((enter) => {
       const e = enter.append("g").attr("class", "cp").attr("tabindex", 0).attr("role", "button");
-      e.append("circle").attr("class", "pulse"); e.append("circle").attr("class", "ring").attr("r", 7); e.append("circle").attr("class", "core").attr("r", 3.2);
-      e.append("text").attr("class", "lbl").attr("x", 10).attr("y", 3.5);
-      e.on("click", (ev, d) => focusCp(d.id)).on("keydown", (ev, d) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); focusCp(d.id); } });
+      e.append("circle").attr("class", "halo").attr("r", 12); e.append("circle").attr("class", "pulse"); e.append("circle").attr("class", "ring").attr("r", 7); e.append("circle").attr("class", "core").attr("r", 3.2);
+      e.append("text").attr("class", "lbl").attr("x", 11).attr("y", 3.5);
+      e.on("click", (ev, d) => { stopTour(); focusCp(d.id); }).on("keydown", (ev, d) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); stopTour(); focusCp(d.id); } });
       return e;
     });
     sel.attr("aria-label", (d) => d.name + ", " + STATUS_LABEL[statusOf(d.id)]);
     sel.select("text").text((d) => d.name.replace(/^Strait of /, "").replace(/ Straits?$/, "").toUpperCase());
+    sel.select(".halo").attr("fill", (d) => ST_COLOR[statusOf(d.id)]);
     sel.select(".pulse").attr("stroke", (d) => ST_COLOR[statusOf(d.id)]).style("display", (d) => (["normal", "nodata"].includes(statusOf(d.id)) ? "none" : null));
     sel.select(".ring").attr("stroke", (d) => ST_COLOR[statusOf(d.id)]);
     sel.select(".core").attr("fill", (d) => ST_COLOR[statusOf(d.id)]);
   }
-  function showTip(ev, html) { tip.innerHTML = html; tip.hidden = false; const r = box.getBoundingClientRect(); const x = ev.clientX - r.left, y = ev.clientY - r.top; tip.style.left = Math.min(Wd - 290, x + 12) + "px"; tip.style.top = Math.max(4, y - 40) + "px"; }
+  function showTip(ev, html) { tip.innerHTML = html; tip.hidden = false; const r = box.getBoundingClientRect(); const x = ev.clientX - r.left, y = ev.clientY - r.top; tip.style.left = Math.max(4, Math.min(Wd - 290, x + 12)) + "px"; tip.style.top = Math.max(4, y - 40) + "px"; }
   const hideTip = () => { tip.hidden = true; };
   function drawIncidents() {
     const list = (DATA && DATA.shipping && DATA.shipping.asam) || [];
@@ -125,13 +134,15 @@
   }
   function applyZoom() {
     g.attr("transform", transform); const k = transform.k;
-    gLand.attr("stroke-width", .6 / k); gGrat.attr("stroke-width", .5 / k); gLanes.selectAll("path").attr("stroke-width", 1.1 / k);
+    gLand.attr("stroke-width", .6 / k); gGrat.attr("stroke-width", .5 / k);
+    gLanes.selectAll("path").attr("stroke-width", 1.1 / k);
+    gFlow.selectAll("path").attr("stroke-width", 1.4 / k).attr("stroke-dasharray", `${3 / k} ${17 / k}`).style("opacity", k > 5 ? .35 : 1);
     gCp.selectAll("g.cp").attr("transform", (d) => { const p = projection(d.at); return `translate(${p[0]},${p[1]}) scale(${1 / k})`; });
     gInc.selectAll("rect").attr("transform", (d) => { const p = projection([d.lon, d.lat]); return `translate(${p[0]},${p[1]}) scale(${1 / k}) rotate(45) translate(-3,-3)`; });
-    gStorm.selectAll("path").attr("stroke-width", 1.2 / k);
+    gStorm.selectAll("path").attr("stroke-width", 1.2 / k).attr("stroke-dasharray", `${3 / k} ${3 / k}`);
     gStorm.selectAll("circle").attr("transform", (d) => { const p = projection([d.lon, d.lat]); return `translate(${p[0]},${p[1]}) scale(${1 / k})`; });
   }
-  const zoom = d3.zoom().scaleExtent([1, 40]).on("zoom", (ev) => { transform = ev.transform; applyZoom(); hideTip(); });
+  const zoom = d3.zoom().scaleExtent([1, 40]).on("zoom", (ev) => { transform = ev.transform; applyZoom(); hideTip(); if (ev.sourceEvent) stopTour(); });
   svg.call(zoom).on("dblclick.zoom", null);
 
   let last = performance.now();
@@ -141,18 +152,18 @@
     ctx.setTransform(dpr * transform.k, 0, 0, dpr * transform.k, dpr * transform.x, dpr * transform.y);
     const k = transform.k;
     if (layers.flow) {
-      const rad = 1.8 / k, fade = k > 6 ? .35 : 1;
+      const rad = 1.8 / k, fade = k > 6 ? .3 : 1;
       for (const l of LANES) for (const s of l.ships) {
         if (!reduce) { s.t += s.dir * s.speed * dt * (.35 / l.total); if (s.t > 1) s.t -= 1; if (s.t < 0) s.t += 1; }
         const p = projection(posOn(l, s.t)); if (!p) continue;
         ctx.fillStyle = COLOR[s.kind]; ctx.globalAlpha = .85 * fade; ctx.beginPath(); ctx.arc(p[0], p[1], rad, 0, 6.283); ctx.fill();
-        ctx.globalAlpha = .16 * fade; ctx.beginPath(); ctx.arc(p[0], p[1], rad * 2.6, 0, 6.283); ctx.fill();
+        ctx.globalAlpha = .16 * fade; ctx.beginPath(); ctx.arc(p[0], p[1], rad * 2.8, 0, 6.283); ctx.fill();
       }
     }
     const ships = layers.ais && DATA && DATA.ais ? DATA.ais.ships : null;
     if (ships) {
       const r = Math.max(.6, 2.2 / Math.sqrt(k)) / Math.sqrt(k);
-      ctx.globalAlpha = .95; ctx.strokeStyle = css("--bg");
+      ctx.globalAlpha = .95;
       for (const s of ships) {
         const p = projection([s.lon, s.lat]); if (!p) continue;
         ctx.fillStyle = AIS_COLOR[s.k] || AIS_COLOR.other;
@@ -167,50 +178,33 @@
     requestAnimationFrame(frame);
   }
 
-  // ---- ledger and detail ----
-  function spark(series, baseline, color) {
-    if (!series || series.length < 2) return '<p class="fig">No daily counts yet</p>';
-    const vals = series.map((r) => r.n), max = Math.max(...vals, baseline || 0) * 1.1 || 1, n = vals.length;
-    const x = (i) => (i / (n - 1)) * 200, y = (v) => 36 - (v / max) * 34;
+  // ---- shared pieces ----
+  function spark(vals, opts = {}) {
+    if (!vals || vals.length < 2) return "";
+    const { base = null, color = css("--amber"), w = 200, h = 38, low = null, area = true } = opts;
+    const lo = opts.min != null ? opts.min : 0, max = Math.max(...vals, base || 0, low || 0) * (opts.min != null ? 1.002 : 1.1) || 1, n = vals.length;
+    const x = (i) => (i / (n - 1)) * w, y = (v) => h - 2 - ((v - lo) / (max - lo || 1)) * (h - 4);
     const d = vals.map((v, i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1)).join("");
-    return `<svg class="spark" viewBox="0 0 200 38" preserveAspectRatio="none" aria-hidden="true"><path class="ar" fill="${color}" d="${d}L200 38L0 38Z"/><path class="ln" stroke="${color}" d="${d}"/>${baseline ? `<line class="base" x1="0" x2="200" y1="${y(baseline).toFixed(1)}" y2="${y(baseline).toFixed(1)}"/>` : ""}</svg>`;
+    const hl = (v, cls) => `<line class="${cls}" x1="0" x2="${w}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/>`;
+    return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">${area ? `<path class="ar" fill="${color}" d="${d}L${w} ${h}L0 ${h}Z"/>` : ""}<path class="ln" stroke="${color}" d="${d}"/>${base ? hl(base, "base") : ""}${low ? hl(low, "lowline") : ""}</svg>`;
   }
-  const trafficLine = (tr) => (tr ? `<b>${tr.last7}</b> ships/day${tr.vsBase != null ? ` · ${pct((tr.vsBase - 1) * 100)} vs. 2023` : ""}` : "No traffic data yet");
-  function renderLedger() {
-    const S = DATA && DATA.shipping, A = DATA && DATA.ais;
-    $("#ledger").innerHTML = CPS.map((c) => {
-      const tr = S && S.traffic && S.traffic[c.id], st = tr ? tr.status : "nodata", live = A && A.boxes && A.boxes[c.id];
-      return `<button class="cpcard ${st}" data-cp="${c.id}" aria-current="${current === c.id}">
-        <b>${esc(c.name)}</b>
-        <span class="pills"><span class="pill ${st}">${STATUS_LABEL[st]}</span>${c.risk ? `<span class="pill ${c.risk}">${RISK_LABEL[c.risk]}</span>` : ""}</span>
-        <span class="fig">${trafficLine(tr)}</span>
-        ${spark(S && S.series && S.series[c.id], tr && tr.baseline, ST_COLOR[st])}
-        <span class="fig">${tr ? "Through " + day(tr.latest + "T12:00:00Z") : ""}${live ? `${tr ? " · " : ""}${live.seen} ships in view now` : ""}</span>
-      </button>`;
-    }).join("");
-    $("#u-ledger").textContent = S ? "Updated " + ago(S.t) : "";
+  const sortedCps = () => CPS.slice().sort((a, b) => (SEV[statusOf(a.id)] - SEV[statusOf(b.id)]) || ((b.risk === "high") - (a.risk === "high")) || ((b.risk === "watch") - (a.risk === "watch")));
+  const cargoIcons = (id) => (CARGO[id] || []).map((c) => ic(c === "grain" ? "grain" : c, c === "oil" ? COLOR.oil : c === "box" ? COLOR.box : COLOR.bulk)).join("");
+  const aisSeries = (id) => ((DATA && DATA.aisHistory) || []).map((r) => (r.c || {})[id]).filter((v) => v != null);
+
+  // ---- headline ----
+  function renderThesis() {
+    const S = DATA && DATA.shipping; const el = $("#thesis");
+    if (!S) { el.textContent = DATA === null ? "Reading the world's sea lanes…" : "The live data isn't in yet. Typical flows are shown below."; return; }
+    const down = CPS.filter((c) => statusOf(c.id) === "disrupted").map((c) => SHORT[c.id] || c.name);
+    const low = CPS.filter((c) => statusOf(c.id) === "reduced").map((c) => SHORT[c.id] || c.name);
+    const b = S.prices && S.prices.brent;
+    const list = (a) => (a.length > 1 ? a.slice(0, -1).join(", ") + " and " + a[a.length - 1] : a[0]);
+    let txt = down.length ? `Traffic is <span class="bad">down sharply</span> at ${esc(list(down))}` : low.length ? `Traffic is <em>below normal</em> at ${esc(list(low))}` : "Traffic is moving normally through the major chokepoints";
+    if (low.length && down.length) txt += `, and below normal at ${esc(list(low))}`;
+    if (b) txt += `. Brent is <em>$${b.value.toFixed(0)}</em>, ${pct(b.ch30, 0)} in a month`;
+    el.innerHTML = txt + ".";
   }
-  $("#ledger").addEventListener("click", (e) => { const b = e.target.closest("[data-cp]"); if (b) { focusCp(b.dataset.cp); box.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" }); } });
-  function renderDetail() {
-    const c = CPS.find((x) => x.id === current);
-    $("#detail").classList.toggle("idle", !c);
-    if (!c) { $("#detail").innerHTML = `<h3>World view</h3><p>Tap a chokepoint to zoom in. Drag to pan; scroll or pinch to zoom. Close in, live ships show their heading.</p>`; return; }
-    const S = DATA && DATA.shipping, tr = S && S.traffic && S.traffic[c.id], st = tr ? tr.status : "nodata", live = DATA && DATA.ais && DATA.ais.boxes && DATA.ais.boxes[c.id];
-    const rows = [];
-    if (tr) { rows.push(["Ships/day, last 7 days", tr.last7]); if (tr.baseline) rows.push(["2023 average", tr.baseline]); if (tr.vsPrev != null) rows.push(["vs. previous 4 weeks", pct((tr.vsPrev - 1) * 100)]); }
-    if (live) rows.push(["In view now (AIS)", `${live.seen} · ${live.tanker} tankers · ${live.cargo} cargo`]);
-    for (const f of c.facts || []) rows.push(f);
-    $("#detail").innerHTML = `<h3>${esc(c.name)} <span class="pill ${st}">${STATUS_LABEL[st]}</span>${c.risk ? `<span class="pill ${c.risk}">${RISK_LABEL[c.risk]}</span>` : ""}</h3>
-      ${c.riskNote ? `<p>${esc(c.riskNote)}</p>` : ""}<dl class="kv">${rows.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl>`;
-  }
-  function focusCp(id) {
-    const c = CPS.find((x) => x.id === id); if (!c) return;
-    current = id; renderDetail(); renderLedger();
-    const p = projection(c.at), k = Wd < 640 ? 9 : 8;
-    svg.transition().duration(reduce ? 0 : 900).call(zoom.transform, d3.zoomIdentity.translate(Wd / 2, Ht * .35).scale(k).translate(-p[0], -p[1]));
-  }
-  $("#reset").addEventListener("click", () => { current = null; renderDetail(); renderLedger(); svg.transition().duration(reduce ? 0 : 700).call(zoom.transform, d3.zoomIdentity); });
-  document.querySelectorAll(".chip[data-l]").forEach((b) => b.addEventListener("click", () => { const k = b.dataset.l; layers[k] = !layers[k]; b.setAttribute("aria-pressed", layers[k]); drawLanes(); drawIncidents(); drawStorms(); applyZoom(); }));
 
   // ---- strip ----
   function renderStrip() {
@@ -218,33 +212,89 @@
     const tr = S ? Object.values(S.traffic || {}).filter(Boolean) : [];
     const bad = tr.filter((t) => t.status === "disrupted").length, low = tr.filter((t) => t.status === "reduced").length;
     const inc90 = S ? (S.asam || []).filter((a) => Date.now() - a.t < 90 * 864e5).length : null;
+    const gat = S && S.gatun;
     const cell = (k, v, s, cls) => `<div class="stat ${cls || ""}"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
-    const px = (p, dp, pre = "$") => (p ? pre + p.value.toFixed(dp) : "—");
+    const px = (p, dp) => (p ? "$" + p.value.toFixed(dp) : "—");
     $("#strip").innerHTML = [
       cell("Chokepoints", tr.length ? `${bad} down · ${low} low` : "—", tr.length ? `of ${tr.length} with data` : "Waiting for data", bad ? "crit" : low ? "warn" : tr.length ? "ok" : ""),
-      cell("Brent crude", px(P.brent, 2), P.brent ? pct(P.brent.ch30, 1) + " in 30 days" : "", P.brent && P.brent.ch30 > 10 ? "warn" : ""),
-      cell("Heating oil (NY Harbor)", px(P.heat, 2), P.heat ? pct(P.heat.ch30, 1) + " in 30 days" : "", P.heat && P.heat.ch30 > 10 ? "warn" : ""),
+      cell(ic("oil", COLOR.oil) + " Brent crude", px(P.brent, 2), P.brent ? pct(P.brent.ch30, 1) + " in 30 days" : "", P.brent && P.brent.ch30 > 10 ? "warn" : ""),
+      cell(ic("oil", COLOR.oil) + " Heating oil", px(P.heat, 2), P.heat ? "NY Harbor · " + pct(P.heat.ch30, 1) : "", P.heat && P.heat.ch30 > 10 ? "warn" : ""),
+      cell(ic("water") + " Gatun Lake", gat ? gat.ft.toFixed(1) + " ft" : "—", gat ? (gat.status === "low" ? "Low: Panama limits likely" : gat.status === "watch" ? "Near the low mark" : "Panama water is fine") : "Panama Canal water", gat ? (gat.status === "low" ? "crit" : gat.status === "watch" ? "warn" : "ok") : ""),
       cell("Incidents at sea", inc90 ?? "—", "last 90 days (NGA)", inc90 > 10 ? "warn" : ""),
-      cell("Storms", S ? S.storms.length : "—", S ? (S.storms.length ? S.storms.slice(0, 2).map((s) => s.name).join(", ") : "none active") : "", S && S.storms.some((s) => s.wind >= 64) ? "warn" : ""),
-      cell("Live ships", A ? A.ships.length : "—", A ? "sampled " + ago(A.t) : DATA && DATA.aisStatus && DATA.aisStatus.error ? "feed error" : "AIS key not set", A ? "ok" : "")
+      cell(ic("ship") + " Live ships", A ? A.ships.length : "—", A ? "sampled " + ago(A.t) : DATA && DATA.aisStatus && DATA.aisStatus.error ? "feed error" : "waiting for the first sample", A ? "ok" : "")
     ].join("");
   }
 
-  // ---- prices ----
-  function priceSpark(p) {
-    const v = p.pts.slice(-90).map((x) => x[1]); if (v.length < 2) return "";
-    const lo = Math.min(...v), hi = Math.max(...v), r = hi - lo || 1, n = v.length;
-    const d = v.map((y, i) => (i ? "L" : "M") + ((i / (n - 1)) * 120).toFixed(1) + " " + (34 - ((y - lo) / r) * 30).toFixed(1)).join("");
-    return `<svg class="spark" viewBox="0 0 120 38" preserveAspectRatio="none" aria-hidden="true"><path class="ln" stroke="${css("--amber")}" d="${d}"/></svg>`;
+  // ---- ledger and detail ----
+  const trafficLine = (tr) => (tr ? `<b>${tr.last7}</b> ships/day${tr.vsBase != null ? ` · ${pct((tr.vsBase - 1) * 100)} vs. 2023` : ""}` : "No traffic data yet");
+  function renderLedger() {
+    const S = DATA && DATA.shipping, A = DATA && DATA.ais;
+    $("#ledger").innerHTML = sortedCps().map((c) => {
+      const tr = trafficOf(c.id), st = tr ? tr.status : "nodata", live = A && A.boxes && A.boxes[c.id];
+      const extra = c.id === "panama" && S && S.gatun ? ` · Gatun ${S.gatun.ft.toFixed(1)} ft` : "";
+      return `<button class="cpcard ${st}" data-cp="${c.id}" aria-current="${current === c.id}">
+        <span class="hd"><b>${esc(c.name)}</b><span class="cargo">${cargoIcons(c.id)}</span></span>
+        <span class="pills"><span class="pill ${st}">${STATUS_LABEL[st]}</span>${c.risk ? `<span class="pill ${c.risk}">${RISK_LABEL[c.risk]}</span>` : ""}</span>
+        <span class="fig">${trafficLine(tr)}</span>
+        ${S && S.series && S.series[c.id] ? spark(S.series[c.id].map((r) => r.n), { base: tr && tr.baseline, color: ST_COLOR[st] }) : ""}
+        <span class="fig">${tr ? "Through " + day(tr.latest + "T12:00:00Z") : ""}${live ? `${tr ? " · " : ""}${live.seen} ships in view` : ""}${extra}</span>
+      </button>`;
+    }).join("");
+    $("#u-ledger").textContent = S ? "Updated " + ago(S.t) : "";
   }
+  $("#ledger").addEventListener("click", (e) => { const b = e.target.closest("[data-cp]"); if (b) { stopTour(); focusCp(b.dataset.cp); box.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" }); } });
+  function renderDetail() {
+    const d = $("#detail"), c = CPS.find((x) => x.id === current);
+    d.classList.toggle("idle", !c);
+    if (!c) { d.innerHTML = `<h3>World view</h3><p>Tap a chokepoint to zoom in. Drag to pan; scroll or pinch to zoom. Close in, live ships show their heading.</p>`; return; }
+    const S = DATA && DATA.shipping, tr = trafficOf(c.id), st = tr ? tr.status : "nodata", live = DATA && DATA.ais && DATA.ais.boxes && DATA.ais.boxes[c.id];
+    const rows = [];
+    if (tr) { rows.push(["ship", "Ships/day, last 7 days", tr.last7]); if (tr.baseline) rows.push(["ship", "2023 average", tr.baseline]); if (tr.vsPrev != null) rows.push(["ship", "vs. previous 4 weeks", pct((tr.vsPrev - 1) * 100)]); }
+    if (live) rows.push(["ship", "In view now", `${live.seen} · ${live.tanker} tankers · ${live.cargo} cargo`]);
+    if (c.id === "panama" && S && S.gatun) rows.push(["water", "Gatun Lake", S.gatun.ft.toFixed(1) + " ft"]);
+    for (const f of c.facts || []) rows.push([factIcon(f[0]), f[0], f[1]]);
+    const a7 = aisSeries(c.id);
+    d.innerHTML = `<button class="close" id="detail-close">Close</button><h3>${esc(c.name)}</h3>
+      <div class="pills"><span class="pill ${st}">${STATUS_LABEL[st]}</span>${c.risk ? `<span class="pill ${c.risk}">${RISK_LABEL[c.risk]}</span>` : ""}</div>
+      ${c.riskNote ? `<p>${esc(c.riskNote)}</p>` : ""}<dl class="kv">${rows.map(([i, a, b]) => `<div><dt>${ic(i)}${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl>
+      ${S && S.series && S.series[c.id] ? spark(S.series[c.id].map((r) => r.n), { base: tr && tr.baseline, color: ST_COLOR[st], h: 30 }) : ""}
+      ${a7.length > 2 ? `<p>Ships in view, last 7 days</p>${spark(a7, { color: css("--cyan"), h: 30 })}` : ""}`;
+    const cl = $("#detail-close"); if (cl) cl.addEventListener("click", resetView);
+  }
+  function caption(c) {
+    const el = $("#caption"); if (!c) { el.hidden = true; return; }
+    const tr = trafficOf(c.id), st = tr ? tr.status : "nodata";
+    const big = tr && tr.vsBase != null && st !== "normal" ? `${esc((SHORT[c.id] || c.name).replace(/^the /, ""))} <em>${pct((tr.vsBase - 1) * 100)}</em>` : esc(c.name);
+    const f = (c.facts || [])[0];
+    el.innerHTML = `<div class="big">${big}</div><div class="small">${esc(STATUS_LABEL[st])}${f ? " · " + esc(f[0]) + ": " + esc(f[1]) : ""}</div>`;
+    el.hidden = false; el.classList.remove("in"); void el.offsetWidth; el.classList.add("in");
+  }
+  function focusCp(id, dur) {
+    const c = CPS.find((x) => x.id === id); if (!c) return;
+    current = id; renderDetail(); renderLedger();
+    const p = projection(c.at), k = Wd < 640 ? 9 : 7;
+    svg.transition().duration(reduce ? 0 : dur || 900).call(zoom.transform, d3.zoomIdentity.translate(Wd < 640 ? Wd / 2 : Wd * .6, Ht * (Wd < 640 ? .32 : .42)).scale(k).translate(-p[0], -p[1]));
+  }
+  function resetView() { stopTour(); current = null; caption(null); renderDetail(); renderLedger(); svg.transition().duration(reduce ? 0 : 700).call(zoom.transform, d3.zoomIdentity); }
+  $("#reset").addEventListener("click", resetView);
+  document.querySelectorAll(".chip[data-l]").forEach((b) => b.addEventListener("click", () => { const k = b.dataset.l; layers[k] = !layers[k]; b.setAttribute("aria-pressed", layers[k]); drawLanes(); drawIncidents(); drawStorms(); applyZoom(); }));
+
+  // ---- tour: glide through the chokepoints, most disrupted first ----
+  let tourTimer = null, tourIdx = 0;
+  function tourStep() { const list = sortedCps(); const c = list[tourIdx % list.length]; tourIdx++; focusCp(c.id, 2200); caption(c); tourTimer = setTimeout(tourStep, 12000); }
+  function startTour() { if (tourTimer) return; $("#tour").setAttribute("aria-pressed", "true"); $("#tour").textContent = "■ Stop tour"; tourIdx = 0; tourStep(); }
+  function stopTour() { if (!tourTimer) return; clearTimeout(tourTimer); tourTimer = null; $("#tour").setAttribute("aria-pressed", "false"); $("#tour").textContent = "▶ Tour"; caption(null); }
+  $("#tour").addEventListener("click", () => (tourTimer ? stopTour() : startTour()));
+
+  // ---- prices ----
   function renderPrices() {
     const S = DATA && DATA.shipping, meta = (DATA && DATA.meta && DATA.meta.prices) || [];
     if (!S) { $("#prices").innerHTML = '<p class="muted">Price data isn’t available yet.</p>'; return; }
     $("#prices").innerHTML = meta.map((m) => {
       const p = S.prices[m.id]; if (!p) return `<div class="price"><div><div class="k">${esc(m.name)}</div><div class="v">—</div></div></div>`;
-      const c = (v) => `<span class="${v > 0 ? "up" : "down"}">${pct(v, 1)}</span>`;
-      return `<div class="price"><div><div class="k">${esc(m.name)}</div><div class="v">$${p.value.toFixed(m.dp)} <small>${esc(m.unit)}</small></div>
-        <div class="ch">${c(p.ch30)} 30d · ${c(p.ch90)} 90d · ${c(p.ch365)} 1y <span class="muted">· ${day(p.date + "T12:00:00Z")}</span></div></div>${priceSpark(p)}</div>`;
+      const c = (v) => `<span class="${v > 0 ? "up" : "down"}">${pct(v, 1)}</span>`, v = p.pts.slice(-90).map((x) => x[1]);
+      return `<div class="price"><div><div class="k">${ic(m.id === "gas" ? "chip" : "oil", m.id === "gas" ? css("--ink") : COLOR.oil)}${esc(m.name)}</div><div class="v">$${p.value.toFixed(m.dp)} <small>${esc(m.unit)}</small></div>
+        <div class="ch">${c(p.ch30)} 30d · ${c(p.ch90)} 90d · ${c(p.ch365)} 1y <span class="muted">· ${day(p.date + "T12:00:00Z")}</span></div></div>${spark(v, { min: Math.min(...v), w: 120, area: false })}</div>`;
     }).join("");
     $("#u-prices").textContent = "Updated " + ago(S.t);
   }
@@ -257,9 +307,10 @@
     let then = null; for (const x of p.pts) { if (x[0] <= cut) then = x[1]; else break; } return then == null ? null : p.value - then;
   }
   function renderLocal() {
+    if (document.activeElement && document.activeElement.id === "gal") return; // don't redraw under someone typing
     const S = DATA && DATA.shipping, P = (S && S.prices) || {}, A = DATA && DATA.ais, harbor = A && A.boxes && A.boxes.boston;
     const v = (p, dp, unit) => (p ? `<span class="live">$${p.value.toFixed(dp)}${unit}</span> (${pct(p.ch30, 1)} in 30 days)` : '<span class="live">—</span>');
-    const hz = S && S.traffic && S.traffic.hormuz;
+    const hz = trafficOf("hormuz");
     $("#local").innerHTML = `<ol class="chain">
       <li><div><b>A chokepoint tightens</b><p>About a fifth of the world's oil passes Hormuz.${hz ? ` Last week: <span class="live">${hz.last7}</span> ships a day.` : ""} When traffic drops or insurance jumps, crude prices move first. Brent today: ${v(P.brent, 2, "/bbl")}.</p></div></li>
       <li><div><b>New York Harbor sets the wholesale price</b><p>Heating oil and diesel for New England are priced off NY Harbor: ${v(P.heat, 3, "/gal")}. Jet fuel: ${v(P.jet, 3, "/gal")}.</p></div></li>
@@ -277,7 +328,32 @@
     const p = DATA && DATA.shipping && DATA.shipping.prices && DATA.shipping.prices.heat, d = heatDelta(p, 90), el = $("#calc-out"); if (!el) return;
     if (d == null) { el.textContent = "Waiting for the heating oil price."; return; }
     const amt = d * gallons;
-    el.innerHTML = `Wholesale heating oil moved <span class="${d > 0 ? "up" : "down"}">${d >= 0 ? "+" : "−"}$${Math.abs(d).toFixed(2)}/gal</span> over 90 days: about <span class="${amt > 0 ? "up" : "down"}">${amt >= 0 ? "+" : "−"}$${Math.abs(amt).toFixed(0)}</span> on a ${gallons}-gallon winter before dealer margins and taxes.`;
+    el.innerHTML = `Wholesale heating oil moved <span class="${d > 0 ? "up" : "down"}">${d >= 0 ? "+" : "−"}$${Math.abs(d).toFixed(2)}/gal</span> over 90 days: about <span class="${amt > 0 ? "up" : "down"}">${amt >= 0 ? "+" : "−"}$${Math.abs(amt).toFixed(0)}</span> on a ${gallons}-gallon winter, before dealer margins and taxes.`;
+  }
+
+  // ---- ship trends and Boston Harbor ----
+  function renderTrends() {
+    const H = (DATA && DATA.aisHistory) || [];
+    if (H.length < 3) { $("#trends7").innerHTML = `<p class="muted">${DATA && DATA.ais ? "The 7-day lines fill in as the sampler runs every 15 minutes." : "Waiting for the first live-ship samples."}</p>`; $("#u-trends").textContent = ""; return; }
+    $("#trends7").innerHTML = sortedCps().map((c) => {
+      const s = aisSeries(c.id); if (!s.length) return "";
+      const now = s[s.length - 1], avg = s.reduce((a, b) => a + b, 0) / s.length;
+      return `<button class="t7" data-cp="${c.id}"><span class="k">${esc(c.name)}</span><span class="v">${now} <small>now · avg ${avg.toFixed(0)}</small></span>${spark(s, { color: css("--cyan"), h: 28, w: 150 })}</button>`;
+    }).join("");
+    $("#u-trends").textContent = `${H.length} samples since ${day(H[0].t)}`;
+  }
+  $("#trends7").addEventListener("click", (e) => { const b = e.target.closest("[data-cp]"); if (b) { stopTour(); focusCp(b.dataset.cp); box.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" }); } });
+  function renderHarbor() {
+    const A = DATA && DATA.ais, el = $("#harbor");
+    if (!A) { el.innerHTML = '<p class="muted">Live ships appear here once the aisstream.io sampler has run.</p>'; return; }
+    const ships = A.ships.filter((s) => s.box === "boston").sort((a, b) => ({ tanker: 0, cargo: 1, passenger: 2, other: 3, unknown: 4 }[a.k] - { tanker: 0, cargo: 1, passenger: 2, other: 3, unknown: 4 }[b.k]) || (b.sog || 0) - (a.sog || 0));
+    const b = A.boxes.boston || { seen: 0, tanker: 0, cargo: 0, moving: 0 };
+    const a7 = aisSeries("boston");
+    el.innerHTML = `<div class="harbor-sum"><div><span class="k">Ships</span><span class="v">${b.seen}</span></div><div><span class="k">${ic("oil", COLOR.oil)} Tankers</span><span class="v">${b.tanker}</span></div><div><span class="k">${ic("box", COLOR.box)} Cargo</span><span class="v">${b.cargo}</span></div><div><span class="k">Under way</span><span class="v">${b.moving}</span></div></div>
+      ${a7.length > 2 ? spark(a7, { color: css("--cyan"), h: 30 }) : ""}
+      ${ships.length ? `<div class="tbl"><table><thead><tr><th>Ship</th><th>Type</th><th>Speed</th></tr></thead><tbody>${ships.slice(0, 14).map((s) => `<tr><td class="n">${esc(s.n || "MMSI " + s.m)}</td><td><span class="kind">${ic(s.k === "tanker" ? "oil" : s.k === "cargo" ? "box" : "ship", AIS_COLOR[s.k])}${KIND_LABEL[s.k] || s.k}</span></td><td>${s.sog == null ? "—" : s.sog < 0.5 ? "At anchor or berth" : s.sog.toFixed(1) + " kn"}</td></tr>`).join("")}</tbody></table></div>` : '<p class="muted">No ships reported in the harbor in the last sample.</p>'}
+      <p class="note">Ships between the Mystic River, Chelsea Creek and the outer harbor in the last sample. A ship's type shows once it has broadcast its details, which takes a few samples.</p>`;
+    $("#u-harbor").textContent = "Sampled " + ago(A.t);
   }
 
   // ---- incidents ----
@@ -290,21 +366,27 @@
     $("#u-inc").textContent = "Updated " + ago(S.t);
   }
 
-  // ---- storms and simulator ----
-  function renderStorms() {
-    const S = DATA && DATA.shipping;
+  // ---- weather and water ----
+  function renderWeather() {
+    const S = DATA && DATA.shipping, G = S && S.gatun;
+    $("#gatun").innerHTML = !G ? `<p class="muted">${S ? "The Panama Canal Authority's lake levels aren't in yet." : "Not available yet."}</p>` :
+      `<div class="gatun"><div><div class="v">${G.ft.toFixed(1)} <small>ft</small> <span class="pill ${G.status}">${G.status === "low" ? "Low" : G.status === "watch" ? "Watch" : "Normal"}</span></div>
+        <div class="s">${G.ch30 != null ? (G.ch30 >= 0 ? "Up " : "Down ") + Math.abs(G.ch30).toFixed(1) + " ft in 30 days" : ""}${G.yearAgo != null ? ` · ${G.yearAgo.toFixed(1)} ft a year ago` : ""} · ${day(G.date + "T12:00:00Z")}</div>
+        <div class="s">The lake fills the canal's locks. Around ${G.low} ft the canal cut daily transits and how deep ships could load in 2023–24.</div></div>
+        ${spark(G.pts.map((p) => p[1]), { min: Math.min(G.low - 1, ...G.pts.map((p) => p[1])), low: G.low, color: css("--cyan"), w: 160, h: 56 })}</div>`;
     $("#storms").innerHTML = !S ? '<li class="muted">Not available yet.</li>' : (S.storms || []).map((s) => `<li><span><b>${esc(s.name)}</b>${s.wind ? " · " + s.wind + " kt" : ""}</span><span class="meta">${s.lat.toFixed(1)}°, ${s.lon.toFixed(1)}° · ${esc(s.src)}${s.t ? " · " + esc(ago(s.t)) : ""}</span></li>`).join("") || '<li class="muted">No active tropical storms.</li>';
     if (S) $("#u-storm").textContent = "Updated " + ago(S.t);
   }
+
+  // ---- simulator ----
   function renderSim() {
-    const b = DATA && DATA.shipping && DATA.shipping.prices && DATA.shipping.prices.brent, out = [];
-    if (b && b.ch90 != null && b.ch90 >= 5) out.push([Math.min(2, b.ch90 / 100), "Today's oil market", `Brent is ${pct(b.ch90, 0)} over 90 days. Run that rise through the economy for a year.`]);
-    else if (b && b.ch90 != null) out.push(null, `Brent is ${pct(b.ch90, 0)} over 90 days, so there's no real price shock to run right now.`);
-    out.push([0.5, "Red Sea stays shut", "Hypothetical: energy costs up about half for a year."]);
-    out.push([1, "Hormuz closes", "Hypothetical: energy costs double for a year."]);
-    out.push([1.5, "Hormuz and the Red Sea both shut", "Hypothetical: energy costs up 150% for a year."]);
-    let note = "";
-    $("#simgo").innerHTML = out.map((x, i) => { if (x === null) return ""; if (typeof x === "string") { note = `<p class="note">${esc(x)}</p>`; return ""; } return `<a href="/simulator/#shock=energy:${x[0].toFixed(2)}"><b>${esc(x[1])}</b><span>${esc(x[2])}</span></a>`; }).join("") + note;
+    const b = DATA && DATA.shipping && DATA.shipping.prices && DATA.shipping.prices.brent, cards = [];
+    if (b && b.ch90 != null && b.ch90 >= 5) cards.push({ amp: Math.min(2, b.ch90 / 100), t: "Today's oil market", d: `Brent is ${pct(b.ch90, 0)} over 90 days. Run that rise through the economy for a year.` });
+    cards.push({ amp: 0.5, t: "Red Sea stays shut", d: "Energy costs up about half for a year.", hyp: true });
+    cards.push({ amp: 1, t: "Hormuz closes", d: "Energy costs double for a year.", hyp: true });
+    cards.push({ amp: 1.5, t: "Hormuz and the Red Sea shut", d: "Energy costs up 150% for a year.", hyp: true });
+    const note = b && b.ch90 != null && b.ch90 < 5 ? `<p class="note">Brent is ${pct(b.ch90, 0)} over 90 days, so there's no real price shock to run right now.</p>` : "";
+    $("#simgo").innerHTML = cards.map((c) => `<a class="${c.hyp ? "hyp" : ""}" href="/simulator/#shock=energy:${c.amp.toFixed(2)}"><span class="tag">${c.hyp ? "Hypothetical" : "From today's prices"}</span><b>${esc(c.t)}</b><span class="amt">+${Math.round(c.amp * 100)}%</span><span>${esc(c.d)}</span></a>`).join("") + note;
   }
 
   // ---- load ----
@@ -312,19 +394,20 @@
     if (DATA && DATA.meta && DATA.meta.chokepoints) CPS = DATA.meta.chokepoints;
     $("#risk-asof").textContent = DATA && DATA.meta ? new Date(DATA.meta.riskAsOf + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "—";
     drawCps(); drawIncidents(); drawStorms(); applyZoom();
-    renderStrip(); renderLedger(); renderDetail(); renderPrices(); renderLocal(); renderIncidents(); renderStorms(); renderSim();
+    renderThesis(); renderStrip(); renderLedger(); renderDetail(); renderPrices(); renderLocal(); renderTrends(); renderHarbor(); renderIncidents(); renderWeather(); renderSim();
     const S = DATA && DATA.shipping, A = DATA && DATA.ais;
-    $("#u-map").textContent = A ? `${A.ships.length} live ships · sampled ${ago(A.t)}` : S ? "Live ships: add an aisstream.io key to turn this on" : "";
+    $("#u-map").textContent = A ? `${A.ships.length} live ships · sampled ${ago(A.t)}` : S ? "Live ships appear after the first 15-minute sample" : "";
     $("#u-map").classList.toggle("err", !S);
     $("#live-dot").classList.toggle("stale", !S || Date.now() - Date.parse(S.t) > 3 * 36e5);
   }
   async function load() {
     try { const r = await fetch("/api/shipping", { signal: AbortSignal.timeout(12000) }); if (!r.ok) throw new Error("HTTP " + r.status); DATA = await r.json(); }
-    catch (e) { if (!DATA) { $("#u-map").textContent = "Couldn't reach the shipping data. Showing typical flows only."; $("#u-map").classList.add("err"); } }
+    catch (e) { if (!DATA) { DATA = DATA || undefined; $("#u-map").textContent = "Couldn't reach the shipping data. Showing typical flows only."; $("#u-map").classList.add("err"); } }
     renderAll();
   }
   new ResizeObserver(layout).observe(box);
   layout(); renderAll(); load(); setInterval(load, 300000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+  if (location.hash === "#tour") setTimeout(startTour, 2500);
   requestAnimationFrame(frame);
 })();

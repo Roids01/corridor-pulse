@@ -36,16 +36,17 @@ export const CORE = [
   "hhmoney.js",             // a household's month in dollars
   "ui.js"                   // the dashboard; starts everything
 ];
-const SITE_ONLY = ["site.js"]; // street map, live MBTA, live Corridor Pulse data
+const SITE_ONLY = ["site.js"]; // street map and live MBTA
+const LIVE = ["live.js"]; // live Corridor Pulse data: on the site, on athousandhouseholds.com, nowhere else
 
 const bundle = (files) => "\n<script>\n(() => {\n'use strict';\n" + files.map(src).join("\n") + "\n})();\n</script>\n";
 const page = src("page.html");
 
-export function buildStandalone() { return page + bundle(CORE); }
+export function buildStandalone() { return page + bundle([...CORE, ...LIVE]); }
 
 // one complete HTML file for any web host: saves go to the browser, feedback to the address or form set in TH_CONFIG at the top
 export function buildPortable() {
-  const all = page + bundle(CORE);
+  const all = page + bundle([...CORE, ...LIVE]);
   const title = all.match(/<title>.*?<\/title>/)[0];
   let body = all.replace(title, "");
   const style = body.match(/<style>[\s\S]*?<\/style>/)[0];
@@ -61,7 +62,7 @@ export function buildPortable() {
 }
 
 export function buildSite() {
-  const all = page + bundle([...CORE, ...SITE_ONLY]);
+  const all = page + bundle([...CORE, ...SITE_ONLY, ...LIVE]);
   const title = all.match(/<title>.*?<\/title>/)[0];
   let body = all.replace(title, "");
   const style = body.match(/<style>[\s\S]*?<\/style>/)[0];
