@@ -25,9 +25,17 @@ export function parseAcled(j) {
   const pts = ev.slice().sort((a, b) => b.dead - a.dead || (a.d < b.d ? 1 : -1)).slice(0, 1500);
   return { n: ev.length, dead: ev.reduce((s, e) => s + e.dead, 0), latest, countries, events: pts };
 }
+// ACLED explains refusals in the body ("Your account is restricted to ... the Data Export Tool"); keep that text
+export function acledMessage(txt) {
+  try { const j = JSON.parse(txt); const m = j.message || j.error || (j.messages && j.messages[0]) || (j.data && j.data.message); return m ? String(typeof m === "string" ? m : m.message || JSON.stringify(m)).replace(/\s+/g, " ").slice(0, 220) : ""; }
+  catch (e) { return String(txt || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 160); }
+}
 export async function collectAcled(fetchFn, env, now = Date.now()) {
   const tok = await acledToken(fetchFn, env.ACLED_EMAIL, env.ACLED_PASSWORD);
-  const j = await getJSON(fetchFn, acledUrl(now), 60000, { Authorization: "Bearer " + tok });
+  const r = await fetchFn(acledUrl(now), { signal: AbortSignal.timeout(60000), headers: { Accept: "application/json", Authorization: "Bearer " + tok, "User-Agent": "corridor-pulse (personal dashboard)" } });
+  const txt = await r.text();
+  if (!r.ok) throw new Error("HTTP " + r.status + (acledMessage(txt) ? ": " + acledMessage(txt) : ""));
+  const j = JSON.parse(txt);
   if (j && j.status && j.status !== 200) throw new Error("acled status " + j.status);
   return parseAcled(j);
 }

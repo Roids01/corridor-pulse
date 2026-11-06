@@ -83,13 +83,71 @@
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" || e.key === "w" || e.key === "W") leaveWall(); });
   }
 
+  // ---- Search everything (Ctrl+K, / or the ⌕ button): pages, panels, countries, scenarios and settings ----
+  const PANELS = [
+    ["/", "p-brief", "Morning brief"], ["/", "p-changes", "What changed"], ["/", "p-transit", "Commute boards and MBTA alerts"], ["/", "p-weather", "Weather and air"], ["/", "p-commute", "Door to door: trip time vs usual"],
+    ["/", "p-winter", "Snow emergencies and street work"], ["/", "p-garden", "Garden and frost"], ["/", "p-grid", "Power grid"], ["/", "p-local", "Corridor map: tide, bikes, planes, 311"], ["/", "p-conflict", "Conflict reporting"], ["/", "p-hazards", "Earthquakes, natural events, space weather"], ["/", "p-trends", "Trends"],
+    ["/shipping.html", "p-map", "World map and sea lanes"], ["/shipping.html", "p-risk", "Country risk scores"], ["/shipping.html", "p-hotspots", "Conflict hotspots"], ["/shipping.html", "p-disasters", "Disaster alerts"], ["/shipping.html", "p-outages", "Internet outages"],
+    ["/shipping.html", "p-mil", "Military aircraft"], ["/shipping.html", "p-advisories", "Travel advisories"], ["/shipping.html", "p-markets", "Markets"], ["/shipping.html", "p-cyber", "Exploited vulnerabilities (CISA)"], ["/shipping.html", "p-ledger", "Chokepoint ledger"],
+    ["/shipping.html", "p-prices", "Oil, heating oil and gas prices"], ["/shipping.html", "p-harbor", "Boston Harbor ships"], ["/shipping.html", "p-incidents", "Incidents at sea"], ["/shipping.html", "p-weather", "Storms and Panama water"], ["/shipping.html", "p-acled", "ACLED verified events"],
+    ["/civic.html", "coming-up", "Upcoming Chelsea meetings and legislators"], ["/civic.html", "who", "Who decides what in Chelsea"], ["/civic.html", "budget", "How the city budget works"], ["/civic.html", "cpa", "Community Preservation"], ["/civic.html", "meetings", "Your rights at public meetings"], ["/civic.html", "records", "Getting public records"], ["/civic.html", "access", "Access and the ADA"]];
+  const SCEN = [["redsea", "Red Sea closed"], ["warrisk", "A wider war abroad"], ["coldsnap", "Cold snap and a gas squeeze"], ["lng", "Everett LNG offline"], ["portstrike", "Port strike"], ["flood", "100-year coastal flood"], ["storm", "Nor’easter"]];
+  let pal = null, palItems = [], palSel = 0, countriesList = null;
+  const pageName = (h) => (LINKS.find(([u]) => u === h) || [h, h])[1];
+  function palAll() {
+    const items = [];
+    for (const [href, label] of LINKS) items.push({ t: label, k: "Page", go: href });
+    items.push({ t: "Sources and status", k: "Page", go: "/status.html" });
+    for (const [page, id, label] of PANELS) items.push({ t: label, k: pageName(page), go: (location.pathname === page || (page === "/" && /^\/(index\.html)?$/.test(location.pathname)) ? "#" : page + "#") + id });
+    for (const c of countriesList || []) items.push({ t: c.country, k: "Country · risk " + c.score, go: "/shipping.html#country=" + encodeURIComponent(c.country), country: c.country });
+    for (const [k, l] of SCEN) items.push({ t: l, k: "Play in the simulator", go: "/simulator/#shock=" + k });
+    items.push({ t: curTheme() === "light" ? "Switch to dark" : "Switch to light", k: "Setting", act: () => setTheme(curTheme() === "light" ? "dark" : "light") });
+    items.push({ t: "Wall mode for a TV", k: "Setting", go: location.pathname + "?wall" });
+    items.push({ t: "Full screen", k: "Setting", act: () => { try { document.documentElement.requestFullscreen(); } catch (e) {} } });
+    return items;
+  }
+  const score = (q, t) => { t = t.toLowerCase(); if (!q) return 1; if (t.startsWith(q)) return 3; if (t.includes(" " + q)) return 2.5; if (t.includes(q)) return 2; let i = 0; for (const ch of t) if (ch === q[i]) i++; return i === q.length ? 1 : 0; };
+  function palRender() {
+    const q = pal.querySelector("input").value.trim().toLowerCase();
+    palItems = palAll().map((x) => ({ ...x, s: score(q, x.t) + (q && score(q, x.k) ? 0.2 : 0) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).slice(0, q ? 12 : 10);
+    palSel = Math.min(palSel, Math.max(0, palItems.length - 1));
+    pal.querySelector("ul").innerHTML = palItems.map((x, i) => `<li role="option" aria-selected="${i === palSel}" data-i="${i}"><b>${x.t.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]))}</b><span>${x.k}</span></li>`).join("") || '<li class="none">Nothing found</li>';
+  }
+  function palGo(x) {
+    if (!x) return; palClose();
+    if (x.act) return x.act();
+    if (x.country && typeof window.__openCountry === "function") return window.__openCountry(x.country);
+    if (x.go.startsWith("#")) { const el = document.getElementById(x.go.slice(1)); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+    location.href = x.go;
+  }
+  function palOpen() {
+    if (!pal) {
+      pal = document.createElement("div"); pal.className = "palette"; pal.setAttribute("role", "dialog"); pal.setAttribute("aria-label", "Search");
+      pal.innerHTML = '<div class="pal-box"><input type="search" placeholder="Search pages, panels, countries, scenarios…" aria-label="Search" autocomplete="off"><ul role="listbox"></ul><div class="pal-foot"><span>↑↓ to move · Enter to open · Esc to close</span></div></div>';
+      document.body.appendChild(pal);
+      const inp = pal.querySelector("input");
+      inp.addEventListener("input", () => { palSel = 0; palRender(); });
+      inp.addEventListener("keydown", (e) => { if (e.key === "ArrowDown") { palSel = Math.min(palItems.length - 1, palSel + 1); palRender(); e.preventDefault(); } else if (e.key === "ArrowUp") { palSel = Math.max(0, palSel - 1); palRender(); e.preventDefault(); } else if (e.key === "Enter") { palGo(palItems[palSel]); e.preventDefault(); } else if (e.key === "Escape") palClose(); });
+      pal.addEventListener("click", (e) => { const li = e.target.closest("li[data-i]"); if (li) palGo(palItems[+li.dataset.i]); else if (e.target === pal) palClose(); });
+    }
+    pal.hidden = false; const inp = pal.querySelector("input"); inp.value = ""; palSel = 0; palRender(); inp.focus();
+    if (!countriesList) fetch("/api/world").then((r) => (r.ok ? r.json() : null)).then((j) => { countriesList = (j && j.world && j.world.risk) || []; if (pal && !pal.hidden) palRender(); }).catch(() => { countriesList = []; });
+  }
+  function palClose() { if (pal) pal.hidden = true; }
+  window.__search = palOpen;
+  { const b = document.createElement("button"); b.type = "button"; b.className = "search-btn"; b.setAttribute("aria-label", "Search (Ctrl+K)"); b.title = "Search (Ctrl+K)"; b.textContent = "⌕"; b.addEventListener("click", palOpen); nav.insertBefore(b, nav.querySelector(".theme-btn")); }
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && (e.key === "k" || e.key === "K")) { e.preventDefault(); pal && !pal.hidden ? palClose() : palOpen(); return; }
+    if (e.key === "/" && !e.target.closest("input,select,textarea,[contenteditable]")) { e.preventDefault(); palOpen(); }
+  });
+
   // ---- Keyboard shortcuts ----
   const KEYS = [["1", "/"], ["2", "/shipping.html"], ["3", "/civic.html"], ["4", "/simulator/"], ["5", "/status.html"]];
   let help = null;
   function toggleHelp() {
     if (help) { help.remove(); help = null; return; }
     help = document.createElement("div"); help.className = "kbd-help"; help.setAttribute("role", "dialog"); help.setAttribute("aria-label", "Keyboard shortcuts");
-    help.innerHTML = '<b>Keyboard shortcuts</b><dl>' + [["1–5", "Dashboard, Global Watch, Civic guide, Simulator, Status"], ["W", "Wall mode on or off"], ["F", "Full screen"], ["G", "Globe on Global Watch"], ["T", "Tour on Global Watch"], ["L", "Light or dark"], ["?", "Show or hide this"]].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("") + '</dl><button type="button">Close</button>';
+    help.innerHTML = '<b>Keyboard shortcuts</b><dl>' + [["1–5", "Dashboard, Global Watch, Civic guide, Simulator, Status"], ["W", "Wall mode on or off"], ["F", "Full screen"], ["G", "Globe on Global Watch"], ["T", "Tour on Global Watch"], ["L", "Light or dark"], ["Ctrl+K or /", "Search pages, panels, countries and scenarios"], ["?", "Show or hide this"]].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("") + '</dl><button type="button">Close</button>';
     help.querySelector("button").addEventListener("click", toggleHelp);
     document.body.appendChild(help);
   }

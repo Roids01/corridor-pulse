@@ -193,8 +193,10 @@
     gCountries.selectAll("path").data(countries, (d) => d.id + d.properties.name).join("path").attr("d", path)
       .attr("fill", (d) => { const x = vals.get(norm(d.properties.name)); if (!x) return "transparent"; return shade === "adv" ? ADV_FILL[x.v] || "transparent" : shade === "risk" ? riskFill(x.v) : `rgba(199,155,255,${(0.18 + 0.6 * Math.sqrt(x.v / maxOut)).toFixed(2)})`; })
       .attr("stroke", (d) => (vals.get(norm(d.properties.name)) ? "rgba(255,255,255,.18)" : "transparent"))
-      .on("mouseenter", (ev, d) => { const x = vals.get(norm(d.properties.name)); if (x) showTip(ev, esc(x.label)); }).on("mouseleave", hideTip);
-    gCountries.style("display", shade === "none" ? "none" : null);
+      .on("mouseenter", (ev, d) => { const x = vals.get(norm(d.properties.name)); if (x) showTip(ev, esc(x.label)); }).on("mouseleave", hideTip)
+      .on("click", (ev, d) => { if (ev.defaultPrevented) return; openCountry(fromMapName(d.properties.name)); })
+      .style("cursor", "pointer");
+    gCountries.style("display", null);
   }
   function drawWorld() {
     const hs = (layers.hot && WD && WD.hotspots) || [], ds = (layers.dis && WD && WD.disasters ? WD.disasters.filter((d) => d.lat != null) : []);
@@ -620,7 +622,56 @@
     const conv = R.filter((c) => c.signals.length >= 3);
     $("#u-risk").textContent = (conv.length ? conv.length + " with 3+ warning signs · " : "") + "updated " + ago(WD.t);
   }
-  $("#risklist") && $("#risklist").addEventListener("click", (e) => { const b = e.target.closest("[data-country]"); if (!b) return; const sel = $("#shade"); sel.value = "risk"; shade = "risk"; drawCountries(); applyZoom(); box.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" }); });
+  $("#risklist") && $("#risklist").addEventListener("click", (e) => { const b = e.target.closest("[data-country]"); if (!b) return; const sel = $("#shade"); sel.value = "risk"; shade = "risk"; drawCountries(); applyZoom(); openCountry(b.dataset.country); });
+
+  // ---- country briefing: everything the page knows about one country, plus today's headlines ----
+  const MAP_TO = {}; for (const [k, v] of Object.entries(RISK_MAP)) for (const n of v) MAP_TO[n] = k;
+  const fromMapName = (n) => MAP_TO[n] || ({ "Dem. Rep. Congo": "DR Congo", "Central African Rep.": "Central African Republic", "S. Sudan": "South Sudan", "Bosnia and Herz.": "Bosnia and Herzegovina", "Dominican Rep.": "Dominican Republic", "Macedonia": "North Macedonia", "Eq. Guinea": "Equatorial Guinea", "W. Sahara": "Western Sahara", "Solomon Is.": "Solomon Islands", "eSwatini": "Eswatini" }[n]) || n;
+  const ALIASES = { "Israel and Palestine": ["israel", "palestine", "gaza", "west bank"], "DR Congo": ["democratic republic of the congo", "dr congo", "congo (kinshasa)"], "United States": ["united states", "usa"], "Myanmar": ["myanmar", "burma"] };
+  const inCountry = (txt, c) => { const t = String(txt || "").toLowerCase(), names = ALIASES[c] || [c.toLowerCase()]; return names.some((n) => t.includes(n)); };
+  const lastPart = (n) => String(n || "").split(",").pop().trim();
+  let drawer = null, drawerFor = null;
+  function openCountry(name) {
+    if (!name) return; drawerFor = name;
+    if (!drawer) { drawer = document.createElement("aside"); drawer.className = "cdrawer"; drawer.setAttribute("role", "dialog"); drawer.setAttribute("aria-label", "Country briefing"); document.body.appendChild(drawer);
+      drawer.addEventListener("click", (e) => { if (e.target.closest("[data-cclose]")) closeCountry(); });
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape" && drawer && !drawer.hidden) closeCountry(); }); }
+    drawer.hidden = false; renderCountry(null);
+    try { history.replaceState(null, "", "#country=" + encodeURIComponent(name)); } catch (e) {}
+    fetch("/api/country?name=" + encodeURIComponent(name), { signal: AbortSignal.timeout(15000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((j) => { if (drawerFor === name) renderCountry(j || { articles: [], error: "unavailable" }); });
+    // show it on the map
+    const f = countries && countries.find((d) => fromMapName(d.properties.name) === name || d.properties.name === name);
+    if (f) { if (globe) turnTo(d3.geoCentroid(f), 2.2); else { const b = path.bounds(f), dx = b[1][0] - b[0][0], dy = b[1][1] - b[0][1], k = Math.max(1, Math.min(12, 0.7 / Math.max(dx / Wd, dy / Ht))); svg.transition().duration(reduce ? 0 : 800).call(zoom.transform, d3.zoomIdentity.translate(Wd / 2, Ht / 2).scale(k).translate(-(b[0][0] + b[1][0]) / 2, -(b[0][1] + b[1][1]) / 2)); } }
+  }
+  function closeCountry() { if (drawer) drawer.hidden = true; drawerFor = null; try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
+  function renderCountry(news) {
+    const c = drawerFor, W = WD || {}, R = (W.risk || []).find((x) => x.country === c), rank = R ? (W.risk || []).indexOf(R) + 1 : null;
+    const hs = (W.hotspots || []).filter((h) => inCountry(lastPart(h.name), c)).slice(0, 6);
+    const dz = (W.disasters || []).filter((d) => inCountry(d.country, c));
+    const adv = (W.advisories || []).find((a) => inCountry(a.country, c) && (ALIASES[c] || [c.toLowerCase()]).some((n) => a.country.toLowerCase().startsWith(n)));
+    const out = (W.outages || []).find((o) => inCountry(o.name, c));
+    const ac = ACL && ACL.countries ? ACL.countries.find((x) => inCountry(x.country, c)) : null;
+    const mil = W.mil && W.mil.ac && countries ? (() => { const f = countries.find((d) => fromMapName(d.properties.name) === c); return f ? W.mil.ac.filter((a) => d3.geoContains(f, [a.lon, a.lat])).length : null; })() : null;
+    const row = (k, v, cls = "") => `<div class="crow ${cls}"><span>${k}</span><b>${v}</b></div>`;
+    const lvl = (n) => ["", "Exercise normal precautions", "Exercise increased caution", "Reconsider travel", "Do not travel"][n] || "";
+    drawer.innerHTML = `<div class="chead"><div><div class="ck">Country briefing</div><h2>${esc(c)}</h2></div><button class="chip act" data-cclose aria-label="Close">✕</button></div>
+      ${R ? `<div class="cscore"><b>${R.score}</b><span>risk score${rank ? " · #" + rank + " on our list" : ""}${R.d24 ? " · " + (R.d24 > 0 ? "+" : "−") + Math.abs(R.d24) + " in 24 h" : ""}</span></div>
+        <div class="rbar big"><i class="c1" style="width:${R.conflict}%"></i><i class="c2" style="width:${R.advisory}%"></i><i class="c3" style="width:${R.outage}%"></i><i class="c4" style="width:${R.disaster}%"></i></div>` : `<p class="muted">No warning signs in our sources right now.</p>`}
+      <div class="cbgrid">
+        ${row("Travel advisory", adv ? "Level " + adv.level + " · " + lvl(adv.level) : "—", adv && adv.level >= 3 ? "crit" : "")}
+        ${row("Internet", out ? "Outage score " + Math.round(out.score).toLocaleString() : "No outage flagged", out && out.score >= 1e4 ? "crit" : out ? "warn" : "")}
+        ${row("Disaster alerts", dz.length ? dz.map((d) => d.level + " " + d.kind.toLowerCase()).join(", ") : "None", dz.some((d) => d.level === "red") ? "crit" : dz.length ? "warn" : "")}
+        ${row("Conflict reporting, 24 h", R && R.articles ? R.articles.toLocaleString() + " articles" : "Little or none", R && R.signals.includes("conflict") ? "warn" : "")}
+        ${mil != null ? row("Military aircraft broadcasting", String(mil)) : ""}
+        ${ac ? row("ACLED, 30 days", ac.n + " events · " + ac.dead.toLocaleString() + " deaths reported", "crit") : ""}
+      </div>
+      ${hs.length ? `<h3>Places in the reporting</h3><ul class="clist">${hs.map((h) => `<li><b>${esc(h.name.split(",")[0])}</b><span>${h.n.toLocaleString()} articles</span></li>`).join("")}</ul>` : ""}
+      <h3>Today’s headlines</h3>
+      ${!news ? '<p class="muted">Loading…</p>' : news.articles && news.articles.length ? `<ul class="cnews">${news.articles.map((a) => `<li><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.title)}</a><span>${esc(a.domain)}${a.seen ? " · " + esc(ago(new Date(a.seen).toISOString())) : ""}</span></li>`).join("")}</ul><p class="note">From GDELT’s monitoring of English-language news. Headlines are unverified.</p>` : '<p class="muted">No headlines found in the last 24 hours' + (news.error ? " (GDELT didn’t answer)" : "") + ".</p>"}
+      <div class="row"><a class="chip act" href="/simulator/#shock=warrisk">Play a wider war in the simulator</a></div>`;
+  }
+  { const m = /^#country=(.+)$/.exec(location.hash); if (m) setTimeout(() => { try { openCountry(decodeURIComponent(m[1])); } catch (e) {} }, 1800); }
+  window.__openCountry = (n) => openCountry(n);
   $("#globe") && $("#globe").addEventListener("click", () => setGlobe(!globe));
   try { if (localStorage.getItem("gw-globe") === "1") setTimeout(() => setGlobe(true), 0); } catch (e) {}
   let DATA_W_META = null;

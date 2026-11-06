@@ -1,5 +1,6 @@
 // Runs every hour on Netlify. Saves the latest snapshot and a rolling 31-day history.
 import { getStore } from "@netlify/blobs";
+import { recordHealth } from "../lib/health.mjs";
 import { collect, historyRow, appendHistory, collectEcon } from "../lib/core.mjs";
 import { diffPulse } from "../lib/changes.mjs";
 import { recordChanges } from "../lib/notify.mjs";
@@ -15,6 +16,7 @@ export default async () => {
     else { if (snap.conflict.count == null && prev.conflict.articles) { snap.conflict.articles = prev.conflict.articles; snap.conflict.count = prev.conflict.count; } if (snap.conflict.ratio == null) { snap.conflict.ratio = prev.conflict.ratio; snap.conflict.timeline = prev.conflict.timeline; } }
   }
   await store.setJSON("latest", snap);
+  await recordHealth(store, "latest", snap.t, snap.errors);
   const ch = diffPulse(prev, snap);
   await recordChanges(store, "changes-pulse", ch);
   const hist = appendHistory((await store.get("history", { type: "json" })) || [], historyRow(snap));

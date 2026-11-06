@@ -35,3 +35,9 @@ test("ACLED events parse into country totals and map points", () => {
   assert.equal(parseAcled({ data: [] }), null);
   assert.match(acledUrl(NOW), /event_date_where=BETWEEN/);
 });
+
+import { acledMessage } from "./acled.mjs";
+test("ACLED's refusal text is kept for the status page", () => {
+  assert.match(acledMessage('{"status":403,"message":"Your account is restricted to only downloading the data via the Data Export Tool."}'), /Data Export Tool/);
+  assert.equal(acledMessage(""), "");
+});

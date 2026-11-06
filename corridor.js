@@ -11,7 +11,7 @@
   const ago = (t) => { const m = Math.round((Date.now() - (typeof t === "number" ? t : Date.parse(t))) / 6e4); if (!isFinite(m)) return ""; if (m < 60) return m + " min ago"; if (m < 2880) return Math.round(m / 60) + " h ago"; return Math.round(m / 1440) + " d ago"; };
   async function getJSON(url, ms = 12000) { const r = await fetch(url, { signal: AbortSignal.timeout(ms), headers: { Accept: "application/json, application/vnd.api+json" } }); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }
   const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-  const KIND = { weather: "Weather", transit: "MBTA", air: "Air", quake: "Quake", space: "Space", conflict: "Conflict", shipping: "Shipping", energy: "Oil", sea: "At sea", storm: "Storm", water: "Panama", tide: "Tide", river: "Rivers", disaster: "Disaster", advisory: "Advisory", internet: "Internet", markets: "Markets", convergence: "Warning signs", city: "Chelsea", brief: "Brief" };
+  const KIND = { weather: "Weather", transit: "MBTA", air: "Air", quake: "Quake", space: "Space", conflict: "Conflict", shipping: "Shipping", energy: "Oil", sea: "At sea", storm: "Storm", water: "Panama", tide: "Tide", river: "Rivers", disaster: "Disaster", advisory: "Advisory", internet: "Internet", markets: "Markets", convergence: "Warning signs", city: "Chelsea", brief: "Brief", garden: "Garden", snow: "Snow", grid: "Grid", harbor: "Harbor", status: "Sources" };
 
   /* ---------- headline: one sentence on what matters right now ---------- */
   const LAST = { changes: null, local: null, ship: null };
@@ -52,12 +52,28 @@
   }
 
   /* ---------- What changed ---------- */
-  async function changesTick() {
+  // the week at a glance: every change as a dot by day and how serious it was; chips filter the list by kind
+  let CFILTER = null;
+  function changesTimeline(all) {
+    let tl = $("#changes-tl"); const el = $("#changes"); if (!el) return;
+    if (!tl) { tl = document.createElement("div"); tl.id = "changes-tl"; tl.className = "ctl-wrap"; el.parentNode.insertBefore(tl, el);
+      tl.addEventListener("click", (e) => { const b = e.target.closest("[data-ckind]"); if (b) { CFILTER = b.dataset.ckind === CFILTER || b.dataset.ckind === "" ? null : b.dataset.ckind; changesTick(true); return; }
+        const d = e.target.closest("[data-cid]"); if (d) { const li = el.querySelector('[data-cid="' + d.dataset.cid + '"]'); if (!li) { CFILTER = null; el.classList.add("all"); changesTick(true); } setTimeout(() => { const x = el.querySelector('[data-cid="' + d.dataset.cid + '"]'); if (x) { x.scrollIntoView({ behavior: "smooth", block: "center" }); x.classList.add("flash"); setTimeout(() => x.classList.remove("flash"), 1600); } }, 50); } }); }
+    if (!all.length) { tl.innerHTML = ""; return; }
+    const now = Date.now(), X = (t) => 100 - ((now - Date.parse(t)) / (7 * 864e5)) * 100, LANE = { crit: 18, warn: 46, info: 72, ok: 72 };
+    let grid = ""; for (let d = 0; d <= 7; d++) { const x = 100 - (d / 7) * 100, day = new Date(now - d * 864e5).toLocaleDateString("en-US", { weekday: "short", timeZone: "America/New_York" }); grid += `<i class="g" style="left:${x}%"></i>` + (d < 7 ? `<em style="left:${x}%">${d === 0 ? "now" : day}</em>` : ""); }
+    const dots = all.filter((e) => now - Date.parse(e.t) < 7 * 864e5).map((e) => `<button type="button" data-cid="${all.indexOf(e)}" class="dot ${esc(e.sev)}${CFILTER && e.kind !== CFILTER ? " dim" : ""}" style="left:${X(e.t).toFixed(2)}%;top:${LANE[e.sev] || 72}%" title="${esc(dayLabel(e.t) + " · " + e.title)}" aria-label="${esc(dayLabel(e.t) + " · " + e.title)}"></button>`).join("");
+    const kinds = {}; for (const e of all) kinds[e.kind] = (kinds[e.kind] || 0) + 1;
+    tl.innerHTML = `<div class="ctl" role="group" aria-label="Changes over the last seven days">${grid}${dots}</div>
+      <div class="ckinds" role="group" aria-label="Filter by kind"><button type="button" data-ckind="" aria-pressed="${!CFILTER}">All ${all.length}</button>${Object.entries(kinds).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<button type="button" data-ckind="${esc(k)}" aria-pressed="${CFILTER === k}">${esc(KIND[k] || k)} ${n}</button>`).join("")}</div>`;
+  }
+  async function changesTick(useLast) {
     const el = $("#changes"); if (!el) return;
     try {
-      const j = await getJSON("/api/changes");
-      const list = (j.changes || []).slice(0, 14); LAST.changes = j.changes || []; thesis();
-      el.innerHTML = list.length ? list.map((e) => `<li class="${esc(e.sev)}"><span class="when">${esc(dayLabel(e.t))}</span>
+      const j = useLast === true && LAST.changes ? { changes: LAST.changes } : await getJSON("/api/changes");
+      const ALL = j.changes || []; LAST.changes = ALL; thesis(); changesTimeline(ALL);
+      const list = (CFILTER ? ALL.filter((e) => e.kind === CFILTER) : ALL).slice(0, CFILTER || el.classList.contains("all") ? 80 : 14);
+      el.innerHTML = list.length ? list.map((e) => `<li class="${esc(e.sev)}" data-cid="${ALL.indexOf(e)}"><span class="when">${esc(dayLabel(e.t))}</span>
         <span class="what"><span class="kind">${esc(KIND[e.kind] || e.kind)}</span><b>${esc(e.title)}</b>${e.detail ? `<span>${esc(e.detail)}</span>` : ""}</span>
         <span class="go">${e.link ? `<a href="${esc(e.link)}">View</a>` : ""}${e.sim ? `<a class="try" href="/simulator/#shock=${encodeURIComponent(e.sim)}">Try it</a>` : ""}</span></li>`).join("")
         : '<li class="muted empty">Nothing notable has changed in the last week. New alerts, flood tides, chokepoint moves and oil jumps will show up here.</li>';

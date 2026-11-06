@@ -183,6 +183,15 @@ Ask it `brief`, `commute`, `tide`, `weather`, `ships`, `grid`, `snow`, `garden`,
 
 `/api/now` is a small public summary any page can read: Boston time and season, sunrise and sunset, the weather as a plain word (clear, cloudy, rain, snow, ice, storm, fog), the forecast, frost tonight, the tide, the T, a snow emergency, an LNG tanker in the Mystic, Brent, heating oil and the grid. Porch Light and Triple-Decker Harvest read it: in Porch Light the current month's weather follows Chelsea's real sky; in Triple-Decker Harvest each new day takes the real weather (rain and snow water the plots, a real frost night stops basil, peppers and tomatoes). Copies of both games live on the site at `/games/porch-light/` and `/games/harvest/` (unlisted), where the live feed always works.
 
+## Search, country briefings, source history and the week of changes
+
+- **Search (Ctrl+K, / or the ⌕ button).** On every page: jump to any page or panel, any country on the risk list (opens its briefing), a simulator scenario, or switch light/dark, wall mode and full screen.
+- **Country briefings (Global Watch).** Click a country on the map or in the risk list (or open `/shipping.html#country=Sudan`): its risk score and rank, travel advisory, internet outage, disaster alerts, conflict reporting, military aircraft broadcasting over it, ACLED events when you have access, the places named in the reporting, and today's headlines (`/api/country`, GDELT, cached 30 minutes).
+- **Source history (status page).** Every collector run is logged (`netlify/lib/health.mjs`), so each source shows 24 one-hour cells (green, amber, red) and the share of runs it answered. A source that stays down for 12 hours sends one phone alert, and another when it comes back.
+- **The week of changes.** "What changed" opens with a seven-day strip: one dot per change, by day and seriousness. Click a dot to jump to it; the chips filter the list by kind.
+- **Conflict hotspots** now come from GDELT's 15-minute event files (fights, assaults and mass violence located at least to a province, summed over 24 hours), since GDELT retired the GEO API. The risk score's conflict part was rescaled to match.
+- **ACLED** shows ACLED's own reason when it refuses. A 403 that says the account is "restricted to the Data Export Tool" means API access has to be granted by ACLED (access@acleddata.com).
+
 ## Weekly digest
 
 `netlify/functions/digest-write.mjs` runs Sunday mornings. It counts the week's changes by kind, lists the critical ones and the week's moves in Brent, the VIX and the top country risk score, and writes a short digest (with Claude when `ANTHROPIC_API_KEY` is set, otherwise a plain computed summary). It sits behind the **This week** button on the brief panel and goes to ntfy.

@@ -1,5 +1,5 @@
 // Country risk score: a 0–100 composite of four public signals we already collect.
-//   conflict  up to 40  how much conflict reporting names places in the country (GDELT, 24 h)
+//   conflict  up to 40  articles about fights, assaults and mass violence located in the country (GDELT events, 24 h)
 //   advisory  up to 25  U.S. State Department travel advisory level
 //   outage    up to 15  internet outage score (IODA, 24 h)
 //   disaster  up to 20  the worst current GDACS alert touching the country
@@ -32,13 +32,13 @@ export function riskScores(w) {
   }
   const out = [];
   for (const c of C.values()) {
-    c.conflict = Math.round(Math.min(40, 40 * Math.sqrt(c.articles / 60)));
+    c.conflict = Math.round(Math.min(40, 40 * Math.sqrt(c.articles / 600))); // GDELT event files count every article about each event, so the scale is ten times the old GEO counts
     c.advisory = c.level === 4 ? 25 : c.level === 3 ? 12 : c.level === 2 ? 3 : 0;
     c.outage = c.outageScore >= 1e4 ? 15 : c.outageScore >= 1e3 ? 8 : c.outageScore > 0 ? 3 : 0;
     c.disaster = c.alert === "red" ? 20 : c.alert === "orange" ? 10 : 0;
     c.score = Math.min(100, c.conflict + c.advisory + c.outage + c.disaster);
     // which signals are clearly elevated; three or more at once is a convergence
-    c.signals = [c.articles >= 10 && "conflict", (c.level || 0) >= 3 && "advisory", c.outageScore >= 1e3 && "outage", !!c.alert && "disaster"].filter(Boolean);
+    c.signals = [c.articles >= 100 && "conflict", (c.level || 0) >= 3 && "advisory", c.outageScore >= 1e3 && "outage", !!c.alert && "disaster"].filter(Boolean);
     if (c.score > 0) out.push(c);
   }
   return out.sort((a, b) => b.score - a.score || a.country.localeCompare(b.country));

@@ -234,3 +234,17 @@ export async function collectWorld(fetchFn, prev = null, now = Date.now()) {
   out.risk = withTrend(scores, out.riskHist, out.t).slice(0, 60);
   return out;
 }
+
+// ---------- Country briefing headlines (GDELT DOC API, 24 hours) ----------
+export const countryQuery = (name) => "https://api.gdeltproject.org/api/v2/doc/doc?" + new URLSearchParams({ query: `"${name.replace(/"/g, "")}" (attack OR strike OR killed OR protest OR election OR crisis OR talks OR sanctions OR outage OR flood OR earthquake) sourcelang:english`, mode: "artlist", format: "json", maxrecords: "40", timespan: "24h", sort: "datedesc" });
+export function parseCountryNews(j) {
+  const seen = new Set(), out = [];
+  for (const a of (j && j.articles) || []) {
+    const title = String(a.title || "").replace(/\s+/g, " ").trim(), k = title.toLowerCase().slice(0, 60);
+    if (!title || !/^https?:/.test(a.url || "") || seen.has(k)) continue; seen.add(k);
+    const m = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})/.exec(a.seendate || "");
+    out.push({ title: title.slice(0, 160), url: a.url, domain: a.domain || "", seen: m ? Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]) : null });
+    if (out.length >= 12) break;
+  }
+  return out;
+}

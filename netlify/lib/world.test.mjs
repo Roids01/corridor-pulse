@@ -120,3 +120,10 @@ test("GDELT event files: newest file names, unzip, violent events by place, a ro
   const m2 = mergeHot(m1.acc, [{ t: T, agg }, { t: T + 9e5, agg }], T + 9e5);
   assert.equal(m2.acc.runs.length, 2); assert.equal(m2.hotspots[0].n, 16);
 });
+
+import { countryQuery, parseCountryNews } from "./world.mjs";
+test("country briefing headlines: query and de-duplicated list", () => {
+  assert.match(countryQuery("Sudan"), /%22Sudan%22/);
+  const n = parseCountryNews({ articles: [{ title: "Fighting in El Fasher", url: "https://a.example/1", domain: "a.example", seendate: "20261106T150000Z" }, { title: "Fighting in El Fasher", url: "https://b.example/2" }, { title: "", url: "https://c" }, { title: "No link", url: "ftp://x" }] });
+  assert.equal(n.length, 1); assert.equal(n[0].seen, Date.UTC(2026, 10, 6, 15));
+});
