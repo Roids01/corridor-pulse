@@ -71,6 +71,8 @@ The headline sentence, the ledger and the **Tour** are sorted with the most disr
 
 The *From Hormuz to Chelsea Creek* panel follows a price move from a chokepoint to NY Harbor wholesale prices, the terminals on Chelsea Creek, home heating bills and Logan, plus the Everett LNG terminal. *Run it in A Thousand Households* opens the simulator with an energy shock (`/simulator/#shock=energy:1.00`), and the simulator's live box offers today's oil move as a shock too.
 
+**Chelsea today.** On this site and on athousandhouseholds.com, the game's lobby has a *Right now* card: **Start from Chelsea today** builds the corridor economy from today's real unemployment, prices, interest and mortgage rates and oil (oil up 10% or more starts an energy shock), and runs a coastal flood or nor'easter if one was flagged in the last two days. Each event also has its own **Play it**.
+
 **In the game.** `simulator/src/live.js` reads `/api/pulse` and `/api/shipping` on this site and, on athousandhouseholds.com, from `https://roidswarroom.netlify.app` (both APIs send CORS headers for athousandhouseholds.com and .org only). With it, *Start from today's numbers* also starts with an energy shock when Brent is up 10% or more over 90 days, the live box shows oil prices and disrupted chokepoints, and a city manager may face **Heating bills come due** in winter while energy costs are high (worded with the real NY Harbor price when it's available).
 
 **Collectors.** `netlify/functions/shipping-collect.mjs` (hourly at :47) saves blob `shipping`; `netlify/functions/ais-collect.mjs` (every 15 minutes) listens to aisstream.io for 18 seconds and saves `ais`, `ais-types` and `ais-history`. `netlify/functions/shipping.mjs` serves them at `/api/shipping`.

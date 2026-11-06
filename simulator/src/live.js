@@ -35,6 +35,28 @@
     go();
   }
 
+  // ---- Chelsea today: today's real numbers plus whatever is happening right now, in one click ----
+  function activeShocks() {
+    const out = [];
+    for (const e of (changes || [])) { if (!e.sim || e.sim.startsWith('energy:') || Date.now() - Date.parse(e.t) > 2 * 864e5) continue; if (!out.includes(e.sim)) out.push(e.sim); }
+    return out.slice(0, 1); // one weather scenario at a time; oil comes in through today's numbers
+  }
+  function playToday() {
+    try {
+      startMode = 'live'; const st = document.getElementById('s-start'); if (st) st.value = 'live';
+      if (place !== 'corridor') { place = 'corridor'; const sp = document.getElementById('s-place'); if (sp) sp.value = 'corridor'; }
+      reset(); if (typeof syncControls === 'function') syncControls();
+      if (typeof setMode === 'function') setMode('explore');
+    } catch (e) { if (typeof say === 'function') say('Couldn’t start from today’s numbers. Pick Explore, then choose “Start from today’s numbers”.'); return; }
+    const L = A.live, sh = activeShocks(); sh.forEach(runShock);
+    const bits = [];
+    if (L) { bits.push('unemployment ' + L.unemp.toFixed(1) + '%', 'prices ' + (L.infl >= 0 ? '+' : '') + L.infl.toFixed(1) + '% over a year', 'mortgages at ' + L.mort.toFixed(2) + '%'); if (L.energy != null && L.energy >= 10) bits.push('oil up ' + Math.round(L.energy) + '%'); }
+    if (sh.includes('flood')) bits.push('a coastal flood running'); if (sh.includes('storm')) bits.push('a nor’easter running');
+    if (typeof say === 'function') say('Chelsea today: ' + (bits.length ? bits.join(', ') : 'the latest real numbers') + '. Press Play to see where it goes.');
+    setTimeout(() => { const el = document.getElementById('kpis'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 500);
+  }
+  document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-live-today]'); if (b) playToday(); });
+
   // ---- the strip at the top: the Corridor Pulse pages, and the latest real changes ----
   const STRIP_LINKS = [[SITE + '/', 'Live dashboard'], [SHIP_URL, 'Chokepoint Watch'], [SITE + '/civic.html', 'Civic guide'], [SITE + '/simulator/', 'Economy simulator'], ['https://athousandhouseholds.com', 'The game']];
   const STRIP_CSS = '#pulse-strip{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 18px;padding:7px max(16px,env(safe-area-inset-right,0px)) 7px max(16px,env(safe-area-inset-left,0px));font-family:var(--f-body,system-ui,sans-serif);font-size:12.5px;line-height:1.4;background:var(--surface,transparent);border-bottom:1px solid var(--line,rgba(127,127,127,.3));color:var(--muted,inherit)}'
@@ -62,7 +84,7 @@
 
   // ---- the lobby card: what is really happening, ready to play ----
   const LOBBY_CSS = '.lobby-live{border:1px solid var(--line);border-left:3px solid var(--red);border-radius:10px;background:var(--surface);padding:14px 16px;display:grid;gap:10px;margin:4px 0 6px}'
-    + '.lobby-live .ll-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 14px}.lobby-live .ll-k{font-family:var(--f-mono);font-size:var(--fs-xs);letter-spacing:.12em;text-transform:uppercase;color:var(--red)}'
+    + '.lobby-live .ll-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px}.lobby-live.calm{border-left-color:var(--accent)}.lobby-live.calm .ll-k{color:var(--accent)}.lobby-live .ll-k{font-family:var(--f-mono);font-size:var(--fs-xs);letter-spacing:.12em;text-transform:uppercase;color:var(--red)}'
     + '.lobby-live h3{font-family:var(--f-display);font-weight:400;font-size:26px;line-height:1.1;margin:2px 0 0}.lobby-live .ll-src{font-size:var(--fs-s);color:var(--muted)}.lobby-live .ll-src a{color:inherit}'
     + '.lobby-live .ll-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px}.lobby-live .ll-item{display:grid;gap:4px;align-content:start;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg)}'
     + '.lobby-live .ll-item b{font-weight:600;font-size:15px}.lobby-live .ll-item span{font-size:var(--fs-s);color:var(--muted)}.lobby-live .ll-item button{justify-self:start;margin-top:4px}';
@@ -80,9 +102,11 @@
   window.__liveLobby = () => {
     if (BASE === null || (!changes && !ship)) return '';
     const items = lobbyItems();
-    if (!items.length) return '<p class="lobby-replay">Nothing unusual is happening in Chelsea right now. <a href="' + SITE + '/" target="_top">See the live dashboard</a>.</p>';
-    return '<section class="lobby-live" aria-label="Right now in Chelsea and Boston"><div class="ll-head"><div><div class="ll-k">Right now · from Corridor Pulse</div><h3>Play what’s really happening</h3></div>'
-      + '<span class="ll-src">Real alerts, tides and prices, checked every few minutes. <a href="' + SITE + '/" target="_top">Live dashboard</a></span></div>'
+    const today = '<button class="primary" data-live-today>Start from Chelsea today</button>';
+    if (!items.length) return '<section class="lobby-live calm" aria-label="Right now in Chelsea and Boston"><div class="ll-head"><div><div class="ll-k">Right now · from Corridor Pulse</div><h3>A quiet day in Chelsea</h3></div>' + today + '</div>'
+      + '<span class="ll-src">No alerts, flood tides or price shocks right now. Start from today’s real unemployment, prices, rates and oil instead. <a href="' + SITE + '/" target="_top">Live dashboard</a></span></section>';
+    return '<section class="lobby-live" aria-label="Right now in Chelsea and Boston"><div class="ll-head"><div><div class="ll-k">Right now · from Corridor Pulse</div><h3>Play what’s really happening</h3></div>' + today + '</div>'
+      + '<span class="ll-src">Start from today’s real unemployment, prices, rates and oil, with whatever is happening now, or play one event on its own. Checked every few minutes. <a href="' + SITE + '/" target="_top">Live dashboard</a></span>'
       + '<div class="ll-list">' + items.map((it) => '<div class="ll-item"><b>' + esc(it.t) + '</b><span>' + esc(it.d) + '</span><button data-live-play="' + esc(it.k) + '" data-live-title="' + esc(it.t) + '">Play it</button></div>').join('') + '</div></section>';
   };
   document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-live-play]'); if (!b) return; playScenario(b.dataset.livePlay, b.dataset.liveTitle); });

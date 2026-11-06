@@ -641,6 +641,8 @@ body.ledger-open{overflow:hidden}.ledger-sheet{position:fixed;inset:0;z-index:70
 .ld-foot{text-align:center;font-size:var(--fs-xs);color:var(--pmut,var(--muted));font-style:italic;margin-top:16px}.ld-tbl{width:100%;border-collapse:collapse;margin:10px 0;font-size:var(--fs-m)}.ld-tbl th,.ld-tbl td{border-bottom:1px solid var(--rule,var(--line));padding:6px;text-align:left}.ld-tbl td{font-family:var(--f-display,Georgia,serif);font-size:17px}
 @media (max-width:760px){.ledger-sheet{padding:0}.ld-paper{padding:10px 14px 18px}.ld-top,.ld-op-g{grid-template-columns:minmax(0,1fr)}.ld-side{border-left:none;padding-left:0;border-top:1px solid var(--rule,var(--line));padding-top:10px}.ld-cols{column-count:1}.ld-ads-g{column-count:1}.ld-line{font-size:10px}.ld-nav select{max-width:140px}}
 @media print{body.ledger-printing>*:not(#ledger-sheet){display:none!important}body.ledger-printing .ledger-sheet{position:static;background:#fff;padding:0;overflow:visible}body.ledger-printing .ld-paper{box-shadow:none;max-width:none}body.ledger-printing .ld-bar,body.ledger-printing .ld-msg{display:none}}
+/* challenge heading and its hide button share one row */
+.chal-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.chal-head h2{margin:0}
 </style>
 
 <div class="app">

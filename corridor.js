@@ -46,7 +46,7 @@
       const cps = (M.chokepoints || []).map((c) => ({ ...c, tr: (S.traffic || {})[c.id] })).filter((c) => c.tr).sort((a, b) => SEV[a.tr.status] - SEV[b.tr.status]);
       const b = S.prices && S.prices.brent;
       el.innerHTML = cps.map((c) => `<a class="${esc(c.tr.status)}" href="/shipping.html"><b>${esc(c.name.replace(/^Strait of /, "").replace(/ of Good Hope$/, " of Good Hope"))}</b><span>${esc(STLBL[c.tr.status])}${c.tr.vsBase != null ? " · " + (c.tr.vsBase >= 1 ? "+" : "−") + Math.abs(Math.round((c.tr.vsBase - 1) * 100)) + "%" : ""}</span></a>`).join("")
-        + `<a class="more" href="/shipping.html"><b>Open the map →</b><span>${b ? "Brent $" + b.value.toFixed(0) + (b.ch30 != null ? " · " + (b.ch30 >= 0 ? "+" : "−") + Math.abs(b.ch30).toFixed(0) + "% in 30 d" : "") : "Map, prices, incidents"}</span></a>`;
+        + `<a class="more" href="/shipping.html"><b>Open the map →</b><span>${b ? "Brent $" + b.value.toFixed(0) + (b.ch30 != null ? ", " + (b.ch30 >= 0 ? "+" : "−") + Math.abs(b.ch30).toFixed(0) + "% this month" : "") : "Map, prices, incidents"}</span></a>`;
       $("#u-sea").textContent = "vs. 2023 traffic · updated " + ago(S.t);
     } catch (e) { el.innerHTML = '<p class="muted">Shipping data isn’t in yet. <a href="/shipping.html">Open Chokepoint Watch</a>.</p>'; }
   }
