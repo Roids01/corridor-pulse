@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chokepoint Watch · Corridor Pulse</title>
+<meta name="description" content="Live watch on the sea passages that move the world's oil, gas, grain and containers, and how they reach Chelsea Creek.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="shipping.css">
+</head>
+<body>
+<header class="bar">
+  <div class="brand"><span class="dot" id="live-dot"></span><b>Chokepoint Watch</b><span class="sub">Global shipping · Corridor Pulse</span></div>
+  <nav class="nav" aria-label="Site"><a href="index.html">Live dashboard</a> <a href="civic.html">Civic guide</a> <a href="/simulator/">Economy simulator</a></nav>
+  <div class="clocks"><div><span class="k">Boston</span><span class="t" id="clock-local">--:--</span></div><div><span class="k">UTC</span><span class="t" id="clock-utc">--:--</span></div></div>
+</header>
+
+<section class="strip" id="strip" aria-label="Status summary"></section>
+
+<main class="grid">
+  <section class="panel span-12" id="p-map">
+    <div class="ph"><h2>Sea lanes and chokepoints</h2><span class="upd" id="u-map"></span></div>
+    <div class="layers" role="group" aria-label="Map layers">
+      <button class="chip" id="l-flow" data-l="flow" aria-pressed="true"><i class="sw flow"></i>Typical flows</button>
+      <button class="chip" id="l-ais" data-l="ais" aria-pressed="true"><i class="sw ais"></i>Live ships (AIS)</button>
+      <button class="chip" id="l-inc" data-l="inc" aria-pressed="true"><i class="sw inc"></i>Incidents · 180 days</button>
+      <button class="chip" id="l-storm" data-l="storm" aria-pressed="true"><i class="sw storm"></i>Storms</button>
+      <button class="chip reset" id="reset">World view</button>
+    </div>
+    <div class="mapbox" id="mapbox">
+      <svg id="smap" role="img" aria-label="World map of shipping lanes, chokepoints, live ships, incidents and storms"></svg>
+      <canvas id="ships" aria-hidden="true"></canvas>
+      <div class="tip" id="tip" hidden></div>
+      <div class="detail" id="detail" aria-live="polite"></div>
+    </div>
+    <p class="note">Typical flows are drawn to scale with each route's usual volume. Live ships are positions reported in the last sample near each chokepoint and in Boston Harbor; open ocean isn't covered.</p>
+  </section>
+
+  <section class="panel span-12" id="p-ledger">
+    <div class="ph"><h2>Chokepoint ledger</h2><span class="upd" id="u-ledger"></span></div>
+    <div class="ledger" id="ledger"><p class="muted">Loading…</p></div>
+    <p class="note"><b>Traffic</b> is measured: ships per day over the last week against the 2023 average (Jan–Oct, before the Red Sea attacks), from IMF PortWatch. PortWatch runs a few days behind. <b>Risk</b> is a written note on the security picture as of <span id="risk-asof"></span>.</p>
+  </section>
+
+  <section class="panel span-6" id="p-prices">
+    <div class="ph"><h2>Energy prices</h2><span class="upd" id="u-prices"></span></div>
+    <div class="prices" id="prices"><p class="muted">Loading…</p></div>
+    <p class="note">Daily spot prices from the U.S. EIA via FRED. They run about a week behind.</p>
+  </section>
+
+  <section class="panel span-6" id="p-local">
+    <div class="ph"><h2>From Hormuz to Chelsea Creek</h2><span class="upd" id="u-local"></span></div>
+    <div id="local"></div>
+  </section>
+
+  <section class="panel span-6" id="p-incidents">
+    <div class="ph"><h2>Incidents at sea</h2><span class="upd" id="u-inc"></span></div>
+    <h3 class="subh">Shipping headlines · 3 days</h3>
+    <ul class="feed" id="news"><li class="muted">Loading…</li></ul>
+    <h3 class="subh">Attacks, piracy and suspicious approaches · NGA</h3>
+    <ul class="feed" id="asam"><li class="muted">Loading…</li></ul>
+    <p class="note">Headlines are matched by GDELT's news monitoring and are unverified. Incident reports come from the U.S. National Geospatial-Intelligence Agency's anti-shipping activity messages.</p>
+  </section>
+
+  <section class="panel span-6" id="p-sim">
+    <div class="ph"><h2>Storms on the lanes</h2><span class="upd" id="u-storm"></span></div>
+    <ul class="feed" id="storms"><li class="muted">Loading…</li></ul>
+    <h3 class="subh">Run it in A Thousand Households</h3>
+    <div class="simgo" id="simgo"></div>
+    <p class="note">Each button opens the economy simulator and raises energy costs for a year. The hypothetical sizes are rough assumptions for exploring, not forecasts.</p>
+  </section>
+</main>
+
+<footer class="foot">Sources: IMF PortWatch (UN Global Platform AIS), aisstream.io, U.S. EIA via FRED, NGA Maritime Safety Information, GDELT Project, NOAA National Hurricane Center, NASA EONET, U.S. EPA (Chelsea River terminals), Massachusetts Everett Marine Terminal working group (June 2026). Chokepoint volume figures: EIA World Oil Transit Chokepoints, UNCTAD, canal authorities. Land outlines: Natural Earth.</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<script src="shipping.js"></script>
+</body>
+</html>

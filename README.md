@@ -31,6 +31,27 @@ The game is live at **https://athousandhouseholds.com** (athousandhouseholds.org
 
 How it works, how to build and test it, and where every number comes from: [simulator/README.md](simulator/README.md).
 
+## Chokepoint Watch
+
+`shipping.html` watches the eleven sea passages that carry most of the world's oil, gas, grain and containers, and follows the chain to Chelsea Creek.
+
+| Layer | Source | Refresh |
+|---|---|---|
+| Traffic at each chokepoint (ships a day vs. the 2023 average) | IMF PortWatch | hourly (PortWatch runs a few days behind) |
+| Live ship positions near each chokepoint and in Boston Harbor | aisstream.io (needs a free key) | every 15 min |
+| Brent, NY Harbor heating oil, Gulf Coast jet fuel, Henry Hub gas | U.S. EIA via FRED | hourly (data about a week behind) |
+| Attacks, piracy and suspicious approaches | NGA anti-shipping activity messages | hourly |
+| Shipping headlines, tagged by chokepoint | GDELT Project | hourly |
+| Tropical storms | NOAA National Hurricane Center, NASA EONET | hourly |
+
+The map's "typical flows" are drawn to scale with each route's usual volume; they aren't live. Each chokepoint has two labels: **traffic**, measured from PortWatch, and **risk**, a written note in `netlify/lib/shipping.mjs` (`CHOKEPOINTS`). Update the notes and `RISK_AS_OF` there when the picture changes.
+
+The *From Hormuz to Chelsea Creek* panel follows a price move from a chokepoint to NY Harbor wholesale prices, the terminals on Chelsea Creek, home heating bills and Logan, plus the Everett LNG terminal. *Run it in A Thousand Households* opens the simulator with an energy shock (`/simulator/#shock=energy:1.00`), and the simulator's live box offers today's oil move as a shock too.
+
+**Collectors.** `netlify/functions/shipping-collect.mjs` (hourly at :47) saves blob `shipping`; `netlify/functions/ais-collect.mjs` (every 15 minutes) listens to aisstream.io for 18 seconds and saves `ais`, `ais-types` and `ais-history`. `netlify/functions/shipping.mjs` serves them at `/api/shipping`.
+
+**Live ships setup.** Sign up at aisstream.io, create an API key, and add it in Netlify → Site configuration → Environment variables as `AISSTREAM_API_KEY`. Without it the rest of the page works and the live-ships layer stays empty. aisstream.io uses shore-based receivers, so ships far out at sea, and some Gulf waters, are thin or missing.
+
 ## Hourly collector
 
 `netlify/functions/collect.mjs` runs every hour (at :17) on Netlify. It fetches MBTA alerts, NWS alerts, air quality, USGS earthquakes, the Kp index and GDELT conflict reporting, then saves:
@@ -70,7 +91,8 @@ chromium-browser --kiosk --noerrdialogs --disable-infobars https://YOUR-SITE.net
 - Boston 311 trends by neighborhood (data collected daily by GitHub Actions)
 - Bluebikes availability near your stops
 - Door-to-door commute time vs. a typical day
-- ACLED conflict events (needs an ACLED account) and shipping chokepoints
+- ACLED conflict events (needs an ACLED account)
+- Move AIS collection to the Raspberry Pi for a continuous stream instead of 15-minute samples
 - Telegram alerts for severe weather, transit disruptions and big earthquakes
 
 ## Development
