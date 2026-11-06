@@ -9691,7 +9691,8 @@ function renderLobby(){const el=$('lobby');if(!el)return;el.hidden=!LOBBY;if(!LO
   const opts=typeof thLobbyHTML==='function'?'<div class="lobby-opts">'+thLobbyHTML()+'</div>':'';
   // settings, feedback and the fine print fold away under the job tiles
   const about='<details class="lobby-about"'+(LOBBY_ABOUT?' open':'')+'><summary>About and settings</summary>'+opts+'<div id="fb-inbox" hidden></div>'+foot+'</details>';
-  const html=resume+hero+grid+shelf+about;
+  const live=typeof window!=='undefined'&&window.__liveLobby?window.__liveLobby():'';// what is really happening in Chelsea, ready to play (Corridor Pulse and athousandhouseholds.com only)
+  const html=resume+hero+live+grid+shelf+about;
   if(el.dataset.h!==html){el.dataset.h=html;el.innerHTML=html;if(typeof fbInbox==='function')fbInbox();}}
 function setMode(k){MODE=k;LOBBY=false;const M=A.M;
   if(k!=='explore'){if(M.hall&&k!=='city')hallLeave();if(M.gov2&&!M.gov2.ai&&k!=='gov')govLeave();if(M.rep&&k!=='rep')repLeave();}
@@ -10437,33 +10438,79 @@ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[da
   if (BASE !== null) {
     const poll = async (path, set) => { try { const r = await fetch(BASE + path); if (r.ok) set(await r.json()); } catch (e) {} };
     const pollPulse = () => poll('/api/pulse?days=1', (j) => { pulse = j; });
-    const pollShip = () => poll('/api/shipping', (j) => { ship = j && j.shipping; });
-    const pollChanges = () => poll('/api/changes', (j) => { changes = (j && j.changes) || []; renderStrip(); });
+    const pollShip = () => poll('/api/shipping', (j) => { ship = j && j.shipping; relobby(); });
+    const pollChanges = () => poll('/api/changes', (j) => { changes = (j && j.changes) || []; renderStrip(); relobby(); });
     pollPulse(); pollShip(); pollChanges(); setInterval(pollPulse, 600000); setInterval(pollShip, 1800000); setInterval(pollChanges, 300000);
   }
   const SITE = onGameSite ? PULSE : '';
   const SHIP_URL = SITE + '/shipping.html';
 
-  // A slim strip at the top of the page: the Corridor Pulse pages, and the latest real changes.
+  // ---- running a real-world scenario in the game ----
+  const shockLabel = (k) => k.startsWith('energy:') ? 'Energy costs up ' + Math.round(+k.split(':')[1] * 100) + '% (from Corridor Pulse)' : k === 'flood' ? '100-year coastal storm (from Corridor Pulse)' : 'Nor’easter (from Corridor Pulse)';
+  const ready = () => typeof A !== 'undefined' && A && A.M && A.M.hh;
+  function runShock(k) { const x = document.createElement('button'); x.dataset.shock = k; x.hidden = true; x.textContent = shockLabel(k); document.body.appendChild(x); x.click(); x.remove(); }
+  // from the lobby: open the economy (Explore), then run the scenario once it's ready
+  function playScenario(k, title) {
+    let tries = 0;
+    const go = () => { if (!ready()) { if (++tries < 120) setTimeout(go, 250); return; }
+      if (typeof setMode === 'function' && typeof MODE !== 'undefined' && !MODE) setMode('explore');
+      runShock(k); if (typeof say === 'function') say((title ? title + '. ' : '') + 'Running it in the economy now: press Play to watch prices, jobs and rents respond.');
+      setTimeout(() => { const el = document.getElementById('kpis'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 500); };
+    go();
+  }
+
+  // ---- the strip at the top: the Corridor Pulse pages, and the latest real changes ----
   const STRIP_LINKS = [[SITE + '/', 'Live dashboard'], [SHIP_URL, 'Chokepoint Watch'], [SITE + '/civic.html', 'Civic guide'], [SITE + '/simulator/', 'Economy simulator'], ['https://athousandhouseholds.com', 'The game']];
+  const STRIP_CSS = '#pulse-strip{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 18px;padding:7px max(16px,env(safe-area-inset-right,0px)) 7px max(16px,env(safe-area-inset-left,0px));font-family:var(--f-body,system-ui,sans-serif);font-size:12.5px;line-height:1.4;background:var(--surface,transparent);border-bottom:1px solid var(--line,rgba(127,127,127,.3));color:var(--muted,inherit)}'
+    + '#pulse-strip nav{display:flex;flex-wrap:wrap;gap:2px 14px;margin-left:auto}#pulse-strip nav a{color:var(--muted,inherit);text-decoration:none;white-space:nowrap}#pulse-strip nav a:hover{color:var(--ink,inherit);text-decoration:underline}#pulse-strip nav a[aria-current]{color:var(--ink,inherit);font-weight:600}'
+    + '#pulse-strip .lv{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;color:var(--ink,inherit);min-width:0;flex:1 1 360px}#pulse-strip .lvk{font-family:var(--f-mono,monospace);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--red,#c0392b);display:inline-flex;align-items:center;gap:6px}'
+    + '#pulse-strip .lvk::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;animation:pspulse 2s ease-in-out infinite}@keyframes pspulse{50%{opacity:.35}}@media (prefers-reduced-motion:reduce){#pulse-strip .lvk::before{animation:none}}'
+    + '#pulse-strip .lvi{display:inline-flex;align-items:center;gap:6px;min-width:0}#pulse-strip .lvi+.lvi::before{content:"·";color:var(--muted,inherit);margin-right:4px}'
+    + '#pulse-strip button{font:inherit;font-size:11.5px;line-height:1.2;padding:2px 9px;min-height:0;border-radius:999px;border:1px solid var(--accent,currentColor);background:transparent;color:var(--accent,inherit);cursor:pointer}#pulse-strip button:hover{background:var(--accent-soft,transparent)}'
+    + '@media (max-width:640px){#pulse-strip nav{margin-left:0;flex-wrap:nowrap;overflow-x:auto;max-width:100%}#pulse-strip .lvi:nth-child(n+3){display:none}}';
   let strip = null;
   function renderStrip() {
-    if (BASE === null) return;
+    if (BASE === null || !document.body) return;
     if (!strip) { strip = document.createElement('div'); strip.id = 'pulse-strip'; strip.setAttribute('role', 'region'); strip.setAttribute('aria-label', 'Live from Corridor Pulse');
-      const st = document.createElement('style'); st.textContent = '#pulse-strip{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:6px max(14px,env(safe-area-inset-left,0px));font-size:12.5px;line-height:1.4;border-bottom:1px solid var(--line,rgba(127,127,127,.3));color:var(--muted,inherit)}#pulse-strip a{color:inherit}#pulse-strip a[aria-current]{color:var(--ink,inherit);font-weight:600}#pulse-strip .lv{color:var(--ink,inherit);min-width:0;flex:1 1 320px}#pulse-strip .lv b{font-weight:600}#pulse-strip .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#d0453a;margin-right:6px;vertical-align:1px}#pulse-strip .lv button{font:inherit;font-size:11.5px;margin-left:6px;cursor:pointer}';
-      document.head.appendChild(st); document.body.insertBefore(strip, document.body.firstChild); }
+      const st = document.createElement('style'); st.textContent = STRIP_CSS + LOBBY_CSS; document.head.appendChild(st); document.body.insertBefore(strip, document.body.firstChild); }
     const here = onPulseSite ? SITE + '/simulator/' : onGameSite ? 'https://athousandhouseholds.com' : '';
-    const nav = STRIP_LINKS.map(([h, t]) => '<a href="' + h + '"' + (h === here ? ' aria-current="page"' : '') + (h === here ? '' : ' target="_top"') + '>' + t + '</a>').join('');
+    const nav = '<nav aria-label="Corridor Pulse">' + STRIP_LINKS.map(([h, t]) => '<a href="' + h + '"' + (h === here ? ' aria-current="page"' : ' target="_top"') + '>' + t + '</a>').join('') + '</nav>';
     const top = (changes || []).filter((e) => Date.now() - Date.parse(e.t) < 2 * 864e5).slice(0, 2);
-    const lv = top.length ? '<span class="lv"><span class="dot" aria-hidden="true"></span><b>Live:</b> ' + top.map((e) => esc(e.title) + (e.sim ? ' <button data-pshock="' + esc(e.sim) + '">Try it</button>' : '')).join(' · ') + '</span>' : '';
+    const lv = top.length ? '<div class="lv"><span class="lvk">Live</span>' + top.map((e) => '<span class="lvi">' + esc(e.title) + (e.sim ? ' <button data-pshock="' + esc(e.sim) + '">Try it</button>' : '') + '</span>').join('') + '</div>' : '';
     strip.innerHTML = lv + nav;
   }
-  if (BASE !== null) { if (document.body) renderStrip(); else document.addEventListener('DOMContentLoaded', renderStrip); }
-  // "Try it" in the strip: run the scenario once an economy is open, otherwise say how
+  if (BASE !== null) { if (document.body) setTimeout(renderStrip, 0); else document.addEventListener('DOMContentLoaded', renderStrip); }
   document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-pshock]'); if (!b) return;
-    if (typeof A === 'undefined' || !A || !A.M || !A.M.hh) { if (typeof say === 'function') say('Pick Explore or a role first, then press Try it again.'); return; }
-    const x = document.createElement('button'); x.dataset.shock = b.dataset.pshock; x.hidden = true; x.textContent = b.dataset.pshock.startsWith('energy:') ? 'Energy costs up ' + Math.round(+b.dataset.pshock.split(':')[1] * 100) + '% (from Corridor Pulse)' : b.dataset.pshock === 'flood' ? '100-year coastal storm (from Corridor Pulse)' : 'Nor’easter (from Corridor Pulse)';
-    document.body.appendChild(x); x.click(); x.remove(); });
+    if (!ready() || (typeof MODE !== 'undefined' && !MODE)) { playScenario(b.dataset.pshock); return; }
+    runShock(b.dataset.pshock); });
+
+  // ---- the lobby card: what is really happening, ready to play ----
+  const LOBBY_CSS = '.lobby-live{border:1px solid var(--line);border-left:3px solid var(--red);border-radius:10px;background:var(--surface);padding:14px 16px;display:grid;gap:10px;margin:4px 0 6px}'
+    + '.lobby-live .ll-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 14px}.lobby-live .ll-k{font-family:var(--f-mono);font-size:var(--fs-xs);letter-spacing:.12em;text-transform:uppercase;color:var(--red)}'
+    + '.lobby-live h3{font-family:var(--f-display);font-weight:400;font-size:26px;line-height:1.1;margin:2px 0 0}.lobby-live .ll-src{font-size:var(--fs-s);color:var(--muted)}.lobby-live .ll-src a{color:inherit}'
+    + '.lobby-live .ll-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px}.lobby-live .ll-item{display:grid;gap:4px;align-content:start;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg)}'
+    + '.lobby-live .ll-item b{font-weight:600;font-size:15px}.lobby-live .ll-item span{font-size:var(--fs-s);color:var(--muted)}.lobby-live .ll-item button{justify-self:start;margin-top:4px}';
+  function lobbyItems() {
+    const out = [], seen = new Set();
+    for (const e of (changes || [])) { if (!e.sim || Date.now() - Date.parse(e.t) > 2 * 864e5 || seen.has(e.sim)) continue; seen.add(e.sim);
+      out.push({ k: e.sim, t: e.title, d: (e.detail ? e.detail + '. ' : '') + (e.sim === 'flood' ? 'Play it as a coastal flood on Chelsea and the waterfront.' : e.sim === 'storm' ? 'Play it as a nor’easter that shuts the harbor.' : 'Play it as an energy shock that lasts a year.') }); }
+    const b = ship && ship.prices && ship.prices.brent;
+    if (b && b.ch90 != null && b.ch90 >= 5 && !seen.has('energy')) { const amp = Math.min(2, b.ch90 / 100), k = 'energy:' + amp.toFixed(2);
+      if (![...seen].some((x) => x.startsWith('energy:'))) out.push({ k, t: 'Oil is up ' + Math.round(b.ch90) + '% in three months', d: 'Brent crude is $' + b.value.toFixed(0) + ' a barrel. Play it as energy costs ' + Math.round(amp * 100) + '% higher for a year.' }); }
+    const down = ship && ship.traffic ? Object.entries(ship.traffic).filter(([, v]) => v && v.status === 'disrupted').map(([k]) => ({ hormuz: 'Hormuz', bab: 'Bab el-Mandeb', suez: 'Suez', panama: 'Panama' }[k])).filter(Boolean) : [];
+    if (down.length && out.length < 3) out.push({ k: 'energy:0.50', t: 'Shipping is down sharply at ' + down.slice(0, 2).join(' and '), d: 'What if it keeps up? Play it as energy costs half again higher for a year.' });
+    return out.slice(0, 3);
+  }
+  window.__liveLobby = () => {
+    if (BASE === null || (!changes && !ship)) return '';
+    const items = lobbyItems();
+    if (!items.length) return '<p class="lobby-replay">Nothing unusual is happening in Chelsea right now. <a href="' + SITE + '/" target="_top">See the live dashboard</a>.</p>';
+    return '<section class="lobby-live" aria-label="Right now in Chelsea and Boston"><div class="ll-head"><div><div class="ll-k">Right now · from Corridor Pulse</div><h3>Play what’s really happening</h3></div>'
+      + '<span class="ll-src">Real alerts, tides and prices, checked every few minutes. <a href="' + SITE + '/" target="_top">Live dashboard</a></span></div>'
+      + '<div class="ll-list">' + items.map((it) => '<div class="ll-item"><b>' + esc(it.t) + '</b><span>' + esc(it.d) + '</span><button data-live-play="' + esc(it.k) + '" data-live-title="' + esc(it.t) + '">Play it</button></div>').join('') + '</div></section>';
+  };
+  document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-live-play]'); if (!b) return; playScenario(b.dataset.livePlay, b.dataset.liveTitle); });
+  const relobby = () => { if (typeof renderLobby === 'function') try { renderLobby(); } catch (e) {} };
 
   // A link from Chokepoint Watch like /simulator/#shock=energy:1.00 runs that energy shock once the economy is ready.
   let hash = ''; try { hash = decodeURIComponent(location.hash || ''); } catch (e) {}
