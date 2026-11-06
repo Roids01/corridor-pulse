@@ -1,8 +1,8 @@
 // Corridor Pulse offline support. Everything is fetched fresh when there's a connection; the last good copy
 // of each page, script and data answer is kept for when there isn't.
 // Bump VERSION when the list of pages changes.
-const VERSION = "cp-v1";
-const SHELL = ["/", "/index.html", "/now.html", "/shipping.html", "/civic.html", "/status.html", "/styles.css", "/shipping.css", "/nav.js", "/config.js", "/app.js", "/corridor.js", "/home.js", "/shipping.js", "/manifest.webmanifest", "/icon-192.png", "/data/countries-110m.json"];
+const VERSION = "cp-v2";
+const SHELL = ["/", "/index.html", "/now.html", "/shipping.html", "/civic.html", "/status.html", "/countries.html", "/countries.js", "/countries.css", "/styles.css", "/shipping.css", "/nav.js", "/config.js", "/app.js", "/corridor.js", "/home.js", "/shipping.js", "/manifest.webmanifest", "/icon-192.png", "/data/countries-110m.json"];
 const NO_CACHE = ["/api/ingest", "/api/telegram", "/api/acled"];
 
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).catch(() => {})); self.skipWaiting(); });

@@ -3,6 +3,7 @@
   const LINKS = [
     ["/", "Live dashboard", /^\/(index\.html)?$/],
     ["/shipping.html", "Global Watch", /^\/shipping(\.html)?$/],
+    ["/countries.html", "Countries", /^\/countries(\.html)?$/],
     ["/civic.html", "Civic guide", /^\/civic(\.html)?$/],
     ["/simulator/", "Economy simulator", /^\/simulator\//],
     ["/status.html", "Status", /^\/status(\.html)?$/],
@@ -64,7 +65,7 @@
   }
 
   // ---- Wall mode (?wall): full-screen rotation for a TV or the Pi ----
-  const PAGES = [["/", 75], ["/shipping.html", 150], ["/civic.html", 45]];
+  const PAGES = [["/", 75], ["/shipping.html", 150], ["/countries.html", 45], ["/civic.html", 45]];
   const isWall = /[?&]wall\b/.test(location.search);
   const pageIx = PAGES.findIndex(([p]) => (p === "/" ? /^\/(index\.html)?$/.test(location.pathname) : location.pathname === p));
   function leaveWall() { location.href = location.pathname + location.hash; }
@@ -98,8 +99,9 @@
     const items = [];
     for (const [href, label] of LINKS) items.push({ t: label, k: "Page", go: href });
     items.push({ t: "Sources and status", k: "Page", go: "/status.html" });
+    items.push({ t: "Country rankings", k: "Countries", go: "/countries.html" });
     for (const [page, id, label] of PANELS) items.push({ t: label, k: pageName(page), go: (location.pathname === page || (page === "/" && /^\/(index\.html)?$/.test(location.pathname)) ? "#" : page + "#") + id });
-    for (const c of countriesList || []) items.push({ t: c.country, k: "Country · risk " + c.score, go: "/shipping.html#country=" + encodeURIComponent(c.country), country: c.country });
+    for (const c of countriesList || []) items.push({ t: c.country, k: "Country · risk " + c.score, go: "/countries.html#name=" + encodeURIComponent(c.country), country: c.country });
     for (const [k, l] of SCEN) items.push({ t: l, k: "Play in the simulator", go: "/simulator/#shock=" + k });
     items.push({ t: curTheme() === "light" ? "Switch to dark" : "Switch to light", k: "Setting", act: () => setTheme(curTheme() === "light" ? "dark" : "light") });
     items.push({ t: "Wall mode for a TV", k: "Setting", go: location.pathname + "?wall" });
@@ -117,6 +119,7 @@
     if (!x) return; palClose();
     if (x.act) return x.act();
     if (x.country && typeof window.__openCountry === "function") return window.__openCountry(x.country);
+    if (x.country && typeof window.__openProfile === "function") return window.__openProfile(x.country);
     if (x.go.startsWith("#")) { const el = document.getElementById(x.go.slice(1)); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
     location.href = x.go;
   }
@@ -142,12 +145,12 @@
   });
 
   // ---- Keyboard shortcuts ----
-  const KEYS = [["1", "/"], ["2", "/shipping.html"], ["3", "/civic.html"], ["4", "/simulator/"], ["5", "/status.html"]];
+  const KEYS = [["1", "/"], ["2", "/shipping.html"], ["3", "/countries.html"], ["4", "/civic.html"], ["5", "/simulator/"], ["6", "/status.html"]];
   let help = null;
   function toggleHelp() {
     if (help) { help.remove(); help = null; return; }
     help = document.createElement("div"); help.className = "kbd-help"; help.setAttribute("role", "dialog"); help.setAttribute("aria-label", "Keyboard shortcuts");
-    help.innerHTML = '<b>Keyboard shortcuts</b><dl>' + [["1–5", "Dashboard, Global Watch, Civic guide, Simulator, Status"], ["W", "Wall mode on or off"], ["F", "Full screen"], ["G", "Globe on Global Watch"], ["T", "Tour on Global Watch"], ["L", "Light or dark"], ["Ctrl+K or /", "Search pages, panels, countries and scenarios"], ["?", "Show or hide this"]].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("") + '</dl><button type="button">Close</button>';
+    help.innerHTML = '<b>Keyboard shortcuts</b><dl>' + [["1–6", "Dashboard, Global Watch, Countries, Civic guide, Simulator, Status"], ["W", "Wall mode on or off"], ["F", "Full screen"], ["G", "Globe on Global Watch"], ["T", "Tour on Global Watch"], ["L", "Light or dark"], ["Ctrl+K or /", "Search pages, panels, countries and scenarios"], ["?", "Show or hide this"]].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("") + '</dl><button type="button">Close</button>';
     help.querySelector("button").addEventListener("click", toggleHelp);
     document.body.appendChild(help);
   }

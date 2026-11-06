@@ -630,15 +630,17 @@
   const ALIASES = { "Israel and Palestine": ["israel", "palestine", "gaza", "west bank"], "DR Congo": ["democratic republic of the congo", "dr congo", "congo (kinshasa)"], "United States": ["united states", "usa"], "Myanmar": ["myanmar", "burma"] };
   const inCountry = (txt, c) => { const t = String(txt || "").toLowerCase(), names = ALIASES[c] || [c.toLowerCase()]; return names.some((n) => t.includes(n)); };
   const lastPart = (n) => String(n || "").split(",").pop().trim();
-  let drawer = null, drawerFor = null;
+  let drawer = null, drawerFor = null, CFACTS = null, lastNews = null;
+  const loadFacts = () => (CFACTS ? Promise.resolve(CFACTS) : fetch("/api/countries").then((r) => (r.ok ? r.json() : null)).catch(() => null).then((j) => (CFACTS = j || { countries: [], indicators: [] })));
   function openCountry(name) {
     if (!name) return; drawerFor = name;
     if (!drawer) { drawer = document.createElement("aside"); drawer.className = "cdrawer"; drawer.setAttribute("role", "dialog"); drawer.setAttribute("aria-label", "Country briefing"); document.body.appendChild(drawer);
       drawer.addEventListener("click", (e) => { if (e.target.closest("[data-cclose]")) closeCountry(); });
       document.addEventListener("keydown", (e) => { if (e.key === "Escape" && drawer && !drawer.hidden) closeCountry(); }); }
-    drawer.hidden = false; renderCountry(null);
+    drawer.hidden = false; lastNews = null; renderCountry(null);
+    loadFacts().then(() => { if (drawerFor === name) renderCountry(lastNews); });
     try { history.replaceState(null, "", "#country=" + encodeURIComponent(name)); } catch (e) {}
-    fetch("/api/country?name=" + encodeURIComponent(name), { signal: AbortSignal.timeout(15000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((j) => { if (drawerFor === name) renderCountry(j || { articles: [], error: "unavailable" }); });
+    fetch("/api/country?name=" + encodeURIComponent(name), { signal: AbortSignal.timeout(15000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((j) => { lastNews = j || { articles: [], error: "unavailable" }; if (drawerFor === name) renderCountry(lastNews); });
     // show it on the map
     const f = countries && countries.find((d) => fromMapName(d.properties.name) === name || d.properties.name === name);
     if (f) { if (globe) turnTo(d3.geoCentroid(f), 2.2); else { const b = path.bounds(f), dx = b[1][0] - b[0][0], dy = b[1][1] - b[0][1], k = Math.max(1, Math.min(12, 0.7 / Math.max(dx / Wd, dy / Ht))); svg.transition().duration(reduce ? 0 : 800).call(zoom.transform, d3.zoomIdentity.translate(Wd / 2, Ht / 2).scale(k).translate(-(b[0][0] + b[1][0]) / 2, -(b[0][1] + b[1][1]) / 2)); } }
@@ -665,10 +667,21 @@
         ${mil != null ? row("Military aircraft broadcasting", String(mil)) : ""}
         ${ac ? row("ACLED, 30 days", ac.n + " events · " + ac.dead.toLocaleString() + " deaths reported", "crit") : ""}
       </div>
+      ${factsHTML(c)}
       ${hs.length ? `<h3>Places in the reporting</h3><ul class="clist">${hs.map((h) => `<li><b>${esc(h.name.split(",")[0])}</b><span>${h.n.toLocaleString()} articles</span></li>`).join("")}</ul>` : ""}
       <h3>Today’s headlines</h3>
       ${!news ? '<p class="muted">Loading…</p>' : news.articles && news.articles.length ? `<ul class="cnews">${news.articles.map((a) => `<li><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.title)}</a><span>${esc(a.domain)}${a.seen ? " · " + esc(ago(new Date(a.seen).toISOString())) : ""}</span></li>`).join("")}</ul><p class="note">From GDELT’s monitoring of English-language news. Headlines are unverified.</p>` : '<p class="muted">No headlines found in the last 24 hours' + (news.error ? " (GDELT didn’t answer)" : "") + ".</p>"}
-      <div class="row"><a class="chip act" href="/simulator/#shock=warrisk">Play a wider war in the simulator</a></div>`;
+      <div class="row"><a class="chip act" href="/countries.html#name=${encodeURIComponent(c)}">Full country profile</a><a class="chip act" href="/simulator/#shock=warrisk">Play a wider war in the simulator</a></div>`;
+  }
+  // a few World Bank facts with where the country ranks
+  function factsHTML(name) {
+    if (!CFACTS || !CFACTS.countries) return "";
+    const list = CFACTS.countries.filter((x) => x.risk === name), f = list.find((x) => x.name === name) || list[0]; if (!f) return "";
+    const I = Object.fromEntries((CFACTS.indicators || []).map((i) => [i.k, i]));
+    const big = (v) => { const a = Math.abs(v); return a >= 1e12 ? (v / 1e12).toFixed(1) + " T" : a >= 1e9 ? (v / 1e9).toFixed(1) + " B" : a >= 1e6 ? (v / 1e6).toFixed(1) + " M" : a >= 1e4 ? Math.round(v / 1e3) + " k" : Math.round(v).toLocaleString(); };
+    const fm = (k) => { const v = f.v[k]; if (!v) return null; const u = (I[k] || {}).unit || ""; return u === "$" ? "$" + big(v[0]) : /%/.test(u) ? (Math.abs(v[0]) < 10 ? v[0].toFixed(1) : Math.round(v[0])) + "%" : u === "years" ? v[0].toFixed(1) + " yrs" : big(v[0]); };
+    const cells = ["pop", "gdppc", "growth", "infl", "life", "mil", "battle", "refugees"].filter((k) => f.v[k]).map((k) => `<div><span>${esc((I[k] || {}).label || k)}</span><b>${fm(k)}</b><em>${f.v[k][1]}${f.rank && f.rank[k] ? " · #" + f.rank[k][0] + " of " + f.rank[k][1] : ""}</em></div>`).join("");
+    return cells ? `<h3>${esc(f.name)} in numbers</h3><div class="cfacts">${cells}</div><p class="note">${esc([f.capital && "Capital " + f.capital, f.region, f.income].filter(Boolean).join(" · "))}. World Bank, latest year.</p>` : "";
   }
   { const m = /^#country=(.+)$/.exec(location.hash); if (m) setTimeout(() => { try { openCountry(decodeURIComponent(m[1])); } catch (e) {} }, 1800); }
   window.__openCountry = (n) => openCountry(n);

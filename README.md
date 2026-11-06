@@ -192,6 +192,12 @@ Ask it `brief`, `commute`, `tide`, `weather`, `ships`, `grid`, `snow`, `garden`,
 - **Conflict hotspots** now come from GDELT's 15-minute event files (fights, assaults and mass violence located at least to a province, summed over 24 hours), since GDELT retired the GEO API. The risk score's conflict part was rescaled to match.
 - **ACLED** shows ACLED's own reason when it refuses. A 403 that says the account is "restricted to the Data Export Tool" means API access has to be granted by ACLED (access@acleddata.com).
 
+## Countries (`/countries.html`)
+
+Every country ranked. `netlify/functions/countries-collect.mjs` checks daily and refreshes weekly from the World Bank's open API (no key): population, urban share, life expectancy, extreme poverty, internet use, GDP, GDP per person, growth, inflation, unemployment, government debt, fuel exports, military spending, armed forces, battle-related deaths (UCDP), homicides, refugees from and hosted, and people newly displaced by conflict (IDMC), each at its latest year, with population, GDP per person, military spending and battle deaths kept year by year (`netlify/lib/countries.mjs`, served at `/api/countries`). World Bank names are matched to the names the live risk score uses.
+
+The page opens with eight top-five boards (highest risk now, rising fastest, battle deaths, newly displaced, refugees, inflation, military spending, largest economies), then a table you can search, filter by region and rank by any measure. Click a country for its profile: live risk and warning signs, advisory, outage, disasters and places in the reporting, every World Bank figure with its rank among countries and a bar for where it sits, small charts over the years, and today's headlines. Profiles open from `#c=SDN` or `#name=Sudan`; Ctrl+K search opens them too. The Global Watch briefing adds the country's key numbers and a link to its full profile.
+
 ## Weekly digest
 
 `netlify/functions/digest-write.mjs` runs Sunday mornings. It counts the week's changes by kind, lists the critical ones and the week's moves in Brent, the VIX and the top country risk score, and writes a short digest (with Claude when `ANTHROPIC_API_KEY` is set, otherwise a plain computed summary). It sits behind the **This week** button on the brief panel and goes to ntfy.
@@ -221,6 +227,7 @@ The `pi/` folder turns a Raspberry Pi into two things (full steps in `pi/README.
 | `ACLED_EMAIL`, `ACLED_PASSWORD`, `VIEW_TOKEN` | Verified conflict events, private view |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_SECRET`, `TELEGRAM_CHAT_ID` | The Telegram bot |
 | `OPENSKY_CLIENT_ID`, `OPENSKY_CLIENT_SECRET` | More reliable plane data (optional) |
+| `MBTA_API_KEY` | Higher MBTA rate limits for the door-to-door timer (recommended) |
 
 ## Development
 
