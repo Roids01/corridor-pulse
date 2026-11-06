@@ -81,3 +81,27 @@ export function appendChanges(list, events, now = Date.now()) {
 export function mergeChanges(...lists) {
   return lists.flat().filter(Boolean).sort((a, b) => Date.parse(b.t) - Date.parse(a.t)).slice(0, 80);
 }
+
+// Global Watch snapshot (netlify/lib/world.mjs collectWorld)
+export function diffWorld(prev, next) {
+  if (!prev || !next) return [];
+  const t = next.t, out = [];
+  const seen = new Map(((prev.disasters) || []).map((d) => [d.id, d.level]));
+  for (const d of next.disasters || []) {
+    if (d.level === "green") continue;
+    const was = seen.get(d.id);
+    if (was === d.level || (was === "red" && d.level === "orange")) continue;
+    out.push(ev(t, "disaster", d.level === "red" ? "crit" : "warn", (d.level === "red" ? "Red" : "Orange") + " alert: " + d.kind.toLowerCase() + (d.country ? " in " + d.country : d.name ? ", " + d.name : ""), (d.sev || "GDACS"), { link: "/shipping.html#p-disasters" }));
+  }
+  const lv = new Map(((prev.advisories) || []).map((a) => [a.country, a.level]));
+  if ((prev.advisories || []).length) for (const a of next.advisories || []) {
+    const was = lv.get(a.country);
+    if (was != null && a.level !== was && (a.level >= 3 || was >= 3)) out.push(ev(t, "advisory", a.level > was ? (a.level === 4 ? "crit" : "warn") : "ok", a.country + ": travel advisory " + (a.level > was ? "raised" : "lowered") + " to Level " + a.level, "U.S. State Department", { link: "/shipping.html#p-advisories" }));
+  }
+  const o0 = new Set((prev.outages || []).filter((o) => o.score >= 1e4).map((o) => o.code));
+  const big = (next.outages || []).filter((o) => o.score >= 1e4 && !o0.has(o.code));
+  if (big.length) out.push(ev(t, "internet", "warn", "Internet outage: " + big.slice(0, 3).map((o) => o.name).join(", "), "IODA, Georgia Tech", { link: "/shipping.html#p-outages" }));
+  const v1 = next.markets && next.markets.vix, v0 = prev.markets && prev.markets.vix;
+  if (v1 && v0 && v1.value >= 30 && v0.value < 30) out.push(ev(t, "markets", "warn", "Market fear gauge above 30 (VIX " + v1.value.toFixed(1) + ")", "CBOE via FRED", { link: "/shipping.html#p-markets" }));
+  return out;
+}

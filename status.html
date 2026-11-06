@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Status · Corridor Pulse</title>
+<meta name="description" content="Which live sources Corridor Pulse reads, how often, and whether each one is working right now.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Corridor Pulse">
+<meta property="og:title" content="Status · Corridor Pulse">
+<meta property="og:description" content="Which live sources Corridor Pulse reads, how often, and whether each one is working right now.">
+<meta property="og:url" content="https://roidswarroom.netlify.app/status.html">
+<meta property="og:image" content="https://roidswarroom.netlify.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A dark world map of shipping lanes beside the title Corridor Pulse: Chelsea, Boston and the world, live">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0b1016">
+<link rel="icon" href="/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+<style>
+.st{max-width:1000px;margin:0 auto;padding:8px 0 48px}
+.st h1{font-family:var(--display);font-weight:700;letter-spacing:.03em;text-transform:uppercase;font-size:clamp(30px,5vw,46px);line-height:1;margin:26px 0 8px}
+.st .lede{color:var(--muted);max-width:66ch;margin:0 0 16px}
+.overall{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--muted);border-radius:6px;padding:12px 16px;margin:0 0 18px}
+.overall.ok{border-left-color:var(--ok)} .overall.warn{border-left-color:var(--warn)} .overall.crit{border-left-color:var(--crit)}
+.overall b{font-family:var(--display);font-size:22px;letter-spacing:.04em;text-transform:uppercase}
+.overall span{color:var(--muted);font-size:13.5px}
+.grp{margin:22px 0 6px;font-size:15px;letter-spacing:.14em;color:var(--muted)}
+.src-t{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed}
+.src-t th:nth-child(1){width:32%}.src-t th:nth-child(2){width:36%}.src-t th:nth-child(3){width:15%}.src-t th:nth-child(4){width:17%}
+.src-t th,.src-t td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.src-t thead th{font-family:var(--mono);font-size:11.5px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.src-t td.m{font-family:var(--mono);font-size:12.5px;color:var(--muted);white-space:nowrap}
+.src-t .err{display:block;font-family:var(--mono);font-size:11.5px;color:var(--crit);margin-top:2px;overflow-wrap:anywhere}
+.pill{font-family:var(--mono);font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;border:1px solid currentColor;border-radius:3px;padding:1px 6px;white-space:nowrap}
+.pill.ok{color:var(--ok)} .pill.warn{color:var(--warn)} .pill.crit{color:var(--crit)} .pill.off{color:var(--muted)}
+.tbl{overflow-x:auto}
+@media (max-width:640px){.src-t .hide{display:none}.src-t th:nth-child(1){width:46%}.src-t th:nth-child(3){width:26%}.src-t th:nth-child(4){width:28%}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="brand"><span class="dot" id="live-dot"></span><b>Corridor Pulse</b><span class="sub">Status</span></div>
+  <nav class="nav" aria-label="Site"></nav>
+</header>
+<main class="st">
+<h1>Sources and status</h1>
+<p class="lede">Every number on this site comes from a public source, fetched on a schedule by a small collector on Netlify or straight from your browser. This page shows when each collector last ran and which sources answered.</p>
+<div class="overall" id="overall"><b>Checking…</b></div>
+<div id="groups"></div>
+<p class="note">A source marked "not answering" keeps showing its last good value on the other pages until it comes back. Browser feeds (MBTA predictions, weather, earthquakes, natural events) are checked by your own browser every time a page loads, so they aren't listed here.</p>
+</main>
+<footer class="foot"></footer>
+<script src="nav.js"></script>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const ago = (t) => { if (!t) return "never"; const m = Math.round((Date.now() - Date.parse(t)) / 6e4); return m < 60 ? m + " min ago" : m < 2880 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago"; };
+  // collector key, how often it runs (minutes), the sources it reads (name, what, matches error text)
+  const GROUPS = [
+    ["Here: Chelsea to Brigham Circle", [
+      ["latest", 60, [["MBTA alerts", "Service alerts on corridor routes", /mbta/i], ["National Weather Service", "Watches and warnings", /nws/i], ["Open-Meteo", "Air quality", /aqi|open-meteo/i], ["GDELT", "Conflict headlines and volume", /gdelt/i], ["NOAA SWPC", "Space weather (Kp)", /kp/i], ["USGS", "Earthquakes M4.5+", /usgs/i]]],
+      ["local", 10, [["NOAA Tides and Currents", "Boston Harbor water level", /tide/i], ["Bluebikes", "Bikes and docks near the corridor", /bluebikes/i], ["OpenSky Network", "Planes around Logan", /opensky/i], ["USGS Water Services", "River and stream gauges", /usgs/i], ["City of Boston", "311 requests", /311/i]]],
+      ["econ", 1440, [["BLS", "Unemployment, prices and rents", /bls|HTTP/i], ["FRED", "Interest and mortgage rates", /fred/i]]]
+    ]],
+    ["The world", [
+      ["world", 15, [["GDELT GEO", "Conflict hotspots", /gdelt/i], ["GDACS", "Disaster alerts", /gdacs/i], ["IODA", "Internet outages", /ioda/i], ["adsb.lol", "Military aircraft", /adsb/i], ["U.S. State Department", "Travel advisories (every 3 h)", /state dept/i], ["FRED", "Markets (every 3 h)", /fred/i], ["CISA", "Exploited vulnerabilities (every 3 h)", /cisa/i]]]
+    ]],
+    ["Sea lanes", [
+      ["shipping", 60, [["IMF PortWatch", "Chokepoint transits", /portwatch/i], ["FRED", "Oil, heating oil, jet fuel, gas prices", /fred/i], ["NGA", "Incidents at sea", /asam/i], ["GDELT", "Shipping headlines", /gdelt/i], ["NOAA NHC and NASA EONET", "Tropical storms", /nhc|eonet/i], ["Panama Canal Authority", "Gatun Lake level", /gatun/i]]],
+      ["ais-status", 15, [["aisstream.io", "Live ship positions", /./]]]
+    ]]
+  ];
+  function state(c, every) {
+    if (!c || !c.t) return ["off", "Not run yet"];
+    const late = (Date.now() - Date.parse(c.t)) / 6e4 > every * 2.5 + 10;
+    return late ? ["crit", "Collector late"] : ["ok", "Running"];
+  }
+  async function load() {
+    let S = null; try { const r = await fetch("/api/status"); if (r.ok) S = await r.json(); } catch (e) {}
+    if (!S) { $("#overall").className = "overall crit"; $("#overall").innerHTML = "<b>Can’t reach the collectors</b><span>The status service didn’t answer. The pages fall back to what your browser can fetch directly.</span>"; return; }
+    let bad = 0, total = 0, late = 0;
+    $("#groups").innerHTML = GROUPS.map(([g, cols]) => `<h2 class="grp">${esc(g)}</h2><div class="tbl"><table class="src-t"><thead><tr><th>Source</th><th class="hide">What it gives</th><th>Status</th><th>Last run</th></tr></thead><tbody>` +
+      cols.map(([key, every, srcs]) => { const c = S.collectors[key]; const [lvl] = state(c, every); if (lvl === "crit") late++;
+        return srcs.map(([name, what, re]) => { total++; const err = c && c.errors ? c.errors.find((e) => re.test(e)) : null; const l = lvl === "off" ? "off" : err ? "warn" : lvl; if (l === "warn") bad++;
+          const label = l === "ok" ? "Working" : l === "warn" ? "Not answering" : l === "crit" ? "Late" : "Waiting";
+          return `<tr><td><b>${esc(name)}</b>${err ? `<span class="err">${esc(err)}</span>` : ""}</td><td class="hide">${esc(what)}</td><td><span class="pill ${l}">${label}</span></td><td class="m">${c && c.t ? esc(ago(c.t)) : "—"}<br>every ${every >= 1440 ? "day" : every >= 60 ? every / 60 + " h" : every + " min"}</td></tr>`; }).join(""); }).join("") + "</tbody></table></div>").join("");
+    const lvl = late ? "crit" : bad ? "warn" : "ok";
+    $("#overall").className = "overall " + lvl;
+    $("#overall").innerHTML = lvl === "ok" ? `<b>All sources working</b><span>${total} sources · checked ${new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span>` : `<b>${late ? late + " collector" + (late > 1 ? "s" : "") + " late" : bad + " of " + total + " sources not answering"}</b><span>The other pages keep showing the last good values.</span>`;
+    $("#live-dot").classList.toggle("stale", lvl !== "ok");
+  }
+  load(); setInterval(load, 60000);
+})();
+</script>
+</body>
+</html>

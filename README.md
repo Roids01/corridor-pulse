@@ -51,9 +51,29 @@ Every page shares one nav bar (`nav.js`), and the site installs as an app from t
 
 To give Corridor Pulse an address under the game's domain: Netlify → the Corridor Pulse project → **Domain management → Add a domain** → `live.athousandhouseholds.com`. If athousandhouseholds.com's DNS is managed by Netlify, the record is created for you; otherwise add a CNAME record `live` → `roidswarroom.netlify.app` at your domain registrar. Netlify issues the HTTPS certificate on its own. The APIs already accept requests from any athousandhouseholds.com subdomain, and the game keeps reading from `roidswarroom.netlify.app`, which keeps working (change `PULSE` in `simulator/src/live.js` to switch).
 
-## Chokepoint Watch
+## Global Watch
 
-`shipping.html` watches the eleven sea passages that carry most of the world's oil, gas, grain and containers, and follows the chain to Chelsea Creek.
+`shipping.html` (formerly Chokepoint Watch) is the war room: one map and a set of panels for what is happening around the world, with the sea lanes at its center.
+
+| Layer | Source | Refresh |
+|---|---|---|
+| Conflict hotspots: places most named in reporting on strikes, shelling and fighting (24 h) | GDELT GEO 2.0 | 15 min |
+| Disaster alerts rated red, orange or green | GDACS (UN and European Commission) | 15 min |
+| Internet outages by country | IODA, Georgia Tech | 15 min |
+| Military aircraft broadcasting ADS-B, by theater | adsb.lol | 15 min |
+| Travel advisories, Levels 1–4 (map shading and list) | U.S. State Department RSS | 3 h |
+| S&P 500, VIX, 10-year Treasury, dollar index, bitcoin | FRED | 3 h |
+| Software flaws exploited in the wild | CISA KEV catalog | 3 h |
+
+`netlify/functions/world-collect.mjs` runs at :05, :20, :35 and :50 and saves blob `world`, served at `/api/world`; new red or orange disaster alerts, travel advisories raised or lowered at Level 3 or 4, major internet outages and a VIX crossing 30 also go to *What changed*. The page adds a row of world clocks, map layers for conflict, disasters and military aircraft, and country shading by travel advisory or internet outage. Hotspots are news volume, not verified events, and many military flights don't broadcast.
+
+## Status, footer and sharing
+
+`status.html` shows each collector's last run and which sources failed (`/api/status`). Every page ends with the same footer line (added by `nav.js`), unknown addresses get `404.html`, and pages carry link-preview tags with `og.png`. If you move to live.athousandhouseholds.com, update the `og:url` and `og:image` addresses.
+
+## Sea lanes (part of Global Watch)
+
+The sea-lanes part of `shipping.html` watches the eleven sea passages that carry most of the world's oil, gas, grain and containers, and follows the chain to Chelsea Creek.
 
 | Layer | Source | Refresh |
 |---|---|---|
@@ -70,6 +90,8 @@ The map's "typical flows" are drawn to scale with each route's usual volume; the
 The headline sentence, the ledger and the **Tour** are sorted with the most disrupted chokepoint first. **Tour** (or `shipping.html#tour`, handy for a Pi kiosk) glides from chokepoint to chokepoint every 12 seconds with a big caption. *Ships in view · 7 days* charts the live-ship samples per chokepoint, and *Boston Harbor right now* lists the ships between the Mystic, Chelsea Creek and the outer harbor.
 
 The *From Hormuz to Chelsea Creek* panel follows a price move from a chokepoint to NY Harbor wholesale prices, the terminals on Chelsea Creek, home heating bills and Logan, plus the Everett LNG terminal. *Run it in A Thousand Households* opens the simulator with an energy shock (`/simulator/#shock=energy:1.00`), and the simulator's live box offers today's oil move as a shock too.
+
+**Chelsea today.** On this site and on athousandhouseholds.com, the game's lobby has a *Right now* card: **Start from Chelsea today** builds the corridor economy from today's real unemployment, prices, interest and mortgage rates and oil (oil up 10% or more starts an energy shock), and runs a coastal flood or nor'easter if one was flagged in the last two days. Each event also has its own **Play it**.
 
 **In the game.** `simulator/src/live.js` reads `/api/pulse` and `/api/shipping` on this site and, on athousandhouseholds.com, from `https://roidswarroom.netlify.app` (both APIs send CORS headers for athousandhouseholds.com and .org only). With it, *Start from today's numbers* also starts with an energy shock when Brent is up 10% or more over 90 days, the live box shows oil prices and disrupted chokepoints, and a city manager may face **Heating bills come due** in winter while energy costs are high (worded with the real NY Harbor price when it's available).
 

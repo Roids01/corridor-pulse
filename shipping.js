@@ -1,4 +1,4 @@
-// Chokepoint Watch: map, tour, ledger, prices, Chelsea Creek, ship trends, Boston Harbor, incidents, weather and water.
+// Global Watch (shipping.html): world situation map with conflict, disasters, outages, military air, advisories, markets, cyber, and the sea lanes: tour, ledger, prices, Chelsea Creek, ship trends, Boston Harbor, incidents, weather and water.
 // Data comes from /api/shipping (netlify/functions/shipping.mjs), refreshed every 5 minutes.
 (() => {
   "use strict";
@@ -12,6 +12,12 @@
   const pct = (v, dp = 0) => (v == null || !isFinite(v) ? "—" : (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(dp) + "%");
   const ic = (name, color) => `<svg class="ic"${color ? ` style="color:${color}"` : ""} aria-hidden="true"><use href="#i-${name}"/></svg>`;
 
+  const ZONES = [["London", "Europe/London"], ["Kyiv", "Europe/Kyiv"], ["Tel Aviv", "Asia/Jerusalem"], ["Tehran", "Asia/Tehran"], ["Delhi", "Asia/Kolkata"], ["Beijing", "Asia/Shanghai"], ["Taipei", "Asia/Taipei"], ["Tokyo", "Asia/Tokyo"]];
+  function wclocks() { const el = $("#wclocks"); if (!el) return; const d = new Date();
+    el.innerHTML = ZONES.map(([n, z]) => { let h = 12; try { h = +new Intl.DateTimeFormat("en-US", { timeZone: z, hour: "numeric", hour12: false }).format(d) % 24; } catch (e) {}
+      let t = "--:--"; try { t = d.toLocaleTimeString("en-GB", { timeZone: z, hour: "2-digit", minute: "2-digit" }); } catch (e) {}
+      return `<div class="${h < 6 || h >= 21 ? "night" : ""}"><span>${n}</span><b>${t}</b></div>`; }).join(""); }
+  wclocks(); setInterval(wclocks, 15000);
   const tick = () => { const d = new Date(); $("#clock-utc").textContent = d.toISOString().slice(11, 16); $("#clock-local").textContent = d.toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }); };
   tick(); setInterval(tick, 15000);
 
@@ -62,7 +68,8 @@
   const AIS_COLOR = { tanker: css("--oil"), cargo: css("--box"), passenger: css("--ship-other"), other: css("--ship-other"), unknown: css("--ship-other") };
   const ST_COLOR = { normal: css("--ok"), reduced: css("--warn"), disrupted: css("--crit"), surge: css("--cyan"), nodata: css("--muted") };
   const KIND_LABEL = { tanker: "Tanker", cargo: "Cargo", passenger: "Passenger", other: "Other", unknown: "Not yet identified" };
-  const layers = { flow: true, ais: true, inc: true, storm: true };
+  const layers = { flow: true, ais: true, inc: true, storm: true, hot: true, dis: true, mil: true };
+  let shade = "none"; // country shading: none | adv (travel advisories) | out (internet outages)
 
   LANES.forEach((l) => {
     l.segs = []; l.total = 0;
@@ -78,13 +85,15 @@
   const box = $("#mapbox"), svg = d3.select("#smap"), canvas = $("#ships"), ctx = canvas.getContext("2d"), tip = $("#tip");
   const projection = d3.geoNaturalEarth1().rotate([-20, 0]), path = d3.geoPath(projection);
   const g = svg.append("g");
-  const gGrat = g.append("path").attr("class", "grat"), gLand = g.append("path").attr("class", "land");
-  const gLanes = g.append("g"), gFlow = g.append("g"), gStorm = g.append("g"), gInc = g.append("g"), gCp = g.append("g");
+  const gGrat = g.append("path").attr("class", "grat"), gLand = g.append("path").attr("class", "land"), gCountries = g.append("g").attr("class", "countries");
+  const gLanes = g.append("g"), gFlow = g.append("g"), gHot = g.append("g"), gDis = g.append("g"), gStorm = g.append("g"), gInc = g.append("g"), gCp = g.append("g");
+  let countries = null, WD = null; // country outlines for shading; the Global Watch snapshot from /api/world
   let land = null, transform = d3.zoomIdentity, Wd = 0, Ht = 0, current = null;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   let DATA = null, CPS = FALLBACK;
 
   fetch("data/land-50m.json").then((r) => r.json()).then((t) => { land = topojson.feature(t, t.objects.land); gLand.attr("d", path(land)); }).catch(() => {});
+  fetch("data/countries-110m.json").then((r) => r.json()).then((t) => { countries = topojson.feature(t, t.objects.countries).features; drawCountries(); applyZoom(); }).catch(() => {});
 
   function layout() {
     const r = box.getBoundingClientRect(); Wd = r.width; Ht = r.height;
@@ -93,7 +102,7 @@
     if (Wd / Ht < 1.4) { projection.scale(projection.scale() * Math.min(3, (Ht / Wd) * 1.8)).translate([Wd / 2, Ht / 2]); const c = projection([60, 12]), t = projection.translate(); projection.translate([t[0] + Wd / 2 - c[0], t[1] + Ht * 0.42 - c[1]]); }
     gGrat.attr("d", path(d3.geoGraticule10()));
     if (land) gLand.attr("d", path(land));
-    drawLanes(); drawCps(); drawIncidents(); drawStorms(); applyZoom();
+    drawLanes(); drawCountries(); drawWorld(); drawCps(); drawIncidents(); drawStorms(); applyZoom();
   }
   function drawLanes() {
     gLanes.selectAll("path").data(LANES).join("path").attr("class", "lane").attr("d", (l) => path(l.geo)).attr("stroke", (l) => COLOR[l.main]);
@@ -141,6 +150,39 @@
     gInc.selectAll("rect").attr("transform", (d) => { const p = projection([d.lon, d.lat]); return `translate(${p[0]},${p[1]}) scale(${1 / k}) rotate(45) translate(-3,-3)`; });
     gStorm.selectAll("path").attr("stroke-width", 1.2 / k).attr("stroke-dasharray", `${3 / k} ${3 / k}`);
     gStorm.selectAll("circle").attr("transform", (d) => { const p = projection([d.lon, d.lat]); return `translate(${p[0]},${p[1]}) scale(${1 / k})`; });
+    gCountries.selectAll("path").attr("stroke-width", .5 / k);
+    gHot.selectAll("circle").attr("transform", (d) => { const p = projection([d.lon, d.lat]); return `translate(${p[0]},${p[1]}) scale(${1 / k})`; });
+    gDis.selectAll("g").attr("transform", (d) => { const p = projection([d.lon, d.lat]); return `translate(${p[0]},${p[1]}) scale(${1 / k})`; });
+  }
+  // ---- Global Watch layers: country shading, conflict hotspots, disasters ----
+  const NAME_FIX = { "Burma (Myanmar)": "Myanmar", "Burma": "Myanmar", "Democratic Republic of the Congo": "Dem. Rep. Congo", "Republic of the Congo": "Congo", "Central African Republic": "Central African Rep.", "South Sudan": "S. Sudan", "Bosnia and Herzegovina": "Bosnia and Herz.", "Dominican Republic": "Dominican Rep.", "Equatorial Guinea": "Eq. Guinea", "North Korea": "North Korea", "Korea, North": "North Korea", "Korea, South": "South Korea", "South Korea": "South Korea", "Cote d'Ivoire": "Côte d'Ivoire", "Côte d’Ivoire": "Côte d'Ivoire", "Eswatini": "eSwatini", "Solomon Islands": "Solomon Is.", "Western Sahara": "W. Sahara", "United States": "United States of America", "Czechia": "Czechia", "The Bahamas": "Bahamas", "The Gambia": "Gambia", "Timor-Leste": "Timor-Leste", "North Macedonia": "Macedonia", "Mainland China": "China", "China": "China", "Russia": "Russia", "Iran": "Iran", "Syria": "Syria", "Venezuela": "Venezuela", "Laos": "Laos", "Vietnam": "Vietnam", "Palestine": "Palestine", "Israel, the West Bank and Gaza": "Israel" };
+  const norm = (n) => String(n || "").toLowerCase().replace(/[^a-z]/g, "");
+  function countryValues() {
+    const m = new Map();
+    if (!WD) return m;
+    if (shade === "adv") for (const a of WD.advisories || []) { const nm = NAME_FIX[a.country] || a.country; m.set(norm(nm), { v: a.level, label: a.country + ": Level " + a.level }); }
+    if (shade === "out") for (const o of WD.outages || []) { const nm = NAME_FIX[o.name] || o.name; m.set(norm(nm), { v: o.score, label: o.name + ": internet outage score " + Math.round(o.score).toLocaleString() }); }
+    return m;
+  }
+  const ADV_FILL = { 1: "rgba(76,195,138,.10)", 2: "rgba(242,193,74,.22)", 3: "rgba(242,140,58,.42)", 4: "rgba(255,92,98,.55)" };
+  function drawCountries() {
+    if (!countries) return;
+    const vals = countryValues(), maxOut = Math.max(1, ...[...vals.values()].map((x) => x.v));
+    gCountries.selectAll("path").data(countries, (d) => d.id + d.properties.name).join("path").attr("d", path)
+      .attr("fill", (d) => { const x = vals.get(norm(d.properties.name)); if (!x) return "transparent"; return shade === "adv" ? ADV_FILL[x.v] || "transparent" : `rgba(199,155,255,${(0.18 + 0.6 * Math.sqrt(x.v / maxOut)).toFixed(2)})`; })
+      .attr("stroke", (d) => (vals.get(norm(d.properties.name)) ? "rgba(255,255,255,.18)" : "transparent"))
+      .on("mouseenter", (ev, d) => { const x = vals.get(norm(d.properties.name)); if (x) showTip(ev, esc(x.label)); }).on("mouseleave", hideTip);
+    gCountries.style("display", shade === "none" ? "none" : null);
+  }
+  function drawWorld() {
+    const hs = (layers.hot && WD && WD.hotspots) || [], ds = (layers.dis && WD && WD.disasters ? WD.disasters.filter((d) => d.lat != null) : []);
+    const mx = Math.max(1, ...hs.map((h) => h.n));
+    gHot.selectAll("circle").data(hs, (d) => d.name + d.lat).join("circle").attr("class", "hot").attr("r", (d) => 2.5 + 11 * Math.sqrt(d.n / mx))
+      .on("mouseenter", (ev, d) => showTip(ev, `<b>${esc(d.name)}</b><br>${d.n} reports in 24 h${d.links[0] ? `<br><span class="muted">${esc(d.links[0].title)}</span>` : ""}`)).on("mouseleave", hideTip)
+      .on("click", (ev, d) => { stopTour(); svg.transition().duration(reduce ? 0 : 800).call(zoom.transform, d3.zoomIdentity.translate(Wd / 2, Ht / 2).scale(6).translate(-projection([d.lon, d.lat])[0], -projection([d.lon, d.lat])[1])); });
+    const sel = gDis.selectAll("g").data(ds, (d) => d.id).join((e) => { const x = e.append("g").attr("class", "dis"); x.append("path").attr("d", "M0,-7 L7,0 L0,7 L-7,0 Z"); x.append("text").attr("y", 3.2).attr("text-anchor", "middle"); return x; });
+    sel.attr("data-level", (d) => d.level).select("text").text((d) => d.type.slice(0, 2));
+    sel.on("mouseenter", (ev, d) => showTip(ev, `<b>${esc(d.kind)}${d.country ? " · " + esc(d.country) : ""}</b><br>${esc(d.level)} alert${d.sev ? " · " + esc(d.sev) : ""}`)).on("mouseleave", hideTip);
   }
   const zoom = d3.zoom().scaleExtent([1, 40]).on("zoom", (ev) => { transform = ev.transform; applyZoom(); hideTip(); if (ev.sourceEvent) stopTour(); });
   svg.call(zoom).on("dblclick.zoom", null);
@@ -174,6 +216,17 @@
         } else { ctx.fillRect(p[0] - r, p[1] - r, r * 2, r * 2); }
       }
     }
+    const mil = layers.mil && WD && WD.mil ? WD.mil.ac : null;
+    if (mil) {
+      const L = Math.max(2.2, 5 / Math.sqrt(k)) / k;
+      ctx.globalAlpha = .95; ctx.fillStyle = css("--mil"); ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.lineWidth = .6 / k;
+      for (const a of mil) {
+        const p = projection([a.lon, a.lat]); if (!p) continue;
+        const ang = ((a.hdg || 0) - 90) * Math.PI / 180;
+        ctx.beginPath(); ctx.moveTo(p[0] + Math.cos(ang) * L, p[1] + Math.sin(ang) * L);
+        ctx.lineTo(p[0] + Math.cos(ang + 2.4) * L * .75, p[1] + Math.sin(ang + 2.4) * L * .75); ctx.lineTo(p[0] + Math.cos(ang - 2.4) * L * .75, p[1] + Math.sin(ang - 2.4) * L * .75); ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+    }
     ctx.globalAlpha = 1;
     requestAnimationFrame(frame);
   }
@@ -200,10 +253,17 @@
     const low = CPS.filter((c) => statusOf(c.id) === "reduced").map((c) => SHORT[c.id] || c.name);
     const b = S.prices && S.prices.brent;
     const list = (a) => (a.length > 1 ? a.slice(0, -1).join(", ") + " and " + a[a.length - 1] : a[0]);
+    let lead = "";
+    if (WD) { const red = (WD.disasters || []).filter((d) => d.level === "red"), top = (WD.hotspots || [])[0], bigOut = (WD.outages || []).filter((o) => o.score >= 1e4);
+      const bits = [];
+      if (top) bits.push(`conflict reporting centers on <em>${esc(top.name.split(",")[0])}</em>`);
+      if (red.length) bits.push(`<span class="bad">${red.length} red disaster alert${red.length > 1 ? "s" : ""}</span>${red[0].country ? " (" + esc(red[0].kind.toLowerCase()) + ", " + esc(red[0].country) + ")" : ""}`);
+      if (bigOut.length) bits.push(`the internet is <span class="bad">down</span> in ${esc(bigOut.slice(0, 2).map((o) => o.name).join(" and "))}`);
+      if (bits.length) lead = bits.join(", ").replace(/^./, (c) => c.toUpperCase()) + ". "; }
     let txt = down.length ? `Traffic is <span class="bad">down sharply</span> at ${esc(list(down))}` : low.length ? `Traffic is <em>below normal</em> at ${esc(list(low))}` : "Traffic is moving normally through the major chokepoints";
     if (low.length && down.length) txt += `, and below normal at ${esc(list(low))}`;
     if (b) txt += `. Brent is <em>$${b.value.toFixed(0)}</em>, ${pct(b.ch30, 0)} in a month`;
-    el.innerHTML = txt + ".";
+    el.innerHTML = lead + txt.replace(/^Traffic is/, lead ? "Shipping traffic is" : "Traffic is") + ".";
   }
 
   // ---- strip ----
@@ -221,6 +281,11 @@
       cell(ic("oil", COLOR.oil) + " Heating oil", px(P.heat, 2), P.heat ? "NY Harbor · " + pct(P.heat.ch30, 1) : "", P.heat && P.heat.ch30 > 10 ? "warn" : ""),
       cell(ic("water") + " Gatun Lake", gat ? gat.ft.toFixed(1) + " ft" : "—", gat ? (gat.status === "low" ? "Low: Panama limits likely" : gat.status === "watch" ? "Near the low mark" : "Panama water is fine") : "Panama Canal water", gat ? (gat.status === "low" ? "crit" : gat.status === "watch" ? "warn" : "ok") : ""),
       cell("Incidents at sea", inc90 ?? "—", "last 90 days (NGA)", inc90 > 10 ? "warn" : ""),
+      cell("Conflict hotspots", WD && WD.hotspots ? WD.hotspots.length : "—", WD && WD.hotspots && WD.hotspots[0] ? "Most reported: " + esc(WD.hotspots[0].name.split(",")[0]) : "places in the news, 24 h", ""),
+      cell("Disaster alerts", WD && WD.disasters ? `${WD.disasters.filter((d) => d.level === "red").length} red · ${WD.disasters.filter((d) => d.level === "orange").length} orange` : "—", "GDACS, last 10 days", WD && WD.disasters && WD.disasters.some((d) => d.level === "red") ? "crit" : WD && WD.disasters && WD.disasters.some((d) => d.level === "orange") ? "warn" : WD ? "ok" : ""),
+      cell("Internet outages", WD && WD.outages ? WD.outages.filter((o) => o.score >= 1e4).length + " major" : "—", WD && WD.outages && WD.outages[0] ? "Worst: " + esc(WD.outages[0].name) : "countries, 24 h", WD && WD.outages && WD.outages.some((o) => o.score >= 1e4) ? "warn" : WD ? "ok" : ""),
+      cell("Military aircraft", WD && WD.mil ? WD.mil.n : "—", "broadcasting on ADS-B", ""),
+      cell("Market fear (VIX)", WD && WD.markets && WD.markets.vix ? WD.markets.vix.value.toFixed(1) : "—", WD && WD.markets && WD.markets.vix ? (WD.markets.vix.value >= 30 ? "High stress" : WD.markets.vix.value >= 20 ? "Elevated" : "Calm") : "", WD && WD.markets && WD.markets.vix ? (WD.markets.vix.value >= 30 ? "crit" : WD.markets.vix.value >= 20 ? "warn" : "ok") : ""),
       cell(ic("ship") + " Live ships", A ? A.ships.length : "—", A ? "sampled " + ago(A.t) : DATA && DATA.aisStatus && DATA.aisStatus.error ? "feed error" : "waiting for the first sample", A ? "ok" : "")
     ].join("");
   }
@@ -277,7 +342,7 @@
   }
   function resetView() { stopTour(); current = null; caption(null); renderDetail(); renderLedger(); svg.transition().duration(reduce ? 0 : 700).call(zoom.transform, d3.zoomIdentity); }
   $("#reset").addEventListener("click", resetView);
-  document.querySelectorAll(".chip[data-l]").forEach((b) => b.addEventListener("click", () => { const k = b.dataset.l; layers[k] = !layers[k]; b.setAttribute("aria-pressed", layers[k]); drawLanes(); drawIncidents(); drawStorms(); applyZoom(); }));
+  document.querySelectorAll(".chip[data-l]").forEach((b) => b.addEventListener("click", () => { const k = b.dataset.l; layers[k] = !layers[k]; b.setAttribute("aria-pressed", layers[k]); drawWorld(); drawLanes(); drawIncidents(); drawStorms(); applyZoom(); }));
 
   // ---- tour: glide through the chokepoints, most disrupted first ----
   let tourTimer = null, tourIdx = 0;
@@ -389,12 +454,51 @@
     $("#simgo").innerHTML = cards.map((c) => `<a class="${c.hyp ? "hyp" : ""}" href="/simulator/#shock=energy:${c.amp.toFixed(2)}"><span class="tag">${c.hyp ? "Hypothetical" : "From today's prices"}</span><b>${esc(c.t)}</b><span class="amt">+${Math.round(c.amp * 100)}%</span><span>${esc(c.d)}</span></a>`).join("") + note;
   }
 
+  // ---- Global Watch panels ----
+  const LVL_LABEL = { red: "Red", orange: "Orange", green: "Green" };
+  function renderWorld() {
+    const w = WD, upd = (id, t) => { const el = $(id); if (el) el.textContent = t; };
+    if (!w) { for (const id of ["#hotlist", "#dislist"]) $(id).innerHTML = '<li class="muted">The world feeds aren’t in yet. They arrive within 15 minutes of the first deploy.</li>'; for (const id of ["#outlist", "#millist", "#advlist", "#mkgrid", "#cylist"]) $(id).innerHTML = '<p class="muted">Not available yet.</p>'; return; }
+    const age = "Updated " + ago(w.t);
+    const H = w.hotspots || [], mx = Math.max(1, ...H.map((h) => h.n));
+    $("#hotlist").innerHTML = H.slice(0, 8).map((h) => `<li><b>${esc(h.name)}</b><span class="n">${h.n}</span><span class="hbar"><i style="width:${Math.round(100 * h.n / mx)}%"></i></span>${h.links[0] ? `<a href="${esc(safeUrl(h.links[0].url))}" target="_blank" rel="noopener">${esc(h.links[0].title)}</a>` : ""}</li>`).join("") || '<li class="muted">No conflict reporting matched in the last 24 hours.</li>';
+    upd("#u-hot", H.length ? H.length + " places · " + age : age);
+    const D = (w.disasters || []).filter((d) => d.level !== "green").concat((w.disasters || []).filter((d) => d.level === "green")).slice(0, 9);
+    $("#dislist").innerHTML = D.map((d) => `<li><span><span class="lvl ${d.level}">${LVL_LABEL[d.level]}</span><b>${esc(d.kind)}</b>${d.country ? " · " + esc(d.country) : d.name ? " · " + esc(d.name) : ""}</span><span class="meta">${d.sev ? esc(d.sev) + " · " : ""}${d.from ? day(d.from) : ""} · <a href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener">GDACS</a></span></li>`).join("") || '<li class="muted">No alerts in the last ten days.</li>';
+    const nRed = (w.disasters || []).filter((d) => d.level === "red").length, nOr = (w.disasters || []).filter((d) => d.level === "orange").length;
+    upd("#u-dis", `${nRed} red · ${nOr} orange · ${age}`);
+    const O = w.outages || [], omx = Math.max(1, ...O.map((o) => o.score));
+    $("#outlist").innerHTML = O.length ? `<div class="bars">${O.slice(0, 8).map((o) => `<div><span>${esc(o.name)}</span><b>${o.score >= 1e4 ? Math.round(o.score / 1e3) + "k" : Math.round(o.score)}</b><i><span style="width:${Math.max(3, Math.round(100 * Math.sqrt(o.score / omx)))}%;background:#c79bff"></span></i></div>`).join("")}</div>` : '<p class="muted">No country-level outages detected in the last day.</p>';
+    upd("#u-out", age);
+    const M = w.mil, tn = Object.fromEntries(((DATA_W_META && DATA_W_META.theaters) || []).map((t) => [t.id, t.name]));
+    if (M) { const tmx = Math.max(1, ...Object.values(M.byTheater));
+      $("#millist").innerHTML = `<div class="bigline"><b>${M.n}</b><span>military aircraft broadcasting now</span></div><div class="bars">${Object.entries(M.byTheater).filter(([, n]) => n).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<div><span>${esc(tn[k] || k)}</span><b>${n}</b><i><span style="width:${Math.round(100 * n / tmx)}%;background:var(--mil)"></span></i></div>`).join("")}</div>`
+        + (M.topTypes.length ? `<div class="chips2">${M.topTypes.map(([t, n]) => `<span>${esc(t)} ×${n}</span>`).join("")}</div>` : "");
+    } else $("#millist").innerHTML = '<p class="muted">Not available right now.</p>';
+    upd("#u-mil", age);
+    const A = w.advisories || [], l4 = A.filter((a) => a.level === 4), l3 = A.filter((a) => a.level === 3);
+    $("#advlist").innerHTML = A.length ? `<div class="bigline"><b>${l4.length}</b><span>countries at Level 4 · ${l3.length} at Level 3</span></div><div class="advl">${l4.slice(0, 10).map((a) => `<a href="${esc(safeUrl(a.link))}" target="_blank" rel="noopener"><span>${esc(a.country)}</span><span class="lvl red">L4</span></a>`).join("")}</div>${l4.length > 10 ? `<p class="note">and ${l4.length - 10} more</p>` : ""}` : '<p class="muted">Not available right now.</p>';
+    upd("#u-adv", w.slowAt ? "Checked " + ago(w.slowAt) : "");
+    const meta = (DATA_W_META && DATA_W_META.markets) || [], MK = w.markets || {};
+    $("#mkgrid").innerHTML = meta.map((m) => { const x = MK[m.id]; if (!x) return `<div class="mk"><div class="k">${esc(m.name)}</div><div class="v">—</div></div>`;
+      const v = m.unit === "$" ? "$" + x.value.toLocaleString("en-US", { maximumFractionDigits: m.dp }) : x.value.toLocaleString("en-US", { minimumFractionDigits: m.dp, maximumFractionDigits: m.dp }) + m.unit;
+      const ch = m.unit === "%" ? (x.d1 >= 0 ? "+" : "−") + Math.abs(x.d1).toFixed(2) + " pts" : pct(x.ch1, 1);
+      const up = m.id === "vix" ? x.d1 > 0 : null; const cls = up === null ? (x.d1 >= 0 ? "down" : "up") : up ? "up" : "down";
+      return `<div class="mk"><div class="k">${esc(m.name)}</div><div class="v">${v}</div><div class="c ${cls}">${ch} <span class="muted">· ${day(x.date + "T12:00:00Z")}</span></div>${spark(x.pts.map((p) => p[1]), { min: Math.min(...x.pts.map((p) => p[1])), w: 150, h: 28, area: false, color: m.id === "vix" && x.value >= 30 ? css("--crit") : css("--cyan") })}</div>`; }).join("");
+    upd("#u-mk", w.slowAt ? "Checked " + ago(w.slowAt) : "");
+    const K = w.kev;
+    $("#cylist").innerHTML = K ? `<div class="bigline"><b>${K.last30}</b><span>added in the last 30 days · ${K.total.toLocaleString()} in the catalog</span></div><ul class="cyl">${K.recent.slice(0, 6).map((v) => `<li><b>${esc(v.vendor)} ${esc(v.product)}</b>${v.ransomware ? '<span class="rw">Ransomware</span>' : "<span></span>"}<span class="meta">${esc(v.id)} · added ${day(v.added + "T12:00:00Z")} · ${esc(v.name)}</span></li>`).join("")}</ul>` : '<p class="muted">Not available right now.</p>';
+    upd("#u-cy", w.slowAt ? "Checked " + ago(w.slowAt) : "");
+  }
+  let DATA_W_META = null;
+  document.getElementById("shade").addEventListener("change", (e) => { shade = e.target.value; drawCountries(); applyZoom(); });
+
   // ---- load ----
   function renderAll() {
     if (DATA && DATA.meta && DATA.meta.chokepoints) CPS = DATA.meta.chokepoints;
     $("#risk-asof").textContent = DATA && DATA.meta ? new Date(DATA.meta.riskAsOf + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "—";
-    drawCps(); drawIncidents(); drawStorms(); applyZoom();
-    renderThesis(); renderStrip(); renderLedger(); renderDetail(); renderPrices(); renderLocal(); renderTrends(); renderHarbor(); renderIncidents(); renderWeather(); renderSim();
+    drawCountries(); drawWorld(); drawCps(); drawIncidents(); drawStorms(); applyZoom();
+    renderWorld(); renderThesis(); renderStrip(); renderLedger(); renderDetail(); renderPrices(); renderLocal(); renderTrends(); renderHarbor(); renderIncidents(); renderWeather(); renderSim();
     const S = DATA && DATA.shipping, A = DATA && DATA.ais;
     $("#u-map").textContent = A ? `${A.ships.length} live ships · sampled ${ago(A.t)}` : S ? "Live ships appear after the first 15-minute sample" : "";
     $("#u-map").classList.toggle("err", !S);
@@ -403,6 +507,7 @@
   async function load() {
     try { const r = await fetch("/api/shipping", { signal: AbortSignal.timeout(12000) }); if (!r.ok) throw new Error("HTTP " + r.status); DATA = await r.json(); }
     catch (e) { if (!DATA) { DATA = DATA || undefined; $("#u-map").textContent = "Couldn't reach the shipping data. Showing typical flows only."; $("#u-map").classList.add("err"); } }
+    try { const r = await fetch("/api/world", { signal: AbortSignal.timeout(12000) }); if (r.ok) { const j = await r.json(); WD = j.world; DATA_W_META = j.meta; } } catch (e) {}
     renderAll();
   }
   new ResizeObserver(layout).observe(box);

@@ -3,8 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Chokepoint Watch · Corridor Pulse</title>
-<meta name="description" content="Live watch on the sea passages that move the world's oil, gas, grain and containers, and how they reach Chelsea Creek.">
+<title>Global Watch · Corridor Pulse</title>
+<meta name="description" content="A live open-source picture of the world: conflict hotspots, disasters, internet outages, military flights, travel advisories, markets, cyber threats and the sea lanes that reach Chelsea Creek.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Corridor Pulse">
+<meta property="og:title" content="Global Watch · Corridor Pulse">
+<meta property="og:description" content="A live open-source picture of the world: conflict hotspots, disasters, internet outages, military flights, travel advisories, markets, cyber threats and the sea lanes that reach Chelsea Creek.">
+<meta property="og:url" content="https://roidswarroom.netlify.app/shipping.html">
+<meta property="og:image" content="https://roidswarroom.netlify.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A dark world map of shipping lanes beside the title Corridor Pulse: Chelsea, Boston and the world, live">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -32,10 +42,12 @@
 </svg>
 
 <header class="bar">
-  <div class="brand"><span class="dot" id="live-dot"></span><b>Chokepoint Watch</b><span class="sub">Global shipping · Corridor Pulse</span></div>
+  <div class="brand"><span class="dot" id="live-dot"></span><b>Global Watch</b><span class="sub">World situation · Corridor Pulse</span></div>
   <nav class="nav" aria-label="Site"><a href="index.html">Live dashboard</a> <a href="civic.html">Civic guide</a> <a href="/simulator/">Economy simulator</a></nav>
   <div class="clocks"><div><span class="k">Boston</span><span class="t" id="clock-local">--:--</span></div><div><span class="k">UTC</span><span class="t" id="clock-utc">--:--</span></div></div>
 </header>
+
+<div class="wclocks" id="wclocks" aria-label="World clocks"></div>
 
 <p class="thesis" id="thesis">Reading the world's sea lanes…</p>
 
@@ -49,6 +61,10 @@
       <button class="chip" id="l-ais" data-l="ais" aria-pressed="true"><svg class="ic"><use href="#i-ship"/></svg>Live ships</button>
       <button class="chip" id="l-inc" data-l="inc" aria-pressed="true"><i class="sw inc"></i>Incidents</button>
       <button class="chip" id="l-storm" data-l="storm" aria-pressed="true"><i class="sw storm"></i>Storms</button>
+      <button class="chip" id="l-hot" data-l="hot" aria-pressed="true"><i class="sw hot"></i>Conflict</button>
+      <button class="chip" id="l-dis" data-l="dis" aria-pressed="true"><i class="sw dis"></i>Disasters</button>
+      <button class="chip" id="l-mil" data-l="mil" aria-pressed="true"><i class="sw mil"></i>Military air</button>
+      <label class="chip shade" for="shade">Shade <select id="shade"><option value="none">nothing</option><option value="adv">travel advisories</option><option value="out">internet outages</option></select></label>
       <span class="spacer"></span>
       <button class="chip act" id="tour" aria-pressed="false">▶ Tour</button>
       <button class="chip act" id="reset">World view</button>
@@ -67,6 +83,52 @@
     </div>
     <p class="note">Typical flows are drawn to scale with each route's usual volume. Live ships are positions reported in the last sample near each chokepoint and in Boston Harbor; open ocean isn't covered. Press Tour, or open this page with <code>#tour</code>, to cycle through the chokepoints on a wall screen.</p>
   </section>
+
+  <h2 class="band">The world <span>Conflict, disasters, networks, markets</span></h2>
+
+  <section class="panel span-6" id="p-hotspots">
+    <div class="ph"><h2>Conflict hotspots · 24h</h2><span class="upd" id="u-hot"></span></div>
+    <ol class="hotlist" id="hotlist"><li class="muted">Loading…</li></ol>
+    <p class="note">Places named most often in English-language reporting on strikes, shelling and fighting, from GDELT. News volume, not verified events or casualties.</p>
+  </section>
+
+  <section class="panel span-6" id="p-disasters">
+    <div class="ph"><h2>Disaster alerts</h2><span class="upd" id="u-dis"></span></div>
+    <ul class="feed" id="dislist"><li class="muted">Loading…</li></ul>
+    <p class="note">GDACS, run by the UN and the European Commission, rates each earthquake, cyclone, flood, volcano, drought and wildfire by its likely humanitarian impact: red, orange or green.</p>
+  </section>
+
+  <section class="panel span-4" id="p-outages">
+    <div class="ph"><h2>Internet outages · 24h</h2><span class="upd" id="u-out"></span></div>
+    <div id="outlist"><p class="muted">Loading…</p></div>
+    <p class="note">Countries whose internet connectivity dropped, scored by IODA at Georgia Tech from routing, probing and traffic signals. Shutdowns, power cuts and cable breaks all show up here.</p>
+  </section>
+
+  <section class="panel span-4" id="p-mil">
+    <div class="ph"><h2>Military air activity</h2><span class="upd" id="u-mil"></span></div>
+    <div id="millist"><p class="muted">Loading…</p></div>
+    <p class="note">Military aircraft broadcasting their position on ADS-B, from the adsb.lol community network. Many military flights don't broadcast, so this is a floor, not a count.</p>
+  </section>
+
+  <section class="panel span-4" id="p-advisories">
+    <div class="ph"><h2>Travel advisories</h2><span class="upd" id="u-adv"></span></div>
+    <div id="advlist"><p class="muted">Loading…</p></div>
+    <p class="note">U.S. State Department levels: 4 Do not travel, 3 Reconsider travel. Shade the map by advisory above.</p>
+  </section>
+
+  <section class="panel span-6" id="p-markets">
+    <div class="ph"><h2>Markets</h2><span class="upd" id="u-mk"></span></div>
+    <div class="mkgrid" id="mkgrid"><p class="muted">Loading…</p></div>
+    <p class="note">Daily closes from FRED (Federal Reserve Bank of St. Louis). A VIX above 30 usually means markets are bracing for trouble.</p>
+  </section>
+
+  <section class="panel span-6" id="p-cyber">
+    <div class="ph"><h2>Cyber: flaws under attack</h2><span class="upd" id="u-cy"></span></div>
+    <div id="cylist"><p class="muted">Loading…</p></div>
+    <p class="note">CISA's catalog of software vulnerabilities known to be exploited in the wild. If you run one of these products, patch it.</p>
+  </section>
+
+  <h2 class="band">Sea lanes <span>Chokepoints, prices and Chelsea Creek</span></h2>
 
   <section class="panel span-12" id="p-ledger">
     <div class="ph"><h2>Chokepoint ledger</h2><span class="upd" id="u-ledger"></span></div>
@@ -120,7 +182,7 @@
   </section>
 </main>
 
-<footer class="foot">Sources: IMF PortWatch (UN Global Platform AIS), aisstream.io, U.S. EIA via FRED, Panama Canal Authority, NGA Maritime Safety Information, GDELT Project, NOAA National Hurricane Center, NASA EONET, U.S. EPA (Chelsea River terminals), Massachusetts Everett Marine Terminal working group (June 2026). Chokepoint volume figures: EIA World Oil Transit Chokepoints, UNCTAD, canal authorities. Land outlines: Natural Earth.</footer>
+<footer class="foot">Sources: GDELT Project (conflict hotspots and headlines), GDACS (UN and European Commission), IODA (Georgia Tech), adsb.lol, U.S. State Department, FRED, CISA, IMF PortWatch (UN Global Platform AIS), aisstream.io, U.S. EIA via FRED, Panama Canal Authority, NGA Maritime Safety Information, GDELT Project, NOAA National Hurricane Center, NASA EONET, U.S. EPA (Chelsea River terminals), Massachusetts Everett Marine Terminal working group (June 2026). Chokepoint volume figures: EIA World Oil Transit Chokepoints, UNCTAD, canal authorities. Land outlines: Natural Earth.</footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
