@@ -1,0 +1,17 @@
+{
+  "name": "Corridor Pulse",
+  "short_name": "Pulse",
+  "description": "Live command center for Chelsea to Brigham Circle, global shipping and A Thousand Households.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b1016",
+  "theme_color": "#0b1016",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Chokepoint Watch", "url": "/shipping.html" },
+    { "name": "Economy simulator", "url": "/simulator/" }
+  ]
+}

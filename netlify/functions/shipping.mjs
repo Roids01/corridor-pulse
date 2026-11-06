@@ -1,10 +1,8 @@
 // Serves the shipping snapshot, the latest AIS sample and the chokepoint notes at /api/shipping.
 import { getStore } from "@netlify/blobs";
+import { cors } from "../lib/cors.mjs";
 import { CHOKEPOINTS, PRICES, RISK_AS_OF, BASELINE } from "../lib/shipping.mjs";
 
-// athousandhouseholds.com reads energy prices and chokepoint status from here
-const GAME_ORIGINS = /^https:\/\/(www\.)?athousandhouseholds\.(com|org)$/;
-const cors = (req) => { const o = req.headers.get("origin") || ""; return GAME_ORIGINS.test(o) ? { "Access-Control-Allow-Origin": o, Vary: "Origin" } : {}; };
 
 const META = {
   riskAsOf: RISK_AS_OF, baseline: BASELINE,

@@ -31,6 +31,26 @@ The game is live at **https://athousandhouseholds.com** (athousandhouseholds.org
 
 How it works, how to build and test it, and where every number comes from: [simulator/README.md](simulator/README.md).
 
+## What changed and Corridor right now
+
+The home page opens with **What changed**: one timeline of new weather alerts, MBTA disruptions, air quality, big earthquakes, geomagnetic storms, conflict surges, flood tides, rising rivers, chokepoint status changes, oil moves of 10% in a month, incidents at sea, new tropical storms and Panama water. Each collector compares its new snapshot with the last one (`netlify/lib/changes.mjs`) and keeps a week of changes in its own blob (`changes-pulse`, `changes-shipping`, `changes-local`); `/api/changes` merges them. Items with **Try it** open the matching scenario in the simulator (`/simulator/#shock=flood`, `storm` or `energy:0.12`).
+
+**Corridor right now** is a live map from Chelsea to Brigham Circle with MBTA vehicles (every 30 seconds, from the browser), Bluebikes stations, planes around Logan, the Boston Harbor tide gauge, USGS river gauges and recent Boston 311 requests, plus cards for each. `netlify/functions/local-collect.mjs` collects them every 10 minutes (Boston 311 every 30) into blob `local`, served at `/api/local`.
+
+| Source | What | Notes |
+|---|---|---|
+| NOAA Tides and Currents, station 8443970 | Boston Harbor water level and the next highs and lows | Flood stages used: minor 12.5 ft, moderate 14, major 15 (MLLW, approximate NWS values) |
+| Bluebikes GBFS | Bikes and docks within 900 m of Chelsea, Maverick, Downtown and Brigham Circle | |
+| OpenSky Network | Planes in a box around Logan | Works without a key; for steadier data add `OPENSKY_CLIENT_ID` and `OPENSKY_CLIENT_SECRET` (a free OpenSky API client) in Netlify |
+| USGS Water Services | Stage and flow at gauges between the Mystic and the Muddy River | |
+| City of Boston 311 (current-year layer) | Requests by neighborhood over 7 days and the latest on the corridor | Chelsea isn't in Boston's 311 system |
+
+Every page shares one nav bar (`nav.js`), and the site installs as an app from the browser menu (`manifest.webmanifest`). In the simulator and on athousandhouseholds.com, a slim strip at the top links the pages and shows the latest real changes, with **Try it** for the ones the game can simulate.
+
+## live.athousandhouseholds.com
+
+To give Corridor Pulse an address under the game's domain: Netlify → the Corridor Pulse project → **Domain management → Add a domain** → `live.athousandhouseholds.com`. If athousandhouseholds.com's DNS is managed by Netlify, the record is created for you; otherwise add a CNAME record `live` → `roidswarroom.netlify.app` at your domain registrar. Netlify issues the HTTPS certificate on its own. The APIs already accept requests from any athousandhouseholds.com subdomain, and the game keeps reading from `roidswarroom.netlify.app`, which keeps working (change `PULSE` in `simulator/src/live.js` to switch).
+
 ## Chokepoint Watch
 
 `shipping.html` watches the eleven sea passages that carry most of the world's oil, gas, grain and containers, and follows the chain to Chelsea Creek.

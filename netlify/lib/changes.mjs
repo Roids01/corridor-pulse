@@ -1,0 +1,83 @@
+// "What changed": compares each new snapshot with the last one and records the differences people care about.
+// Each collector keeps its own list (no two functions write the same blob); /api/changes merges them.
+
+const KEEP_DAYS = 7, KEEP_MAX = 150;
+export const STORMY = /coastal flood|storm surge|hurricane|tropical storm|blizzard|winter storm|high wind|nor.?easter/i;
+const SEVERE_WX = /warning/i;
+const CP_NAME = { hormuz: "Strait of Hormuz", malacca: "Strait of Malacca", bab: "Bab el-Mandeb", suez: "Suez Canal", cape: "Cape of Good Hope", panama: "Panama Canal", taiwan: "Taiwan Strait", turkish: "Turkish Straits", danish: "Danish Straits", gibraltar: "Strait of Gibraltar", dover: "Dover Strait" };
+const ST_TXT = { normal: "back to normal", reduced: "below normal", disrupted: "down sharply", surge: "surging" };
+
+const ev = (t, kind, sev, title, detail = "", extra = {}) => ({ id: kind + ":" + title, t, kind, sev, title, detail, ...extra });
+
+// Corridor Pulse hourly snapshot (netlify/lib/core.mjs collect)
+export function diffPulse(prev, next) {
+  if (!prev || !next) return [];
+  const t = next.t, out = [];
+  if (Array.isArray(next.nws) && Array.isArray(prev.nws)) {
+    for (const e of next.nws) if (!prev.nws.includes(e)) {
+      const sim = STORMY.test(e) ? (/flood|surge/i.test(e) ? "flood" : "storm") : null;
+      out.push(ev(t, "weather", SEVERE_WX.test(e) ? "crit" : "warn", e + " for Chelsea or Boston", "National Weather Service", sim ? { sim } : {}));
+    }
+    for (const e of prev.nws) if (!next.nws.includes(e)) out.push(ev(t, "weather", "ok", e + " ended", "National Weather Service"));
+  }
+  if (next.transit && prev.transit) {
+    if (next.transit.severe && !prev.transit.severe) out.push(ev(t, "transit", "crit", "MBTA suspension or shuttle on corridor routes", "Check the commute boards", { link: "/#p-transit" }));
+    if (!next.transit.severe && prev.transit.severe) out.push(ev(t, "transit", "ok", "MBTA corridor routes running again", ""));
+  }
+  if (next.aqi != null && prev.aqi != null) {
+    if (next.aqi > 100 && prev.aqi <= 100) out.push(ev(t, "air", "warn", "Air quality unhealthy for sensitive groups (AQI " + next.aqi + ")", "Open-Meteo"));
+    if (next.aqi <= 100 && prev.aqi > 100) out.push(ev(t, "air", "ok", "Air quality back to moderate or good (AQI " + next.aqi + ")", ""));
+  }
+  if (next.quakes && prev.quakes && next.quakes.max >= 6 && (prev.quakes.max == null || next.quakes.max > prev.quakes.max)) out.push(ev(t, "quake", next.quakes.max >= 7 ? "crit" : "warn", "Magnitude " + next.quakes.max.toFixed(1) + " earthquake", "USGS, last 24 hours"));
+  if (next.kp != null && prev.kp != null && next.kp >= 5 && prev.kp < 5) out.push(ev(t, "space", "warn", "Geomagnetic storm (Kp " + next.kp.toFixed(1) + ")", "Auroras possible; GPS and radio may glitch"));
+  const r1 = next.conflict && next.conflict.ratio, r0 = prev.conflict && prev.conflict.ratio;
+  if (r1 != null && r0 != null && r1 >= 1.5 && r0 < 1.5) out.push(ev(t, "conflict", "warn", "Conflict reporting surging (" + r1.toFixed(1) + "× the weekly average)", "GDELT headlines, unverified"));
+  return out;
+}
+
+// Chokepoint Watch snapshot (netlify/lib/shipping.mjs collectShipping)
+export function diffShipping(prev, next) {
+  if (!prev || !next) return [];
+  const t = next.t, out = [];
+  for (const id in next.traffic || {}) {
+    const a = (prev.traffic || {})[id], b = next.traffic[id];
+    if (a && b && a.status !== b.status) out.push(ev(t, "shipping", b.status === "disrupted" ? "crit" : b.status === "normal" ? "ok" : "warn", (CP_NAME[id] || id) + ": traffic " + ST_TXT[b.status], b.last7 + " ships a day" + (b.vsBase != null ? ", " + Math.round((b.vsBase - 1) * 100) + "% vs. 2023" : ""), { link: "/shipping.html" }));
+  }
+  const b1 = next.prices && next.prices.brent, b0 = prev.prices && prev.prices.brent;
+  if (b1 && b0 && b1.ch30 != null && b0.ch30 != null) {
+    if (b1.ch30 >= 10 && b0.ch30 < 10) out.push(ev(t, "energy", "warn", "Oil up " + Math.round(b1.ch30) + "% in a month (Brent $" + b1.value.toFixed(0) + ")", "Heating oil and fuel prices follow within weeks", { link: "/shipping.html#p-prices", sim: "energy:" + Math.min(2, b1.ch30 / 100).toFixed(2) }));
+    if (b1.ch30 <= -10 && b0.ch30 > -10) out.push(ev(t, "energy", "ok", "Oil down " + Math.round(-b1.ch30) + "% in a month (Brent $" + b1.value.toFixed(0) + ")", "", { link: "/shipping.html#p-prices" }));
+  }
+  const seen = new Set((prev.asam || []).map((a) => a.ref));
+  for (const a of (next.asam || []).slice(0, 10)) if (a.ref && !seen.has(a.ref)) out.push(ev(t, "sea", "warn", "Incident at sea: " + (a.kind || "report") + (a.victim ? ", " + a.victim : ""), a.lat.toFixed(1) + "°, " + a.lon.toFixed(1) + "° · NGA", { link: "/shipping.html#p-incidents" }));
+  const names = new Set((prev.storms || []).map((s) => s.name));
+  for (const s of next.storms || []) if (!names.has(s.name)) out.push(ev(t, "storm", (s.wind || 0) >= 64 ? "warn" : "info", s.name + " is active", (s.wind ? s.wind + " kt · " : "") + s.src, { link: "/shipping.html#p-weather" }));
+  const g1 = next.gatun, g0 = prev.gatun;
+  if (g1 && g0 && g1.status !== g0.status) out.push(ev(t, "water", g1.status === "low" ? "crit" : g1.status === "normal" ? "ok" : "warn", "Panama Canal water " + (g1.status === "low" ? "is low" : g1.status === "watch" ? "near the low mark" : "back to normal") + " (Gatun " + g1.ft.toFixed(1) + " ft)", "Panama Canal Authority", { link: "/shipping.html#p-weather" }));
+  return out;
+}
+
+// Live local snapshot (netlify/lib/local.mjs collectLocal)
+export function diffLocal(prev, next) {
+  if (!prev || !next) return [];
+  const t = next.t, out = [];
+  const a = prev.tide, b = next.tide;
+  if (a && b) {
+    if (b.flood && b.flood !== a.flood) out.push(ev(t, "tide", b.flood === "minor" ? "warn" : "crit", "Boston Harbor at " + b.ft.toFixed(1) + " ft: " + b.flood + " coastal flooding", "NOAA tide gauge", { sim: "flood", link: "/#p-local" }));
+    const h = b.nextHigh;
+    if (h && b.nextHighFlood && (!a.nextHigh || a.nextHigh.t !== h.t || !a.nextHighFlood)) out.push(ev(t, "tide", "warn", "High tide of " + h.ft.toFixed(1) + " ft expected " + new Date(h.t).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit" }), "That reaches " + b.nextHighFlood + " flood stage", { sim: "flood", link: "/#p-local" }));
+  }
+  const r0 = new Map((prev.rivers || []).map((r) => [r.id, r])), up = [];
+  for (const r of next.rivers || []) { const o = r0.get(r.id); if (o && o.stage != null && r.stage != null && r.stage - o.stage >= 1) up.push(r); }
+  if (up.length) out.push(ev(t, "river", "warn", "Rivers rising: " + up.slice(0, 2).map((r) => r.name.replace(/ AT .*$/i, "")).join(", "), "USGS gauges, up a foot or more since the last reading", { link: "/#p-local" }));
+  return out;
+}
+
+export function appendChanges(list, events, now = Date.now()) {
+  const cut = now - KEEP_DAYS * 864e5;
+  const old = (Array.isArray(list) ? list : []).filter((e) => Date.parse(e.t) >= cut);
+  return [...events, ...old].slice(0, KEEP_MAX);
+}
+export function mergeChanges(...lists) {
+  return lists.flat().filter(Boolean).sort((a, b) => Date.parse(b.t) - Date.parse(a.t)).slice(0, 80);
+}
