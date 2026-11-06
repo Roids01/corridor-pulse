@@ -272,11 +272,13 @@ export const BOXES = [...CHOKEPOINTS.map((c) => ({ id: c.id, box: c.box })), LOC
 export const inBox = (b, lat, lon) => lat >= b[0][0] && lat <= b[1][0] && lon >= b[0][1] && lon <= b[1][1];
 
 // Fold one aisstream message into the ships map and the type cache.
-export function foldAis(msg, ships, types, now = Date.now()) {
+// `info` (optional) keeps each ship's destination, length and ETA for the Boston Harbor list.
+export function foldAis(msg, ships, types, now = Date.now(), info = null) {
   const md = msg.MetaData || {}; const mmsi = String(md.MMSI || "");
   if (!mmsi) return;
   if (msg.MessageType === "ShipStaticData") {
     const s = (msg.Message || {}).ShipStaticData || {}; if (s.Type) types[mmsi] = +s.Type;
+    if (info) { const dm = s.Dimension || {}, e = s.Eta || {}; const len = (+dm.A || 0) + (+dm.B || 0); info[mmsi] = { d: String(s.Destination || "").replace(/@+/g, "").trim().slice(0, 20), len: len || null, eta: e.Month ? `${String(e.Month).padStart(2, "0")}-${String(e.Day).padStart(2, "0")} ${String(e.Hour).padStart(2, "0")}:${String(e.Minute).padStart(2, "0")}` : null, at: now }; }
     return;
   }
   if (msg.MessageType !== "PositionReport") return;
@@ -286,31 +288,36 @@ export function foldAis(msg, ships, types, now = Date.now()) {
   const box = (BOXES.find((b) => inBox(b.box, lat, lon)) || {}).id || null;
   ships.set(mmsi, { m: mmsi, lat: Math.round(lat * 1e4) / 1e4, lon: Math.round(lon * 1e4) / 1e4, sog: p.Sog != null ? Math.round(p.Sog * 10) / 10 : null, cog: p.Cog != null ? Math.round(p.Cog) : null, n: String(md.ShipName || "").trim().slice(0, 24), box, at: now });
 }
-export function summarizeAis(ships, types) {
-  const list = [...ships.values()].map((s) => ({ ...s, k: shipKind(types[s.m]) }));
+export function summarizeAis(ships, types, info = null) {
+  const list = [...ships.values()].map((s) => { const o = { ...s, k: shipKind(types[s.m]) }; const x = info && s.box === "boston" ? info[s.m] : null; if (x) { o.d = x.d; o.len = x.len; o.eta = x.eta; } return o; });
   const boxes = {};
   for (const b of BOXES) boxes[b.id] = { seen: 0, tanker: 0, cargo: 0, moving: 0 };
   for (const s of list) { const b = boxes[s.box]; if (!b) continue; b.seen++; if (s.k === "tanker") b.tanker++; if (s.k === "cargo") b.cargo++; if (s.sog > 1) b.moving++; }
   return { ships: list, boxes };
 }
 // Opens the stream, listens for `ms`, closes. WS is a WebSocket constructor (global in Node 22, or the ws package).
-export function sampleAis(WS, apiKey, ms = 18000, types = {}) {
+export function sampleAis(WS, apiKey, ms = 18000, types = {}, info = {}) {
   return new Promise((resolve) => {
     const ships = new Map(); let err = null; let done = false;
     const ws = new WS(AIS_URL);
-    const finish = () => { if (done) return; done = true; try { ws.close(); } catch (e) {} resolve({ ...summarizeAis(ships, types), types, error: err }); };
+    const finish = () => { if (done) return; done = true; try { ws.close(); } catch (e) {} resolve({ ...summarizeAis(ships, types, info), types, info, error: err }); };
     const timer = setTimeout(finish, ms);
     ws.onopen = () => ws.send(JSON.stringify({ APIKey: apiKey, BoundingBoxes: BOXES.map((b) => b.box), FilterMessageTypes: ["PositionReport", "ShipStaticData"] }));
     ws.onmessage = async (ev) => {
       try {
         const raw = typeof ev.data === "string" ? ev.data : ev.data instanceof ArrayBuffer ? new TextDecoder().decode(ev.data) : typeof ev.data.text === "function" ? await ev.data.text() : String(ev.data);
         const m = JSON.parse(raw); if (m.error) { err = String(m.error); clearTimeout(timer); finish(); return; }
-        foldAis(m, ships, types);
+        foldAis(m, ships, types, Date.now(), info);
       } catch (e) {}
     };
     ws.onerror = (e) => { err = err || "connection error"; };
     ws.onclose = () => { clearTimeout(timer); finish(); };
   });
+}
+// Keep the destination cache small: only what was heard in the last two days.
+export function trimInfo(info, now = Date.now(), max = 4000) {
+  const e = Object.entries(info || {}).filter(([, v]) => v && now - (v.at || 0) < 2 * 864e5).sort((a, b) => b[1].at - a[1].at).slice(0, max);
+  return Object.fromEntries(e);
 }
 // Keep the type cache bounded.
 export function trimTypes(types, max = 25000) {

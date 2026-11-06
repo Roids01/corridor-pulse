@@ -4,6 +4,8 @@ import { getStore } from "@netlify/blobs";
 import { collectWorld } from "../lib/world.mjs";
 import { diffWorld } from "../lib/changes.mjs";
 import { recordChanges } from "../lib/notify.mjs";
+import { saveFrame } from "../lib/replay.mjs";
+import { collectAcled } from "../lib/acled.mjs";
 
 export default async () => {
   const store = getStore("pulse");
@@ -12,6 +14,16 @@ export default async () => {
   await store.setJSON("world", snap);
   const ch = diffWorld(prev, snap);
   await recordChanges(store, "changes-world", ch);
+  // map replay: one frame an hour
+  try { const [ais, shipping] = await Promise.all([store.get("ais", { type: "json" }), store.get("shipping", { type: "json" })]); await saveFrame(store, { world: snap, ais, shipping }); } catch (e) { console.log("replay:", e.message); }
+  // ACLED, every 6 hours, only with an account
+  if (process.env.ACLED_EMAIL && process.env.ACLED_PASSWORD) {
+    const old = await store.get("acled", { type: "json" });
+    if (!old || Date.now() - Date.parse(old.t) > 6 * 36e5) {
+      try { const a = await collectAcled(fetch, process.env); await store.setJSON("acled", { t: new Date().toISOString(), ...(a || {}), error: a ? null : "empty" }); }
+      catch (e) { await store.setJSON("acled", { ...(old || {}), t: old ? old.t : new Date().toISOString(), error: String(e.message || e) }); console.log("acled:", e.message); }
+    }
+  }
   console.log("world", snap.t, "errors:", snap.errors.join(" | ") || "none");
 };
 

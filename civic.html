@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script>try{if(localStorage.getItem("cp-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Chelsea Civic Guide</title>
@@ -58,6 +59,13 @@ body{font-size:16.5px;line-height:1.6}
 .mt .dt{font-family:var(--mono);font-size:12px;line-height:1.25;color:var(--amber);text-transform:uppercase}
 .mt .dt b{display:block;font-size:20px;color:var(--ink)}
 .mt .ti{font-size:15px;line-height:1.35}.mt .ti span{display:block;font-size:12.5px;color:var(--muted)}
+.cg .zn{list-style:none;margin:0;padding:0}
+.cg .zn li{padding:7px 0;margin:0;border-top:1px solid var(--line);max-width:none;font-size:14px;line-height:1.35}
+.cg .zn li::before{display:none}
+.cg .zn li:first-child{border-top:0}
+.zn .ad{font-weight:600}.zn .ad.near{color:var(--amber)}
+.zn .meta{display:block;font-size:12.5px;color:var(--muted)}
+.zn .val{font-family:var(--mono);font-size:12px;color:var(--cyan);margin-left:6px}
 .lgs{display:grid;gap:12px}
 .lgs .lwho{display:flex;gap:10px;align-items:center}
 .lgs img{width:44px;height:44px;border-radius:50%;object-fit:cover;background:var(--panel-2);flex:none}
@@ -153,6 +161,14 @@ body{font-size:16.5px;line-height:1.6}
   <div class="lv-card">
     <h2 class="lv-h">Your state legislators <span class="lv-src">Open States</span></h2>
     <div id="legis"><p class="muted">Loading…</p></div>
+  </div>
+  <div class="lv-card">
+    <h2 class="lv-h">Zoning and planning in Chelsea <span class="lv-src" id="zn-src">chelseama.gov</span></h2>
+    <ul class="zn" id="zoning"><li class="muted">Loading…</li></ul>
+  </div>
+  <div class="lv-card">
+    <h2 class="lv-h">Building permits near Brigham Circle <span class="lv-src" id="pm-src">data.boston.gov</span></h2>
+    <ul class="zn" id="permits"><li class="muted">Loading…</li></ul>
   </div>
   <p class="lv-note" id="pages-watch"></p>
 </section>
@@ -306,6 +322,13 @@ body{font-size:16.5px;line-height:1.6}
       return `<div><div class="lwho">${l.image ? `<img src="${esc(safe(l.image))}" alt="" loading="lazy">` : ""}<div><b>${esc(l.name)}</b><span>${esc(l.chamber === "Senate" ? "State senator" : "State representative")} · ${esc(l.district)}${l.party ? " · " + esc(l.party) : ""}</span></div></div>`
         + (B.length ? `<ul>${B.slice(0, 3).map((b) => `<li><a class="bid" href="${esc(safe(b.url))}">${esc(b.id)}</a>${esc(b.title)}<span class="act">${esc(b.action)}${b.date ? " · " + esc(String(b.date).slice(0, 10)) : ""}</span></li>`).join("")}</ul>` : "")
         + "</div>"; }).join("") + "</div>";
+    const Z = C.zoning || [];
+    $("#zoning").innerHTML = Z.length ? Z.slice(0, 8).map((z) => `<li><span class="ad${z.near ? " near" : ""}">${esc(z.addr)}</span>${z.near ? ' <span class="pill warn">near you</span>' : ""}<span class="meta">${esc(z.text)} · <a href="${esc(safe(z.source))}">city page</a></span></li>`).join("")
+      : '<li class="muted">No addressed zoning or planning items on the city pages we watch right now. Hearings are also posted on the <a href="https://www.chelseama.gov/calendar.php">city calendar</a>.</li>';
+    const PM = C.permits;
+    $("#permits").innerHTML = PM && PM.list && PM.list.length ? (PM.big && PM.big.length ? PM.big : PM.list).slice(0, 8).map((p) => `<li><span class="ad">${esc(p.addr)}</span><span class="val">${p.value ? "$" + (p.value >= 1e6 ? (p.value / 1e6).toFixed(1) + "M" : Math.round(p.value / 1e3) + "k") : ""}</span><span class="meta">${esc(p.what)}${p.note ? ": " + esc(p.note) : ""} · issued ${esc(p.issued)}</span></li>`).join("")
+      : '<li class="muted">Not available yet.</li>';
+    if (PM && PM.big && PM.big.length) $("#pm-src").textContent = "$250k and up · data.boston.gov";
     const P = Object.values(C.pages || {}).filter((p) => p.changed);
     $("#pages-watch").innerHTML = "Watching " + Object.keys(C.pages || {}).length + " city pages for edits. " + (P.length ? "Recently changed: " + P.map((p) => `<a href="${esc(safe(p.url))}">${esc(p.name)}</a> (${esc(ago(p.changed))})`).join(", ") + "." : "No changes spotted yet.");
   });

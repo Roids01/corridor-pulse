@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script>try{if(localStorage.getItem("cp-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Global Watch · Corridor Pulse</title>
@@ -64,6 +65,7 @@
       <button class="chip" id="l-hot" data-l="hot" aria-pressed="true"><i class="sw hot"></i>Conflict</button>
       <button class="chip" id="l-dis" data-l="dis" aria-pressed="true"><i class="sw dis"></i>Disasters</button>
       <button class="chip" id="l-mil" data-l="mil" aria-pressed="true"><i class="sw mil"></i>Military air</button>
+      <button class="chip" id="l-acled" data-l="acled" aria-pressed="true" hidden><i class="sw acled"></i>ACLED events</button>
       <label class="chip shade" for="shade">Shade <select id="shade"><option value="none">nothing</option><option value="adv">travel advisories</option><option value="risk">country risk score</option><option value="out">internet outages</option></select></label>
       <span class="spacer"></span>
       <span class="acts"><button class="chip act" id="globe" aria-pressed="false">◐ Globe</button><button class="chip act" id="tour" aria-pressed="false">▶ Tour</button><button class="chip act" id="reset">World view</button></span>
@@ -79,6 +81,15 @@
         <span><svg class="ic"><use href="#i-box" style="color:var(--box)"/></svg>Containers</span>
         <span><svg class="ic"><use href="#i-grain" style="color:var(--bulk)"/></svg>Grain + bulk</span>
       </div>
+    </div>
+    <div class="replay" id="replay" hidden>
+      <button class="chip act" id="rp-toggle" aria-pressed="false">⟲ Replay</button>
+      <span class="rp-ctl" id="rp-ctl" hidden>
+        <select id="rp-day" aria-label="Day to replay"></select>
+        <button class="chip act" id="rp-play" aria-label="Play">▶</button>
+        <input type="range" id="rp-hr" min="0" max="0" value="0" aria-label="Hour">
+        <span class="rp-lbl" id="rp-lbl"></span>
+      </span>
     </div>
     <p class="note">Typical flows are drawn to scale with each route's usual volume. Live ships are positions reported in the last sample near each chokepoint and in Boston Harbor; open ocean isn't covered. Press Tour, or open this page with <code>#tour</code>, to cycle through the chokepoints on a wall screen.</p>
   </section>
@@ -101,6 +112,12 @@
     <div class="ph"><h2>Conflict hotspots · 24h</h2><span class="upd" id="u-hot"></span></div>
     <ol class="hotlist" id="hotlist"><li class="muted">Loading…</li></ol>
     <p class="note">Places named most often in English-language reporting on strikes, shelling and fighting, from GDELT. News volume, not verified events or casualties.</p>
+  </section>
+
+  <section class="panel span-12" id="p-acled" hidden>
+    <div class="ph"><h2>Verified conflict events</h2><span class="upd" id="u-acled"></span></div>
+    <div id="acled"></div>
+    <p class="note">ACLED codes each battle, explosion, attack on civilians and protest from reporting, with fatality estimates; the latest week usually arrives with a lag. Shown only on your own screens: ACLED's terms don't allow republishing it.</p>
   </section>
 
   <section class="panel span-6" id="p-disasters">

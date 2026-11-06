@@ -67,8 +67,11 @@
   const COLOR = { oil: css("--oil"), box: css("--box"), bulk: css("--bulk") };
   const AIS_COLOR = { tanker: css("--oil"), cargo: css("--box"), passenger: css("--ship-other"), other: css("--ship-other"), unknown: css("--ship-other") };
   const ST_COLOR = { normal: css("--ok"), reduced: css("--warn"), disrupted: css("--crit"), surge: css("--cyan"), nodata: css("--muted") };
+  // light or dark: re-read the colors when the theme changes
+  document.addEventListener("theme:change", () => { Object.assign(COLOR, { oil: css("--oil"), box: css("--box"), bulk: css("--bulk") }); Object.assign(AIS_COLOR, { tanker: css("--oil"), cargo: css("--box"), passenger: css("--ship-other"), other: css("--ship-other"), unknown: css("--ship-other") }); Object.assign(ST_COLOR, { normal: css("--ok"), reduced: css("--warn"), disrupted: css("--crit"), surge: css("--cyan"), nodata: css("--muted") }); try { renderAll(); } catch (e) {} });
   const KIND_LABEL = { tanker: "Tanker", cargo: "Cargo", passenger: "Passenger", other: "Other", unknown: "Not yet identified" };
-  const layers = { flow: true, ais: true, inc: true, storm: true, hot: true, dis: true, mil: true };
+  const layers = { flow: true, ais: true, inc: true, storm: true, hot: true, dis: true, mil: true, acled: true };
+  let ACL = null, HB = null; // ACLED events (private view only) and the Boston Harbor list
   let shade = "none"; // country shading: none | adv (travel advisories) | out (internet outages)
 
   LANES.forEach((l) => {
@@ -260,6 +263,14 @@
           ctx.beginPath(); ctx.moveTo(p[0] + Math.cos(a) * L, p[1] + Math.sin(a) * L);
           ctx.lineTo(p[0] + Math.cos(a + 2.5) * L * .6, p[1] + Math.sin(a + 2.5) * L * .6); ctx.lineTo(p[0] + Math.cos(a - 2.5) * L * .6, p[1] + Math.sin(a - 2.5) * L * .6); ctx.closePath(); ctx.fill();
         } else { ctx.fillRect(p[0] - r, p[1] - r, r * 2, r * 2); }
+      }
+    }
+    if (layers.acled && ACL && ACL.events) {
+      ctx.globalAlpha = .8; ctx.fillStyle = "#ff2e7a";
+      for (const e of ACL.events) {
+        if (!vis([e.lon, e.lat])) continue; const p = projection([e.lon, e.lat]); if (!p) continue;
+        const r = (1.2 + Math.min(4, Math.sqrt(e.dead || 0) * .8)) / Math.sqrt(k);
+        ctx.fillRect(p[0] - r, p[1] - r, r * 2, r * 2);
       }
     }
     const mil = layers.mil && WD && WD.mil ? WD.mil.ac : null;
@@ -455,18 +466,78 @@
     $("#u-trends").textContent = `${H.length} samples since ${day(H[0].t)}`;
   }
   $("#trends7").addEventListener("click", (e) => { const b = e.target.closest("[data-cp]"); if (b) { stopTour(); focusCp(b.dataset.cp); box.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" }); } });
+  const ZONE_NAME = { mystic: "Mystic River", creek: "Chelsea Creek", conley: "Conley Terminal", inner: "Inner Harbor", outer: "Outer Harbor" };
   function renderHarbor() {
     const A = DATA && DATA.ais, el = $("#harbor");
-    if (!A) { el.innerHTML = '<p class="muted">Live ships appear here once the aisstream.io sampler has run.</p>'; return; }
-    const ships = A.ships.filter((s) => s.box === "boston").sort((a, b) => ({ tanker: 0, cargo: 1, passenger: 2, other: 3, unknown: 4 }[a.k] - { tanker: 0, cargo: 1, passenger: 2, other: 3, unknown: 4 }[b.k]) || (b.sog || 0) - (a.sog || 0));
-    const b = A.boxes.boston || { seen: 0, tanker: 0, cargo: 0, moving: 0 };
+    if (!A && !(HB && HB.t)) { el.innerHTML = '<p class="muted">Live ships appear here once the aisstream.io sampler has run.</p>'; return; }
+    const b = (A && A.boxes && A.boxes.boston) || { seen: HB ? HB.n : 0, tanker: HB ? HB.tankers : 0, cargo: HB ? HB.cargo : 0, moving: 0 };
     const a7 = aisSeries("boston");
-    el.innerHTML = `<div class="harbor-sum"><div><span class="k">Ships</span><span class="v">${b.seen}</span></div><div><span class="k">${ic("oil", COLOR.oil)} Tankers</span><span class="v">${b.tanker}</span></div><div><span class="k">${ic("box", COLOR.box)} Cargo</span><span class="v">${b.cargo}</span></div><div><span class="k">Under way</span><span class="v">${b.moving}</span></div></div>
-      ${a7.length > 2 ? spark(a7, { color: css("--cyan"), h: 30 }) : ""}
-      ${ships.length ? `<div class="tbl"><table><thead><tr><th>Ship</th><th>Type</th><th>Speed</th></tr></thead><tbody>${ships.slice(0, 14).map((s) => `<tr><td class="n">${esc(s.n || "MMSI " + s.m)}</td><td><span class="kind">${ic(s.k === "tanker" ? "oil" : s.k === "cargo" ? "box" : "ship", AIS_COLOR[s.k])}${KIND_LABEL[s.k] || s.k}</span></td><td>${s.sog == null ? "—" : s.sog < 0.5 ? "At anchor or berth" : s.sog.toFixed(1) + " kn"}</td></tr>`).join("")}</tbody></table></div>` : '<p class="muted">No ships reported in the harbor in the last sample.</p>'}
-      <p class="note">Ships between the Mystic River, Chelsea Creek and the outer harbor in the last sample. A ship's type shows once it has broadcast its details, which takes a few samples.</p>`;
-    $("#u-harbor").textContent = "Sampled " + ago(A.t);
+    const ships = HB && HB.ships ? HB.ships : (A ? A.ships.filter((s) => s.box === "boston") : []);
+    const moving = HB && HB.ships ? HB.ships.filter((s) => s.moving).length : b.moving;
+    const zones = HB && HB.byZone ? `<div class="zones">${Object.entries(HB.byZone).map(([z, n]) => `<span class="${(z === "mystic" || z === "creek") && n ? "hot" : ""}">${ZONE_NAME[z]} <b>${n}</b></span>`).join("")}</div>` : "";
+    const where = (s) => (s.zone ? ZONE_NAME[s.zone] : "—");
+    el.innerHTML = `<div class="harbor-sum"><div><span class="k">Ships</span><span class="v">${HB ? HB.n : b.seen}</span></div><div><span class="k">${ic("oil", COLOR.oil)} Tankers</span><span class="v">${HB ? HB.tankers : b.tanker}</span></div><div><span class="k">${ic("box", COLOR.box)} Cargo</span><span class="v">${HB ? HB.cargo : b.cargo}</span></div><div><span class="k">Under way</span><span class="v">${moving}</span></div></div>
+      ${zones}${a7.length > 2 ? spark(a7, { color: css("--cyan"), h: 30 }) : ""}
+      ${ships.length ? `<div class="tbl"><table><thead><tr><th>Ship</th><th>Type</th><th class="hide-s">Where</th><th>Speed</th><th class="hide-s">Bound for</th></tr></thead><tbody>${ships.slice(0, 16).map((s) => `<tr><td class="n">${esc(s.n || "MMSI " + s.m)}${s.len ? ` <span class="muted">${s.len} m</span>` : ""}</td><td><span class="kind">${ic(s.k === "tanker" ? "oil" : s.k === "cargo" ? "box" : "ship", AIS_COLOR[s.k])}${KIND_LABEL[s.k] || s.k}</span></td><td class="hide-s">${esc(where(s))}</td><td>${s.sog == null ? "—" : s.sog < 0.5 ? "Berthed" : s.sog.toFixed(1) + " kn"}</td><td class="hide-s">${esc(s.d || "—")}</td></tr>`).join("")}</tbody></table></div>` : '<p class="muted">No ships reported in the harbor in the last sample.</p>'}
+      <p class="note">A tanker in the Mystic River is almost always an LNG carrier for the Everett terminal; tankers in Chelsea Creek are fuel deliveries to the terminals along the Chelsea shore. Both send an alert. Destinations are what each crew typed into its transponder.</p>`;
+    $("#u-harbor").textContent = "Sampled " + ago((HB && HB.t) || A.t);
   }
+
+  // ---- ACLED (private) ----
+  function renderAcled() {
+    const p = $("#p-acled"); if (!p) return;
+    if (!ACL) { p.hidden = true; $("#l-acled").hidden = true; return; }
+    p.hidden = false; $("#l-acled").hidden = false;
+    if (!ACL.countries) { $("#acled").innerHTML = `<p class="muted">${ACL.error ? "ACLED: " + esc(ACL.error) : ACL.enabled === false ? "Add ACLED_EMAIL and ACLED_PASSWORD in Netlify to turn this on." : "Waiting for the first ACLED download."}</p>`; return; }
+    const mx = Math.max(1, ...ACL.countries.map((c) => c.dead));
+    $("#acled").innerHTML = `<div class="harbor-sum"><div><span class="k">Events, 30 days</span><span class="v">${ACL.n.toLocaleString()}</span></div><div><span class="k">Reported deaths</span><span class="v">${ACL.dead.toLocaleString()}</span></div><div><span class="k">Latest event</span><span class="v" style="font-size:16px">${esc(ACL.latest)}</span></div></div>
+      <div class="tbl"><table class="ac-t"><thead><tr><th>Country</th><th>Events</th><th>Deaths</th><th class="hide-s">Most common</th></tr></thead><tbody>${ACL.countries.slice(0, 12).map((c) => `<tr><td class="n">${esc(c.country)}</td><td>${c.n}</td><td><span class="ac-bar" style="width:${Math.round(60 * c.dead / mx)}px"></span>${c.dead.toLocaleString()}</td><td class="hide-s">${esc(c.top)}</td></tr>`).join("")}</tbody></table></div>`;
+    $("#u-acled").textContent = "ACLED · " + ago(ACL.t);
+  }
+
+  // ---- map replay: hourly frames from the last two weeks ----
+  const RP = { on: false, days: null, frames: [], idx: 0, timer: null, live: null };
+  function rpApply() {
+    const f = RP.frames[RP.idx]; if (!f) return;
+    if (!RP.live) RP.live = { ais: DATA && DATA.ais, storms: DATA && DATA.shipping && DATA.shipping.storms, WD };
+    const L = RP.live;
+    WD = { ...(L.WD || {}), hotspots: f.hot, disasters: f.dis, mil: { ...((L.WD && L.WD.mil) || {}), ac: f.mil, n: f.mil.length } };
+    DATA = { ...(DATA || {}), ais: { ...((L.ais) || { boxes: {} }), ships: f.ships, t: f.t }, shipping: { ...((DATA && DATA.shipping) || {}), storms: f.storms } };
+    drawWorld(); drawStorms(); applyZoom();
+    const t = new Date(f.t).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", hour: "numeric" });
+    $("#rp-lbl").textContent = t; $("#rp-hr").value = RP.idx;
+    let tag = box.querySelector(".rp-tag"); if (!tag) { tag = document.createElement("div"); tag.className = "rp-tag"; box.appendChild(tag); }
+    tag.textContent = "Replay · " + t; box.classList.add("replaying");
+  }
+  function rpExit() {
+    if (RP.timer) { clearInterval(RP.timer); RP.timer = null; $("#rp-play").textContent = "▶"; }
+    if (RP.live) { const L = RP.live; WD = L.WD; DATA = { ...(DATA || {}), ais: L.ais, shipping: { ...((DATA && DATA.shipping) || {}), storms: L.storms } }; RP.live = null; }
+    box.classList.remove("replaying"); const tag = box.querySelector(".rp-tag"); if (tag) tag.remove();
+    renderAll();
+  }
+  async function rpLoadDay(day) {
+    try { const r = await fetch("/api/replay?day=" + day); const j = await r.json(); RP.frames = j.frames || []; } catch (e) { RP.frames = []; }
+    const hr = $("#rp-hr"); hr.max = Math.max(0, RP.frames.length - 1); RP.idx = Math.max(0, RP.frames.length - 1);
+    if (RP.frames.length) rpApply(); else $("#rp-lbl").textContent = "No frames saved that day";
+  }
+  async function rpInit() {
+    try { const r = await fetch("/api/replay", { signal: AbortSignal.timeout(8000) }); if (!r.ok) return; const j = await r.json(); RP.days = j.days || []; } catch (e) { return; }
+    if (!RP.days.length) return;
+    $("#replay").hidden = false;
+    $("#rp-day").innerHTML = RP.days.slice().reverse().map((d) => `<option value="${d}">${new Date(d + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}</option>`).join("");
+  }
+  $("#rp-toggle").addEventListener("click", () => {
+    RP.on = !RP.on; $("#rp-toggle").setAttribute("aria-pressed", RP.on); $("#rp-toggle").textContent = RP.on ? "● Back to live" : "⟲ Replay"; $("#rp-ctl").hidden = !RP.on;
+    if (RP.on) { stopTour(); rpLoadDay($("#rp-day").value); } else rpExit();
+  });
+  $("#rp-day").addEventListener("change", (e) => rpLoadDay(e.target.value));
+  $("#rp-hr").addEventListener("input", (e) => { RP.idx = +e.target.value; rpApply(); });
+  $("#rp-play").addEventListener("click", () => {
+    if (RP.timer) { clearInterval(RP.timer); RP.timer = null; $("#rp-play").textContent = "▶"; return; }
+    if (RP.idx >= RP.frames.length - 1) RP.idx = 0;
+    $("#rp-play").textContent = "❚❚";
+    RP.timer = setInterval(() => { if (RP.idx >= RP.frames.length - 1) { clearInterval(RP.timer); RP.timer = null; $("#rp-play").textContent = "▶"; return; } RP.idx++; rpApply(); }, 900);
+  });
 
   // ---- incidents ----
   const CPNAME = (id) => (CPS.find((c) => c.id === id) || {}).name;
@@ -560,7 +631,7 @@
     if (DATA && DATA.meta && DATA.meta.chokepoints) CPS = DATA.meta.chokepoints;
     $("#risk-asof").textContent = DATA && DATA.meta ? new Date(DATA.meta.riskAsOf + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "—";
     drawCountries(); drawWorld(); drawCps(); drawIncidents(); drawStorms(); applyZoom();
-    renderWorld(); renderRisk(); renderThesis(); renderStrip(); renderLedger(); renderDetail(); renderPrices(); renderLocal(); renderTrends(); renderHarbor(); renderIncidents(); renderWeather(); renderSim();
+    renderWorld(); renderRisk(); renderThesis(); renderStrip(); renderLedger(); renderDetail(); renderPrices(); renderLocal(); renderTrends(); renderHarbor(); renderAcled(); renderIncidents(); renderWeather(); renderSim();
     const S = DATA && DATA.shipping, A = DATA && DATA.ais;
     $("#u-map").textContent = A ? `${A.ships.length} live ships · sampled ${ago(A.t)}` : S ? "Live ships appear after the first 15-minute sample" : "";
     $("#u-map").classList.toggle("err", !S);
@@ -570,10 +641,15 @@
     try { const r = await fetch("/api/shipping", { signal: AbortSignal.timeout(12000) }); if (!r.ok) throw new Error("HTTP " + r.status); DATA = await r.json(); }
     catch (e) { if (!DATA) { DATA = DATA || undefined; $("#u-map").textContent = "Couldn't reach the shipping data. Showing typical flows only."; $("#u-map").classList.add("err"); } }
     try { const r = await fetch("/api/world", { signal: AbortSignal.timeout(12000) }); if (r.ok) { const j = await r.json(); WD = j.world; DATA_W_META = j.meta; } } catch (e) {}
+    try { const r = await fetch("/api/harbor", { signal: AbortSignal.timeout(8000) }); if (r.ok) HB = await r.json(); } catch (e) {}
+    let vk = null; try { vk = localStorage.getItem("cp-view"); } catch (e) {}
+    if (vk) { try { const r = await fetch("/api/acled?k=" + encodeURIComponent(vk), { signal: AbortSignal.timeout(12000), cache: "no-store" }); ACL = r.ok ? await r.json() : null; } catch (e) {} }
+    RP.live = null; // fresh live data underneath any replay
     renderAll();
+    if (RP.on && RP.frames.length) rpApply();
   }
   new ResizeObserver(layout).observe(box);
-  layout(); renderAll(); load(); setInterval(load, 300000);
+  layout(); renderAll(); load(); rpInit(); setInterval(load, 300000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
   if (location.hash === "#tour") setTimeout(startTour, 2500);
   // wall mode: spin up the globe and run the tour

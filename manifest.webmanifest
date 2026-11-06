@@ -7,11 +7,35 @@
   "background_color": "#0b1016",
   "theme_color": "#0b1016",
   "icons": [
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
   ],
   "shortcuts": [
-    { "name": "Chokepoint Watch", "url": "/shipping.html" },
-    { "name": "Economy simulator", "url": "/simulator/" }
-  ]
+    {
+      "name": "At a glance",
+      "url": "/now.html"
+    },
+    {
+      "name": "Global Watch",
+      "url": "/shipping.html"
+    },
+    {
+      "name": "Civic guide",
+      "url": "/civic.html"
+    },
+    {
+      "name": "Economy simulator",
+      "url": "/simulator/"
+    }
+  ],
+  "id": "/"
 }

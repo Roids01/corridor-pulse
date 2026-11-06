@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import WebSocket from "ws";
-import { AIS_URL, BOXES, foldAis, summarizeAis, trimTypes } from "../netlify/lib/shipping.mjs";
+import { AIS_URL, BOXES, foldAis, summarizeAis, trimTypes, trimInfo } from "../netlify/lib/shipping.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const envFile = join(here, ".env");
@@ -15,13 +15,14 @@ if (!KEY || !TOKEN) { console.error("Set AISSTREAM_API_KEY and INGEST_TOKEN in p
 
 const typesFile = join(here, ".ais-types.json");
 let types = {}; try { types = JSON.parse(readFileSync(typesFile, "utf8")); } catch (e) {}
+let info = {};
 const ships = new Map();
 let ws = null, backoff = 2000, msgs = 0;
 
 function connect() {
   ws = new WebSocket(AIS_URL);
   ws.on("open", () => { backoff = 2000; ws.send(JSON.stringify({ APIKey: KEY, BoundingBoxes: BOXES.map((b) => b.box), FilterMessageTypes: ["PositionReport", "ShipStaticData"] })); console.log(new Date().toISOString(), "connected"); });
-  ws.on("message", (data) => { try { const m = JSON.parse(data.toString()); if (m.error) { console.error("aisstream:", m.error); return; } foldAis(m, ships, types); msgs++; } catch (e) {} });
+  ws.on("message", (data) => { try { const m = JSON.parse(data.toString()); if (m.error) { console.error("aisstream:", m.error); return; } foldAis(m, ships, types, Date.now(), info); msgs++; } catch (e) {} });
   ws.on("close", () => { console.log(new Date().toISOString(), "disconnected; retrying in", backoff / 1000, "s"); setTimeout(connect, backoff); backoff = Math.min(backoff * 2, 120000); });
   ws.on("error", (e) => console.error("socket error:", e.message));
 }
@@ -29,7 +30,8 @@ function connect() {
 async function post() {
   const cut = Date.now() - 30 * 6e4;
   for (const [k, s] of ships) if (s.at < cut) ships.delete(k);
-  const { ships: list, boxes } = summarizeAis(ships, types);
+  info = trimInfo(info);
+  const { ships: list, boxes } = summarizeAis(ships, types, info);
   try {
     const r = await fetch(SITE + "/api/ingest", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + TOKEN }, body: JSON.stringify({ kind: "ais", ships: list, boxes }), signal: AbortSignal.timeout(20000) });
     console.log(new Date().toISOString(), "posted", list.length, "ships,", msgs, "messages this minute ->", r.status);

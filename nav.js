@@ -6,6 +6,7 @@
     ["/civic.html", "Civic guide", /^\/civic(\.html)?$/],
     ["/simulator/", "Economy simulator", /^\/simulator\//],
     ["/status.html", "Status", /^\/status(\.html)?$/],
+    ["/now.html", "At a glance", /^\/now(\.html)?$/],
     ["https://athousandhouseholds.com", "Play the game", null]
   ];
   // the same closing line on every page: what this is, and where to check on it
@@ -15,13 +16,30 @@
     d.innerHTML = '<b>Corridor Pulse</b> · a live command center for Chelsea, Boston and the world, built from public data. Figures can lag their sources and headlines are unverified. <a href="/status.html">Sources and status</a> · <a href="https://athousandhouseholds.com" target="_blank" rel="noopener">A Thousand Households</a>';
     foot.appendChild(d);
   }
+  // Your own screens: open any page once with ?view=<VIEW_TOKEN> to see private layers (ACLED) in this browser;
+  // ?view=off forgets it. The token comes out of the address bar right away.
+  { const m = /[?&]view=([^&#]+)/.exec(location.search);
+    if (m) { try { if (m[1] === "off") localStorage.removeItem("cp-view"); else localStorage.setItem("cp-view", decodeURIComponent(m[1])); } catch (e) {}
+      history.replaceState(null, "", location.pathname + location.search.replace(/[?&]view=[^&#]+/, "").replace(/^&/, "?") + location.hash); } }
+
+  // Light or dark: remembered per browser (the inline line in each page's <head> applies it before paint)
+  const setTheme = (t) => { document.documentElement.dataset.theme = t; try { localStorage.setItem("cp-theme", t); } catch (e) {} const b = document.querySelector(".theme-btn"); if (b) { b.textContent = t === "light" ? "☾" : "☀"; b.setAttribute("aria-label", t === "light" ? "Switch to dark" : "Switch to light"); } document.dispatchEvent(new Event("theme:change")); };
+  const curTheme = () => document.documentElement.dataset.theme === "light" ? "light" : "dark";
+
+  // Installable and usable offline: the service worker keeps the pages and the last good data
+  if ("serviceWorker" in navigator && location.protocol === "https:") window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+  const offline = () => { let b = document.querySelector(".offline-bar"); if (navigator.onLine) { if (b) b.remove(); return; } if (!b) { b = document.createElement("div"); b.className = "offline-bar"; b.textContent = "Offline · showing the last data this device saw"; document.body.prepend(b); } };
+  window.addEventListener("online", offline); window.addEventListener("offline", offline); offline();
+
   const nav = document.querySelector("nav.nav");
   if (!nav) return;
   const here = location.pathname;
   nav.innerHTML = LINKS.map(([href, label, re]) => {
     const cur = re && re.test(here);
     return `<a href="${href}"${cur ? ' aria-current="page"' : ""}${/^https?:/.test(href) ? ' target="_blank" rel="noopener"' : ""}>${label}</a>`;
-  }).join(" ");
+  }).join(" ") + ` <button type="button" class="theme-btn"></button>`;
+  nav.querySelector(".theme-btn").addEventListener("click", () => setTheme(curTheme() === "light" ? "dark" : "light"));
+  setTheme(curTheme());
 
   // The morning brief and weekly digest panel (home page and Global Watch)
   const panel = document.getElementById("p-brief");
@@ -71,7 +89,7 @@
   function toggleHelp() {
     if (help) { help.remove(); help = null; return; }
     help = document.createElement("div"); help.className = "kbd-help"; help.setAttribute("role", "dialog"); help.setAttribute("aria-label", "Keyboard shortcuts");
-    help.innerHTML = '<b>Keyboard shortcuts</b><dl>' + [["1–5", "Dashboard, Global Watch, Civic guide, Simulator, Status"], ["W", "Wall mode on or off"], ["F", "Full screen"], ["G", "Globe on Global Watch"], ["T", "Tour on Global Watch"], ["?", "Show or hide this"]].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("") + '</dl><button type="button">Close</button>';
+    help.innerHTML = '<b>Keyboard shortcuts</b><dl>' + [["1–5", "Dashboard, Global Watch, Civic guide, Simulator, Status"], ["W", "Wall mode on or off"], ["F", "Full screen"], ["G", "Globe on Global Watch"], ["T", "Tour on Global Watch"], ["L", "Light or dark"], ["?", "Show or hide this"]].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("") + '</dl><button type="button">Close</button>';
     help.querySelector("button").addEventListener("click", toggleHelp);
     document.body.appendChild(help);
   }
@@ -84,6 +102,7 @@
     if (e.key === "f" || e.key === "F") { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch (err) {} }
     if (e.key === "g" || e.key === "G") { const b = document.getElementById("globe"); if (b) b.click(); }
     if (e.key === "t" || e.key === "T") { const b = document.getElementById("tour"); if (b) b.click(); }
+    if (e.key === "l" || e.key === "L") setTheme(curTheme() === "light" ? "dark" : "light");
   });
   // a hint in the footer
   if (foot && !foot.querySelector(".foot-keys")) { const d = document.createElement("div"); d.className = "foot-keys"; d.innerHTML = 'Press <kbd>?</kbd> for keyboard shortcuts · <a href="?wall">Wall mode</a> for a TV or Raspberry Pi'; foot.appendChild(d); }

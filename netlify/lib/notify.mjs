@@ -5,7 +5,7 @@ import { appendChanges } from "./changes.mjs";
 
 export const SITE = process.env.SITE_URL || process.env.URL || "https://roidswarroom.netlify.app";
 const RANK = { info: 0, ok: 0, warn: 1, crit: 2 };
-const TAGS = { weather: "cloud_with_rain", transit: "train", tide: "ocean", river: "ocean", shipping: "ship", energy: "oil_drum", sea: "anchor", storm: "cyclone", disaster: "rotating_light", advisory: "passport_control", internet: "satellite", markets: "chart_with_downwards_trend", convergence: "warning", quake: "earth_americas", conflict: "crossed_swords", city: "classical_building", brief: "newspaper" };
+const TAGS = { weather: "cloud_with_rain", transit: "train", tide: "ocean", river: "ocean", shipping: "ship", energy: "oil_drum", sea: "anchor", storm: "cyclone", disaster: "rotating_light", advisory: "passport_control", internet: "satellite", markets: "chart_with_downwards_trend", convergence: "warning", quake: "earth_americas", conflict: "crossed_swords", city: "classical_building", brief: "newspaper", garden: "seedling", snow: "snowflake", grid: "zap", harbor: "ship" };
 
 export function pickAlerts(events, level = "crit", max = 4) {
   const min = RANK[level] ?? 2;
@@ -24,11 +24,13 @@ export function ntfyRequest(e, env = process.env) {
 const asciiHeader = (s) => String(s || "").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, "-").replace(/×/g, "x").replace(/[^\x20-\x7E]/g, "");
 
 export async function sendAlerts(fetchFn, events, env = process.env) {
-  if (!env.NTFY_TOPIC) return 0;
+  const tg = env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID;
+  if (!env.NTFY_TOPIC && !tg) return 0;
   let n = 0;
   for (const e of pickAlerts(events, env.NTFY_LEVEL || "crit")) {
-    const { url, init } = ntfyRequest(e, env);
-    try { const r = await fetchFn(url, { ...init, signal: AbortSignal.timeout(8000) }); if (r.ok) n++; } catch (err) {}
+    if (env.NTFY_TOPIC) { const { url, init } = ntfyRequest(e, env); try { const r = await fetchFn(url, { ...init, signal: AbortSignal.timeout(8000) }); if (r.ok) n++; } catch (err) {} }
+    // the same alerts to Telegram, when the bot is set up
+    if (tg) { try { const r = await fetchFn(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, { method: "POST", signal: AbortSignal.timeout(8000), headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text: (e.sev === "crit" ? "🔴 " : "🟡 ") + e.title + (e.detail ? "\n" + e.detail : ""), disable_web_page_preview: true }) }); if (r.ok && !env.NTFY_TOPIC) n++; } catch (err) {} }
   }
   return n;
 }

@@ -145,7 +145,43 @@ The MBTA allows about 20 requests a minute without a key, which covers one perso
 
 Add `?wall` to any page address (or press **W**) for a wall screen: the header hides, the page scrolls itself section by section, and it moves on through the live dashboard (75 s), Global Watch with the spinning globe and chokepoint tour (150 s) and the civic guide (45 s), then starts over. A small tag in the corner counts down; **Esc** or **W** leaves.
 
-Shortcuts on every page: **1–5** switch pages, **W** wall mode, **F** full screen, **G** globe and **T** tour on Global Watch, **?** shows the list.
+Shortcuts on every page: **1–5** switch pages, **W** wall mode, **F** full screen, **G** globe and **T** tour on Global Watch, **L** light or dark, **?** shows the list.
+
+## Home: door to door, snow and streets, garden, power grid
+
+`netlify/functions/home-collect.mjs` runs every 10 minutes (`netlify/lib/home.mjs`, served at `/api/home`):
+
+- **Door to door.** Live MBTA predictions for the trip you'd make if you left now: walk 5 minutes to Bellingham Square, Route 111 to Haymarket, 4 minutes to the platform, Green Line E to Brigham Circle (and the reverse trip home). Every sample is kept for 28 days (`commute-hist`), so the panel compares today with the usual trip at this time on a weekday or weekend, and draws the usual day hour by hour. It needs about a week of samples before "usual" settles. Change the walk, transfer or stops in `COMMUTE` at the top of `home.mjs`. A trip 15 or more minutes over usual goes to "What changed".
+- **Snow and streets.** Neither city publishes snow emergencies as data, so the collector reads Chelsea's news page and Boston's home page every 30 minutes for parking ban and snow emergency notices (a "lifted" notice on top turns it off), plus road closure and water main notices, NWS winter alerts, and Boston's public works zones on the corridor's streets (data.boston.gov). A new ban is a critical alert.
+- **Garden.** Open-Meteo for Chelsea: tonight's low with a frost warning, soil temperature at 2 inches, the next frost in the 7-day forecast, the week's highs and lows, and growing degree days and rain since April 1. Frost or a hard freeze from April to November sends an alert.
+- **Power grid.** ISO New England's fuel mix (no key): what New England is generating right now, the clean share, and how much is oil. Oil above 5% (a cold-snap sign, and a lead on heating costs) sends an alert. With a free `EIA_API_KEY` (eia.gov/opendata) the panel adds demand against the same hour yesterday.
+
+## At a glance, light mode and offline
+
+`/now.html` is the phone view: the temperature in big type, your trip if you left now, the T, the tide, frost, snow emergencies, an LNG tanker in the Mystic, what changed and the first paragraph of the brief. The ☀ button in the nav (or **L**) switches every page between dark and light, remembered per browser. `sw.js` makes the site installable ("Add to Home Screen") and keeps the last good copy of every page and data feed, so it opens with a connection or without one; an amber bar says when you're offline.
+
+## Boston Harbor, map replay and ACLED (Global Watch)
+
+- **Boston Harbor.** The ship sampler (or the Pi) now keeps each ship's destination, length and ETA from its transponder. `/api/harbor` lists the named ships by part of the harbor: Mystic River (the Everett LNG terminal), Chelsea Creek (the fuel terminals), Conley Terminal, the inner and outer harbor. A tanker entering the Mystic or Chelsea Creek, or a container ship over 250 m at Conley, goes to "What changed" (`netlify/lib/harbor.mjs`).
+- **Replay.** Every hour the world collector saves a small frame of what the map shows (conflict hotspots, disasters, storms, military aircraft, live ships) and keeps two weeks (`netlify/lib/replay.mjs`, `/api/replay`). Press **Replay** under the map, pick a day, and drag or play through the hours.
+- **ACLED.** With a free account at acleddata.com, set `ACLED_EMAIL` and `ACLED_PASSWORD` in Netlify, and a long random `VIEW_TOKEN`. Every 6 hours the world collector downloads the last 30 days of coded events. ACLED's terms don't allow republishing, so `/api/acled` only answers with the token: open any page once with `?view=YOUR_VIEW_TOKEN` and that browser shows an ACLED map layer and a "Verified conflict events" table (`?view=off` forgets it).
+
+## Building and zoning (civic guide)
+
+Two new cards under "Coming up": zoning and planning items with a street address, read off the Chelsea pages we already watch (Chelsea's permit system needs a login), with streets around Prattville flagged (edit `HOME_STREETS` in `netlify/lib/civic.mjs`); and Boston building permits in ZIP codes 02115 and 02120 from data.boston.gov, $250,000 and up first.
+
+## Telegram bot
+
+1. In Telegram, message **@BotFather**, send `/newbot`, and copy the token.
+2. In Netlify add `TELEGRAM_BOT_TOKEN` and `TELEGRAM_SECRET` (any long random string), then redeploy.
+3. Open this address once in a browser to point the bot at the site: `https://api.telegram.org/bot<TOKEN>/setWebhook?url=https://roidswarroom.netlify.app/api/telegram&secret_token=<TELEGRAM_SECRET>`
+4. Message your bot. It replies with your chat id; add it as `TELEGRAM_CHAT_ID` and redeploy. From then on it answers only you.
+
+Ask it `brief`, `commute`, `tide`, `weather`, `ships`, `grid`, `snow`, `garden`, `world` or `changes` (plain questions like "is the Blue Line ok" work too). The serious alerts that go to ntfy go to Telegram as well.
+
+## Live data for games (`/api/now`)
+
+`/api/now` is a small public summary any page can read: Boston time and season, sunrise and sunset, the weather as a plain word (clear, cloudy, rain, snow, ice, storm, fog), the forecast, frost tonight, the tide, the T, a snow emergency, an LNG tanker in the Mystic, Brent, heating oil and the grid. Porch Light and Triple-Decker Harvest read it: in Porch Light the current month's weather follows Chelsea's real sky; in Triple-Decker Harvest each new day takes the real weather (rain and snow water the plots, a real frost night stops basil, peppers and tomatoes). Copies of both games live on the site at `/games/porch-light/` and `/games/harvest/` (unlisted), where the live feed always works.
 
 ## Weekly digest
 
@@ -162,10 +198,20 @@ The `pi/` folder turns a Raspberry Pi into two things (full steps in `pi/README.
 - **A wall screen.** `pi/kiosk.sh` opens the site in Chromium kiosk mode with `?wall`.
 - **A continuous ship stream.** `pi/ais-stream.mjs` keeps one aisstream.io connection open all day and posts the current ships to `/api/ingest` every minute, instead of the 15-minute samples Netlify can take. Set the same long random `INGEST_TOKEN` in Netlify and in `pi/.env`. While the Pi is posting, the Netlify ship sampler stands aside; if the Pi goes quiet for 5 minutes, Netlify takes over again. `pi/corridor-ais.service` runs it at boot with systemd.
 
-## Roadmap
+## Settings in Netlify at a glance
 
-- Door-to-door commute time vs. a typical day
-- ACLED conflict events (needs an ACLED account)
+| Variable | What it turns on |
+|---|---|
+| `AISSTREAM_API_KEY` | Live ships and the Boston Harbor list |
+| `NTFY_TOPIC` | Phone alerts |
+| `ANTHROPIC_API_KEY` | Morning brief and Claude-written weekly digest |
+| `OPENSTATES_API_KEY` | Your state legislators and bills |
+| `PURPLEAIR_API_KEY` | Neighborhood air sensors |
+| `INGEST_TOKEN` | The Raspberry Pi ship stream |
+| `EIA_API_KEY` | Grid demand (optional) |
+| `ACLED_EMAIL`, `ACLED_PASSWORD`, `VIEW_TOKEN` | Verified conflict events, private view |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_SECRET`, `TELEGRAM_CHAT_ID` | The Telegram bot |
+| `OPENSKY_CLIENT_ID`, `OPENSKY_CLIENT_SECRET` | More reliable plane data (optional) |
 
 ## Development
 

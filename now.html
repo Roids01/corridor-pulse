@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>try{if(localStorage.getItem("cp-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>At a glance · Corridor Pulse</title>
+<meta name="description" content="Chelsea right now in big type: the weather, your next trip, the T, the tide, snow and frost, and what changed.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Corridor Pulse">
+<meta property="og:title" content="At a glance · Corridor Pulse">
+<meta property="og:description" content="Chelsea right now in big type: the weather, your next trip, the T, the tide, snow and frost, and what changed.">
+<meta property="og:url" content="https://roidswarroom.netlify.app/now.html">
+<meta property="og:image" content="https://roidswarroom.netlify.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A dark world map of shipping lanes beside the title Corridor Pulse: Chelsea, Boston and the world, live">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0b1016">
+<link rel="icon" href="/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+<style>
+.now{max-width:620px;margin:0 auto;padding:10px 0 40px}
+.now .big{font-family:var(--display);font-weight:700;font-size:clamp(46px,14vw,78px);line-height:1;letter-spacing:.01em}
+.now .sky{font-size:20px;color:var(--muted);margin:2px 0 14px}
+.card{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--muted);border-radius:8px;padding:12px 14px;margin:0 0 10px}
+.card.ok{border-left-color:var(--ok)} .card.warn{border-left-color:var(--warn)} .card.crit{border-left-color:var(--crit)}
+.card .k{font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.card .v{font-size:24px;font-weight:600;line-height:1.25;margin-top:2px}
+.card .s{font-size:15px;color:var(--muted);margin-top:2px}
+.card a{font-size:15px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row2 .card{margin:0}
+.chg{list-style:none;margin:0;padding:0}
+.chg li{font-size:16px;padding:6px 0;border-top:1px solid var(--line)} .chg li:first-child{border-top:0}
+.chg time{display:block;font-family:var(--mono);font-size:12px;color:var(--muted)}
+.brief p{font-size:17px;line-height:1.5;margin:6px 0 0}
+.when{font-family:var(--mono);font-size:12px;color:var(--muted);text-align:center;margin-top:16px}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="brand"><span class="dot" id="live-dot"></span><b>Corridor Pulse</b><span class="sub">At a glance</span></div>
+  <nav class="nav" aria-label="Site"></nav>
+</header>
+<main class="now" id="now">
+  <div class="big" id="n-temp">…</div><div class="sky" id="n-sky">Loading Chelsea…</div>
+  <div id="n-cards"></div>
+  <div class="card"><div class="k">What changed</div><ol class="chg" id="n-chg"><li class="muted">Loading…</li></ol></div>
+  <div class="card brief" id="n-brief" hidden><div class="k">Morning brief</div><div id="n-brief-t"></div></div>
+  <p class="when" id="n-when"></p>
+</main>
+<footer class="foot"></footer>
+<script src="nav.js"></script>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const tm = (t) => new Date(t).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit" });
+  const get = (u) => fetch(u, { signal: AbortSignal.timeout(10000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const card = (k, v, s, lvl = "", href = "") => `<div class="card ${lvl}"><div class="k">${k}</div><div class="v">${v}</div>${s ? `<div class="s">${s}</div>` : ""}${href ? `<a href="${href}">Details</a>` : ""}</div>`;
+  async function load() {
+    const [N, C, B] = await Promise.all([get("/api/now"), get("/api/changes"), get("/api/brief")]);
+    if (N && N.weather) { $("#n-temp").textContent = N.weather.f + "°"; $("#n-sky").textContent = N.weather.sky + (N.weather.feels != null && N.weather.feels !== N.weather.f ? " · feels " + N.weather.feels + "°" : "") + (N.forecast && N.forecast[0] ? " · high " + N.forecast[0].hi + "°, low " + N.forecast[0].lo + "°" : ""); }
+    else if (!N) { $("#n-sky").textContent = "Can't reach the collectors right now."; }
+    const cards = [];
+    if (N) {
+      if (N.alerts && N.alerts.length) cards.push(card("Weather alerts", esc(N.alerts.join(", ")), "National Weather Service", /warning/i.test(N.alerts.join(" ")) ? "crit" : "warn"));
+      if (N.snowEmergency) cards.push(card("Snow emergency", "Parking ban in effect", "Move the car off posted streets", "crit", "/#p-winter"));
+      const c = N.commute;
+      if (c) { const d = c.usual != null ? c.minutes - c.usual : null; cards.push(card("To Brigham Circle, leaving now", c.minutes + " min", d == null ? "Route 111 and the Green Line E" : (d > 0 ? d + " min slower" : d < 0 ? -d + " min faster" : "about") + " than usual (" + c.usual + ")", d == null ? "" : d >= 15 ? "crit" : d >= 6 ? "warn" : "ok", "/#p-commute")); }
+      const T = N.transit;
+      const tide = N.tide;
+      const row = [];
+      if (T) row.push(card("The T", T.disrupted ? "Disrupted" : T.alertsToday ? T.alertsToday + (T.alertsToday === 1 ? " alert" : " alerts") : "Good service", "Corridor routes", T.disrupted ? "crit" : T.alertsToday ? "warn" : "ok"));
+      if (tide) row.push(card("Harbor tide", tide.ft.toFixed(1) + " ft", (tide.trend || "") + (tide.nextHigh ? " · high " + tide.nextHigh.ft.toFixed(1) + " at " + new Date(tide.nextHigh.t).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }) : ""), tide.flood ? "crit" : ""));
+      if (N.frostTonight) row.push(card("Garden", N.frostTonight.charAt(0).toUpperCase() + N.frostTonight.slice(1) + " tonight", "Cover tender plants", N.frostTonight === "hard freeze" ? "crit" : "warn"));
+      if (N.air) row.push(card("Air", "AQI " + N.air.aqi, N.air.aqi > 100 ? "Unhealthy for some" : N.air.aqi > 50 ? "Moderate" : "Good", N.air.aqi > 100 ? "warn" : "ok"));
+      if (N.harbor && N.harbor.lngInMystic) row.push(card("Harbor", "LNG tanker in the Mystic", "Everett terminal", "warn"));
+      if (row.length) cards.push(`<div class="row2">${row.join("")}</div>`);
+    }
+    $("#n-cards").innerHTML = cards.join("");
+    const list = (C && C.changes) || [];
+    $("#n-chg").innerHTML = list.slice(0, 6).map((e) => `<li><time>${esc(tm(e.t))}</time>${esc(e.title)}</li>`).join("") || '<li class="muted">Nothing new.</li>';
+    const br = B && B.brief && B.brief.text;
+    if (br) { $("#n-brief").hidden = false; $("#n-brief-t").innerHTML = br.split(/\n\s*\n/).slice(0, 1).map((p) => `<p>${esc(p)}</p>`).join("") + '<a href="/#p-brief">Read it all</a>'; }
+    $("#n-when").textContent = "Updated " + new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  }
+  load(); setInterval(load, 120000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+})();
+</script>
+</body>
+</html>
