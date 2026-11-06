@@ -9,20 +9,53 @@
   const onPulseSite = /^https?:$/.test(location.protocol) && /^\/simulator\//.test(location.pathname); // the simulator page on Corridor Pulse, any address
   const onGameSite = !onPulseSite && /(^|\.)athousandhouseholds\.(com|org)$/.test(host);
   const BASE = onPulseSite ? '' : onGameSite ? PULSE : null;
-  let pulse = null, ship = null, changes = null;
+  let pulse = null, ship = null, changes = null, world = null, home = null;
   window.__liveShip = () => ship;
   if (BASE !== null) {
     const poll = async (path, set) => { try { const r = await fetch(BASE + path); if (r.ok) set(await r.json()); } catch (e) {} };
     const pollPulse = () => poll('/api/pulse?days=1', (j) => { pulse = j; });
     const pollShip = () => poll('/api/shipping', (j) => { ship = j && j.shipping; relobby(); });
     const pollChanges = () => poll('/api/changes', (j) => { changes = (j && j.changes) || []; renderStrip(); relobby(); });
-    pollPulse(); pollShip(); pollChanges(); setInterval(pollPulse, 600000); setInterval(pollShip, 1800000); setInterval(pollChanges, 300000);
+    const pollWorld = () => poll('/api/world', (j) => { world = j && j.world; markWorld(); relobby(); });
+    const pollHome = () => poll('/api/home', (j) => { home = j && j.t ? j : null; markWorld(); relobby(); });
+    pollPulse(); pollShip(); pollChanges(); pollWorld(); pollHome(); setInterval(pollPulse, 600000); setInterval(pollShip, 1800000); setInterval(pollChanges, 300000); setInterval(pollWorld, 900000); setInterval(pollHome, 900000);
   }
   const SITE = onGameSite ? PULSE : '';
   const SHIP_URL = SITE + '/shipping.html';
 
   // ---- running a real-world scenario in the game ----
-  const shockLabel = (k) => k.startsWith('energy:') ? 'Energy costs up ' + Math.round(+k.split(':')[1] * 100) + '% (from Corridor Pulse)' : k === 'flood' ? '100-year coastal storm (from Corridor Pulse)' : 'Nor’easter (from Corridor Pulse)';
+  const WORLD_NAME = { redsea: 'Red Sea closed', warrisk: 'A wider war abroad', coldsnap: 'Cold snap, gas squeeze', lng: 'Everett LNG offline', portstrike: 'Port strike' };
+  const shockLabel = (k) => k.startsWith('energy:') ? 'Energy costs up ' + Math.round(+k.split(':')[1] * 100) + '% (from Corridor Pulse)' : WORLD_NAME[k] ? WORLD_NAME[k] + ' (from Corridor Pulse)' : k === 'flood' ? '100-year coastal storm (from Corridor Pulse)' : 'Nor’easter (from Corridor Pulse)';
+
+  // ---- world events: which of them the real world looks like right now ----
+  const CP = { hormuz: 'Hormuz', bab: 'Bab el-Mandeb', suez: 'Suez', panama: 'Panama' };
+  function worldSignals() {
+    const out = {};
+    const tr = (ship && ship.traffic) || {};
+    const red = ['bab', 'suez'].filter((k) => tr[k] && tr[k].status === 'disrupted');
+    if (red.length) out.redsea = 'Traffic at ' + red.map((k) => CP[k]).join(' and ') + ' is down sharply right now.';
+    const top = world && world.risk && world.risk[0], ratio = pulse && pulse.latest && pulse.latest.conflict && pulse.latest.conflict.ratio;
+    const hz = tr.hormuz && tr.hormuz.status === 'disrupted';
+    if (hz) out.warrisk = 'Shipping through Hormuz is down sharply right now.';
+    else if (ratio != null && ratio >= 1.5) out.warrisk = 'Conflict reporting is running ' + ratio.toFixed(1) + '× its weekly average.';
+    else if (top && top.score >= 80 && (top.d24 || 0) >= 8) out.warrisk = top.country + '’s risk score jumped to ' + top.score + ' in a day.';
+    const g = home && home.grid, wa = (home && home.winter && home.winter.alerts) || [], gd = home && home.garden;
+    const cold = wa.find((a) => /cold|chill|freez|winter storm|blizzard/i.test(a.event || ''));
+    if (g && g.oilPct >= 3) out.coldsnap = 'New England is burning oil for ' + g.oilPct + '% of its power right now.';
+    else if (cold) out.coldsnap = 'The weather service has a ' + cold.event + ' out for Chelsea.';
+    else if (gd && gd.tonightLevel === 'hard freeze' && new Date().getMonth() <= 2) out.coldsnap = 'A hard freeze is forecast for Chelsea tonight (' + gd.tonight + '°F).';
+    return out;
+  }
+  window.__liveWorld = worldSignals;
+  function markWorld() {
+    const box = document.getElementById('world-shocks'); if (!box) return;
+    const sig = worldSignals();
+    for (const b of box.querySelectorAll('[data-shock]')) {
+      const why = sig[b.dataset.shock]; b.classList.toggle('is-live', !!why);
+      let w = b.querySelector('.why'); if (why) { if (!w) { w = document.createElement('span'); w.className = 'why'; b.appendChild(w); } w.textContent = 'Live: ' + why; } else if (w) w.remove();
+    }
+  }
+  if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded', markWorld);
   const ready = () => typeof A !== 'undefined' && A && A.M && A.M.hh;
   function runShock(k) { const x = document.createElement('button'); x.dataset.shock = k; x.hidden = true; x.textContent = shockLabel(k); document.body.appendChild(x); x.click(); x.remove(); }
   // from the lobby: open the economy (Explore), then run the scenario once it's ready
@@ -39,7 +72,8 @@
   function activeShocks() {
     const out = [];
     for (const e of (changes || [])) { if (!e.sim || e.sim.startsWith('energy:') || Date.now() - Date.parse(e.t) > 2 * 864e5) continue; if (!out.includes(e.sim)) out.push(e.sim); }
-    return out.slice(0, 1); // one weather scenario at a time; oil comes in through today's numbers
+    const w = worldSignals(); for (const k of ['redsea', 'warrisk', 'coldsnap']) if (w[k] && out.length < 2 && !out.includes(k)) out.push(k);
+    return out.slice(0, 2); // one weather scenario and one world event at most; oil comes in through today's numbers
   }
   function playToday() {
     try {
@@ -52,6 +86,7 @@
     const bits = [];
     if (L) { bits.push('unemployment ' + L.unemp.toFixed(1) + '%', 'prices ' + (L.infl >= 0 ? '+' : '') + L.infl.toFixed(1) + '% over a year', 'mortgages at ' + L.mort.toFixed(2) + '%'); if (L.energy != null && L.energy >= 10) bits.push('oil up ' + Math.round(L.energy) + '%'); }
     if (sh.includes('flood')) bits.push('a coastal flood running'); if (sh.includes('storm')) bits.push('a nor’easter running');
+    for (const k of ['redsea', 'warrisk', 'coldsnap']) if (sh.includes(k)) bits.push(WORLD_NAME[k].toLowerCase() + ' running');
     if (typeof say === 'function') say('Chelsea today: ' + (bits.length ? bits.join(', ') : 'the latest real numbers') + '. Press Play to see where it goes.');
     setTimeout(() => { const el = document.getElementById('kpis'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 500);
   }
@@ -96,8 +131,9 @@
     const b = ship && ship.prices && ship.prices.brent;
     if (b && b.ch90 != null && b.ch90 >= 5 && !seen.has('energy')) { const amp = Math.min(2, b.ch90 / 100), k = 'energy:' + amp.toFixed(2);
       if (![...seen].some((x) => x.startsWith('energy:'))) out.push({ k, t: 'Oil is up ' + Math.round(b.ch90) + '% in three months', d: 'Brent crude is $' + b.value.toFixed(0) + ' a barrel. Play it as energy costs ' + Math.round(amp * 100) + '% higher for a year.' }); }
-    const down = ship && ship.traffic ? Object.entries(ship.traffic).filter(([, v]) => v && v.status === 'disrupted').map(([k]) => ({ hormuz: 'Hormuz', bab: 'Bab el-Mandeb', suez: 'Suez', panama: 'Panama' }[k])).filter(Boolean) : [];
-    if (down.length && out.length < 3) out.push({ k: 'energy:0.50', t: 'Shipping is down sharply at ' + down.slice(0, 2).join(' and '), d: 'What if it keeps up? Play it as energy costs half again higher for a year.' });
+    const W = worldSignals();
+    const WD = { redsea: 'Play it as the Red Sea staying closed: freight and fuel up, factory parts late for most of a year.', warrisk: 'Play it as a wider war: oil up 40%, travel and business investment pulling back.', coldsnap: 'Play it as a cold snap with a gas squeeze: energy up 60% for a winter.' };
+    for (const k of ['redsea', 'warrisk', 'coldsnap']) if (W[k] && out.length < 3 && !seen.has(k)) { seen.add(k); out.push({ k, t: W[k].replace(/ right now\.$/, '.').replace(/\.$/, ''), d: WD[k] }); }
     return out.slice(0, 3);
   }
   window.__liveLobby = () => {
@@ -115,9 +151,9 @@
 
   // A link from Chokepoint Watch like /simulator/#shock=energy:1.00 runs that energy shock once the economy is ready.
   let hash = ''; try { hash = decodeURIComponent(location.hash || ''); } catch (e) {}
-  { const m = /^#shock=(energy:\d+(?:\.\d+)?|flood|storm)$/.exec(hash); if (m) { const kind = m[1], amp = kind.startsWith('energy:') ? +kind.split(':')[1] : null; let tries = 0;
-    const LABEL = amp != null ? 'Energy costs up ' + Math.round(amp * 100) + '% (from Corridor Pulse)' : kind === 'flood' ? '100-year coastal storm (from Corridor Pulse)' : 'Nor’easter (from Corridor Pulse)';
-    const SAY = amp != null ? 'Energy costs are up ' + Math.round(amp * 100) + '% for a year, as set on Corridor Pulse. Press Play to watch prices, jobs and rents respond.' : kind === 'flood' ? 'A coastal flood is hitting the shore, as flagged on Corridor Pulse. Press Play to see homes, businesses and rents respond.' : 'A nor’easter is shutting the harbor and ferries, as flagged on Corridor Pulse. Press Play to watch the coast recover.';
+  { const m = /^#shock=(energy:\d+(?:\.\d+)?|flood|storm|redsea|warrisk|coldsnap|lng|portstrike)$/.exec(hash); if (m) { const kind = m[1], amp = kind.startsWith('energy:') ? +kind.split(':')[1] : null; let tries = 0;
+    const LABEL = shockLabel(kind);
+    const SAY = WORLD_NAME[kind] ? WORLD_NAME[kind] + ', as flagged on Corridor Pulse. Press Play to watch prices, jobs and rents respond.' : amp != null ? 'Energy costs are up ' + Math.round(amp * 100) + '% for a year, as set on Corridor Pulse. Press Play to watch prices, jobs and rents respond.' : kind === 'flood' ? 'A coastal flood is hitting the shore, as flagged on Corridor Pulse. Press Play to see homes, businesses and rents respond.' : 'A nor’easter is shutting the harbor and ferries, as flagged on Corridor Pulse. Press Play to watch the coast recover.';
     const go = () => {
       if (typeof A === 'undefined' || !A || !A.M || !A.M.hh) { if (++tries === 4 && typeof say === 'function') say('Pick Explore or a role to start; the scenario from Corridor Pulse runs as soon as the economy is ready.'); if (tries < 2400) setTimeout(go, 500); return; }
       const b = document.createElement('button'); b.dataset.shock = kind; b.hidden = true; b.textContent = LABEL; document.body.appendChild(b); b.click(); b.remove();

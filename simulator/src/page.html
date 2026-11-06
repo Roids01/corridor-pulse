@@ -48,6 +48,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 input[type=range]:disabled{opacity:.4}
 .seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:6px;overflow:hidden}
 .seg button{border:0;border-radius:0;background:transparent;padding:6px}
+.ctl .seg button{width:100%}
 .seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
 .shocks{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .shocks button{text-align:left;font-size:var(--fs-s);line-height:1.25;padding:8px 9px}
@@ -58,6 +59,19 @@ input[type=range]:disabled{opacity:.4}
 table.ind{width:100%;min-width:0;border-collapse:collapse;font-size:var(--fs-s);table-layout:fixed}table.ind th:first-child{width:58%;white-space:normal}table.ind.hist th:first-child{width:18%}table.ind.hist .num{white-space:normal}table.ind th,table.ind td{overflow-wrap:anywhere}table.ind th,table.ind td{padding:4px 4px;border-bottom:1px solid var(--line);text-align:left;font-weight:400}table.ind thead th{color:var(--muted);font-size:var(--fs-s)}table.ind th[scope=row]{color:var(--ink)}table.ind .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}table.ind th i.b{display:block;height:5px;border-radius:2px;background:var(--accent);margin-top:4px;opacity:.85}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .gbonly[hidden]{display:none}
 .spark{width:100%;height:110px;display:block}
+.fam-kinds{display:flex;flex-wrap:wrap;gap:6px}.fam-kinds button{font-size:var(--fs-s);padding:4px 10px;border-radius:999px}#fam-card .fam-kinds button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.fam-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;align-items:start}@media (max-width:760px){.fam-grid{grid-template-columns:minmax(0,1fr)}}
+.timeline li.auto span{color:var(--muted)}
+.duel .dctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.duel .dctl label{font-weight:600}.duel .dctl select{flex:1 1 220px;min-width:0}
+.duel .dyears{display:inline-grid;grid-template-columns:repeat(3,auto)}.duel .dyears button{padding:6px 10px}.duel .dyears button[aria-pressed="true"]{background:var(--accent-soft);color:var(--ink)}
+.duel .dprog{display:flex;flex-direction:column;gap:6px;font-size:var(--fs-s);color:var(--muted)}.duel .dbar{height:6px;border-radius:3px;background:var(--grid);overflow:hidden}.duel .dbar i{display:block;height:100%;background:var(--accent);transition:width .2s}
+.duel .dhead{font-size:17px;line-height:1.45;margin:4px 0 0}.duel .dg{color:var(--accent);font-weight:600}.duel .db{color:var(--red);font-weight:600}
+.duel .dlegend{display:flex;gap:14px;font-size:var(--fs-s)}
+.duel .dcharts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.duel .dchart{margin:0;border:1px solid var(--line);border-radius:8px;padding:8px 10px 6px;background:var(--bg)}.duel .dchart figcaption{font-size:var(--fs-xs);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.duel .dchart svg{display:block;width:100%;height:74px}.duel .dchart path{fill:none;stroke-width:2;vector-effect:non-scaling-stroke}.duel .dchart .la{stroke:var(--serA)}.duel .dchart .lb{stroke:var(--serB)}
+.duel .dyrs{display:flex;justify-content:space-between;font-family:var(--f-mono);font-size:10px;color:var(--muted)}
+.duel .tblwrap{overflow-x:auto}.duel .dtab th[scope=row]{font-weight:500}
 .histchart{width:100%;height:220px;display:block}
 .livebox{border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin-top:8px;font-size:var(--fs-s)}
 .codebox{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.codebox input{flex:1;min-width:0;font:inherit;font-size:var(--fs-s);padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}
@@ -111,6 +125,9 @@ table.ind{width:100%;min-width:0;border-collapse:collapse;font-size:var(--fs-s);
 .mapcard.full{position:fixed;inset:0;z-index:900;border-radius:0;overflow:auto;background:var(--surface)}.mapcard.full #map,.mapcard.full .mapwrap,.mapcard.full .mapbox.gb #map{height:calc(100vh - 210px)}
 @media (max-width:640px){.cityhud .ch-mut{display:none}.cityhud{font-size:var(--fs-xs);padding:6px 8px}.cityhud .ch-time{font-size:16px}.maprank{grid-template-columns:1fr}.lg-scale i{width:110px}.maptools{width:100%}.chips{font-size:var(--fs-s)}}
 .shocks button span{display:block;font-size:var(--fs-xs);color:var(--muted)}
+.livetag{display:inline-block;font-family:var(--f-mono);font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--red);border:1px solid currentColor;border-radius:3px;padding:0 4px;line-height:15px;vertical-align:1px}
+.shocks button.is-live{border-color:var(--red);box-shadow:inset 3px 0 0 var(--red)}
+.shocks button .why{display:block;margin-top:3px;color:var(--red);font-size:var(--fs-xs)}
 .charts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 @media (max-width:1180px){.charts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:560px){.charts{grid-template-columns:minmax(0,1fr)}}
@@ -123,7 +140,7 @@ table.ind{width:100%;min-width:0;border-collapse:collapse;font-size:var(--fs-s);
 .pv-page footer{margin-top:18px;padding-top:10px;border-top:1px solid #e3e1dc;font-size:var(--fs-xs);color:#5f6b66}
 @media (max-width:640px){.pv-page{padding:20px 16px}}
 @media print{body.printing>*:not(#printview){display:none!important}body.printing{background:#fff}.printview{position:static;padding:0;background:#fff;overflow:visible}.pv-bar{display:none}.pv-page{box-shadow:none;max-width:none;padding:0}}
-.chal .chal-list{display:flex;flex-direction:column;gap:8px;margin-top:8px}.chal-item{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;border-top:1px solid var(--line);padding-top:8px}.chal-item button{flex:none}
+.chal .chal-list{display:flex;flex-direction:column;gap:8px;margin-top:8px}@media (min-width:1100px){.chal .chal-list{display:grid;grid-template-columns:1fr 1fr;gap:10px}.chal .chal-list .chal-item{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg)}}@media (max-width:640px){.chal .chal-list{flex-direction:row;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;padding-bottom:6px;margin-right:-4px}.chal .chal-list .chal-item{flex:0 0 84%;scroll-snap-align:start;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg)}.chal .chal-list .chal-item .note{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}}.chal-item{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;border-top:1px solid var(--line);padding-top:8px}.chal-item button{flex:none}
 .chal-meta{font-size:var(--fs-s);color:var(--muted)}.chal-bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:6px 0}.chal-bar i{display:block;height:100%;background:var(--accent)}
 .chal-goals{list-style:none;padding:0;margin:8px 0 0}.chal-goals li{padding:4px 0;border-top:1px solid var(--line)}.chal-goals li span{display:inline-block;width:1.2em;font-weight:700}.chal-goals li.ok span{color:var(--accent)}.chal-goals li.no span{color:var(--red)}
 .chal-result{font-size:18px;margin:6px 0}
@@ -699,6 +716,15 @@ body.ledger-open{overflow:hidden}.ledger-sheet{position:fixed;inset:0;z-index:70
           <button data-shock="energy:0.7">Heating spike<span>Heating bills up 70% for a winter</span></button>
         </div>
         <div class="shocks" id="transit-shocks" hidden style="margin-top:6px">
+        </div>
+        <span class="lbl" style="margin-top:10px">World events</span>
+        <small id="world-note">What today’s headlines would do to the region. A <b class="livetag">Live</b> tag means Corridor Pulse sees it happening now.</small>
+        <div class="shocks world" id="world-shocks">
+          <button data-shock="redsea">Red Sea closed<span>Ships go around Africa; freight and fuel up</span></button>
+          <button data-shock="warrisk">A wider war abroad<span>Oil up 40%; travel and investment pull back</span></button>
+          <button data-shock="coldsnap">Cold snap, gas squeeze<span>Energy up 60% for a winter</span></button>
+          <button data-shock="lng">Everett LNG offline<span>New England loses its gas backstop</span></button>
+          <button data-shock="portstrike">Port strike<span>Conley and the fuel docks shut 2 months</span></button>
         </div></div>
       <div class="ctl"><span class="lbl">More taxes and transfers</span>
       <div class="sub"><div class="top"><label for="c-corpTax">Corporate tax</label><output id="o-corpTax"></output></div><input type="range" id="c-corpTax" min="0" max="50" step="1"></div>
@@ -782,6 +808,7 @@ body.ledger-open{overflow:hidden}.ledger-sheet{position:fixed;inset:0;z-index:70
     <div class="card" id="place-card"></div>
     <div class="card" id="ind-card"></div>
     <div class="card" id="col-card" hidden></div>
+    <div class="card duel" id="duel-card"></div>
     <div class="card" id="fam-card"></div>
     <div class="card" id="hist-card" hidden></div>
     <div class="card" id="saved-card"><h2>Saved economies</h2><div id="saved-body"><p class="note">Loading…</p></div>

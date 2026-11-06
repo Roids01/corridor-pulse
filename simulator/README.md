@@ -193,6 +193,18 @@ The page opens with a lobby: run Chelsea as city manager (or replay its turning 
 
 When you trigger a shock, three shadow economies start alongside yours: the same economy without the shock, and a twin pair with different luck (with and without). After a few months the report compares them. An effect is reported only when both pairs move the same way and by more than they disagree; everything else is listed as too small to tell apart from chance. While comparing policies A and B, a twin pair with different luck plays the same role.
 
+## Compare policies (`src/duel.js`)
+
+The *Compare policies* view runs the economy forward twice from the current month, once without a policy and once with it (rent cap, eviction protections, vouchers, the MBTA Communities law, affordable childcare, fare-free transit, job training, nursing, basic income, a higher minimum wage, a higher income tax or more government spending), for 2, 5 or 10 years. It runs in small slices so the page keeps working, shows the first pair as soon as it finishes, then runs a second pair with different luck: a difference gets a ✓ only when both pairs move the same way. The result is a headline, four small charts (both futures on the same axes), and a table of unemployment, rent, rent burden, evictions, money left for the lowest and middle fifths, inflation, homes built, home prices, inequality, government debt and population. *Turn it on in my economy* switches the policy on; *Watch it month by month* opens the A and B comparison with the policy in B.
+
+## World events (live from Corridor Pulse)
+
+Five shocks drawn from the news Corridor Pulse watches: **Red Sea closed** (freight and fuel up about 25%, fading over nine months; factory parts late), **a wider war abroad** (oil up 40% over a year; travel and business investment pull back), **a cold snap with a gas squeeze** (energy up 60% for a winter), **the Everett LNG terminal offline** (energy up 30% over six months) and **a port strike** (Conley Terminal and the fuel docks shut two months). On the Corridor Pulse site and athousandhouseholds.com, `live.js` reads `/api/shipping`, `/api/world` and `/api/home`: when Bab el-Mandeb or Suez traffic is down sharply, conflict reporting surges or a country's risk score jumps, or New England is burning oil for power or a cold-weather alert is out, the matching button is tagged **Live** with the reason, the lobby offers it as "Play what's really happening", and *Start from Chelsea today* runs it. Corridor Pulse's "What changed" items for those events carry a **Try it** link straight into the scenario (`#shock=redsea` and so on).
+
+## Follow a family (`src/family.js`)
+
+Pick who to follow: a Chelsea renter, a family with young children, a nurse, a retiree, a family from abroad, any renter or anyone. The card shows their income and rent over the years, their month in dollars (take-home pay, housing, childcare, getting around, everything else, and what's left), and a diary that adds the changes a family would notice to the model's own story: rent increases of 4% or more, falling behind and catching up on rent, raises and cut hours at the same job, three months of rent saved, and a short "a year on" note every year.
+
 ## Files
 
 ```
@@ -204,7 +216,8 @@ simulator/
     model.js             the economy
     map.js               the map canvas (neighborhood shading, dots, lines, zoom)
     report.js            industries card and "What did it do?"
-    family.js            follow one household
+    family.js            follow one household: who to follow, their month in dollars, a diary
+    duel.js              compare policies: two futures from today, checked with different luck
     share.js             scenario codes and links
     history-check.js     2019–2024 replay and chart
     tour.js              guided tour

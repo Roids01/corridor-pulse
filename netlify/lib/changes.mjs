@@ -41,7 +41,7 @@ export function diffShipping(prev, next) {
   const t = next.t, out = [];
   for (const id in next.traffic || {}) {
     const a = (prev.traffic || {})[id], b = next.traffic[id];
-    if (a && b && a.status !== b.status) out.push(ev(t, "shipping", b.status === "disrupted" ? "crit" : b.status === "normal" ? "ok" : "warn", (CP_NAME[id] || id) + ": traffic " + ST_TXT[b.status], b.last7 + " ships a day" + (b.vsBase != null ? ", " + Math.round((b.vsBase - 1) * 100) + "% vs. 2023" : ""), { link: "/shipping.html" }));
+    if (a && b && a.status !== b.status) out.push(ev(t, "shipping", b.status === "disrupted" ? "crit" : b.status === "normal" ? "ok" : "warn", (CP_NAME[id] || id) + ": traffic " + ST_TXT[b.status], b.last7 + " ships a day" + (b.vsBase != null ? ", " + Math.round((b.vsBase - 1) * 100) + "% vs. 2023" : ""), { ...(b.status === "disrupted" && (id === "bab" || id === "suez") ? { sim: "redsea" } : b.status === "disrupted" && id === "hormuz" ? { sim: "warrisk" } : {}), link: "/shipping.html" }));
   }
   const b1 = next.prices && next.prices.brent, b0 = prev.prices && prev.prices.brent;
   if (b1 && b0 && b1.ch30 != null && b0.ch30 != null) {
@@ -134,7 +134,7 @@ export function diffHome(prev, next) {
     if (!b.active && a.active) out.push(ev(t, "snow", "ok", b.name + " parking ban lifted", (b.snow[0] || {}).text || ""));
   }
   const o0 = prev.grid && prev.grid.oilPct, o1 = next.grid && next.grid.oilPct;
-  if (o1 != null && o0 != null && o1 >= 5 && o0 < 5) out.push(ev(t, "grid", "warn", "New England is burning oil for power (" + o1 + "% of generation)", "Usually a cold snap with gas pipelines full; heating costs follow", { link: "/#p-grid", sim: "energy:0.20" }));
+  if (o1 != null && o0 != null && o1 >= 5 && o0 < 5) out.push(ev(t, "grid", "warn", "New England is burning oil for power (" + o1 + "% of generation)", "Usually a cold snap with gas pipelines full; heating costs follow", { link: "/#p-grid", sim: "coldsnap" }));
   const c0 = prev.commute || {}, c1 = next.commute || {};
   for (const [k, u, nm] of [["work", "usualWork", "to Brigham Circle"], ["home", "usualHome", "home to Chelsea"]]) {
     const late = (c) => c && c[k] && c[u] != null && c[k].min >= c[u] + 15;

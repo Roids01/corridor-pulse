@@ -32,7 +32,7 @@ export const CORE = [
   "city.js",                // city view: a day of commuters, trains and buses on the map
   "report.js",              // industries card and "what did it do?" reports
   "data/history.js",        // 2019-2024 data and events
-  "family.js", "share.js", "history-check.js", "tour.js", "challenges.js", "art.js", "extras.js", "street.js", "mapstory.js", "econ.js", "econtabs.js", "theme.js", "ledger-ui.js", "hall-ui.js", "school-ui.js", "gov-ui.js", "house-ui.js", "lobby.js", "rolecharts.js", "feedback.js", "howto.js",
+  "family.js", "duel.js", "share.js", "history-check.js", "tour.js", "challenges.js", "art.js", "extras.js", "street.js", "mapstory.js", "econ.js", "econtabs.js", "theme.js", "ledger-ui.js", "hall-ui.js", "school-ui.js", "gov-ui.js", "house-ui.js", "lobby.js", "rolecharts.js", "feedback.js", "howto.js",
   "hhmoney.js",             // a household's month in dollars
   "ui.js"                   // the dashboard; starts everything
 ];

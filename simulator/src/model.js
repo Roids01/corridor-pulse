@@ -878,6 +878,21 @@ function applyShock(M,kind){CUR=M;const t=M.t;
     logEv(M,'Nor’easter storm surge: the harbor closes, ferries stop, and coastal businesses lose most of three months','shock');}
   if(kind==='cliff'){M.enrollMult=0.85;addSectorShock(M,'edu',['exp','hh'],0.88,48,'College enrollment has settled at its new level');logEv(M,'Enrollment cliff: fewer 18-year-olds, so colleges enroll 15% fewer students over the next few years','shock');}
   if(kind==='labboom'){addSectorShock(M,'prof',['exp'],1.25,24,'The biotech boom cools');addSectorShock(M,'health',['exp'],1.15,24);logEv(M,'Biotech boom: drug and research companies expand for two years and need lab space','shock');}
+  // ---- world events (Corridor Pulse flags these when the real world looks like them) ----
+  // their sector hits are queued and added together, so adding one doesn't shorten the others
+  const wq=[];
+  // energy shocks fade over their length: peak rise = eAmp*months/12
+  if(kind==='redsea'){M.shock.energy=9;M.shock.eAmp=0.25*12/9;wq.push(['make',['exp'],0.85,9,'Factory supply chains have caught up']);wq.push(['sea',['exp'],0.9,9]);wq.push(['retail',['hh'],0.96,6]);
+    logEv(M,'Red Sea closed to shipping: ships go around Africa, freight and fuel costs climb, factory parts run late for most of a year','shock');}
+  if(kind==='coldsnap'){M.shock.energy=3;M.shock.eAmp=0.6*12/3;wq.push(['other',['hh'],0.95,3]);wq.push(['retail',['hh'],0.95,3,'Shoppers are back after the cold']);
+    logEv(M,'Cold snap and a gas squeeze: pipelines run full, New England burns oil for power, and energy costs jump 60% for a winter','shock');}
+  if(kind==='lng'){M.shock.energy=6;M.shock.eAmp=0.3*12/6;wq.push(['sea',['exp'],0.9,6,'LNG cargoes are arriving again']);
+    logEv(M,'The Everett LNG terminal goes offline: New England loses its winter gas backstop and energy costs rise 30%, fading over six months','shock');}
+  if(kind==='portstrike'){wq.push(['sea',['exp','hh'],0.3,3,'The port is working again']);wq.push(['make',['exp'],0.85,4]);wq.push(['retail',['hh'],0.95,3]);wq.push(['build',['exp'],0.92,4]);
+    logEv(M,'Port strike: Conley Terminal and the fuel docks close for two months; goods and building materials back up','shock');}
+  if(kind==='warrisk'){M.shock.energy=12;M.shock.eAmp=0.4;M.wary=Math.max(M.wary||0,3);wq.push(['prof',['exp'],0.92,12,'Business confidence has recovered']);wq.push(['air',['exp'],0.85,9,'Travel is back to normal']);wq.push(['make',['exp'],0.9,9]);
+    logEv(M,'A wider war abroad: oil up 40%, travel and business investment pull back for most of a year','shock');}
+  if(wq.length){for(const [id,what,mult,months,end] of wq)(M.sshock=M.sshock||[]).push({k:SECTORS.findIndex(x=>x.id===id),what,mult,months,end});sectorShocks(M);}
   if(kind==='bailout'){const loans=M.firms.reduce((a,f)=>a+f.debt,0);const need=Math.max(0,0.13*loans-M.bank.capital);M.bank.capital+=need;M.gov.debt+=need;logEv(M,'Government recapitalizes the bank','shock');}
   if(M.zones&&M.transit){const tr=M.transit,N=netOf(M),gb=isTowns(M);const has=l=>!!N.lines[l];
     const shut=(ls,months,why,f)=>{ls=ls.filter(has);if(!ls.length)return;for(const l of ls){tr.status[l]=f===undefined?SHUTTLE:f;tr.out[l]=months;}logEv(M,why,'shock');};
