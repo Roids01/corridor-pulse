@@ -1,6 +1,7 @@
 // Chelsea civic data: upcoming public meetings and changes on the city's key pages (from chelseama.gov),
 // and Chelsea's state legislators with their latest bills (Open States, free key).
 import { getJSON } from "./core.mjs";
+import { ckanRows } from "./ckan.mjs";
 
 const settle = async (p) => { try { return { ok: true, v: await p }; } catch (e) { return { ok: false, err: String(e.message || e) }; } };
 async function getText(fetchFn, url, ms = 15000) {
@@ -80,11 +81,41 @@ export function parseBills(j) {
   return ((j && j.results) || []).map((b) => ({ id: b.identifier, title: String(b.title || "").slice(0, 200), action: String(b.latest_action_description || "").slice(0, 140), date: b.latest_action_date || b.updated_at || "", url: b.openstates_url || "" })).filter((b) => b.id);
 }
 
+// ---------- Building and zoning activity ----------
+// Chelsea's permit system needs a login, so for Chelsea we read zoning and planning items (with a street address)
+// off the city pages we already watch. Edit HOME_STREETS to flag the streets around you.
+export const HOME_STREETS = /washington ave|garfield ave|crest ave|clark ave|lafayette ave|cary ave|bloomingdale|sagamore|prospect ave|lynn st|revere beach p(ar)?kway|webster ave|summit ave|nichols st|forsyth|tudor st|hillside ave|stockton st|county rd/i;
+const ZONING = /zoning|board of appeals|\bzba\b|planning board|variance|special permit|site plan|public hearing|hearing notice|demolition|historic commission/i;
+const ADDR = /\b(\d{1,4}(?:-\d{1,4})?[A-Z]?)\s+((?:[A-Z][a-z]+\.?\s){0,3}(?:Street|St|Avenue|Ave|Road|Rd|Place|Pl|Square|Sq|Way|Terrace|Ter|Court|Ct|Parkway|Pkwy|Broadway|Lane|Ln|Drive|Dr|Highway|Hwy))\b\.?/;
+export function findZoning(text, prevSeen = {}, now = Date.now(), source = "") {
+  const out = [], seen = {};
+  for (const line of String(text || "").split("\n")) {
+    if (line.length > 260 || !ZONING.test(line)) continue;
+    const a = ADDR.exec(line) || /\b(\d{1,4})\s+(Broadway)\b/.exec(line); if (!a) continue;
+    const addr = (a[1] + " " + a[2]).replace(/\s+/g, " ").trim();
+    const k = addr.toLowerCase() + "|" + line.toLowerCase().slice(0, 60);
+    seen[k] = prevSeen[k] || now;
+    out.push({ addr, text: line.slice(0, 200), near: HOME_STREETS.test(addr), first: new Date(seen[k]).toISOString(), source });
+  }
+  return { items: out, seen };
+}
+// Boston building permits around Brigham Circle and Mission Hill (ZIP 02115 and 02120), newest first.
+export const PERMIT_ZIPS = ["02115", "02120", "2115", "2120"];
+const pf = (r, ...ks) => { for (const k of ks) { if (r[k] != null && r[k] !== "") return r[k]; } return null; };
+export function parsePermits(rows) {
+  return (rows || []).map((r) => ({
+    id: String(pf(r, "permitnumber", "PermitNumber", "permit_number") || ""), what: String(pf(r, "description", "permittypedescr", "worktype") || "").slice(0, 60),
+    note: String(pf(r, "comments", "Comments") || "").replace(/\s+/g, " ").slice(0, 160), addr: String(pf(r, "address", "Address") || "").replace(/\s+/g, " ").slice(0, 70),
+    value: Math.round(+String(pf(r, "declared_valuation", "DECLARED_VALUATION") || "0").replace(/[$,]/g, "") || 0), issued: String(pf(r, "issued_date", "ISSUED_DATE") || "").slice(0, 10),
+    lat: +pf(r, "y_latitude", "lat", "gpsy") || null, lon: +pf(r, "x_longitude", "long", "lon", "gpsx") || null
+  })).filter((p) => p.id && p.issued).sort((a, b) => (a.issued < b.issued ? 1 : -1));
+}
+
 export async function collectCivic(fetchFn, prev = null, env = {}, now = Date.now()) {
   const errors = [], P = prev || {};
   const pages = await Promise.all(PAGES.map((p) => settle(getText(fetchFn, p.url))));
   const pageState = {}, changed = [];
-  let meetings = [];
+  let meetings = [], zoning = [], zSeen = {};
   PAGES.forEach((p, i) => {
     const r = pages[i], old = (P.pages || {})[p.id];
     if (!r.ok) { if (p.id !== "council-old") errors.push(p.name + ": " + r.err); if (old) pageState[p.id] = old; return; }
@@ -92,6 +123,7 @@ export async function collectCivic(fetchFn, prev = null, env = {}, now = Date.no
     pageState[p.id] = { name: p.name, url: p.url, hash: h, checked: new Date(now).toISOString(), changed: old && old.hash !== h ? new Date(now).toISOString() : old ? old.changed : null, chars: text.length };
     if (old && old.hash !== h) changed.push({ id: p.id, name: p.name, url: p.url });
     if (p.meetings) meetings = meetings.concat(findMeetings(text, now, p.url));
+    const z = findZoning(text, P.zSeen || {}, now, p.url); zoning = zoning.concat(z.items); Object.assign(zSeen, z.seen);
   });
   // dedupe across pages and keep what's coming up
   const seen = new Set();
@@ -112,5 +144,13 @@ export async function collectCivic(fetchFn, prev = null, env = {}, now = Date.no
       osAt = new Date(now).toISOString();
     } else errors.push("open states: " + lg.err);
   }
-  return { t: new Date(now).toISOString(), meetings: meetings.length ? meetings : (P.meetings || []).filter((m) => m.t > now - 864e5), pages: pageState, changed, legislators, bills, osAt, openStates: !!env.OPENSTATES_API_KEY, errors };
+  // zoning items stay listed for 30 days after we first see them
+  const zk = new Set(); zoning = zoning.filter((z) => now - Date.parse(z.first) < 30 * 864e5 && !zk.has(z.addr + z.text) && zk.add(z.addr + z.text)).sort((a, b) => b.near - a.near || (a.first < b.first ? 1 : -1)).slice(0, 20);
+  for (const [k, v] of Object.entries(P.zSeen || {})) if (!zSeen[k] && now - v < 30 * 864e5) zSeen[k] = v;
+  let permits = P.permits || null, permitsAt = P.permitsAt || null;
+  if (!permitsAt || now - Date.parse(permitsAt) > 6 * 36e5) {
+    const pr = await settle(ckanRows(fetchFn, ["approved-building-permits"], { filters: JSON.stringify({ zip: PERMIT_ZIPS }), sort: "issued_date desc", limit: "80" }));
+    if (pr.ok) { const list = parsePermits(pr.v); permits = { list: list.slice(0, 40), big: list.filter((p) => p.value >= 250000).slice(0, 10) }; permitsAt = new Date(now).toISOString(); } else errors.push("boston permits: " + pr.err);
+  }
+  return { t: new Date(now).toISOString(), zoning, zSeen, permits, permitsAt, meetings: meetings.length ? meetings : (P.meetings || []).filter((m) => m.t > now - 864e5), pages: pageState, changed, legislators, bills, osAt, openStates: !!env.OPENSTATES_API_KEY, errors };
 }

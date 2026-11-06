@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script>try{if(localStorage.getItem("cp-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Status · Corridor Pulse</title>
@@ -67,17 +68,20 @@
     ["Here: Chelsea to Brigham Circle", [
       ["latest", 60, [["MBTA alerts", "Service alerts on corridor routes", /mbta/i], ["National Weather Service", "Watches and warnings", /nws/i], ["Open-Meteo", "Air quality", /aqi|open-meteo/i], ["GDELT", "Conflict headlines and volume", /gdelt/i], ["NOAA SWPC", "Space weather (Kp)", /kp/i], ["USGS", "Earthquakes M4.5+", /usgs/i]]],
       ["local", 10, [["NOAA Tides and Currents", "Boston Harbor water level", /tide/i], ["Bluebikes", "Bikes and docks near the corridor", /bluebikes/i], ["OpenSky Network", "Planes around Logan", /opensky/i], ["USGS Water Services", "River and stream gauges", /usgs/i], ["City of Boston", "311 requests", /311/i], ["PurpleAir", "Neighborhood air sensors (needs a key)", /purpleair/i]]],
+      ["home", 10, [["MBTA predictions", "Door-to-door trip against a usual day", /mbta commute/i], ["ISO New England", "Power grid fuel mix", /iso-ne/i], ["EIA", "Grid demand (optional key)", /eia/i], ["Open-Meteo", "Garden, frost and current weather", /open-meteo/i], ["Chelsea and Boston pages", "Snow emergencies, parking bans, street notices", /notices|nws winter/i], ["data.boston.gov", "Boston street work zones", /work zones/i]]],
       ["econ", 1440, [["BLS", "Unemployment, prices and rents", /bls|HTTP/i], ["FRED", "Interest and mortgage rates", /fred/i]]],
-      ["civic", 180, [["City of Chelsea", "Meetings and page changes (chelseama.gov)", /calendar|council|news|budget/i], ["Open States", "State legislators and bills (needs a key)", /open states/i]]],
+      ["civic", 180, [["City of Chelsea", "Meetings and page changes (chelseama.gov)", /calendar|council|news|budget/i], ["Open States", "State legislators and bills (needs a key)", /open states/i], ["data.boston.gov", "Building permits near Brigham Circle", /boston permits/i]]],
       ["brief", 1440, [["Anthropic (Claude)", "The morning brief (needs a key)", /./]]],
       ["digest", 10080, [["Weekly digest", "Sunday summary of the week", /./]]]
     ]],
     ["The world", [
-      ["world", 15, [["GDELT GEO", "Conflict hotspots", /gdelt/i], ["GDACS", "Disaster alerts", /gdacs/i], ["IODA", "Internet outages", /ioda/i], ["adsb.lol", "Military aircraft", /adsb/i], ["U.S. State Department", "Travel advisories (every 3 h)", /state dept/i], ["FRED", "Markets (every 3 h)", /fred/i], ["CISA", "Exploited vulnerabilities (every 3 h)", /cisa/i]]]
+      ["world", 15, [["GDELT GEO", "Conflict hotspots", /gdelt/i], ["GDACS", "Disaster alerts", /gdacs/i], ["IODA", "Internet outages", /ioda/i], ["adsb.lol", "Military aircraft", /adsb/i], ["U.S. State Department", "Travel advisories (every 3 h)", /state dept/i], ["FRED", "Markets (every 3 h)", /fred/i], ["CISA", "Exploited vulnerabilities (every 3 h)", /cisa/i]]],
+      ["acled", 360, [["ACLED", "Verified conflict events (needs an account)", /./]]]
     ]],
     ["Sea lanes", [
       ["shipping", 60, [["IMF PortWatch", "Chokepoint transits", /portwatch/i], ["FRED", "Oil, heating oil, jet fuel, gas prices", /fred/i], ["NGA", "Incidents at sea", /asam/i], ["GDELT", "Shipping headlines", /gdelt/i], ["NOAA NHC and NASA EONET", "Tropical storms", /nhc|eonet/i], ["Panama Canal Authority", "Gatun Lake level", /gatun/i]]],
-      ["ais-status", 15, [["aisstream.io", "Live ship positions (or your Raspberry Pi)", /./]]]
+      ["ais-status", 15, [["aisstream.io", "Live ship positions (or your Raspberry Pi)", /./]]],
+      ["harbor", 15, [["Boston Harbor list", "Named ships, Mystic River and Chelsea Creek alerts", /./]]]
     ]]
   ];
   function state(c, every) {

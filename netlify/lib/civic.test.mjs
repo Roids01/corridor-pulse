@@ -40,3 +40,17 @@ test("collectCivic notices a changed page and skips Open States without a key", 
   assert.ok(b.pages.council.changed);
   assert.notEqual(hash("a"), hash("b"));
 });
+
+import { findZoning, parsePermits } from "./civic.mjs";
+test("findZoning picks addressed zoning and planning items and flags home streets", () => {
+  const txt = "Zoning Board of Appeals hearing: 46-48 Library Street conversion to 12 units\nPlanning Board site plan review, 1001 Broadway\nZoning Board public hearing for 210 Washington Ave\nCouncil meeting minutes";
+  const z = findZoning(txt, {}, Date.parse("2026-11-06T12:00:00Z"));
+  assert.equal(z.items.length, 3);
+  assert.equal(z.items[0].addr, "46-48 Library Street");
+  assert.equal(z.items[1].addr, "1001 Broadway");
+  assert.equal(z.items[2].near, true);
+});
+test("parsePermits reads Boston's columns and sorts newest first", () => {
+  const p = parsePermits([{ permitnumber: "A1", description: "Erect", comments: "New 6 story lab", declared_valuation: "$12,500,000.00", issued_date: "2026-10-01 00:00:00", address: "1 Francis St" }, { permitnumber: "A2", description: "Plumbing", declared_valuation: "1000", issued_date: "2026-10-20" }, { permitnumber: "", issued_date: "2026-10-21" }]);
+  assert.equal(p.length, 2); assert.equal(p[0].id, "A2"); assert.equal(p[1].value, 12500000);
+});

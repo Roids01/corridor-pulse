@@ -119,3 +119,26 @@ export function diffCivic(prev, next) {
   for (const m of soon.slice(0, 3)) out.push(ev(t, "city", "info", "New on the calendar: " + m.title, new Date(m.t).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", hour: m.timed ? "numeric" : undefined, minute: m.timed ? "2-digit" : undefined }), { link: "/civic.html#coming-up" }));
   return out;
 }
+
+// Home snapshot (netlify/lib/home.mjs collectHome): frost, snow emergencies, oil on the grid, a long commute
+export function diffHome(prev, next) {
+  if (!prev || !next) return [];
+  const t = next.t, out = [];
+  const g0 = prev.garden || {}, g1 = next.garden || {};
+  const mo = +new Date(Date.parse(t)).toISOString().slice(5, 7);
+  if (mo >= 4 && mo <= 11 && /frost|freeze/.test(g1.tonightLevel || "") && g1.tonightLevel !== "frost possible" && !/frost|freeze/.test(g0.tonightLevel || "")) out.push(ev(t, "garden", "warn", (g1.tonightLevel === "hard freeze" ? "Hard freeze" : "Frost") + " tonight (" + g1.tonight + "°F)", "Cover or bring in tender plants", { link: "/#p-garden" }));
+  const w0 = (prev.winter && prev.winter.places) || {}, w1 = (next.winter && next.winter.places) || {};
+  for (const id of Object.keys(w1)) {
+    const a = w0[id], b = w1[id]; if (!a || !b) continue;
+    if (b.active && !a.active) out.push(ev(t, "snow", "crit", "Snow emergency or parking ban in " + b.name, (b.snow[0] || {}).text || "", { link: "/#p-winter" }));
+    if (!b.active && a.active) out.push(ev(t, "snow", "ok", b.name + " parking ban lifted", (b.snow[0] || {}).text || ""));
+  }
+  const o0 = prev.grid && prev.grid.oilPct, o1 = next.grid && next.grid.oilPct;
+  if (o1 != null && o0 != null && o1 >= 5 && o0 < 5) out.push(ev(t, "grid", "warn", "New England is burning oil for power (" + o1 + "% of generation)", "Usually a cold snap with gas pipelines full; heating costs follow", { link: "/#p-grid", sim: "energy:0.20" }));
+  const c0 = prev.commute || {}, c1 = next.commute || {};
+  for (const [k, u, nm] of [["work", "usualWork", "to Brigham Circle"], ["home", "usualHome", "home to Chelsea"]]) {
+    const late = (c) => c && c[k] && c[u] != null && c[k].min >= c[u] + 15;
+    if (late(c1) && !late(c0)) out.push(ev(t, "transit", "warn", "Trip " + nm + " running long: " + c1[k].min + " min vs. " + c1[u] + " usual", "Route 111 and the Green Line E, if you left now", { link: "/#p-commute" }));
+  }
+  return out;
+}

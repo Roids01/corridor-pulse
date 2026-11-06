@@ -5,7 +5,7 @@ import { mergeChanges } from "../lib/changes.mjs";
 
 export default async (req) => {
   const store = getStore("pulse");
-  const lists = await Promise.all(["changes-pulse", "changes-shipping", "changes-local", "changes-world", "changes-civic"].map((k) => store.get(k, { type: "json" })));
+  const lists = await Promise.all(["changes-pulse", "changes-shipping", "changes-local", "changes-world", "changes-civic", "changes-home", "changes-harbor"].map((k) => store.get(k, { type: "json" })));
   return json(req, { changes: mergeChanges(...lists) }, 60);
 };
 

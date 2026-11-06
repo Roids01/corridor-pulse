@@ -1,0 +1,622 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Triple-Decker Harvest</title>
+<meta name="robots" content="noindex">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* Layout: one narrow column — HUD strip, pixel backyard, hotbar, thumb controls. Single committed dusk-asphalt look. */
+:root{
+  --bg:#1d2126; --panel:#2a2f36; --panel-2:#333941; --line:#444c56;
+  --fg:#efe8da; --muted:#a9a395; --brick:#c4593d; --brick-d:#8f3d28;
+  --leaf:#8cbc5c; --gold:#e9bb4c; --water:#5aa6d6;
+  --f-display:"Pixelify Sans", ui-monospace, "Courier New", monospace;
+  --f-body:"Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--fg)}
+body{font-family:var(--f-body);font-size:15px;line-height:1.4;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));
+  padding-right:max(16px, env(safe-area-inset-right, 0px));
+  padding-block:12px 20px; -webkit-tap-highlight-color:transparent}
+.app{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+.hud{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:center;
+  background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+.hud .date{font-family:var(--f-display);font-size:18px;font-weight:600;letter-spacing:.02em}
+.hud .clock{font-family:var(--f-display);font-size:18px;font-variant-numeric:tabular-nums;justify-self:center}
+.hud .money{font-family:var(--f-display);font-size:18px;color:var(--gold);font-variant-numeric:tabular-nums}
+.hud .weather{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.energy{grid-column:2 / 4;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.energy .bar{flex:1;height:8px;background:var(--bg);border-radius:4px;overflow:hidden;border:1px solid var(--line)}
+.energy .bar i{display:block;height:100%;background:var(--leaf);transition:width .2s}
+.energy .bar i.low{background:var(--brick)}
+
+.stage{position:relative;border:3px solid var(--brick-d);border-radius:6px;overflow:hidden;background:#000;line-height:0}
+#game{width:100%;height:auto;aspect-ratio:256/224;image-rendering:pixelated;image-rendering:crisp-edges;display:block;touch-action:none}
+.toast{position:absolute;left:8px;right:8px;bottom:8px;line-height:1.35;background:rgba(29,33,38,.92);
+  border:1px solid var(--line);border-radius:6px;padding:7px 10px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none}
+.toast.show{opacity:1}
+
+.hotbar{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.slot{position:relative;flex:0 0 auto;width:56px;height:56px;background:var(--panel);border:2px solid var(--line);border-radius:8px;padding:0;display:grid;place-items:center}
+.slot canvas{width:36px;height:36px;image-rendering:pixelated}
+.slot.sel{border-color:var(--gold);background:var(--panel-2)}
+.slot.empty canvas{opacity:.35}
+.slot .n{position:absolute;right:4px;bottom:2px;font-family:var(--f-display);font-size:13px;font-variant-numeric:tabular-nums}
+.slot .fill{position:absolute;left:6px;right:6px;bottom:4px;height:3px;background:var(--bg);border-radius:2px;overflow:hidden}
+.slot .fill i{display:block;height:100%;background:var(--water)}
+.selname{font-size:13px;color:var(--muted);min-height:18px}
+.selname b{color:var(--fg);font-weight:700}
+
+.controls{display:flex;justify-content:space-between;align-items:center;gap:12px;user-select:none;-webkit-user-select:none}
+.dpad{display:grid;grid-template-columns:repeat(3,58px);grid-template-rows:repeat(3,58px);gap:4px}
+.dpad button,.acts button{background:var(--panel);border:2px solid var(--line);border-radius:10px;touch-action:none;
+  font-family:var(--f-display);font-size:22px;display:grid;place-items:center}
+.dpad button:active,.dpad button.on{background:var(--panel-2);border-color:var(--muted)}
+.dpad .u{grid-column:2;grid-row:1}.dpad .l{grid-column:1;grid-row:2}.dpad .r{grid-column:3;grid-row:2}.dpad .d{grid-column:2;grid-row:3}
+.acts{display:grid;grid-template-columns:repeat(2,auto);gap:8px;align-items:center}
+.acts .use{grid-column:1 / 3;width:132px;height:84px;background:var(--brick);border-color:var(--brick-d);font-size:24px;border-radius:42px}
+.acts .use:active{filter:brightness(1.1)}
+.acts .small{height:44px;font-size:15px;font-family:var(--f-body);font-weight:700;padding:0 12px}
+.keys{font-size:12px;color:var(--muted);text-align:center}
+@media (hover:none){.keys{display:none}}
+
+.overlay{position:fixed;inset:0;background:rgba(10,12,14,.72);display:grid;place-items:center;z-index:20;
+  padding:max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px))}
+.card{width:100%;max-width:420px;max-height:100%;overflow:auto;background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.card h2{font-family:var(--f-display);font-size:24px;margin:0;line-height:1.1;text-wrap:balance}
+.card h2.big{font-size:32px;color:var(--gold)}
+.card p{margin:0;color:var(--fg)}
+.card .muted{color:var(--muted);font-size:14px}
+.card ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.btn{background:var(--panel-2);border:2px solid var(--line);border-radius:8px;padding:10px 14px;font-weight:700}
+.btn.primary{background:var(--brick);border-color:var(--brick-d)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.item{display:grid;grid-template-columns:40px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.item canvas{width:40px;height:40px;image-rendering:pixelated}
+.item .t{min-width:0}
+.item .t b{display:block}
+.item .t span{font-size:13px;color:var(--muted)}
+.item .row{flex-wrap:nowrap;gap:6px}
+.item .btn{padding:7px 10px;font-size:14px}
+.tag{font-family:var(--f-display);color:var(--gold)}
+@media (prefers-reduced-motion:reduce){.toast,.energy .bar i{transition:none}}
+</style>
+
+<div class="app">
+  <header class="hud">
+    <div class="date" id="date">Fall 1 · Mon</div>
+    <div class="clock" id="clock">6:00 AM</div>
+    <div class="money" id="money">$60</div>
+    <div class="weather" id="weather">Sunny</div>
+    <div class="energy"><span>Energy</span><div class="bar"><i id="ebar" style="width:100%"></i></div></div>
+  </header>
+
+  <div class="stage">
+    <canvas id="game" width="256" height="224" aria-label="Your backyard in Chelsea"></canvas>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <div>
+    <div class="hotbar" id="hotbar"></div>
+    <div class="selname" id="selname"></div>
+  </div>
+
+  <div class="controls">
+    <div class="dpad" id="dpad">
+      <button class="u" data-d="up" aria-label="Up">▲</button>
+      <button class="l" data-d="left" aria-label="Left">◀</button>
+      <button class="r" data-d="right" aria-label="Right">▶</button>
+      <button class="d" data-d="down" aria-label="Down">▼</button>
+    </div>
+    <div class="acts">
+      <button class="use" id="use">Use</button>
+      <button class="small" id="bagBtn">Bag</button>
+      <button class="small" id="helpBtn">Help</button>
+    </div>
+  </div>
+  <div class="keys">Arrows or WASD to move · Space to use · 1–6 to pick an item · B for bag · Tap a tile next to you to use it there</div>
+</div>
+
+<div class="overlay" id="overlay" hidden><div class="card" id="card"></div></div>
+
+<script>
+(() => {
+const T = 16, COLS = 16, ROWS = 14;
+const MAP = [
+  "HWHHWHHHHWHHHWHH",
+  "HWWHDHSHHWWHHWWH",
+  "#...........TT.#",
+  "#.cc..R..M.....#",
+  "#..............#",
+  "#.bbbbb..bbbbb,#",
+  "#.bbbbb..bbbbb,#",
+  "#..............#",
+  "#.bbbbb..cccc.,#",
+  "#.bbbbb.......,#",
+  "#,,............#",
+  "#,,,..cccc..,,,#",
+  "#,,,,.......,,,#",
+  "####G###########",
+];
+const WALK = new Set(['.', ',', 'b']);
+const DIRS = {up:[0,-1], down:[0,1], left:[-1,0], right:[1,0]};
+const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const SEASONS = ['Fall','Winter','Spring','Summer'];
+const CROPS = {
+  microgreens:{name:'Microgreens', seed:6,  days:2, sell:16, regrow:0, yield:1, packet:'#7cc35a', note:'Quick tray crop. One harvest.'},
+  basil:      {name:'Basil',       seed:10, days:4, sell:26, regrow:0, yield:1, packet:'#3e9a50', note:'Fragrant and reliable. One harvest.'},
+  pepper:     {name:'Hot peppers', seed:18, days:6, sell:11, regrow:2, yield:3, packet:'#e2482e', note:'3 per picking. Regrows every 2 days.'},
+  tomato:     {name:'Tomatoes',    seed:24, days:7, sell:15, regrow:3, yield:2, packet:'#c8352a', note:'2 per picking. Regrows every 3 days.'},
+};
+const CROP_IDS = Object.keys(CROPS);
+const SAVE_KEY = 'tdh-save-v1';
+/* ---------- live Chelsea weather (Corridor Pulse /api/now) ---------- */
+let LIVE = null;
+const LIVE_URL = /(^|\.)roidswarroom\.netlify\.app$|(^|\.)athousandhouseholds\.(com|org)$/.test(location.hostname) ? '/api/now' : 'https://roidswarroom.netlify.app/api/now';
+const TENDER = new Set(['basil','pepper','tomato']);
+function liveOn(){ try{ return localStorage.getItem('tdh-live') !== 'off'; }catch(e){ return true; } }
+function liveWeather(){
+  if(!LIVE || !LIVE.weather || !liveOn()) return null;
+  const w = LIVE.weather.word;
+  return w==='snow' ? 'Snow' : (w==='rain'||w==='storm'||w==='ice') ? 'Rain' : w==='cloudy'||w==='fog' ? 'Cloudy' : 'Sunny';
+}
+function liveFrost(){ return !!(LIVE && liveOn() && (LIVE.frostTonight==='frost' || LIVE.frostTonight==='hard freeze')); }
+function fetchLive(){
+  fetch(LIVE_URL, {cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
+    if(!j || !j.weather) return;
+    const first = !LIVE; LIVE = j;
+    if(first && S && S.started){ const w = liveWeather(); if(w && S.weather!==w){ S.weather = w; if(w==='Rain'||w==='Snow') for(const k in S.plots) S.plots[k].wet = true; } update(); toast(`Live from Chelsea: ${j.weather.f}° and ${String(j.weather.sky).toLowerCase()}.${liveFrost()?' Frost tonight: tender plants won\'t grow.':''}`); }
+    else if(S) update();
+  }).catch(()=>{});
+}
+
+const tile = (x,y) => (y<0||y>=ROWS||x<0||x>=COLS) ? '#' : MAP[y][x];
+const key = (x,y) => x+','+y;
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+function newState(){
+  const r = mulberry(7), plots = {};
+  for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++){
+    const t = tile(x,y);
+    if(t==='b'||t==='c') plots[key(x,y)] = {prep:false, weeds: t==='b' && r()<.45, wet:false, crop:null};
+  }
+  return {v:1, day:1, min:360, money:60, energy:100, can:12, canMax:20,
+    seeds:{microgreens:4, basil:2, pepper:0, tomato:0}, bag:{}, crate:{},
+    plots, weather:'Sunny', px:4, py:2, dir:'down', sel:0, started:false, seed:Math.floor(Math.random()*1e9)};
+}
+
+let S;
+function load(){ try{ const raw = localStorage.getItem(SAVE_KEY); if(raw){ const s = JSON.parse(raw); if(s && s.v===1) return s; } }catch(e){} return null; }
+function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} }
+
+/* ---------- audio ---------- */
+let AC = null;
+function sfx(f=440, d=.08, type='square', vol=.05){
+  try{
+    if(!AC) return;
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type; o.frequency.value = f; g.gain.value = vol;
+    o.connect(g); g.connect(AC.destination);
+    g.gain.exponentialRampToValueAtTime(.0001, AC.currentTime + d);
+    o.start(); o.stop(AC.currentTime + d);
+  }catch(e){}
+}
+function initAudio(){ if(AC) return; try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+
+/* ---------- rendering ---------- */
+const cv = document.getElementById('game'), ctx = cv.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+const staticLayer = document.createElement('canvas'); staticLayer.width = 256; staticLayer.height = 224;
+
+function R(g,x,y,w,h,c){ g.fillStyle = c; g.fillRect(x,y,w,h); }
+
+function drawConcrete(g,ox,oy,r){
+  R(g,ox,oy,T,T,'#8e8b84');
+  for(let i=0;i<7;i++) R(g,ox+Math.floor(r()*16),oy+Math.floor(r()*16),1,1, r()<.5?'#7e7b74':'#9d9a92');
+  if(r()<.18){ let cx=ox+Math.floor(r()*12)+2, cy=oy+Math.floor(r()*6)+3; for(let i=0;i<6;i++){ R(g,cx,cy,1,1,'#6f6c66'); cx+=r()<.5?1:0; cy+=1; } }
+}
+function drawGrass(g,ox,oy,r){
+  R(g,ox,oy,T,T,'#5f7d3a');
+  for(let i=0;i<12;i++) R(g,ox+Math.floor(r()*16),oy+Math.floor(r()*15),1,2, r()<.5?'#6f9244':'#4e6a2f');
+  if(r()<.12){ R(g,ox+6,oy+6,2,2,'#e8d36a'); }
+}
+function drawSiding(g,ox,oy,upper){
+  R(g,ox,oy,T,T, upper?'#c3bca9':'#cfc8b6');
+  for(let y=3;y<16;y+=4) R(g,ox,oy+y,T,1, upper?'#aea692':'#b8b09c');
+}
+function drawStatic(){
+  const g = staticLayer.getContext('2d'), r = mulberry(42);
+  for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++){
+    const t = tile(x,y), ox = x*T, oy = y*T;
+    switch(t){
+      case ',': drawGrass(g,ox,oy,r); break;
+      case 'H': drawSiding(g,ox,oy,y===0); break;
+      case 'W': drawSiding(g,ox,oy,y===0); R(g,ox+2,oy+2,12,12,'#efebe0'); R(g,ox+4,oy+4,8,8,'#3b4958'); R(g,ox+7,oy+4,2,8,'#efebe0'); R(g,ox+4,oy+4,3,2,'#56677a'); break;
+      case 'D': drawSiding(g,ox,oy,false); R(g,ox+3,oy+1,10,15,'#5e3920'); R(g,ox+4,oy+2,8,14,'#7c4b2b'); R(g,ox+5,oy+3,6,4,'#6b3f24'); R(g,ox+5,oy+9,6,5,'#6b3f24'); R(g,ox+10,oy+8,1,2,'#e2c264'); break;
+      case 'S': drawSiding(g,ox,oy,false); R(g,ox+6,oy+5,4,2,'#8a7a50'); R(g,ox+7,oy+7,2,3,'#c9a23a'); R(g,ox+6,oy+4,4,1,'#c9a23a');
+        for(let a=0;a<20;a++){ const ang=a/20*Math.PI*2; R(g,ox+8+Math.round(Math.cos(ang)*4),oy+12+Math.round(Math.sin(ang)*2.5),1,1,'#3f8a3a'); } break;
+      case '#': case 'G': {
+        R(g,ox,oy,T,T,'#5a432c');
+        for(let px=0;px<16;px+=4){ const c = t==='G' ? (px%8?'#ab875c':'#9d7a50') : (px%8?'#9a7650':'#8a6844'); R(g,ox+px,oy+1,3,15,c); R(g,ox+px+1,oy,1,1,c); }
+        R(g,ox,oy+4,T,1,'#6e5236'); R(g,ox,oy+11,T,1,'#6e5236');
+        if(t==='G'){ R(g,ox+12,oy+7,3,2,'#c8c8c8'); }
+        break; }
+      default: drawConcrete(g,ox,oy,r);
+    }
+    if(t==='T'){ R(g,ox+2,oy+2,12,13,'#2f6db0'); R(g,ox+1,oy+1,14,3,'#24578d'); R(g,ox+3,oy+6,10,1,'#3b7fc4'); R(g,ox+3,oy+14,2,2,'#222'); R(g,ox+11,oy+14,2,2,'#222'); R(g,ox+7,oy+8,2,3,'#cfe3f5'); }
+    if(t==='R'){ R(g,ox+1,oy+1,14,14,'#7a4e2c'); R(g,ox+2,oy+2,12,12,'#9b6a3f');
+      const cols=['#e2482e','#7cc35a','#e9bb4c','#3e9a50','#c8352a','#9a6bd0'];
+      for(let i=0;i<6;i++){ R(g,ox+3+(i%3)*4,oy+3+Math.floor(i/3)*6,3,4,cols[i]); R(g,ox+3+(i%3)*4,oy+3+Math.floor(i/3)*6,3,1,'#f3eee2'); }
+      R(g,ox+2,oy+8,12,1,'#5e3b20'); R(g,ox+2,oy+14,12,1,'#5e3b20'); }
+    if(t==='M'){ R(g,ox+1,oy+2,14,13,'#8e2f26'); R(g,ox+2,oy+3,12,11,'#b8433a');
+      for(let i=0;i<3;i++) for(let j=0;j<2;j++) R(g,ox+3+i*4,oy+5+j*4,2,2,'#6e231c'); R(g,ox+2,oy+3,12,1,'#d0574c'); }
+  }
+}
+
+function drawPlot(x,y,p,t,now){
+  const ox=x*T, oy=y*T;
+  let soil = p.prep ? (p.wet?'#352318':'#563a28') : (p.wet?'#5a4434':'#71573f');
+  if(t==='b'){
+    R(ctx,ox,oy,T,T,soil);
+    if(p.prep){ for(let fy=3;fy<16;fy+=4) R(ctx,ox+1,oy+fy,14,1,p.wet?'#2a1b12':'#45301f'); }
+    else { R(ctx,ox+3,oy+4,2,1,'#816650'); R(ctx,ox+10,oy+9,2,1,'#816650'); R(ctx,ox+6,oy+12,1,1,'#5e4733'); }
+    const fr='#8a5a34', sh='#6a4426';
+    if(tile(x,y-1)!=='b') { R(ctx,ox,oy,T,2,fr); R(ctx,ox,oy+2,T,1,sh); }
+    if(tile(x,y+1)!=='b') R(ctx,ox,oy+14,T,2,fr);
+    if(tile(x-1,y)!=='b') R(ctx,ox,oy,2,T,fr);
+    if(tile(x+1,y)!=='b') R(ctx,ox+14,oy,2,T,sh);
+  } else {
+    R(ctx,ox+2,oy+1,12,14,'#c9661f'); R(ctx,ox+1,oy+2,14,12,'#c9661f');
+    R(ctx,ox+2,oy+2,12,12,'#e9883a'); R(ctx,ox+3,oy+3,10,10,soil);
+    if(p.prep) { R(ctx,ox+4,oy+6,8,1,p.wet?'#2a1b12':'#45301f'); R(ctx,ox+4,oy+10,8,1,p.wet?'#2a1b12':'#45301f'); }
+    R(ctx,ox+2,oy+1,12,1,'#f2a865');
+  }
+  if(p.weeds){ const w='#6f9a3a', d='#4f7428';
+    [[4,6],[10,4],[7,11],[12,10]].forEach(([a,b])=>{ R(ctx,ox+a,oy+b,1,3,w); R(ctx,ox+a-1,oy+b+1,1,2,d); R(ctx,ox+a+1,oy+b,1,2,d); }); }
+  if(p.crop) drawCrop(ox,oy,p.crop,t==='c',now);
+}
+
+function drawCrop(ox,oy,c,inBucket,now){
+  const info = CROPS[c.type], f = c.age/info.days;
+  const st = c.ready ? 4 : (c.age===0 ? 0 : f<.4 ? 1 : f<.75 ? 2 : 3);
+  const cx = ox+8, by = oy+(inBucket?12:13);
+  const g = ctx;
+  if(st===0){ R(g,cx-3,by-3,1,1,'#c9b28a'); R(g,cx+2,by-4,1,1,'#c9b28a'); R(g,cx,by-1,1,1,'#c9b28a'); return; }
+  if(c.type==='microgreens'){
+    const n = st===1?10:st===2?18:st===3?28:40, r = mulberry((ox*31+oy)|0);
+    for(let i=0;i<n;i++){ const x=ox+4+Math.floor(r()*8), y=oy+4+Math.floor(r()*8); R(g,x,y,1,1, st===4?(r()<.5?'#9fdc72':'#7cc35a'):'#6aa84f'); if(st>=3) R(g,x,y-1,1,1,'#b8e890'); }
+    return;
+  }
+  if(st===1){ R(g,cx,by-3,1,3,'#6aa84f'); R(g,cx-1,by-4,1,1,'#7fc05e'); R(g,cx+1,by-4,1,1,'#7fc05e'); return; }
+  const big = st>=3, leaf = c.type==='basil' ? (st===4?'#5cc062':'#4caf50') : '#3f8f3f', leafD = c.type==='basil'?'#3a8a3e':'#2f6f2f';
+  if(c.type==='tomato'){ R(g,cx+3,by-12,1,12,'#b08a5a'); }
+  const h = big ? (c.type==='tomato'?11:9) : 6;
+  R(g,cx,by-h,1,h,leafD);
+  for(let i=0;i<h;i+=2){ const s = big?3:2; R(g,cx-s,by-i-2,s,2,leaf); R(g,cx+1,by-i-3,s,2,leaf); }
+  if(c.type==='basil' && big){ R(g,cx-4,by-6,3,3,leaf); R(g,cx+2,by-8,3,3,leaf); R(g,cx-2,by-10,4,2,leaf); }
+  if(st===4){
+    const bob = Math.sin(now/300)>0.6 ? 1 : 0;
+    if(c.type==='pepper'){ [[-3,-6,'#e2482e'],[2,-8,'#f08a24'],[0,-4,'#e2482e']].forEach(([a,b,col])=>{ R(g,cx+a,by+b,1,3,col); R(g,cx+a,by+b-1,1,1,'#2f6f2f'); }); }
+    if(c.type==='tomato'){ [[-3,-7],[1,-9],[-1,-4],[2,-5]].forEach(([a,b])=>{ R(g,cx+a,by+b,2,2,'#d8382c'); R(g,cx+a,by+b,1,1,'#f06a5a'); }); }
+    if(c.type==='basil'){ R(g,cx-1,by-12,3,1,'#f3f0e6'); }
+    R(g,ox+13,oy+1-bob,1,1,'#fff6c0'); R(g,ox+12,oy+2-bob,3,1,'#fff6c0'); R(g,ox+13,oy+3-bob,1,1,'#fff6c0');
+  }
+}
+
+function drawPlayer(px,py,dir,walking,now){
+  const g = ctx, x = Math.round(px)+2, y = Math.round(py)-2;
+  const step = walking ? (Math.floor(now/120)%2) : 0;
+  const skin='#c68a5e', hair='#3b2a20', shirt='#3f6fa3', shirtD='#2f5682', pants='#30343f', shoe='#1e1e1e', hat='#c4593d';
+  R(g,x+2,y+16,8,2,'rgba(0,0,0,.25)');
+  // legs
+  R(g,x+3,y+11,2,4 - (step&&dir!=='left'&&dir!=='right'?1:0),pants); R(g,x+7,y+11,2,4-(step?0:0),pants);
+  R(g,x+3,y+14+(step?0:0),2,1,shoe); R(g,x+7,y+14-(step?1:0),2,1,shoe);
+  // body
+  R(g,x+2,y+6,8,6,shirt); R(g,x+2,y+11,8,1,shirtD);
+  R(g,x+1,y+7,1,4,shirtD); R(g,x+10,y+7,1,4,shirtD);
+  R(g,x+1,y+11-(step?1:0),1,1,skin); R(g,x+10,y+11-(step?0:1),1,1,skin);
+  // head
+  R(g,x+3,y+1,6,6,skin);
+  R(g,x+2,y,8,2,hat); R(g,x+3,y-1,6,1,hat);
+  if(dir==='down'){ R(g,x+1,y+1,10,1,hat); R(g,x+4,y+4,1,1,'#1e1e1e'); R(g,x+7,y+4,1,1,'#1e1e1e'); R(g,x+3,y+2,6,1,hair); }
+  else if(dir==='up'){ R(g,x+3,y+2,6,4,hair); }
+  else if(dir==='left'){ R(g,x,y+1,4,1,hat); R(g,x+4,y+4,1,1,'#1e1e1e'); R(g,x+6,y+2,3,4,hair); }
+  else { R(g,x+8,y+1,4,1,hat); R(g,x+7,y+4,1,1,'#1e1e1e'); R(g,x+3,y+2,3,4,hair); }
+}
+
+/* ---------- movement / input ---------- */
+let mv = null;          // {fx,fy,tx,ty,t}
+let held = null, holdT = 0, pressedNew = false;
+function tryStep(dir){
+  if(mv || overlayOpen()) return;
+  const [dx,dy] = DIRS[dir], nx = S.px+dx, ny = S.py+dy;
+  S.dir = dir;
+  if(WALK.has(tile(nx,ny))){ mv = {fx:S.px, fy:S.py, tx:nx, ty:ny, t:0}; S.px=nx; S.py=ny; }
+}
+function press(dir){
+  if(held!==dir){ held = dir; holdT = 0;
+    if(S.dir!==dir && !mv){ S.dir = dir; pressedNew = true; } else { pressedNew = false; tryStep(dir); }
+  }
+}
+function release(dir){ if(!dir || held===dir) held = null; }
+
+document.querySelectorAll('#dpad button').forEach(b=>{
+  const d = b.dataset.d;
+  b.addEventListener('pointerdown', e=>{ e.preventDefault(); initAudio(); b.setPointerCapture?.(e.pointerId); b.classList.add('on'); press(d); });
+  const up = ()=>{ b.classList.remove('on'); release(d); };
+  b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
+});
+const KEYMAP = {ArrowUp:'up',w:'up',W:'up',ArrowDown:'down',s:'down',S:'down',ArrowLeft:'left',a:'left',A:'left',ArrowRight:'right',d:'right',D:'right'};
+window.addEventListener('keydown', e=>{
+  initAudio();
+  if(overlayOpen()){ if(e.key==='Escape') closeOverlay(); return; }
+  if(KEYMAP[e.key]){ e.preventDefault(); if(!e.repeat) press(KEYMAP[e.key]); return; }
+  if(e.key===' '||e.key==='Enter'){ e.preventDefault(); if(!e.repeat) useFacing(); return; }
+  if(/^[1-9]$/.test(e.key)){ const i = +e.key-1; if(i<slots().length){ S.sel=i; renderHotbar(); } return; }
+  if(e.key==='b'||e.key==='B') openBag();
+});
+window.addEventListener('keyup', e=>{ if(KEYMAP[e.key]) release(KEYMAP[e.key]); });
+document.getElementById('use').addEventListener('click', ()=>{ initAudio(); useFacing(); });
+document.getElementById('bagBtn').addEventListener('click', ()=>{ initAudio(); openBag(); });
+document.getElementById('helpBtn').addEventListener('click', ()=>{ initAudio(); openHelp(); });
+
+cv.addEventListener('pointerdown', e=>{
+  initAudio(); if(overlayOpen() || mv) return;
+  const rect = cv.getBoundingClientRect();
+  const tx = Math.floor((e.clientX-rect.left)/rect.width*COLS), ty = Math.floor((e.clientY-rect.top)/rect.height*ROWS);
+  const dx = tx-S.px, dy = ty-S.py;
+  if(Math.abs(dx)+Math.abs(dy)===1){ S.dir = dx===1?'right':dx===-1?'left':dy===1?'down':'up'; useAt(tx,ty); }
+  else if(dx===0&&dy===0){ useAt(tx,ty); }
+  else toast('Tap a tile right next to you, or walk closer.');
+});
+
+/* ---------- actions ---------- */
+function slots(){ return [{id:'trowel'},{id:'can'}, ...CROP_IDS.map(c=>({id:'seed', crop:c}))]; }
+function spend(n){ if(S.energy < n){ toast('Too tired. Head to the back door and sleep.'); sfx(160,.15,'triangle'); return false; } S.energy -= n; return true; }
+function useFacing(){ if(overlayOpen()||mv) return; const [dx,dy]=DIRS[S.dir]; useAt(S.px+dx, S.py+dy); }
+
+function useAt(tx,ty){
+  const t = tile(tx,ty);
+  if(t==='D') return openSleep();
+  if(t==='R') return openShop();
+  if(t==='M') return openShip();
+  const item = slots()[S.sel];
+  if(t==='S'){
+    if(item.id==='can'){ S.can = S.canMax; toast('Watering can filled at the spigot.'); sfx(520,.1,'sine'); sfx(780,.12,'sine'); }
+    else toast('The outdoor spigot. Select the watering can to refill it.');
+    return update();
+  }
+  const p = S.plots[key(tx,ty)];
+  if(!p){
+    const msg = {T:'Recycling bins. Pickup is Thursday.', '#':'The fence. Broadway traffic hums on the other side.', G:'The side gate to the street. Locked for now.', H:'Your triple-decker. The upstairs neighbors are cooking something good.', W:'A back window of the triple-decker.'}[t];
+    if(msg) toast(msg); return;
+  }
+  if(p.crop && p.crop.ready){
+    const c = CROPS[p.crop.type];
+    S.bag[p.crop.type] = (S.bag[p.crop.type]||0) + c.yield;
+    if(c.regrow){ p.crop.ready = false; p.crop.age = c.days - c.regrow; }
+    else p.crop = null;
+    toast(`Picked ${c.yield} ${c.name.toLowerCase()}. Ship them in the red crate.`); sfx(660,.07); setTimeout(()=>sfx(880,.09),70);
+    return update();
+  }
+  if(item.id==='trowel'){
+    if(p.weeds){ if(!spend(3)) return; p.weeds=false; toast('Pulled the weeds.'); sfx(220,.06,'sawtooth',.03); }
+    else if(!p.prep){ if(!spend(4)) return; p.prep=true; toast('Loosened the soil. Ready for seeds.'); sfx(180,.08,'sawtooth',.03); }
+    else if(p.crop){ const c=CROPS[p.crop.type]; toast(`${c.name}: ${p.crop.age} of ${c.days} watered days.${p.wet?' Watered today.':' Needs water today.'}`); }
+    else toast('This soil is ready. Pick a seed packet to plant.');
+  } else if(item.id==='can'){
+    if(p.wet) toast('Already watered today.');
+    else if(S.can<=0){ toast('The can is empty. Refill at the spigot by the back door.'); sfx(160,.15,'triangle'); }
+    else { if(!spend(2)) return; S.can--; p.wet=true; toast(p.crop?'Watered.':'Watered. Plants only grow on days they get water.'); sfx(900,.05,'sine',.03); sfx(700,.08,'sine',.03); }
+  } else {
+    const c = CROPS[item.crop];
+    if(p.weeds) toast('Pull the weeds with the trowel first.');
+    else if(!p.prep) toast('Loosen the soil with the trowel first.');
+    else if(p.crop) toast('Something is already growing here.');
+    else if(S.seeds[item.crop]<=0) toast(`Out of ${c.name.toLowerCase()} seeds. Buy more at the seed rack.`);
+    else { if(!spend(1)) return; S.seeds[item.crop]--; p.crop={type:item.crop, age:0, ready:false}; toast(`Planted ${c.name.toLowerCase()}. Ready after ${c.days} watered days.`); sfx(440,.06); }
+  }
+  update();
+}
+
+function endDay(passedOut){
+  let earned = 0; const sold = [];
+  for(const k in S.crate){ const n=S.crate[k]; if(n>0){ earned += n*CROPS[k].sell; sold.push(`${n} ${CROPS[k].name.toLowerCase()} — $${n*CROPS[k].sell}`); } }
+  S.money += earned; S.crate = {};
+  let readyCount = 0;
+  const frost = liveFrost();
+  const r = mulberry(S.seed + S.day*97);
+  for(const k in S.plots){ const p = S.plots[k];
+    if(p.crop && !p.crop.ready && p.wet && !(frost && TENDER.has(p.crop.type))){ p.crop.age++; if(p.crop.age >= CROPS[p.crop.type].days){ p.crop.ready = true; } }
+    if(p.crop && p.crop.ready) readyCount++;
+    p.wet = false;
+    if(!p.crop && !p.weeds && r()<.04) p.weeds = true;
+  }
+  S.day++; S.min = 360; S.energy = passedOut ? 60 : 100;
+  S.weather = liveWeather() || (r()<.25 ? 'Rain' : 'Sunny');
+  if(S.weather==='Rain'||S.weather==='Snow') for(const k in S.plots) S.plots[k].wet = true;
+  S.px=4; S.py=2; S.dir='down'; mv=null;
+  save(); update();
+  const lines = [];
+  if(passedOut) lines.push('<p>You fell asleep on the back steps at 2 AM. You wake up stiff, with less energy.</p>');
+  lines.push(sold.length ? `<p>The market crate sold overnight:</p><ul>${sold.map(s=>`<li>${s}</li>`).join('')}</ul><p><span class="tag">+$${earned}</span></p>` : '<p class="muted">Nothing was in the market crate last night.</p>');
+  if(readyCount) lines.push(`<p>${readyCount} ${readyCount===1?'plant is':'plants are'} ready to pick.</p>`);
+  if(frost) lines.push('<p>It froze in Chelsea last night. Basil, peppers and tomatoes didn\'t grow; microgreens are fine.</p>');
+  lines.push(S.weather==='Rain' ? '<p>It is raining. Every plot is watered for today.</p>' : S.weather==='Snow' ? '<p>Snow on the beds. Every plot is watered for today.</p>' : '<p class="muted">'+(S.weather==='Cloudy'?'Gray skies':'Clear skies')+'. Your plots will need water.</p>');
+  if(LIVE && liveOn()) lines.push(`<p class="muted">Today's weather is Chelsea's real weather: ${LIVE.weather.f}° and ${String(LIVE.weather.sky).toLowerCase()}.</p>`);
+  openOverlay(`<h2>${dateStr()}</h2>${lines.join('')}<div class="row"><button class="btn primary" data-act="close">Start the day</button></div>`);
+}
+
+/* ---------- UI ---------- */
+const $ = id => document.getElementById(id);
+const overlay = $('overlay'), card = $('card');
+function overlayOpen(){ return !overlay.hidden; }
+function openOverlay(html){ card.innerHTML = html; overlay.hidden = false; held = null; card.querySelector('button')?.focus({preventScroll:true}); }
+function closeOverlay(){ overlay.hidden = true; update(); }
+card.addEventListener('click', e=>{
+  const b = e.target.closest('button'); if(!b) return;
+  const a = b.dataset.act;
+  if(a==='close') closeOverlay();
+  if(a==='start'){ S.started = true; const w = liveWeather(); if(w){ S.weather = w; if(w==='Rain'||w==='Snow') for(const k in S.plots) S.plots[k].wet = true; } save(); closeOverlay(); toast(LIVE && w ? `Welcome home. It's ${LIVE.weather.f}° and ${String(LIVE.weather.sky).toLowerCase()} in Chelsea. Grab the trowel and clear a bed.` : 'Welcome home. Grab the trowel and clear a bed.'); }
+  if(a==='sleep'){ overlay.hidden = true; endDay(false); }
+  if(a==='buy'){ const c = b.dataset.c, n = +b.dataset.n, cost = CROPS[c].seed*n;
+    if(S.money>=cost){ S.money-=cost; S.seeds[c]+=n; sfx(990,.06,'square',.04); openShop(); update(); } }
+  if(a==='ship'){ let n=0; for(const k in S.bag){ if(S.bag[k]>0){ S.crate[k]=(S.crate[k]||0)+S.bag[k]; n+=S.bag[k]; } } S.bag={}; sfx(520,.07); sfx(660,.1); openShip(n); update(); }
+  if(a==='newgame'){ S = newState(); S.started = true; save(); closeOverlay(); toast('Fresh start. The backyard is overgrown again.'); }
+  if(a==='live'){ try{ localStorage.setItem('tdh-live', liveOn()?'off':'on'); }catch(e){} openHelp(); update(); }
+  if(a==='confirmnew'){ openOverlay(`<h2>Start over?</h2><p>This erases your current backyard, money, and seeds.</p><div class="row"><button class="btn" data-act="close">Keep playing</button><button class="btn primary" data-act="newgame">Erase and restart</button></div>`); }
+});
+overlay.addEventListener('click', e=>{ if(e.target===overlay && S.started) closeOverlay(); });
+
+function iconCanvas(drawFn, size=16){ const c = document.createElement('canvas'); c.width=size; c.height=size; const g=c.getContext('2d'); drawFn(g); return c; }
+function iconFor(slot){
+  return iconCanvas(g=>{
+    if(slot.id==='trowel'){ R(g,7,1,2,7,'#8a5a34'); R(g,6,1,4,1,'#6a4426'); R(g,5,8,6,5,'#b9c0c7'); R(g,6,13,4,1,'#b9c0c7'); R(g,7,14,2,1,'#b9c0c7'); R(g,6,8,1,4,'#e2e7ec'); }
+    else if(slot.id==='can'){ R(g,3,6,8,8,'#3f8f9c'); R(g,4,5,6,1,'#5ab0bd'); R(g,11,8,4,1,'#3f8f9c'); R(g,13,6,2,2,'#3f8f9c'); R(g,4,3,1,3,'#2f6f7a'); R(g,4,3,5,1,'#2f6f7a'); R(g,9,3,1,3,'#2f6f7a'); R(g,4,7,2,5,'#5ab0bd'); }
+    else seedPacket(g, slot.crop);
+  });
+}
+function seedPacket(g, c){ const col = CROPS[c].packet; R(g,3,1,10,14,'#f1ebdc'); R(g,3,1,10,3,col); R(g,4,6,8,7,'#dcd4c0'); R(g,7,8,2,5,'#4f8a3a'); R(g,5,8,2,2,col); R(g,9,7,2,2,col); R(g,3,14,10,1,'#c9c0aa'); }
+function produceIcon(g, c){ const col = c==='microgreens'?'#8fd06a':c==='basil'?'#4caf50':c==='pepper'?'#e2482e':'#d8382c';
+  if(c==='pepper'){ R(g,7,2,2,2,'#3f8f3f'); R(g,6,4,4,8,col); R(g,7,12,2,2,col); R(g,7,5,1,4,'#f27a5e'); }
+  else if(c==='tomato'){ R(g,4,5,8,8,col); R(g,3,6,10,6,col); R(g,6,3,4,2,'#3f8f3f'); R(g,5,6,2,2,'#f06a5a'); }
+  else if(c==='basil'){ R(g,4,4,4,6,col); R(g,8,3,4,7,'#5cc062'); R(g,7,9,2,5,'#3a8a3e'); }
+  else { R(g,3,9,10,5,'#b8433a'); R(g,4,7,8,2,col); R(g,5,5,2,2,col); R(g,9,5,2,2,'#b8e890'); R(g,7,4,2,3,col); }
+}
+
+function renderHotbar(){
+  const hb = $('hotbar'); hb.innerHTML = '';
+  slots().forEach((s,i)=>{
+    const b = document.createElement('button'); b.className = 'slot' + (i===S.sel?' sel':'');
+    b.setAttribute('aria-label', slotName(s));
+    b.appendChild(iconFor(s));
+    if(s.id==='can'){ const f = document.createElement('div'); f.className='fill'; f.innerHTML=`<i style="width:${S.can/S.canMax*100}%"></i>`; b.appendChild(f); }
+    if(s.id==='seed'){ const n = document.createElement('span'); n.className='n'; n.textContent = S.seeds[s.crop]; b.appendChild(n); if(!S.seeds[s.crop]) b.classList.add('empty'); }
+    b.addEventListener('click', ()=>{ S.sel = i; renderHotbar(); });
+    hb.appendChild(b);
+  });
+  const s = slots()[S.sel];
+  $('selname').innerHTML = `<b>${slotName(s)}</b> · ${s.id==='trowel'?'pull weeds, loosen soil':s.id==='can'?`${S.can} of ${S.canMax} splashes left`:`${S.seeds[s.crop]} seeds · ${CROPS[s.crop].days} days`}`;
+}
+function slotName(s){ return s.id==='trowel'?'Trowel':s.id==='can'?'Watering can':CROPS[s.crop].name+' seeds'; }
+
+function dateStr(){ return `${SEASONS[Math.floor((S.day-1)/28)%4]} ${((S.day-1)%28)+1} · ${DAYS[(S.day-1)%7]}`; }
+function clockStr(){ let m = Math.floor(S.min/10)*10, h = Math.floor(m/60)%24, mm = m%60; const ap = h<12?'AM':'PM'; let hh = h%12||12; return `${hh}:${String(mm).padStart(2,'0')} ${ap}`; }
+let lastClock = '';
+function update(){
+  $('date').textContent = dateStr();
+  $('money').textContent = '$' + S.money;
+  $('weather').textContent = S.weather + (LIVE && liveOn() ? ` · Chelsea ${LIVE.weather.f}°` : '');
+  const e = $('ebar'); e.style.width = S.energy + '%'; e.classList.toggle('low', S.energy<25);
+  renderHotbar();
+}
+
+let toastTimer;
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove('show'), 3200); }
+
+function openShop(){
+  const items = CROP_IDS.map(c=>{ const k = CROPS[c];
+    return `<div class="item"><span data-icon="seed:${c}"></span><div class="t"><b>${k.name} · $${k.seed}</b><span>${k.days} days · sells $${k.sell} each. ${k.note}</span></div>
+    <div class="row"><button class="btn" data-act="buy" data-c="${c}" data-n="1" ${S.money<k.seed?'disabled':''}>+1</button><button class="btn" data-act="buy" data-c="${c}" data-n="5" ${S.money<k.seed*5?'disabled':''}>+5</button></div></div>`; }).join('');
+  openOverlay(`<h2>Seed rack</h2><p class="muted">You have <span class="tag">$${S.money}</span>. Seeds go straight to your hotbar.</p><div>${items}</div><div class="row"><button class="btn primary" data-act="close">Done</button></div>`);
+  card.querySelectorAll('[data-icon]').forEach(el=>{ const c = el.dataset.icon.split(':')[1]; el.replaceWith(iconCanvas(g=>seedPacket(g,c))); });
+}
+function openShip(justShipped){
+  const bagN = Object.values(S.bag).reduce((a,b)=>a+b,0);
+  const crateLines = Object.entries(S.crate).filter(([,n])=>n>0).map(([k,n])=>`<li>${n} ${CROPS[k].name.toLowerCase()} — $${n*CROPS[k].sell}</li>`);
+  const total = Object.entries(S.crate).reduce((a,[k,n])=>a+n*CROPS[k].sell,0);
+  openOverlay(`<h2>Market crate</h2>
+    ${justShipped?`<p>Packed ${justShipped} item${justShipped===1?'':'s'} into the crate.</p>`:''}
+    <p class="muted">Anything in the crate sells overnight at the Saturday-style market stall your neighbor runs.</p>
+    ${crateLines.length?`<p>In the crate:</p><ul>${crateLines.join('')}</ul><p>Pays <span class="tag">$${total}</span> when you sleep.</p>`:'<p>The crate is empty.</p>'}
+    <div class="row">${bagN?`<button class="btn primary" data-act="ship">Pack ${bagN} from your bag</button>`:''}<button class="btn" data-act="close">Close</button></div>`);
+}
+function openBag(){
+  const items = Object.entries(S.bag).filter(([,n])=>n>0);
+  openOverlay(`<h2>Bag</h2>${items.length?'<div>'+items.map(([k,n])=>`<div class="item"><span data-icon="${k}"></span><div class="t"><b>${n} ${CROPS[k].name.toLowerCase()}</b><span>$${CROPS[k].sell} each</span></div><span class="tag">$${n*CROPS[k].sell}</span></div>`).join('')+'</div><p class="muted">Pack these into the red market crate to sell them overnight.</p>':'<p class="muted">Nothing picked yet. Ready plants show a little sparkle.</p>'}
+    <div class="row"><button class="btn primary" data-act="close">Close</button></div>`);
+  card.querySelectorAll('[data-icon]').forEach(el=>{ const c = el.dataset.icon; el.replaceWith(iconCanvas(g=>produceIcon(g,c))); });
+}
+function openSleep(){
+  const total = Object.entries(S.crate).reduce((a,[k,n])=>a+n*CROPS[k].sell,0);
+  const dry = Object.values(S.plots).filter(p=>p.crop&&!p.crop.ready&&!p.wet).length;
+  openOverlay(`<h2>Head to bed?</h2><p>It's ${clockStr()}.${total?` The crate will pay <span class="tag">$${total}</span> overnight.`:''}</p>
+    ${dry?`<p class="muted">${dry} ${dry===1?'plant hasn’t':'plants haven’t'} been watered today and won't grow tonight.</p>`:''}
+    <div class="row"><button class="btn primary" data-act="sleep">Sleep</button><button class="btn" data-act="close">Not yet</button></div>`);
+}
+function helpHTML(){ return `
+  <p>You've got a small backyard behind a triple-decker in Chelsea, a trowel, a watering can, and a few seed packets.</p>
+  <ul>
+    <li><b>Trowel</b>: pull weeds, then loosen the soil.</li>
+    <li><b>Seeds</b>: plant in loosened soil, in the beds or the orange buckets.</li>
+    <li><b>Watering can</b>: plants grow one step each night they were watered. Refill at the spigot by the back door.</li>
+    <li><b>Pick</b> ready plants with anything selected, then pack them in the red <b>market crate</b>.</li>
+    <li>Buy seeds at the <b>seed rack</b>. Sleep at the <b>back door</b> to end the day and get paid.</li>
+  </ul>
+  <p class="muted">Use acts on the tile you're facing. You can also tap a tile right next to you.</p>
+  <p class="muted">Each new day takes Chelsea's real weather: rain and snow water your plots, and a real frost night stops basil, peppers and tomatoes from growing.</p>`; }
+function openHelp(){ openOverlay(`<h2>How to play</h2>${helpHTML()}<div class="row"><button class="btn primary" data-act="close">Back to the yard</button><button class="btn" data-act="live">${liveOn()?'Use made-up weather':'Use Chelsea weather'}</button><button class="btn" data-act="confirmnew">Start over</button></div>`); }
+function openIntro(){ openOverlay(`<h2 class="big">Triple-Decker Harvest</h2>${helpHTML()}<div class="row"><button class="btn primary" data-act="start">Step outside</button></div>`); }
+
+/* ---------- loop ---------- */
+let last = performance.now(), rainDrops = Array.from({length:70},()=>({x:Math.random()*256,y:Math.random()*224,s:2+Math.random()*2}));
+function frame(now){
+  const dt = Math.min(50, now-last); last = now;
+  const paused = overlayOpen();
+  if(!paused){
+    // movement
+    if(mv){ mv.t += dt/140; if(mv.t>=1) mv = null; }
+    if(held && !mv){ holdT += dt; if(!pressedNew || holdT>110){ pressedNew=false; tryStep(held); } }
+    // time
+    if(S.started){ S.min += dt/700; if(S.min >= 1560){ endDay(true); } }
+  }
+  const cs = clockStr(); if(cs!==lastClock){ $('clock').textContent = cs; lastClock = cs; }
+
+  // draw
+  ctx.drawImage(staticLayer,0,0);
+  for(const k in S.plots){ const [x,y] = k.split(',').map(Number); drawPlot(x,y,S.plots[k],tile(x,y),now); }
+  // target highlight
+  if(!mv){ const [dx,dy]=DIRS[S.dir], tx=S.px+dx, ty=S.py+dy; if(tx>=0&&ty>=0&&tx<COLS&&ty<ROWS){ ctx.strokeStyle='rgba(255,246,192,.75)'; ctx.lineWidth=1; ctx.strokeRect(tx*T+.5,ty*T+.5,T-1,T-1); } }
+  let ppx = S.px*T, ppy = S.py*T;
+  if(mv){ const e = mv.t; ppx = (mv.fx+(mv.tx-mv.fx)*e)*T; ppy = (mv.fy+(mv.ty-mv.fy)*e)*T; }
+  drawPlayer(ppx, ppy, S.dir, !!mv || (held&&!paused), now);
+
+  // light
+  const h = S.min/60;
+  let dark = 0; if(h>=17) dark = Math.min(.55,(h-17)/3*.55); if(h>=20) dark=.55;
+  if(S.weather==='Rain'||S.weather==='Snow') dark = Math.max(dark,.18); else if(S.weather==='Cloudy') dark = Math.max(dark,.08);
+  if(dark>0){ ctx.fillStyle = `rgba(16,22,48,${dark})`; ctx.fillRect(0,0,256,224); }
+  if(h>=18.5){ // lit windows
+    for(let y=0;y<2;y++) for(let x=0;x<COLS;x++) if(tile(x,y)==='W'){ ctx.fillStyle='rgba(242,196,90,.85)'; ctx.fillRect(x*T+4,y*T+4,8,8); ctx.fillStyle='rgba(242,196,90,.12)'; ctx.fillRect(x*T,y*T+8,T,12); }
+  }
+  if(S.weather==='Snow'){
+    ctx.fillStyle='rgba(245,248,255,.85)';
+    for(const d of rainDrops){ if(!paused){ d.y += d.s*dt/60; d.x += Math.sin((now/600)+d.s*3)*.25; if(d.y>224){ d.y=-4; d.x=Math.random()*256; } } ctx.fillRect(Math.round(d.x),Math.round(d.y),2,2); }
+  }
+  if(S.weather==='Rain'){
+    ctx.fillStyle='rgba(170,200,230,.55)';
+    for(const d of rainDrops){ if(!paused){ d.y += d.s*dt/16; d.x -= .6*dt/16; if(d.y>224){ d.y=-4; d.x=Math.random()*270; } } ctx.fillRect(Math.round(d.x),Math.round(d.y),1,3); }
+  }
+  requestAnimationFrame(frame);
+}
+
+function start(data){
+  S = (data && data.state) || load() || newState();
+  drawStatic(); update();
+  if(!S.started) openIntro();
+  requestAnimationFrame(frame);
+  fetchLive(); setInterval(fetchLive, 10*60e3);
+}
+document.addEventListener('visibilitychange', ()=>{ if(document.hidden && S) save(); });
+window.claude?.hot?.snapshot?.(()=>({state:S}));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+})();
+</script>
+
+</body></html>

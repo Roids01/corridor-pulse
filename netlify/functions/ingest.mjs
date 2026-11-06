@@ -3,6 +3,7 @@
 import { getStore } from "@netlify/blobs";
 import { checkToken, cleanAis } from "../lib/ingest.mjs";
 import { appendAisHistory } from "../lib/shipping.mjs";
+import { updateHarbor } from "../lib/harbor.mjs";
 
 export default async (req) => {
   if (req.method !== "POST") return new Response("POST only", { status: 405 });
@@ -17,7 +18,8 @@ export default async (req) => {
     store.setJSON("ais", { t, ships: a.ships, boxes: a.boxes, error: null, source: "pi" }),
     store.setJSON("ais-status", { t, error: null, source: "pi" }),
     // the 7-day chart keeps one row every 15 minutes
-    Date.now() - lastT > 14 * 6e4 ? store.setJSON("ais-history", appendAisHistory(hist, t, a.boxes)) : Promise.resolve()
+    Date.now() - lastT > 14 * 6e4 ? store.setJSON("ais-history", appendAisHistory(hist, t, a.boxes)) : Promise.resolve(),
+    updateHarbor(store, a.ships)
   ]);
   return new Response(JSON.stringify({ ok: true, ships: a.ships.length }), { headers: { "Content-Type": "application/json" } });
 };
