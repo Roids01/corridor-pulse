@@ -64,8 +64,9 @@
       <button class="chip" id="l-hot" data-l="hot" aria-pressed="true"><i class="sw hot"></i>Conflict</button>
       <button class="chip" id="l-dis" data-l="dis" aria-pressed="true"><i class="sw dis"></i>Disasters</button>
       <button class="chip" id="l-mil" data-l="mil" aria-pressed="true"><i class="sw mil"></i>Military air</button>
-      <label class="chip shade" for="shade">Shade <select id="shade"><option value="none">nothing</option><option value="adv">travel advisories</option><option value="out">internet outages</option></select></label>
+      <label class="chip shade" for="shade">Shade <select id="shade"><option value="none">nothing</option><option value="adv">travel advisories</option><option value="risk">country risk score</option><option value="out">internet outages</option></select></label>
       <span class="spacer"></span>
+      <button class="chip act" id="globe" aria-pressed="false">◐ Globe</button>
       <button class="chip act" id="tour" aria-pressed="false">▶ Tour</button>
       <button class="chip act" id="reset">World view</button>
     </div>
@@ -85,6 +86,18 @@
   </section>
 
   <h2 class="band">The world <span>Conflict, disasters, networks, markets</span></h2>
+
+  <section class="panel span-12 brief" id="p-brief" hidden>
+    <div class="ph"><h2>Morning brief</h2><span class="upd" id="u-brief"></span></div>
+    <div class="brief-text" id="brief-text"></div>
+  </section>
+
+  <section class="panel span-12" id="p-risk">
+    <div class="ph"><h2>Country risk</h2><span class="upd" id="u-risk"></span></div>
+    <div class="risk" id="risklist"><p class="muted">Loading…</p></div>
+    <div class="rkey"><span><i class="c1"></i>Conflict reporting (up to 40)</span><span><i class="c2"></i>Travel advisory (25)</span><span><i class="c3"></i>Internet outage (15)</span><span><i class="c4"></i>Disaster alert (20)</span><span class="conv-key">Outlined: three or more warning signs at once</span></div>
+    <p class="note">Our own 0–100 composite of the four public signals on this page, with the change over 24 hours. It ranks where to look, not how dangerous a place is, and it's not an official rating. Tap a country to shade the map by score.</p>
+  </section>
 
   <section class="panel span-6" id="p-hotspots">
     <div class="ph"><h2>Conflict hotspots · 24h</h2><span class="upd" id="u-hot"></span></div>

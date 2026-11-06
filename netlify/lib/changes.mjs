@@ -101,7 +101,21 @@ export function diffWorld(prev, next) {
   const o0 = new Set((prev.outages || []).filter((o) => o.score >= 1e4).map((o) => o.code));
   const big = (next.outages || []).filter((o) => o.score >= 1e4 && !o0.has(o.code));
   if (big.length) out.push(ev(t, "internet", "warn", "Internet outage: " + big.slice(0, 3).map((o) => o.name).join(", "), "IODA, Georgia Tech", { link: "/shipping.html#p-outages" }));
+  // convergence: three or more signals elevated in one country at once
+  const conv0 = new Set((prev.risk || []).filter((c) => (c.signals || []).length >= 3).map((c) => c.country));
+  for (const c of next.risk || []) if ((c.signals || []).length >= 3 && !conv0.has(c.country)) out.push(ev(t, "convergence", "crit", c.country + ": " + c.signals.length + " warning signs at once", "Elevated " + c.signals.join(", ") + " · risk score " + c.score, { link: "/shipping.html#p-risk" }));
   const v1 = next.markets && next.markets.vix, v0 = prev.markets && prev.markets.vix;
   if (v1 && v0 && v1.value >= 30 && v0.value < 30) out.push(ev(t, "markets", "warn", "Market fear gauge above 30 (VIX " + v1.value.toFixed(1) + ")", "CBOE via FRED", { link: "/shipping.html#p-markets" }));
+  return out;
+}
+
+// Chelsea civic snapshot (netlify/lib/civic.mjs collectCivic)
+export function diffCivic(prev, next) {
+  if (!prev || !next) return [];
+  const t = next.t, out = [];
+  for (const p of next.changed || []) out.push(ev(t, "city", p.id === "council" || p.id === "calendar" ? "warn" : "info", "Chelsea updated its " + p.name + " page", "Something on chelseama.gov changed since the last check", { link: p.url }));
+  const had = new Set((prev.meetings || []).map((m) => m.t + m.title));
+  const soon = (next.meetings || []).filter((m) => !had.has(m.t + m.title) && m.t - Date.parse(t) < 14 * 864e5);
+  for (const m of soon.slice(0, 3)) out.push(ev(t, "city", "info", "New on the calendar: " + m.title, new Date(m.t).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", hour: m.timed ? "numeric" : undefined, minute: m.timed ? "2-digit" : undefined }), { link: "/civic.html#coming-up" }));
   return out;
 }

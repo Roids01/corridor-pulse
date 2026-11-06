@@ -47,6 +47,27 @@ body{font-size:16.5px;line-height:1.6}
 .glance b{font-family:var(--mono);font-size:26px;font-weight:600;line-height:1.15;font-variant-numeric:tabular-nums}
 .glance b small{font-size:14px;color:var(--muted);font-weight:400}
 .glance span{font-size:13.5px;color:var(--muted);line-height:1.4}
+.live{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0 0}
+.lv-card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 14px;min-width:0}
+.cg .lv-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:17px;letter-spacing:.08em;margin:0 0 6px;padding:0;border:0}
+.lv-src{font-family:var(--mono);font-size:11px;font-weight:400;letter-spacing:.04em;text-transform:none;color:var(--muted)}
+.cg .mt{list-style:none;margin:0;padding:0}
+.cg .mt li{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;padding:7px 0;margin:0;border-top:1px solid var(--line);max-width:none}
+.cg .mt li::before{display:none}
+.cg .mt li:first-child{border-top:0}
+.mt .dt{font-family:var(--mono);font-size:12px;line-height:1.25;color:var(--amber);text-transform:uppercase}
+.mt .dt b{display:block;font-size:20px;color:var(--ink)}
+.mt .ti{font-size:15px;line-height:1.35}.mt .ti span{display:block;font-size:12.5px;color:var(--muted)}
+.lgs{display:grid;gap:12px}
+.lgs .lwho{display:flex;gap:10px;align-items:center}
+.lgs img{width:44px;height:44px;border-radius:50%;object-fit:cover;background:var(--panel-2);flex:none}
+.lgs .lwho b{display:block;font-size:15.5px}.lgs .lwho span{font-size:12.5px;color:var(--muted)}
+.cg .lgs ul{margin:6px 0 0}.cg .lgs ul li{font-size:13.5px;margin:4px 0;max-width:none}
+.lgs .bid{font-family:var(--mono);font-size:12px;color:var(--cyan);margin-right:4px}
+.lgs .act{display:block;font-size:12px;color:var(--muted)}
+.lv-note{grid-column:1/-1;font-size:13px;color:var(--muted);margin:0}
+.lv-note a{color:var(--cyan)}
+@media (max-width:760px){.live{grid-template-columns:minmax(0,1fr)}}
 .cg-body{display:grid;grid-template-columns:220px minmax(0,1fr);gap:40px;margin-top:22px;align-items:start}
 .toc{position:sticky;top:16px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 14px}
 .cg .toc h2{display:block;font-size:14px;letter-spacing:.12em;color:var(--muted);margin:0 0 8px;padding:0;border:0}
@@ -123,6 +144,18 @@ body{font-size:16.5px;line-height:1.6}
 <a href="#meetings"><b>48 <small>hours</small></b><span>notice before any public meeting</span></a>
 <a href="#records"><b>10 <small>days</small></b><span>business days for the city to answer a records request</span></a>
 </div>
+
+<section class="live" id="coming-up" aria-label="Live from City Hall">
+  <div class="lv-card">
+    <h2 class="lv-h">Coming up <span class="lv-src" id="mt-src"></span></h2>
+    <ul class="mt" id="meetings"><li class="muted">Checking the city calendar…</li></ul>
+  </div>
+  <div class="lv-card">
+    <h2 class="lv-h">Your state legislators <span class="lv-src">Open States</span></h2>
+    <div id="legis"><p class="muted">Loading…</p></div>
+  </div>
+  <p class="lv-note" id="pages-watch"></p>
+</section>
 
 <div class="cg-body">
 
@@ -250,6 +283,34 @@ body{font-size:16.5px;line-height:1.6}
 </main>
 <footer class="foot" style="max-width:1120px;margin:0 auto"></footer>
 <script src="nav.js"></script>
+<script>
+// Live from City Hall: meetings found on chelseama.gov, Chelsea's state legislators, and pages being watched
+(() => {
+  const $ = (q) => document.querySelector(q);
+  const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const safe = (u) => (/^https?:\/\//i.test(u || "") ? u : "#");
+  const tz = { timeZone: "America/New_York" };
+  const ago = (t) => { const m = Math.round((Date.now() - Date.parse(t)) / 6e4); return m < 60 ? m + " min ago" : m < 2880 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " days ago"; };
+  fetch("/api/civic").then((r) => (r.ok ? r.json() : null)).catch(() => null).then((j) => {
+    const C = j && j.civic;
+    if (!C) { $("#meetings").innerHTML = '<li class="muted">The city calendar hasn’t been read yet. See the <a href="https://www.chelseama.gov/city-council">City Council page</a> for dates.</li>'; $("#legis").innerHTML = '<p class="muted">Not available yet.</p>'; return; }
+    const M = (C.meetings || []).filter((m) => m.t > Date.now() - 6 * 36e5).slice(0, 6);
+    $("#meetings").innerHTML = M.length ? M.map((m) => { const d = new Date(m.t);
+      return `<li><span class="dt">${d.toLocaleDateString("en-US", { ...tz, month: "short" })}<b>${d.toLocaleDateString("en-US", { ...tz, day: "numeric" })}</b></span><span class="ti">${esc(m.title)}<span>${d.toLocaleDateString("en-US", { ...tz, weekday: "long" })}${m.timed ? " · " + d.toLocaleTimeString("en-US", { ...tz, hour: "numeric", minute: "2-digit" }) : ""} · <a href="${esc(safe(m.source))}">city page</a></span></span></li>`; }).join("")
+      : '<li class="muted">No upcoming dates found on the city’s pages. The council usually meets two Mondays a month, except in July and August; check the <a href="https://www.chelseama.gov/city-council">City Council page</a>.</li>';
+    $("#mt-src").textContent = "chelseama.gov · " + ago(C.t);
+    const L = C.legislators || [];
+    if (!C.openStates && !L.length) $("#legis").innerHTML = '<p class="muted">Add a free Open States API key to Netlify as <code>OPENSTATES_API_KEY</code> to see Chelsea’s state representative and senator with their latest bills.</p>';
+    else if (!L.length) $("#legis").innerHTML = '<p class="muted">Not available right now.</p>';
+    else $("#legis").innerHTML = '<div class="lgs">' + L.map((l) => { const B = (C.bills || {})[l.id] || [];
+      return `<div><div class="lwho">${l.image ? `<img src="${esc(safe(l.image))}" alt="" loading="lazy">` : ""}<div><b>${esc(l.name)}</b><span>${esc(l.chamber === "Senate" ? "State senator" : "State representative")} · ${esc(l.district)}${l.party ? " · " + esc(l.party) : ""}</span></div></div>`
+        + (B.length ? `<ul>${B.slice(0, 3).map((b) => `<li><a class="bid" href="${esc(safe(b.url))}">${esc(b.id)}</a>${esc(b.title)}<span class="act">${esc(b.action)}${b.date ? " · " + esc(String(b.date).slice(0, 10)) : ""}</span></li>`).join("")}</ul>` : "")
+        + "</div>"; }).join("") + "</div>";
+    const P = Object.values(C.pages || {}).filter((p) => p.changed);
+    $("#pages-watch").innerHTML = "Watching " + Object.keys(C.pages || {}).length + " city pages for edits. " + (P.length ? "Recently changed: " + P.map((p) => `<a href="${esc(safe(p.url))}">${esc(p.name)}</a> (${esc(ago(p.changed))})`).join(", ") + "." : "No changes spotted yet.");
+  });
+})();
+</script>
 <script>
 // highlight the section you're reading in the contents
 (() => {

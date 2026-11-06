@@ -67,7 +67,9 @@
     ["Here: Chelsea to Brigham Circle", [
       ["latest", 60, [["MBTA alerts", "Service alerts on corridor routes", /mbta/i], ["National Weather Service", "Watches and warnings", /nws/i], ["Open-Meteo", "Air quality", /aqi|open-meteo/i], ["GDELT", "Conflict headlines and volume", /gdelt/i], ["NOAA SWPC", "Space weather (Kp)", /kp/i], ["USGS", "Earthquakes M4.5+", /usgs/i]]],
       ["local", 10, [["NOAA Tides and Currents", "Boston Harbor water level", /tide/i], ["Bluebikes", "Bikes and docks near the corridor", /bluebikes/i], ["OpenSky Network", "Planes around Logan", /opensky/i], ["USGS Water Services", "River and stream gauges", /usgs/i], ["City of Boston", "311 requests", /311/i]]],
-      ["econ", 1440, [["BLS", "Unemployment, prices and rents", /bls|HTTP/i], ["FRED", "Interest and mortgage rates", /fred/i]]]
+      ["econ", 1440, [["BLS", "Unemployment, prices and rents", /bls|HTTP/i], ["FRED", "Interest and mortgage rates", /fred/i]]],
+      ["civic", 180, [["City of Chelsea", "Meetings and page changes (chelseama.gov)", /calendar|council|news|budget/i], ["Open States", "State legislators and bills (needs a key)", /open states/i]]],
+      ["brief", 1440, [["Anthropic (Claude)", "The morning brief (needs a key)", /./]]]
     ]],
     ["The world", [
       ["world", 15, [["GDELT GEO", "Conflict hotspots", /gdelt/i], ["GDACS", "Disaster alerts", /gdacs/i], ["IODA", "Internet outages", /ioda/i], ["adsb.lol", "Military aircraft", /adsb/i], ["U.S. State Department", "Travel advisories (every 3 h)", /state dept/i], ["FRED", "Markets (every 3 h)", /fred/i], ["CISA", "Exploited vulnerabilities (every 3 h)", /cisa/i]]]

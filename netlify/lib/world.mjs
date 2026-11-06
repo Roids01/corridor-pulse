@@ -3,6 +3,7 @@
 // travel advisories (U.S. State Department), markets (FRED) and exploited software flaws (CISA).
 // Pure parsers plus one collect function, so everything can be tested outside Netlify.
 import { getJSON } from "./core.mjs";
+import { riskScores, riskHistory, withTrend } from "./risk.mjs";
 
 const iso = (ms) => new Date(ms).toISOString().slice(0, 10);
 const settle = async (p) => { try { return { ok: true, v: await p }; } catch (e) { return { ok: false, err: String(e.message || e) }; } };
@@ -163,5 +164,9 @@ export async function collectWorld(fetchFn, prev = null, now = Date.now()) {
     const mk = {}; MARKETS.forEach((m, i) => { mk[m.id] = keep(slowR[2 + i], parseSeriesCSV, "fred " + m.fred, (P.markets || {})[m.id]); });
     out.markets = mk; out.slowAt = new Date(now).toISOString();
   }
+  // country risk scores with a 24-hour change
+  const scores = riskScores(out);
+  out.riskHist = riskHistory(P.riskHist, out.t, scores);
+  out.risk = withTrend(scores, out.riskHist, out.t).slice(0, 60);
   return out;
 }

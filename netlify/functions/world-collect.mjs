@@ -2,7 +2,8 @@
 // every 3 hours: travel advisories, markets and CISA's exploited-vulnerabilities list.
 import { getStore } from "@netlify/blobs";
 import { collectWorld } from "../lib/world.mjs";
-import { diffWorld, appendChanges } from "../lib/changes.mjs";
+import { diffWorld } from "../lib/changes.mjs";
+import { recordChanges } from "../lib/notify.mjs";
 
 export default async () => {
   const store = getStore("pulse");
@@ -10,7 +11,7 @@ export default async () => {
   const snap = await collectWorld(fetch, prev);
   await store.setJSON("world", snap);
   const ch = diffWorld(prev, snap);
-  if (ch.length) await store.setJSON("changes-world", appendChanges(await store.get("changes-world", { type: "json" }), ch));
+  await recordChanges(store, "changes-world", ch);
   console.log("world", snap.t, "errors:", snap.errors.join(" | ") || "none");
 };
 
