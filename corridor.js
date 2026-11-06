@@ -13,12 +13,50 @@
   const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
   const KIND = { weather: "Weather", transit: "MBTA", air: "Air", quake: "Quake", space: "Space", conflict: "Conflict", shipping: "Shipping", energy: "Oil", sea: "At sea", storm: "Storm", water: "Panama", tide: "Tide", river: "Rivers" };
 
+  /* ---------- headline: one sentence on what matters right now ---------- */
+  const LAST = { changes: null, local: null, ship: null };
+  function thesis() {
+    const el = $("#thesis"); if (!el) return;
+    const bits = [], ST = window.__pulseStat || {}, WX = window.__pulseWx || [];
+    const ch = WX.find((w) => w.id === "chelsea") || WX[0];
+    if (ch && ch.now) bits.push(`Chelsea is <em>${esc(ch.now.temperature)}°</em> and ${esc(String(ch.now.shortForecast || "").toLowerCase())}`);
+    const al = WX.flatMap((w) => w.alerts || []).map((a) => a.event); const uniqAl = [...new Set(al)];
+    if (uniqAl.length) bits.push(`a <span class="${uniqAl.some((e) => /Warning/i.test(e)) ? "bad" : ""}">${esc(uniqAl[0].toLowerCase())}</span> is in effect`);
+    const t = ST.transit;
+    if (t && t.lvl) bits.push(t.lvl === "ok" ? `the T is <span class="good">running normally</span>` : t.lvl === "crit" ? `the T has <span class="bad">a major disruption</span>` : `the T has <em>delays</em>`);
+    const T = LAST.local && LAST.local.tide;
+    if (T && T.ft != null) bits.push(T.flood ? `Boston Harbor is at <span class="bad">${T.ft.toFixed(1)} ft, ${esc(T.flood)} flooding</span>` : T.nextHighFlood ? `the next high tide reaches <span class="bad">flood stage</span>` : `the harbor is at <em>${T.ft.toFixed(1)} ft</em> and ${esc(T.trend || "steady")}`);
+    const down = LAST.ship ? Object.entries(LAST.ship.traffic || {}).filter(([, v]) => v && v.status === "disrupted").map(([k]) => SHIPNAME[k] || k) : [];
+    if (down.length) bits.push(`shipping is <span class="bad">down sharply</span> at ${esc(down.slice(0, 2).join(" and "))}`);
+    if (!bits.length) { el.textContent = "Checking the corridor…"; return; }
+    const first = bits[0].charAt(0).toUpperCase() + bits[0].slice(1);
+    const rest = bits.slice(1);
+    el.innerHTML = first + (rest.length ? ", " + (rest.length > 1 ? rest.slice(0, -1).join(", ") + " and " + rest[rest.length - 1] : rest[0]) : "") + ".";
+  }
+  document.addEventListener("pulse:stat", thesis);
+
+  /* ---------- Sea lanes: the chokepoint ledger in one row ---------- */
+  const SHIPNAME = { hormuz: "Hormuz", malacca: "Malacca", bab: "Bab el-Mandeb", suez: "Suez", cape: "the Cape", panama: "Panama", taiwan: "the Taiwan Strait", turkish: "the Turkish Straits", danish: "the Danish Straits", gibraltar: "Gibraltar", dover: "Dover" };
+  const STLBL = { normal: "Normal", reduced: "Below normal", disrupted: "Down sharply", surge: "Surging" }, SEV = { disrupted: 0, reduced: 1, surge: 2, normal: 3 };
+  async function seaTick() {
+    const el = $("#sea"); if (!el) return;
+    try {
+      const j = await getJSON("/api/shipping"); const S = j.shipping, M = j.meta || {}; LAST.ship = S; thesis();
+      if (!S) throw new Error("none");
+      const cps = (M.chokepoints || []).map((c) => ({ ...c, tr: (S.traffic || {})[c.id] })).filter((c) => c.tr).sort((a, b) => SEV[a.tr.status] - SEV[b.tr.status]);
+      const b = S.prices && S.prices.brent;
+      el.innerHTML = cps.map((c) => `<a class="${esc(c.tr.status)}" href="/shipping.html"><b>${esc(c.name.replace(/^Strait of /, "").replace(/ of Good Hope$/, " of Good Hope"))}</b><span>${esc(STLBL[c.tr.status])}${c.tr.vsBase != null ? " · " + (c.tr.vsBase >= 1 ? "+" : "−") + Math.abs(Math.round((c.tr.vsBase - 1) * 100)) + "%" : ""}</span></a>`).join("")
+        + `<a class="more" href="/shipping.html"><b>Open the map →</b><span>${b ? "Brent $" + b.value.toFixed(0) + (b.ch30 != null ? " · " + (b.ch30 >= 0 ? "+" : "−") + Math.abs(b.ch30).toFixed(0) + "% in 30 d" : "") : "Map, prices, incidents"}</span></a>`;
+      $("#u-sea").textContent = "vs. 2023 traffic · updated " + ago(S.t);
+    } catch (e) { el.innerHTML = '<p class="muted">Shipping data isn’t in yet. <a href="/shipping.html">Open Chokepoint Watch</a>.</p>'; }
+  }
+
   /* ---------- What changed ---------- */
   async function changesTick() {
     const el = $("#changes"); if (!el) return;
     try {
       const j = await getJSON("/api/changes");
-      const list = (j.changes || []).slice(0, 14);
+      const list = (j.changes || []).slice(0, 14); LAST.changes = j.changes || []; thesis();
       el.innerHTML = list.length ? list.map((e) => `<li class="${esc(e.sev)}"><span class="when">${esc(dayLabel(e.t))}</span>
         <span class="what"><span class="kind">${esc(KIND[e.kind] || e.kind)}</span><b>${esc(e.title)}</b>${e.detail ? `<span>${esc(e.detail)}</span>` : ""}</span>
         <span class="go">${e.link ? `<a href="${esc(e.link)}">View</a>` : ""}${e.sim ? `<a class="try" href="/simulator/#shock=${encodeURIComponent(e.sim)}">Try it</a>` : ""}</span></li>`).join("")
@@ -71,6 +109,7 @@
     const side = $("#cside"); if (!side) return;
     let D = null;
     try { D = (await getJSON("/api/local")).local; } catch (e) {}
+    LAST.local = D; thesis();
     if (!D) { side.innerHTML = '<p class="muted">Local data isn’t in yet. It appears within 10 minutes of the first deploy.</p>'; $("#u-local").textContent = ""; return; }
     const cards = [];
     const T = D.tide;
@@ -111,7 +150,9 @@
     for (const q of (S && S.recent) || []) if (isFinite(q.lat) && isFinite(q.lon) && q.lat > 42) L.circleMarker([q.lat, q.lon], { radius: 3.5, color: "#c79bff", weight: 1, fillOpacity: .7 }).bindTooltip(esc(q.type) + " · " + esc(q.hood) + " · " + esc(ago(q.t))).addTo(L_.b311);
   }
 
+  { const mb = $("#changes-more"); if (mb) mb.addEventListener("click", () => { const on = $("#changes").classList.toggle("all"); mb.textContent = on ? "Show fewer" : "Show all changes"; }); }
   initMap();
+  seaTick(); setInterval(seaTick, 300000);
   changesTick(); setInterval(changesTick, 120000);
   localTick(); setInterval(localTick, 120000);
   mbtaTick(); setInterval(mbtaTick, 30000);

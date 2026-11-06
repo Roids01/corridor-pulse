@@ -10,6 +10,7 @@
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   };
   const STAT = {};
+  let PULSE = null; // hourly history from the Netlify collector
   const FAIL = {};
 
   async function getJSON(url, ms = 15000) {
@@ -45,12 +46,25 @@
   function renderStrip() {
     const order = ["transit", "nws", "aqi", "quakes", "conflict", "kp"];
     const names = { transit: "Transit", nws: "Local weather alerts", aqi: "Air quality", quakes: "Earthquakes 24h", conflict: "Conflict reporting", kp: "Space weather" };
+    const hist = { transit: "ta", nws: "nws", aqi: "aqi", quakes: "qc", conflict: "cv", kp: "kp" };
+    const rows = (PULSE && PULSE.history) || [];
     $("#strip").innerHTML = order.map((k) => {
       const s = STAT[k] || { v: "…", s: "Loading", lvl: "" };
-      return `<div class="stat ${s.lvl}"><div class="k">${names[k]}</div><div class="v">${esc(s.v)}</div><div class="s">${esc(s.s)}</div></div>`;
+      return `<div class="stat ${s.lvl}"><div class="k">${names[k]}</div><div class="v">${esc(s.v)}</div><div class="s">${esc(s.s)}</div>${tileSpark(rows, hist[k], s.lvl)}</div>`;
     }).join("");
     const failing = Object.values(FAIL).filter(Boolean).length;
     $("#live-dot").className = "dot" + (failing >= 2 ? " stale" : "");
+    window.__pulseStat = STAT; document.dispatchEvent(new Event("pulse:stat"));
+  }
+  // a small 7-day line under each status tile, from the hourly collector
+  function tileSpark(rows, key, lvl) {
+    const v = rows.map((r) => r[key]).filter((x) => x != null && isFinite(x));
+    if (v.length < 6) return "";
+    const lo = Math.min(...v), hi = Math.max(...v), n = v.length, W = 120, H = 22;
+    const y = (x) => H - 2 - ((x - lo) / (hi - lo || 1)) * (H - 5);
+    const d = v.map((x, i) => (i ? "L" : "M") + ((i / (n - 1)) * W).toFixed(1) + " " + y(x).toFixed(1)).join("");
+    const c = lvl === "crit" ? "var(--crit)" : lvl === "warn" ? "var(--warn)" : lvl === "ok" ? "var(--ok)" : "var(--muted)";
+    return `<svg class="sp" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}L${W} ${H}L0 ${H}Z" fill="${c}" opacity=".12"/><path d="${d}" fill="none" stroke="${c}" stroke-width="1.4" vector-effect="non-scaling-stroke"/></svg>`;
   }
   function setStat(k, v, s, lvl) { STAT[k] = { v, s, lvl }; renderStrip(); }
   function fail(k, bad) { FAIL[k] = bad; }
@@ -114,7 +128,7 @@
           if (!m && p.t) { const min = Math.round((p.t - Date.now()) / 60000); m = min <= 0 ? "Now" : min + " min"; }
           return `<li><span class="hs">${esc(p.hs || destName(b))}</span><span class="m ${m === "Now" ? "now" : ""}">${esc(m)}</span></li>`;
         }).join("") : `<li><span class="muted">No predictions right now</span><span></span></li>`;
-      return `<div class="board"><div class="board-h"><b><span class="rt ${cls}"></span>${esc(b.label)}</b>
+      return `<div class="board ${cls}"><div class="board-h"><b><span class="rt ${cls}"></span>${esc(b.label)}</b>
         <button class="dir" data-dir="${i}" title="Switch direction">To ${esc(destName(b))} ⇄</button></div>
         <label class="muted" for="stop-${i}" style="font-size:11px;letter-spacing:.08em;text-transform:uppercase">Stop</label>
         <select id="stop-${i}" data-stop="${i}">${b.stops.map((s) => `<option value="${esc(s.id)}" ${s.id === b.stop ? "selected" : ""}>${esc(s.name)}</option>`).join("") || "<option>Loading…</option>"}</select>
@@ -191,15 +205,34 @@
     } catch (e) { out.err.push("air"); }
     return out;
   }
+  // simple condition icons from the forecast words
+  const WX = {
+    sun: '<circle cx="12" cy="12" r="4.2" fill="currentColor"/><g stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7"/></g>',
+    moon: '<path d="M15.5 3.5a8.5 8.5 0 1 0 5 13.8A7 7 0 0 1 15.5 3.5z" fill="currentColor"/>',
+    cloud: '<path d="M7 18.5h10a4 4 0 0 0 .4-8 5.5 5.5 0 0 0-10.6 1.4A3.3 3.3 0 0 0 7 18.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+    part: '<circle cx="8.5" cy="8.5" r="3.2" fill="currentColor"/><path d="M8.5 2.8v1.4M2.8 8.5h1.4M4.5 4.5l1 1M12.5 4.5l-1 1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M9 19.5h8.5a3.5 3.5 0 0 0 .3-7 4.8 4.8 0 0 0-9.2 1.2A2.9 2.9 0 0 0 9 19.5z" fill="var(--panel-2)" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
+    rain: '<path d="M7 15h10a4 4 0 0 0 .4-8 5.5 5.5 0 0 0-10.6 1.4A3.3 3.3 0 0 0 7 15z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8 18l-1 2.5M12 18l-1 2.5M16 18l-1 2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+    snow: '<path d="M7 14h10a4 4 0 0 0 .4-8 5.5 5.5 0 0 0-10.6 1.4A3.3 3.3 0 0 0 7 14z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><g fill="currentColor"><circle cx="8" cy="18" r="1.1"/><circle cx="12" cy="20" r="1.1"/><circle cx="16" cy="18" r="1.1"/></g>',
+    storm: '<path d="M7 14h10a4 4 0 0 0 .4-8 5.5 5.5 0 0 0-10.6 1.4A3.3 3.3 0 0 0 7 14z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M12.5 14.5 10 18.5h3l-1.5 3.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+    fog: '<path d="M4 9h16M3 13h18M5 17h14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
+    wind: '<path d="M3 9h11a2.5 2.5 0 1 0-2.5-2.5M3 13h15a2.5 2.5 0 1 1-2.5 2.5M3 17h8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>'
+  };
+  function wxIcon(txt, day = true) {
+    const t = String(txt || "").toLowerCase();
+    const k = /thunder|t-storm/.test(t) ? "storm" : /snow|sleet|flurr|ice/.test(t) ? "snow" : /rain|shower|drizzle/.test(t) ? "rain" : /fog|haze|mist|smoke/.test(t) ? "fog" : /wind|breezy|blustery/.test(t) ? "wind"
+      : /partly|mostly sunny|mostly clear|few clouds/.test(t) ? "part" : /cloud|overcast/.test(t) ? "cloud" : day ? "sun" : "moon";
+    return `<svg class="wx" viewBox="0 0 24 24" aria-hidden="true">${WX[k]}</svg>`;
+  }
   async function weatherTick() {
     const res = await Promise.all(C.places.map(placeWeather));
+    window.__pulseWx = res.map((r) => ({ id: r.p.id, name: r.p.name, now: r.now, alerts: r.alerts || [] })); document.dispatchEvent(new Event("pulse:stat"));
     $("#weather").innerHTML = res.map((r) => {
       const [cat, lvl] = aqiCat(r.aqi);
       const al = r.alerts && r.alerts.length ? r.alerts.map((a) => `<div style="margin-top:6px"><span class="tag ${/Warning/i.test(a.event) ? "crit" : "warn"}">${esc(a.event)}</span><span class="muted">${esc(a.headline || "")}</span></div>`).join("") : "";
       return `<div class="place"><h3>${esc(r.p.name)}</h3>
-        ${r.now ? `<div class="now"><span class="temp">${esc(r.now.temperature)}°${esc(r.now.temperatureUnit || "F")}</span><span>${esc(r.now.shortForecast)}</span><span class="muted">Wind ${esc(r.now.windSpeed)} ${esc(r.now.windDirection || "")}</span></div>` : `<div class="muted">Forecast unavailable right now.</div>`}
+        ${r.now ? `<div class="now">${wxIcon(r.now.shortForecast, r.now.isDaytime !== false)}<span class="temp">${esc(r.now.temperature)}°${esc(r.now.temperatureUnit || "F")}</span><span>${esc(r.now.shortForecast)}</span><span class="muted">Wind ${esc(r.now.windSpeed)} ${esc(r.now.windDirection || "")}</span></div>` : `<div class="muted">Forecast unavailable right now.</div>`}
         ${al}
-        ${r.periods.length ? `<div class="fc">${r.periods.map((pd) => `<div><span class="muted">${esc(pd.name)}</span><b>${esc(pd.temperature)}°</b>${esc(pd.shortForecast)}</div>`).join("")}</div>` : ""}
+        ${r.periods.length ? `<div class="fc">${r.periods.map((pd) => `<div><span class="muted">${esc(pd.name)}</span>${wxIcon(pd.shortForecast, pd.isDaytime !== false)}<b>${esc(pd.temperature)}°</b>${esc(pd.shortForecast)}</div>`).join("")}</div>` : ""}
         <div class="aqi">Air quality: ${r.aqi != null ? `<span class="tag ${lvl}">AQI ${Math.round(r.aqi)}</span>${esc(cat)} <span class="muted">· regional estimate</span>` : `<span class="muted">unavailable</span>`}</div></div>`;
     }).join("");
     const alertsKnown = res.filter((r) => r.alerts);
@@ -365,10 +398,9 @@
   }
 
   /* ---------- hourly history (Netlify collector) ---------- */
-  let PULSE = null;
   async function pulseTick() {
     try { PULSE = await getJSON("/api/pulse?days=7", 10000); } catch (e) { PULSE = PULSE || null; }
-    renderTrends();
+    renderTrends(); renderStrip();
   }
   function mini(rows, key, color, fmt) {
     const pts = rows.map((r) => ({ t: Date.parse(r.t), v: r[key] })).filter((p) => p.v != null && isFinite(p.v));
