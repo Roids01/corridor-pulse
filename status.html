@@ -66,17 +66,18 @@
   const GROUPS = [
     ["Here: Chelsea to Brigham Circle", [
       ["latest", 60, [["MBTA alerts", "Service alerts on corridor routes", /mbta/i], ["National Weather Service", "Watches and warnings", /nws/i], ["Open-Meteo", "Air quality", /aqi|open-meteo/i], ["GDELT", "Conflict headlines and volume", /gdelt/i], ["NOAA SWPC", "Space weather (Kp)", /kp/i], ["USGS", "Earthquakes M4.5+", /usgs/i]]],
-      ["local", 10, [["NOAA Tides and Currents", "Boston Harbor water level", /tide/i], ["Bluebikes", "Bikes and docks near the corridor", /bluebikes/i], ["OpenSky Network", "Planes around Logan", /opensky/i], ["USGS Water Services", "River and stream gauges", /usgs/i], ["City of Boston", "311 requests", /311/i]]],
+      ["local", 10, [["NOAA Tides and Currents", "Boston Harbor water level", /tide/i], ["Bluebikes", "Bikes and docks near the corridor", /bluebikes/i], ["OpenSky Network", "Planes around Logan", /opensky/i], ["USGS Water Services", "River and stream gauges", /usgs/i], ["City of Boston", "311 requests", /311/i], ["PurpleAir", "Neighborhood air sensors (needs a key)", /purpleair/i]]],
       ["econ", 1440, [["BLS", "Unemployment, prices and rents", /bls|HTTP/i], ["FRED", "Interest and mortgage rates", /fred/i]]],
       ["civic", 180, [["City of Chelsea", "Meetings and page changes (chelseama.gov)", /calendar|council|news|budget/i], ["Open States", "State legislators and bills (needs a key)", /open states/i]]],
-      ["brief", 1440, [["Anthropic (Claude)", "The morning brief (needs a key)", /./]]]
+      ["brief", 1440, [["Anthropic (Claude)", "The morning brief (needs a key)", /./]]],
+      ["digest", 10080, [["Weekly digest", "Sunday summary of the week", /./]]]
     ]],
     ["The world", [
       ["world", 15, [["GDELT GEO", "Conflict hotspots", /gdelt/i], ["GDACS", "Disaster alerts", /gdacs/i], ["IODA", "Internet outages", /ioda/i], ["adsb.lol", "Military aircraft", /adsb/i], ["U.S. State Department", "Travel advisories (every 3 h)", /state dept/i], ["FRED", "Markets (every 3 h)", /fred/i], ["CISA", "Exploited vulnerabilities (every 3 h)", /cisa/i]]]
     ]],
     ["Sea lanes", [
       ["shipping", 60, [["IMF PortWatch", "Chokepoint transits", /portwatch/i], ["FRED", "Oil, heating oil, jet fuel, gas prices", /fred/i], ["NGA", "Incidents at sea", /asam/i], ["GDELT", "Shipping headlines", /gdelt/i], ["NOAA NHC and NASA EONET", "Tropical storms", /nhc|eonet/i], ["Panama Canal Authority", "Gatun Lake level", /gatun/i]]],
-      ["ais-status", 15, [["aisstream.io", "Live ship positions", /./]]]
+      ["ais-status", 15, [["aisstream.io", "Live ship positions (or your Raspberry Pi)", /./]]]
     ]]
   ];
   function state(c, every) {
@@ -92,7 +93,7 @@
       cols.map(([key, every, srcs]) => { const c = S.collectors[key]; const [lvl] = state(c, every); if (lvl === "crit") late++;
         return srcs.map(([name, what, re]) => { total++; const err = c && c.errors ? c.errors.find((e) => re.test(e)) : null; const l = lvl === "off" ? "off" : err ? "warn" : lvl; if (l === "warn") bad++;
           const label = l === "ok" ? "Working" : l === "warn" ? "Not answering" : l === "crit" ? "Late" : "Waiting";
-          return `<tr><td><b>${esc(name)}</b>${err ? `<span class="err">${esc(err)}</span>` : ""}</td><td class="hide">${esc(what)}</td><td><span class="pill ${l}">${label}</span></td><td class="m">${c && c.t ? esc(ago(c.t)) : "—"}<br>every ${every >= 1440 ? "day" : every >= 60 ? every / 60 + " h" : every + " min"}</td></tr>`; }).join(""); }).join("") + "</tbody></table></div>").join("");
+          return `<tr><td><b>${esc(name)}</b>${err ? `<span class="err">${esc(err)}</span>` : ""}</td><td class="hide">${esc(what)}</td><td><span class="pill ${l}">${label}</span></td><td class="m">${c && c.t ? esc(ago(c.t)) : "—"}<br>every ${every >= 10080 ? "week" : every >= 1440 ? "day" : every >= 60 ? every / 60 + " h" : every + " min"}</td></tr>`; }).join(""); }).join("") + "</tbody></table></div>").join("");
     const lvl = late ? "crit" : bad ? "warn" : "ok";
     $("#overall").className = "overall " + lvl;
     $("#overall").innerHTML = lvl === "ok" ? `<b>All sources working</b><span>${total} sources · checked ${new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span>` : `<b>${late ? late + " collector" + (late > 1 ? "s" : "") + " late" : bad + " of " + total + " sources not answering"}</b><span>The other pages keep showing the last good values.</span>`;

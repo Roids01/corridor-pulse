@@ -51,15 +51,6 @@
     } catch (e) { el.innerHTML = '<p class="muted">Shipping data isn’t in yet. <a href="/shipping.html">Open Global Watch</a>.</p>'; }
   }
 
-  /* ---------- Morning brief ---------- */
-  async function briefTick() {
-    const el = $("#p-brief"); if (!el) return;
-    let B = null; try { B = (await getJSON("/api/brief")).brief; } catch (e) {}
-    if (!B || !B.text) { el.hidden = true; return; }
-    el.hidden = false; $("#brief-text").innerHTML = B.text.split(/\n\s*\n/).map((p) => `<p>${esc(p.trim())}</p>`).join("");
-    $("#u-brief").textContent = new Date(B.t).toLocaleString("en-US", { ...tz, weekday: "short", hour: "numeric", minute: "2-digit" }) + " · written by Claude from this site's data";
-  }
-
   /* ---------- What changed ---------- */
   async function changesTick() {
     const el = $("#changes"); if (!el) return;
@@ -75,7 +66,9 @@
   }
 
   /* ---------- Corridor right now ---------- */
-  const show = { mbta: true, bikes: true, planes: true, water: true, b311: true };
+  const show = { mbta: true, bikes: true, planes: true, water: true, b311: true, air: true };
+  const AQC = (a) => (a == null ? "#7f8ea0" : a <= 50 ? "#4cc38a" : a <= 100 ? "#f2c14a" : a <= 150 ? "#f28c3a" : a <= 200 ? "#ff5c62" : "#b04cd8");
+  const AQT = (a) => (a <= 50 ? "Good" : a <= 100 ? "Moderate" : a <= 150 ? "Unhealthy for sensitive groups" : a <= 200 ? "Unhealthy" : "Very unhealthy");
   let map = null; const L_ = {};
   function initMap() {
     if (!window.L || !$("#cmap")) return;
@@ -128,6 +121,9 @@
       cards.push(`<div class="ccard"><h3>Boston Harbor tide <small>NOAA · ${esc(ago(T.t))}</small></h3><div class="big">${T.ft != null ? T.ft.toFixed(1) : "—"} <small>ft ${esc(T.trend || "")}</small> ${fl}</div>
         ${spark(T.pts, [{ v: T.stages.minor, c: css("--warn") }])}<p>${nh}</p><p>Minor flooding starts around ${T.stages.minor} ft on this gauge.</p></div>`);
     }
+    const AR = D.air;
+    if (AR) cards.push(`<div class="ccard"><h3>Neighborhood air <small>PurpleAir · ${esc(ago(D.airAt))}</small></h3><div class="big" style="color:${AQC(AR.median)}">${AR.median} <small>median AQI · ${esc(AQT(AR.median))}</small></div>
+      <p>${AR.n} outdoor sensors. Highest: ${AR.max} at ${esc(AR.worst)}. Sensor readings run a little high next to official monitors.</p></div>`);
     const B = D.bikes;
     if (B) {
       const nm = { chelsea: "Chelsea", maverick: "Maverick", downtown: "Downtown", lma: "Brigham Circle / LMA" };
@@ -145,7 +141,8 @@
     $("#u-local").textContent = "Updated " + ago(D.t) + (D.errors && D.errors.length ? " · " + D.errors.length + " source" + (D.errors.length > 1 ? "s" : "") + " unavailable" : "");
 
     if (!map) return;
-    for (const k of ["bikes", "planes", "water", "b311"]) L_[k].clearLayers();
+    for (const k of ["bikes", "planes", "water", "b311", "air"]) L_[k].clearLayers();
+    for (const x of (AR && AR.sensors) || []) L.circleMarker([x.lat, x.lon], { radius: 6, color: "#0b1016", weight: 1, fillColor: AQC(x.aqi), fillOpacity: .85 }).bindTooltip(esc(x.name) + `: AQI ${x.aqi} (PM2.5 ${x.pm})`).addTo(L_.air);
     for (const s of (B && B.stations) || []) {
       const col = s.bikes === 0 ? css("--crit") : s.bikes < 3 ? css("--warn") : css("--ok");
       L.circleMarker([s.lat, s.lon], { radius: 4 + Math.min(5, s.bikes / 3), color: col, weight: 1.5, fillOpacity: .5 }).bindTooltip(esc(s.name) + `: ${s.bikes} bikes (${s.ebikes} e-bikes), ${s.docks} docks`).addTo(L_.bikes);
@@ -160,7 +157,6 @@
   }
 
   { const mb = $("#changes-more"); if (mb) mb.addEventListener("click", () => { const on = $("#changes").classList.toggle("all"); mb.textContent = on ? "Show fewer" : "Show all changes"; }); }
-  briefTick(); setInterval(briefTick, 30 * 6e4);
   initMap();
   seaTick(); setInterval(seaTick, 300000);
   changesTick(); setInterval(changesTick, 120000);

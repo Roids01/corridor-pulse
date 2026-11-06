@@ -1,0 +1,15 @@
+# systemd service for the ship streamer. Install: see pi/README.md.
+[Unit]
+Description=Corridor Pulse live ship stream (aisstream.io)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/home/pi/corridor-pulse
+ExecStart=/usr/bin/node pi/ais-stream.mjs
+Restart=always
+RestartSec=10
+User=pi
+
+[Install]
+WantedBy=multi-user.target

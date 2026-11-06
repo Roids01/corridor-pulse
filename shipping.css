@@ -13,6 +13,8 @@ code{font-family:var(--mono);font-size:.92em;color:var(--ink)}
 .chip:hover{border-color:var(--cyan)}
 .chip[data-l][aria-pressed="false"]{opacity:.42}
 .chip.act{border-radius:4px;padding:5px 11px}
+.acts{display:inline-flex;gap:6px;flex:none}
+.chip.act[aria-pressed]{opacity:1}
 .chip#tour[aria-pressed="true"]{border-color:var(--amber);color:var(--amber)}
 .sw{width:9px;height:9px;border-radius:50%;display:inline-block}
 .sw.inc{background:var(--crit);border-radius:1px;transform:rotate(45deg)}

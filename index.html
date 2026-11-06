@@ -41,7 +41,7 @@
 
 <main class="grid">
   <section class="panel span-12 brief" id="p-brief" hidden>
-    <div class="ph"><h2>Morning brief</h2><span class="upd" id="u-brief"></span></div>
+    <div class="ph"><h2 id="brief-h">Morning brief</h2><span class="seg" role="group" aria-label="Brief or weekly digest"><button data-brief="day" aria-pressed="true">Today</button><button data-brief="week" aria-pressed="false">This week</button></span><span class="upd" id="u-brief"></span></div>
     <div class="brief-text" id="brief-text"></div>
   </section>
 
@@ -58,7 +58,9 @@
     <div class="ph"><h2>Commute</h2><span class="upd" id="u-transit"></span></div>
     <div class="boards" id="boards"></div>
     <h3 class="subh">Service alerts</h3>
-    <ul class="alerts" id="transit-alerts"><li class="muted">Loading…</li></ul>
+    <ul class="alerts" id="transit-alerts"><li class="skel-li"><span class="skel"></span></li><li class="skel-li"><span class="skel short"></span></li></ul>
+    <h3 class="subh">Elevators and escalators <span class="pill ok" id="u-elev"></span></h3>
+    <ul class="alerts" id="elevators"><li class="skel-li"><span class="skel short"></span></li></ul>
   </section>
 
   <section class="panel span-4" id="p-weather">
@@ -76,6 +78,7 @@
           <button class="chip" data-cl="planes" aria-pressed="true"><i class="sw" style="background:var(--amber)"></i>Planes</button>
           <button class="chip" data-cl="water" aria-pressed="true"><i class="sw" style="background:var(--cyan)"></i>Tide and rivers</button>
           <button class="chip" data-cl="b311" aria-pressed="true"><i class="sw" style="background:#c79bff"></i>Boston 311</button>
+          <button class="chip" data-cl="air" aria-pressed="true"><i class="sw" style="background:#4cc38a;box-shadow:0 0 0 2px #f2c14a"></i>Air sensors</button>
         </div>
         <div id="cmap" role="img" aria-label="Map of Chelsea to Brigham Circle with live MBTA vehicles, Bluebikes, planes, tide and river gauges, and recent 311 requests"></div>
       </div>

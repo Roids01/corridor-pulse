@@ -63,3 +63,42 @@ export async function writeBrief(fetchFn, facts, env = process.env) {
   const text = parseBriefResponse(JSON.parse(txt));
   return text ? { text, model: body.model } : { error: "empty reply" };
 }
+
+// ---------- The weekly digest (Sundays) ----------
+const KIND_NAME = { weather: "weather alerts", transit: "MBTA disruptions", air: "air quality", quake: "big earthquakes", space: "geomagnetic storms", conflict: "conflict reporting", shipping: "chokepoint changes", energy: "oil moves", sea: "incidents at sea", storm: "tropical storms", water: "Panama water", tide: "flood tides", river: "rising rivers", disaster: "disaster alerts", advisory: "travel advisory changes", internet: "internet outages", markets: "market stress", convergence: "convergences", city: "Chelsea city updates" };
+export function weekFacts({ changes, daily, world, shipping }, now = Date.now()) {
+  const wk = (changes || []).filter((e) => now - Date.parse(e.t) < 7 * 864e5);
+  const L = ["THE LAST SEVEN DAYS: " + wk.length + " notable changes."];
+  const by = {}; for (const e of wk) by[e.kind] = (by[e.kind] || 0) + 1;
+  if (wk.length) L.push("- By kind: " + Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${KIND_NAME[k] || k} ${n}`).join(", "));
+  for (const e of wk.filter((e) => e.sev === "crit").slice(0, 12)) L.push(`- [critical] ${e.title}${e.detail ? " (" + e.detail + ")" : ""}`);
+  for (const e of wk.filter((e) => e.sev === "warn").slice(0, 12)) L.push(`- ${e.title}`);
+  const d = (daily || []).slice(-8);
+  const first = d[0], last = d[d.length - 1];
+  const delta = (k, nm, dp = 1) => (first && last && first[k] != null && last[k] != null ? `${nm} ${first[k].toFixed(dp)} to ${last[k].toFixed(dp)}` : null);
+  const moves = [delta("brent", "Brent $", 0), delta("vix", "VIX"), delta("risk", "top country risk", 0)].filter(Boolean);
+  if (moves.length) L.push("- Over the week: " + moves.join("; "));
+  if (world && world.risk) L.push("- Highest risk now: " + world.risk.slice(0, 5).map((c) => `${c.country} ${c.score}`).join(", "));
+  if (shipping && shipping.traffic) { const off = Object.entries(shipping.traffic).filter(([, v]) => v && v.status !== "normal").map(([k, v]) => k + " " + v.status); L.push("- Chokepoints not normal: " + (off.length ? off.join(", ") : "none")); }
+  return L.join("\n");
+}
+export const SYSTEM_WEEK = SYSTEM.replace("the morning brief", "the weekly digest").replace("Three short paragraphs, 120 to 170 words in all: first what matters in Chelsea and Boston today, then the world, then markets and the sea lanes.", "Three short paragraphs, 150 to 220 words in all: what happened in Chelsea and Boston this week, then the world, then markets and the sea lanes, noting what changed over the week.");
+// Without an AI key, a plain digest built from the counts and the critical items.
+export function computedDigest(facts) {
+  const lines = facts.split("\n");
+  const head = lines[0].replace("THE LAST SEVEN DAYS: ", "This week: ").replace(/\.$/, "");
+  const kinds = (lines.find((l) => l.startsWith("- By kind: ")) || "").replace("- By kind: ", "");
+  const crit = lines.filter((l) => l.startsWith("- [critical] ")).map((l) => l.replace("- [critical] ", "")).slice(0, 5);
+  const moves = (lines.find((l) => l.startsWith("- Over the week: ")) || "").replace("- Over the week: ", "");
+  return [head + (kinds ? " (" + kinds + ")." : "."), crit.length ? "Most serious: " + crit.join("; ") + "." : "Nothing critical was recorded.", moves ? "Over the week: " + moves + "." : ""].filter(Boolean).join("\n\n");
+}
+export async function writeDigest(fetchFn, facts, env = process.env) {
+  if (!env.ANTHROPIC_API_KEY) return { text: computedDigest(facts), model: null };
+  const body = { ...briefRequest(facts, env.BRIEF_MODEL || DEFAULT_MODEL), system: SYSTEM_WEEK, max_tokens: 650 };
+  body.messages = [{ role: "user", content: "This week's facts:\n\n" + facts + "\n\nWrite the digest." }];
+  try {
+    const r = await fetchFn("https://api.anthropic.com/v1/messages", { method: "POST", signal: AbortSignal.timeout(25000), headers: { "content-type": "application/json", "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" }, body: JSON.stringify(body) });
+    const txt = await r.text(); const text = r.ok ? parseBriefResponse(JSON.parse(txt)) : null;
+    return text ? { text, model: body.model } : { text: computedDigest(facts), model: null, error: r.ok ? "empty reply" : "HTTP " + r.status };
+  } catch (e) { return { text: computedDigest(facts), model: null, error: String(e.message || e) }; }
+}

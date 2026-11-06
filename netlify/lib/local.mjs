@@ -109,6 +109,27 @@ export async function fetch311(fetchFn, now = Date.now()) {
   return { byHood, corridor: byHood.filter((h) => CORRIDOR_HOODS.some((c) => h.k.includes(c))), types: parseCounts(types, "SRType").slice(0, 10), recent: parse311Recent(recent) };
 }
 
+// ---------- Neighborhood air sensors (PurpleAir, free key) ----------
+// Outdoor sensors from Chelsea and East Boston to the Longwood Medical Area. Readings are the sensors' own
+// 10-minute PM2.5 averages turned into the EPA's air quality index; they aren't humidity-corrected, so they run a little high.
+export const PURPLE = "https://api.purpleair.com/v1/sensors?fields=name,latitude,longitude,pm2.5_10minute,last_seen&location_type=0&max_age=3600&nwlng=-71.14&nwlat=42.42&selng=-70.98&selat=42.32";
+const BP = [[0, 9, 0, 50], [9.1, 35.4, 51, 100], [35.5, 55.4, 101, 150], [55.5, 125.4, 151, 200], [125.5, 225.4, 201, 300], [225.5, 500, 301, 500]];
+export function pmToAqi(pm) {
+  if (pm == null || !isFinite(pm) || pm < 0) return null;
+  const c = Math.floor(pm * 10) / 10;
+  const b = BP.find(([lo, hi]) => c >= lo && c <= hi) || BP[BP.length - 1];
+  return Math.round(((b[3] - b[2]) / (b[1] - b[0])) * (Math.min(c, b[1]) - b[0]) + b[2]);
+}
+export function parsePurple(j) {
+  const f = (j && j.fields) || [], ix = (k) => f.indexOf(k);
+  const iN = ix("name"), iLa = ix("latitude"), iLo = ix("longitude"), iPm = ix("pm2.5_10minute");
+  const out = ((j && j.data) || []).filter((r) => r[iLa] != null && r[iLo] != null).map((r) => ({ name: String(r[iN] || "Sensor").slice(0, 40), lat: +r[iLa], lon: +r[iLo], pm: r[iPm] != null ? Math.round(+r[iPm] * 10) / 10 : null }))
+    .filter((x) => isFinite(x.lat) && isFinite(x.lon) && x.pm != null && x.pm < 500).map((x) => ({ ...x, aqi: pmToAqi(x.pm) }));
+  if (!out.length) return null;
+  const a = out.map((x) => x.aqi).sort((p, q) => p - q);
+  return { sensors: out.slice(0, 80), n: out.length, median: a[Math.floor(a.length / 2)], max: a[a.length - 1], worst: out.slice().sort((p, q) => q.aqi - p.aqi)[0].name };
+}
+
 const settle = async (p) => { try { return { ok: true, v: await p }; } catch (e) { return { ok: false, err: String(e.message || e) }; } };
 async function openskyToken(fetchFn, id, secret) {
   const r = await fetchFn(OPENSKY_TOKEN, { method: "POST", signal: AbortSignal.timeout(8000), headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ grant_type: "client_credentials", client_id: id, client_secret: secret }).toString() });
@@ -120,16 +141,19 @@ async function openskyToken(fetchFn, id, secret) {
 export async function collectLocal(fetchFn, prev = null, env = {}, now = Date.now()) {
   const errors = [];
   const need311 = !prev || !prev.b311 || now - Date.parse(prev.b311At || 0) > 30 * 6e4;
+  // PurpleAir charges points per call, so read the sensors every 30 minutes
+  const needAir = !!env.PURPLEAIR_API_KEY && (!prev || !prev.airAt || now - Date.parse(prev.airAt) > 30 * 6e4);
   let skyHeaders = {};
   if (env.OPENSKY_CLIENT_ID && env.OPENSKY_CLIENT_SECRET) { const tk = await settle(openskyToken(fetchFn, env.OPENSKY_CLIENT_ID, env.OPENSKY_CLIENT_SECRET)); if (tk.ok && tk.v) skyHeaders = { Authorization: "Bearer " + tk.v }; else errors.push("opensky token: " + tk.err); }
-  const [obs, pred, info, status, sky, gauges, b311] = await Promise.all([
+  const [obs, pred, info, status, sky, gauges, b311, pa] = await Promise.all([
     settle(getJSON(fetchFn, CO + "&product=water_level&range=24", 10000)),
     settle(getJSON(fetchFn, CO + "&product=predictions&interval=hilo&begin_date=" + ymd(now - 864e5) + "&range=72", 10000)),
     settle(getJSON(fetchFn, GBFS + "station_information.json", 10000)),
     settle(getJSON(fetchFn, GBFS + "station_status.json", 10000)),
     settle(getJSON(fetchFn, OPENSKY, 10000, skyHeaders)),
     settle(getJSON(fetchFn, USGS, 12000)),
-    need311 ? settle(fetch311(fetchFn, now)) : Promise.resolve({ ok: true, v: null })
+    need311 ? settle(fetch311(fetchFn, now)) : Promise.resolve({ ok: true, v: null }),
+    needAir ? settle(getJSON(fetchFn, PURPLE, 12000, { "X-API-Key": env.PURPLEAIR_API_KEY })) : Promise.resolve({ ok: true, v: null })
   ]);
   const keep = (ok, f, name, old) => { try { const v = ok(); if (v != null) return v; } catch (e) { errors.push(name + ": " + (e.message || e)); } return old ?? null; };
   const tide = keep(() => { if (!obs.ok && !pred.ok) throw new Error(obs.err); return parseTide(obs.ok ? obs.v : null, pred.ok ? pred.v : null, now); }, null, "tide", prev && prev.tide);
@@ -138,5 +162,7 @@ export async function collectLocal(fetchFn, prev = null, env = {}, now = Date.no
   const rivers = keep(() => { if (!gauges.ok) throw new Error(gauges.err); return parseGauges(gauges.v); }, null, "usgs", prev && prev.rivers);
   let b = prev && prev.b311, bAt = prev && prev.b311At;
   if (need311) { if (b311.ok && b311.v) { b = b311.v; bAt = new Date(now).toISOString(); } else if (!b311.ok) errors.push("boston 311: " + b311.err); }
-  return { t: new Date(now).toISOString(), tide, bikes, planes, rivers, b311: b || null, b311At: bAt || null, errors };
+  let air = (prev && prev.air) || null, airAt = (prev && prev.airAt) || null;
+  if (needAir) { if (pa.ok && pa.v) { const x = parsePurple(pa.v); if (x) { air = x; airAt = new Date(now).toISOString(); } else errors.push("purpleair: empty"); } else if (!pa.ok) errors.push("purpleair: " + pa.err); }
+  return { t: new Date(now).toISOString(), tide, bikes, planes, rivers, b311: b || null, b311At: bAt || null, air, airAt, errors };
 }

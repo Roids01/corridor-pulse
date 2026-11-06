@@ -100,21 +100,31 @@
     try {
       const j = await getJSON(mb("/predictions", {
         "filter[stop]": b.stop, "filter[route]": b.route, "filter[direction_id]": b.direction,
-        sort: "departure_time", include: "trip", "page[limit]": 6,
-        "fields[prediction]": "arrival_time,departure_time,status", "fields[trip]": "headsign"
+        sort: "departure_time", include: "trip,vehicle", "page[limit]": 6,
+        "fields[prediction]": "arrival_time,departure_time,status", "fields[trip]": "headsign", "fields[vehicle]": "occupancy_status,carriages"
       }));
       const trips = {};
-      (j.included || []).forEach((i) => { if (i.type === "trip") trips[i.id] = (i.attributes || {}).headsign; });
+      const occ = {};
+      (j.included || []).forEach((i) => { if (i.type === "trip") trips[i.id] = (i.attributes || {}).headsign; if (i.type === "vehicle") occ[i.id] = crowdOf(i.attributes || {}); });
       const now = Date.now();
       b.preds = (j.data || []).map((p) => {
         const a = p.attributes || {};
         const t = a.departure_time || a.arrival_time;
         const tripId = p.relationships && p.relationships.trip && p.relationships.trip.data && p.relationships.trip.data.id;
-        return { t: t ? Date.parse(t) : null, status: a.status, hs: trips[tripId] || "" };
+        const vehId = p.relationships && p.relationships.vehicle && p.relationships.vehicle.data && p.relationships.vehicle.data.id;
+        return { t: t ? Date.parse(t) : null, status: a.status, hs: trips[tripId] || "", crowd: vehId ? occ[vehId] : null };
       }).filter((p) => p.status || (p.t && p.t > now - 30000)).slice(0, 4);
       b.err = null;
     } catch (e) { b.err = "predictions"; }
   }
+  // how full a vehicle is, from the MBTA's occupancy reports (buses and some trains report it; 1 = seats, 2 = standing, 3 = full)
+  const OCC = { MANY_SEATS_AVAILABLE: 1, FEW_SEATS_AVAILABLE: 1, STANDING_ROOM_ONLY: 2, CRUSHED_STANDING_ROOM_ONLY: 3, FULL: 3, NOT_ACCEPTING_PASSENGERS: 3 };
+  function crowdOf(v) {
+    const levels = [OCC[v.occupancy_status]].concat((v.carriages || []).map((c) => OCC[c.occupancy_status])).filter(Boolean);
+    return levels.length ? Math.max(...levels) : null;
+  }
+  const CROWD_TXT = { 1: "Seats available", 2: "Standing room", 3: "Very full" };
+  const crowdIcon = (c) => (c ? `<span class="crowd c${c}" title="${CROWD_TXT[c]}" aria-label="${CROWD_TXT[c]}"><i></i><i></i><i></i></span>` : "");
   function destName(b) {
     const r = routeInfo[b.route];
     return r && r.direction_destinations ? r.direction_destinations[b.direction] : (b.direction ? "Inbound" : "Outbound");
@@ -126,7 +136,7 @@
         : b.preds.length ? b.preds.map((p) => {
           let m = p.status || "";
           if (!m && p.t) { const min = Math.round((p.t - Date.now()) / 60000); m = min <= 0 ? "Now" : min + " min"; }
-          return `<li><span class="hs">${esc(p.hs || destName(b))}</span><span class="m ${m === "Now" ? "now" : ""}">${esc(m)}</span></li>`;
+          return `<li><span class="hs">${esc(p.hs || destName(b))}${crowdIcon(p.crowd)}</span><span class="m ${m === "Now" ? "now" : ""}">${esc(m)}</span></li>`;
         }).join("") : `<li><span class="muted">No predictions right now</span><span></span></li>`;
       return `<div class="board ${cls}"><div class="board-h"><b><span class="rt ${cls}"></span>${esc(b.label)}</b>
         <button class="dir" data-dir="${i}" title="Switch direction">To ${esc(destName(b))} ⇄</button></div>
@@ -154,6 +164,19 @@
 
   const MINOR = ["ELEVATOR_CLOSURE", "ESCALATOR_CLOSURE", "ACCESS_ISSUE", "PARKING_CLOSURE", "PARKING_ISSUE", "FACILITY_ISSUE", "BIKE_ISSUE", "AMBER_ALERT", "POLICE_ACTION", "SUMMARY", "EXTRA_SERVICE", "SCHEDULE_CHANGE", "SERVICE_CHANGE", "STOP_MOVE", "STOP_MOVED", "TRACK_CHANGE", "CANCELLATION", "OTHER_EFFECT"];
   const SEVERE = ["SUSPENSION", "SHUTTLE", "NO_SERVICE", "STATION_CLOSURE", "STOP_CLOSURE"];
+  // elevators and escalators out at stations on the corridor (from the MBTA's accessibility alerts)
+  const STATIONS = ["place-chels", "place-aport", "place-mvbcl", "place-wimnl", "place-orhte", "place-bomnl", "place-aqucl", "place-state", "place-gover", "place-haecl", "place-pktrm", "place-boyls", "place-armnl", "place-coecl", "place-hymnl", "place-prmnl", "place-symcl", "place-nuniv", "place-mfa", "place-lngmd", "place-brmnl"];
+  async function elevatorsTick() {
+    const el = $("#elevators"); if (!el) return;
+    try {
+      const j = await getJSON(mb("/alerts", { "filter[stop]": STATIONS.join(","), "filter[effect]": "ELEVATOR_CLOSURE,ESCALATOR_CLOSURE", "filter[datetime]": "NOW", "fields[alert]": "short_header,header,effect,informed_entity" }));
+      const list = (j.data || []).map((a) => { const x = a.attributes || {}; return { elev: x.effect === "ELEVATOR_CLOSURE", text: x.short_header || x.header || "" }; }).sort((a, b) => b.elev - a.elev);
+      const ne = list.filter((a) => a.elev).length;
+      $("#u-elev").textContent = ne ? ne + " elevator" + (ne > 1 ? "s" : "") + " out" : "All elevators working";
+      $("#u-elev").className = "pill " + (ne ? "warn" : "ok");
+      el.innerHTML = list.length ? list.slice(0, 6).map((a) => `<li><div><span class="tag ${a.elev ? "warn" : "info"}">${a.elev ? "elevator" : "escalator"}</span></div><div>${esc(a.text)}</div></li>`).join("") + (list.length > 6 ? `<li class="muted">+ ${list.length - 6} more</li>` : "") : `<li class="muted">No elevator or escalator outages at corridor stations.</li>`;
+    } catch (e) { el.innerHTML = `<li class="muted">Can't load accessibility alerts right now.</li>`; }
+  }
   async function alertsTick() {
     try {
       const j = await getJSON(mb("/alerts", { "filter[route]": C.mbta.alertRoutes.join(","), "filter[datetime]": "NOW", "fields[alert]": "header,short_header,effect,severity,informed_entity,lifecycle" }));
@@ -193,7 +216,9 @@
       if (!pts) { const j = await getJSON(`${NWS}/points/${p.lat.toFixed(4)},${p.lon.toFixed(4)}`); pts = { f: j.properties.forecast, h: j.properties.forecastHourly }; store.set("cp-nws-" + p.id, pts); }
       const [f, h] = await Promise.all([getJSON(pts.f), getJSON(pts.h)]);
       out.periods = ((f.properties || {}).periods || []).slice(0, 3);
-      out.now = ((h.properties || {}).periods || [])[0] || null;
+      const hp = (h.properties || {}).periods || [];
+      out.now = hp[0] || null;
+      out.hours = hp.slice(0, 12).map((x) => ({ t: Date.parse(x.startTime), temp: x.temperature, rain: x.probabilityOfPrecipitation && x.probabilityOfPrecipitation.value != null ? x.probabilityOfPrecipitation.value : null, day: x.isDaytime !== false, sky: x.shortForecast }));
     } catch (e) { out.err.push("forecast"); store.set("cp-nws-" + p.id, null); }
     try {
       const a = await getJSON(`${NWS}/alerts/active?point=${p.lat.toFixed(4)},${p.lon.toFixed(4)}`);
@@ -223,6 +248,19 @@
       : /partly|mostly sunny|mostly clear|few clouds/.test(t) ? "part" : /cloud|overcast/.test(t) ? "cloud" : day ? "sun" : "moon";
     return `<svg class="wx" viewBox="0 0 24 24" aria-hidden="true">${WX[k]}</svg>`;
   }
+  // the next 12 hours: temperature line over rain-chance bars
+  function hoursStrip(H) {
+    if (!H || H.length < 4) return "";
+    const W = 360, Hh = 64, n = H.length, xs = (i) => 10 + (i * (W - 20)) / (n - 1);
+    const temps = H.map((h) => h.temp), lo = Math.min(...temps) - 2, hi = Math.max(...temps) + 2, y = (v) => 8 + (1 - (v - lo) / (hi - lo || 1)) * 30;
+    const bars = H.map((h, i) => (h.rain ? `<rect x="${(xs(i) - 7).toFixed(1)}" y="${(60 - h.rain * 0.18).toFixed(1)}" width="14" height="${(h.rain * 0.18).toFixed(1)}" rx="2" class="rain"/>` : "")).join("");
+    const line = H.map((h, i) => (i ? "L" : "M") + xs(i).toFixed(1) + " " + y(h.temp).toFixed(1)).join("");
+    const lbl = H.map((h, i) => (i % 3 === 0 ? `<text x="${xs(i).toFixed(1)}" y="${(y(h.temp) - 4).toFixed(1)}" text-anchor="middle" class="tt">${h.temp}°</text>` : "")).join("");
+    const hrs = H.map((h, i) => (i % 3 === 0 ? `<span style="left:${((xs(i) / W) * 100).toFixed(1)}%">${new Date(h.t).toLocaleTimeString("en-US", { hour: "numeric", timeZone: "America/New_York" }).replace(" ", "").toLowerCase()}</span>` : "")).join("");
+    const maxRain = Math.max(...H.map((h) => h.rain || 0));
+    return `<div class="hrs"><svg viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" aria-hidden="true">${bars}<path d="${line}" class="tl"/>${lbl}</svg><div class="hx">${hrs}</div>
+      <div class="hn">Next 12 hours: ${Math.min(...temps)}° to ${Math.max(...temps)}°${maxRain ? ", rain chance up to " + maxRain + "%" : ", dry"}</div></div>`;
+  }
   async function weatherTick() {
     const res = await Promise.all(C.places.map(placeWeather));
     window.__pulseWx = res.map((r) => ({ id: r.p.id, name: r.p.name, now: r.now, alerts: r.alerts || [] })); document.dispatchEvent(new Event("pulse:stat"));
@@ -232,6 +270,7 @@
       return `<div class="place"><h3>${esc(r.p.name)}</h3>
         ${r.now ? `<div class="now">${wxIcon(r.now.shortForecast, r.now.isDaytime !== false)}<span class="temp">${esc(r.now.temperature)}°${esc(r.now.temperatureUnit || "F")}</span><span>${esc(r.now.shortForecast)}</span><span class="muted">Wind ${esc(r.now.windSpeed)} ${esc(r.now.windDirection || "")}</span></div>` : `<div class="muted">Forecast unavailable right now.</div>`}
         ${al}
+        ${hoursStrip(r.hours)}
         ${r.periods.length ? `<div class="fc">${r.periods.map((pd) => `<div><span class="muted">${esc(pd.name)}</span>${wxIcon(pd.shortForecast, pd.isDaytime !== false)}<b>${esc(pd.temperature)}°</b>${esc(pd.shortForecast)}</div>`).join("")}</div>` : ""}
         <div class="aqi">Air quality: ${r.aqi != null ? `<span class="tag ${lvl}">AQI ${Math.round(r.aqi)}</span>${esc(cat)} <span class="muted">· regional estimate</span>` : `<span class="muted">unavailable</span>`}</div></div>`;
     }).join("");
@@ -458,6 +497,7 @@
     renderBoards();
     loop(transitTick, C.refresh.transit);
     loop(alertsTick, 60);
+    loop(elevatorsTick, 300);
   }
   renderStrip();
   loop(clocks, 1);

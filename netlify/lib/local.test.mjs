@@ -1,7 +1,7 @@
 // Run with: npm test
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseTide, parseBikes, parsePlanes, parseGauges, parseCounts, parse311Recent, collectLocal, floodLevel } from "./local.mjs";
+import { parseTide, parseBikes, parsePlanes, parseGauges, parseCounts, parse311Recent, collectLocal, floodLevel, pmToAqi, parsePurple } from "./local.mjs";
 
 test("tide reads the latest level, trend and the next flood-stage high", () => {
   const now = Date.parse("2026-11-06T12:00:00Z");
@@ -57,4 +57,16 @@ test("collectLocal survives every source failing and keeps old values", async ()
   assert.equal(s.tide.ft, 5);
   assert.ok(s.b311);
   assert.ok(s.errors.length >= 4);
+});
+
+test("PurpleAir PM2.5 turns into the EPA index", () => {
+  assert.equal(pmToAqi(0), 0);
+  assert.equal(pmToAqi(9), 50);
+  assert.equal(pmToAqi(35.4), 100);
+  assert.equal(pmToAqi(12), 56); // 2024 EPA breakpoints
+  assert.equal(pmToAqi(null), null);
+  const p = parsePurple({ fields: ["sensor_index", "name", "latitude", "longitude", "pm2.5_10minute"], data: [[1, "Bellingham Sq", 42.39, -71.03, 6.2], [2, "Route 1", 42.40, -71.04, 21.5], [3, "bad", null, null, 4]] });
+  assert.equal(p.n, 2);
+  assert.equal(p.worst, "Route 1");
+  assert.equal(p.max, pmToAqi(21.5));
 });

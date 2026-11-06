@@ -22,4 +22,69 @@
     const cur = re && re.test(here);
     return `<a href="${href}"${cur ? ' aria-current="page"' : ""}${/^https?:/.test(href) ? ' target="_blank" rel="noopener"' : ""}>${label}</a>`;
   }).join(" ");
+
+  // The morning brief and weekly digest panel (home page and Global Watch)
+  const panel = document.getElementById("p-brief");
+  if (panel) {
+    let B = null, which = "day";
+    try { which = localStorage.getItem("cp-brief") || "day"; } catch (e) {}
+    const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const render = () => {
+      const day = B && B.brief && B.brief.text ? B.brief : null, week = B && B.digest && B.digest.text ? B.digest : null;
+      if (!day && !week) { panel.hidden = true; return; }
+      if (which === "week" && !week) which = "day"; if (which === "day" && !day) which = "week";
+      const x = which === "week" ? week : day;
+      panel.hidden = false;
+      panel.querySelectorAll("[data-brief]").forEach((b) => { b.setAttribute("aria-pressed", b.dataset.brief === which); b.disabled = b.dataset.brief === "week" ? !week : !day; });
+      document.getElementById("brief-h").textContent = which === "week" ? "Your week" : "Morning brief";
+      document.getElementById("brief-text").innerHTML = x.text.split(/\n\s*\n/).map((p) => `<p>${esc(p.trim())}</p>`).join("");
+      document.getElementById("u-brief").textContent = new Date(x.t).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: which === "week" ? "short" : undefined, day: which === "week" ? "numeric" : undefined, hour: "numeric", minute: "2-digit" }) + (x.model ? " · written by Claude from this site's data" : " · from this site's data");
+    };
+    panel.addEventListener("click", (e) => { const b = e.target.closest("[data-brief]"); if (!b || b.disabled) return; which = b.dataset.brief; try { localStorage.setItem("cp-brief", which); } catch (err) {} render(); });
+    const load = () => fetch("/api/brief").then((r) => (r.ok ? r.json() : null)).catch(() => null).then((j) => { if (j) { B = j; render(); } });
+    load(); setInterval(load, 30 * 6e4);
+  }
+
+  // ---- Wall mode (?wall): full-screen rotation for a TV or the Pi ----
+  const PAGES = [["/", 75], ["/shipping.html", 150], ["/civic.html", 45]];
+  const isWall = /[?&]wall\b/.test(location.search);
+  const pageIx = PAGES.findIndex(([p]) => (p === "/" ? /^\/(index\.html)?$/.test(location.pathname) : location.pathname === p));
+  function leaveWall() { location.href = location.pathname + location.hash; }
+  if (isWall) {
+    document.documentElement.classList.add("wall");
+    const dwell = (PAGES[pageIx] || PAGES[0])[1] * 1000, next = PAGES[((pageIx < 0 ? 0 : pageIx) + 1) % PAGES.length][0];
+    const t0 = Date.now();
+    const tag = document.createElement("div"); tag.className = "wall-tag"; document.body.appendChild(tag);
+    const names = { "/": "Live dashboard", "/shipping.html": "Global Watch", "/civic.html": "Civic guide" };
+    setInterval(() => { const left = Math.max(0, Math.round((dwell - (Date.now() - t0)) / 1000)); tag.textContent = `Wall mode · ${names[next]} in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")} · Esc to leave`; }, 1000);
+    // walk down the page section by section, then move on
+    const secs = [...document.querySelectorAll("main > section:not([hidden]), main > .live, main > .glance")].filter((x) => x.offsetHeight > 0);
+    if (secs.length > 1 && pageIx !== 1) { let i = 0; const step = Math.max(8000, (dwell - 4000) / secs.length); setInterval(() => { i = (i + 1) % secs.length; secs[i].scrollIntoView({ behavior: "smooth", block: "start" }); }, step); }
+    setTimeout(() => { location.href = next + "?wall"; }, dwell);
+    // reload stale data at least every few minutes on a screen that never sleeps
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" || e.key === "w" || e.key === "W") leaveWall(); });
+  }
+
+  // ---- Keyboard shortcuts ----
+  const KEYS = [["1", "/"], ["2", "/shipping.html"], ["3", "/civic.html"], ["4", "/simulator/"], ["5", "/status.html"]];
+  let help = null;
+  function toggleHelp() {
+    if (help) { help.remove(); help = null; return; }
+    help = document.createElement("div"); help.className = "kbd-help"; help.setAttribute("role", "dialog"); help.setAttribute("aria-label", "Keyboard shortcuts");
+    help.innerHTML = '<b>Keyboard shortcuts</b><dl>' + [["1–5", "Dashboard, Global Watch, Civic guide, Simulator, Status"], ["W", "Wall mode on or off"], ["F", "Full screen"], ["G", "Globe on Global Watch"], ["T", "Tour on Global Watch"], ["?", "Show or hide this"]].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("") + '</dl><button type="button">Close</button>';
+    help.querySelector("button").addEventListener("click", toggleHelp);
+    document.body.appendChild(help);
+  }
+  document.addEventListener("keydown", (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest("input,select,textarea,[contenteditable]")) return;
+    const k = KEYS.find(([key]) => key === e.key); if (k && !isWall) { location.href = k[1]; return; }
+    if (e.key === "?") toggleHelp();
+    if (e.key === "Escape" && help) toggleHelp();
+    if ((e.key === "w" || e.key === "W") && !isWall) location.href = location.pathname + "?wall";
+    if (e.key === "f" || e.key === "F") { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch (err) {} }
+    if (e.key === "g" || e.key === "G") { const b = document.getElementById("globe"); if (b) b.click(); }
+    if (e.key === "t" || e.key === "T") { const b = document.getElementById("tour"); if (b) b.click(); }
+  });
+  // a hint in the footer
+  if (foot && !foot.querySelector(".foot-keys")) { const d = document.createElement("div"); d.className = "foot-keys"; d.innerHTML = 'Press <kbd>?</kbd> for keyboard shortcuts · <a href="?wall">Wall mode</a> for a TV or Raspberry Pi'; foot.appendChild(d); }
 })();

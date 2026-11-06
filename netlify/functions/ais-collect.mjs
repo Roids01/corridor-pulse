@@ -8,6 +8,9 @@ export default async () => {
   const key = process.env.AISSTREAM_API_KEY;
   if (!key) { console.log("ais: no AISSTREAM_API_KEY set, skipping"); return; }
   const store = getStore("pulse");
+  // when a Raspberry Pi is streaming ships (pi/ais-stream.mjs), let it do the work
+  const st = await store.get("ais-status", { type: "json" });
+  if (st && st.source === "pi" && Date.now() - Date.parse(st.t) < 5 * 6e4) { console.log("ais: the Pi is streaming, skipping the sample"); return; }
   const [types, hist] = await Promise.all([store.get("ais-types", { type: "json" }), store.get("ais-history", { type: "json" })]);
   const r = await sampleAis(WebSocket, key, 18000, types || {});
   const t = new Date().toISOString();
