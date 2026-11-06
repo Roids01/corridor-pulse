@@ -5,7 +5,7 @@ import { riskScores, riskHistory, withTrend, canonical, hotspotCountry } from ".
 import { diffWorld } from "./changes.mjs";
 
 const W = {
-  hotspots: [{ name: "Khartoum, Al Khartum, Sudan", n: 40 }, { name: "El Fasher, Sudan", n: 20 }, { name: "Gaza, Israel (general), Israel", n: 58 }, { name: "Paris, France", n: 2 }],
+  hotspots: [{ name: "Khartoum, Al Khartum, Sudan", n: 400 }, { name: "El Fasher, Sudan", n: 200 }, { name: "Gaza, Israel (general), Israel", n: 580 }, { name: "Paris, France", n: 20 }],
   advisories: [{ country: "Sudan", level: 4 }, { country: "Israel, the West Bank and Gaza", level: 3 }, { country: "France", level: 2 }],
   outages: [{ name: "Sudan", score: 15000 }, { name: "Iran", score: 2000 }],
   disasters: [{ country: "Sudan", level: "orange" }, { country: "Japan, Philippines", level: "red" }, { country: "Chile", level: "green" }]
