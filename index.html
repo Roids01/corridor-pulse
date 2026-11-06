@@ -25,14 +25,19 @@
   <div class="clocks"><div><span class="k">Boston</span><span class="t" id="clock-local">--:--</span></div><div><span class="k">UTC</span><span class="t" id="clock-utc">--:--</span></div></div>
 </header>
 
+<p class="thesis" id="thesis">Checking the corridor…</p>
+
 <section class="strip" id="strip" aria-label="Status summary"></section>
 
 <main class="grid">
   <section class="panel span-12" id="p-changes">
     <div class="ph"><h2>What changed</h2><span class="upd" id="u-changes"></span></div>
     <ol class="changes" id="changes"><li class="muted">Loading…</li></ol>
+    <button class="changes-more" id="changes-more" aria-controls="changes">Show all changes</button>
     <p class="note">New weather alerts, MBTA disruptions, flood tides, rising rivers, chokepoint and oil moves, incidents at sea and storms, checked every 10 to 60 minutes. <b>Try it</b> opens the matching scenario in the economy simulator.</p>
   </section>
+
+  <h2 class="band">Here <span>Chelsea to Brigham Circle</span></h2>
 
   <section class="panel span-8" id="p-transit">
     <div class="ph"><h2>Commute</h2><span class="upd" id="u-transit"></span></div>
@@ -64,15 +69,18 @@
     <p class="note">MBTA vehicles refresh every 30 seconds in your browser. Tide, Bluebikes, planes and river gauges are collected every 10 minutes; Boston 311 every 30 minutes (Chelsea isn't in Boston's 311 system).</p>
   </section>
 
+  <h2 class="band">The world <span>Sea lanes, hazards and conflict</span></h2>
+
+  <section class="panel span-12" id="p-sea">
+    <div class="ph"><h2>Sea lanes</h2><span class="upd" id="u-sea"></span></div>
+    <div class="sea" id="sea"><p class="muted">Loading…</p></div>
+  </section>
+
   <section class="panel span-12" id="p-map">
     <div class="ph"><h2>Global map</h2><span class="legend"><i class="lg q"></i>Earthquake M4.5+<i class="lg e"></i>Natural event</span></div>
     <div id="map" role="img" aria-label="World map of recent earthquakes and natural events"></div>
   </section>
 
-  <section class="panel span-12" id="p-trends">
-    <div class="ph"><h2>Trends · 7 days</h2><span class="upd" id="u-trends"></span></div>
-    <div class="trends" id="trends"><p class="muted">Loading…</p></div>
-  </section>
 
   <section class="panel span-6" id="p-conflict">
     <div class="ph"><h2>Conflict reporting · 24h</h2><span class="upd" id="u-conflict"></span></div>
@@ -89,6 +97,13 @@
     <ul class="feed" id="eonet"><li class="muted">Loading…</li></ul>
     <h3 class="subh">Space weather</h3>
     <div id="kp"></div>
+  </section>
+
+  <h2 class="band">Over the week <span>Hourly collector</span></h2>
+
+  <section class="panel span-12" id="p-trends">
+    <div class="ph"><h2>Trends · 7 days</h2><span class="upd" id="u-trends"></span></div>
+    <div class="trends" id="trends"><p class="muted">Loading…</p></div>
   </section>
 </main>
 
