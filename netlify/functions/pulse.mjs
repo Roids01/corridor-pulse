@@ -1,9 +1,7 @@
 // Serves the latest snapshot and recent history to the page at /api/pulse.
 import { getStore } from "@netlify/blobs";
+import { cors } from "../lib/cors.mjs";
 
-// athousandhouseholds.com reads these numbers for its live box
-const GAME_ORIGINS = /^https:\/\/(www\.)?athousandhouseholds\.(com|org)$/;
-const cors = (req) => { const o = req.headers.get("origin") || ""; return GAME_ORIGINS.test(o) ? { "Access-Control-Allow-Origin": o, Vary: "Origin" } : {}; };
 
 export default async (req) => {
   const store = getStore("pulse");

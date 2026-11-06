@@ -2,27 +2,56 @@
 // On the Corridor Pulse site the API is on the same host. On athousandhouseholds.com the game asks
 // Corridor Pulse across sites (the API allows those two origins). Anywhere else, nothing is fetched.
 (() => {
+  // Corridor Pulse's address. After live.athousandhouseholds.com is set up in Netlify, this can change to it;
+  // the netlify.app address keeps working either way.
+  const PULSE = 'https://roidswarroom.netlify.app';
   const host = location.hostname || '';
-  const onGameSite = /(^|\.)athousandhouseholds\.(com|org)$/.test(host);
-  const onPulseSite = /^https?:$/.test(location.protocol) && /^\/simulator\//.test(location.pathname);
-  const BASE = onGameSite ? 'https://roidswarroom.netlify.app' : onPulseSite ? '' : null;
-  let pulse = null, ship = null;
+  const onPulseSite = /^https?:$/.test(location.protocol) && /^\/simulator\//.test(location.pathname); // the simulator page on Corridor Pulse, any address
+  const onGameSite = !onPulseSite && /(^|\.)athousandhouseholds\.(com|org)$/.test(host);
+  const BASE = onPulseSite ? '' : onGameSite ? PULSE : null;
+  let pulse = null, ship = null, changes = null;
   window.__liveShip = () => ship;
   if (BASE !== null) {
     const poll = async (path, set) => { try { const r = await fetch(BASE + path); if (r.ok) set(await r.json()); } catch (e) {} };
     const pollPulse = () => poll('/api/pulse?days=1', (j) => { pulse = j; });
     const pollShip = () => poll('/api/shipping', (j) => { ship = j && j.shipping; });
-    pollPulse(); pollShip(); setInterval(pollPulse, 600000); setInterval(pollShip, 1800000);
+    const pollChanges = () => poll('/api/changes', (j) => { changes = (j && j.changes) || []; renderStrip(); });
+    pollPulse(); pollShip(); pollChanges(); setInterval(pollPulse, 600000); setInterval(pollShip, 1800000); setInterval(pollChanges, 300000);
   }
-  const SHIP_URL = (onGameSite ? 'https://roidswarroom.netlify.app' : '') + '/shipping.html';
+  const SITE = onGameSite ? PULSE : '';
+  const SHIP_URL = SITE + '/shipping.html';
+
+  // A slim strip at the top of the page: the Corridor Pulse pages, and the latest real changes.
+  const STRIP_LINKS = [[SITE + '/', 'Live dashboard'], [SHIP_URL, 'Chokepoint Watch'], [SITE + '/civic.html', 'Civic guide'], [SITE + '/simulator/', 'Economy simulator'], ['https://athousandhouseholds.com', 'The game']];
+  let strip = null;
+  function renderStrip() {
+    if (BASE === null) return;
+    if (!strip) { strip = document.createElement('div'); strip.id = 'pulse-strip'; strip.setAttribute('role', 'region'); strip.setAttribute('aria-label', 'Live from Corridor Pulse');
+      const st = document.createElement('style'); st.textContent = '#pulse-strip{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:6px max(14px,env(safe-area-inset-left,0px));font-size:12.5px;line-height:1.4;border-bottom:1px solid var(--line,rgba(127,127,127,.3));color:var(--muted,inherit)}#pulse-strip a{color:inherit}#pulse-strip a[aria-current]{color:var(--ink,inherit);font-weight:600}#pulse-strip .lv{color:var(--ink,inherit);min-width:0;flex:1 1 320px}#pulse-strip .lv b{font-weight:600}#pulse-strip .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#d0453a;margin-right:6px;vertical-align:1px}#pulse-strip .lv button{font:inherit;font-size:11.5px;margin-left:6px;cursor:pointer}';
+      document.head.appendChild(st); document.body.insertBefore(strip, document.body.firstChild); }
+    const here = onPulseSite ? SITE + '/simulator/' : onGameSite ? 'https://athousandhouseholds.com' : '';
+    const nav = STRIP_LINKS.map(([h, t]) => '<a href="' + h + '"' + (h === here ? ' aria-current="page"' : '') + (h === here ? '' : ' target="_top"') + '>' + t + '</a>').join('');
+    const top = (changes || []).filter((e) => Date.now() - Date.parse(e.t) < 2 * 864e5).slice(0, 2);
+    const lv = top.length ? '<span class="lv"><span class="dot" aria-hidden="true"></span><b>Live:</b> ' + top.map((e) => esc(e.title) + (e.sim ? ' <button data-pshock="' + esc(e.sim) + '">Try it</button>' : '')).join(' · ') + '</span>' : '';
+    strip.innerHTML = lv + nav;
+  }
+  if (BASE !== null) { if (document.body) renderStrip(); else document.addEventListener('DOMContentLoaded', renderStrip); }
+  // "Try it" in the strip: run the scenario once an economy is open, otherwise say how
+  document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-pshock]'); if (!b) return;
+    if (typeof A === 'undefined' || !A || !A.M || !A.M.hh) { if (typeof say === 'function') say('Pick Explore or a role first, then press Try it again.'); return; }
+    const x = document.createElement('button'); x.dataset.shock = b.dataset.pshock; x.hidden = true; x.textContent = b.dataset.pshock.startsWith('energy:') ? 'Energy costs up ' + Math.round(+b.dataset.pshock.split(':')[1] * 100) + '% (from Corridor Pulse)' : b.dataset.pshock === 'flood' ? '100-year coastal storm (from Corridor Pulse)' : 'Nor’easter (from Corridor Pulse)';
+    document.body.appendChild(x); x.click(); x.remove(); });
 
   // A link from Chokepoint Watch like /simulator/#shock=energy:1.00 runs that energy shock once the economy is ready.
-  { const m = /^#shock=(energy:\d+(?:\.\d+)?)$/.exec(location.hash || ''); if (m) { const kind = m[1], amp = +kind.split(':')[1]; let tries = 0;
+  let hash = ''; try { hash = decodeURIComponent(location.hash || ''); } catch (e) {}
+  { const m = /^#shock=(energy:\d+(?:\.\d+)?|flood|storm)$/.exec(hash); if (m) { const kind = m[1], amp = kind.startsWith('energy:') ? +kind.split(':')[1] : null; let tries = 0;
+    const LABEL = amp != null ? 'Energy costs up ' + Math.round(amp * 100) + '% (from Corridor Pulse)' : kind === 'flood' ? '100-year coastal storm (from Corridor Pulse)' : 'Nor’easter (from Corridor Pulse)';
+    const SAY = amp != null ? 'Energy costs are up ' + Math.round(amp * 100) + '% for a year, as set on Corridor Pulse. Press Play to watch prices, jobs and rents respond.' : kind === 'flood' ? 'A coastal flood is hitting the shore, as flagged on Corridor Pulse. Press Play to see homes, businesses and rents respond.' : 'A nor’easter is shutting the harbor and ferries, as flagged on Corridor Pulse. Press Play to watch the coast recover.';
     const go = () => {
-      if (typeof A === 'undefined' || !A || !A.M || !A.M.hh) { if (++tries === 4 && typeof say === 'function') say('Pick Explore or a role to start; the energy shock from Chokepoint Watch runs as soon as the economy is ready.'); if (tries < 2400) setTimeout(go, 500); return; }
-      const b = document.createElement('button'); b.dataset.shock = kind; b.hidden = true; b.textContent = 'Energy costs up ' + Math.round(amp * 100) + '% (from Chokepoint Watch)'; document.body.appendChild(b); b.click(); b.remove();
+      if (typeof A === 'undefined' || !A || !A.M || !A.M.hh) { if (++tries === 4 && typeof say === 'function') say('Pick Explore or a role to start; the scenario from Corridor Pulse runs as soon as the economy is ready.'); if (tries < 2400) setTimeout(go, 500); return; }
+      const b = document.createElement('button'); b.dataset.shock = kind; b.hidden = true; b.textContent = LABEL; document.body.appendChild(b); b.click(); b.remove();
       try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
-      if (typeof say === 'function') say('Energy costs are up ' + Math.round(amp * 100) + '% for a year, as set on Chokepoint Watch. Press Play to watch prices, jobs and rents respond.');
+      if (typeof say === 'function') say(SAY);
     };
     setTimeout(go, 600); } }
 

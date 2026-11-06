@@ -9,6 +9,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0b1016">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pulse">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -21,6 +28,12 @@
 <section class="strip" id="strip" aria-label="Status summary"></section>
 
 <main class="grid">
+  <section class="panel span-12" id="p-changes">
+    <div class="ph"><h2>What changed</h2><span class="upd" id="u-changes"></span></div>
+    <ol class="changes" id="changes"><li class="muted">Loading…</li></ol>
+    <p class="note">New weather alerts, MBTA disruptions, flood tides, rising rivers, chokepoint and oil moves, incidents at sea and storms, checked every 10 to 60 minutes. <b>Try it</b> opens the matching scenario in the economy simulator.</p>
+  </section>
+
   <section class="panel span-8" id="p-transit">
     <div class="ph"><h2>Commute</h2><span class="upd" id="u-transit"></span></div>
     <div class="boards" id="boards"></div>
@@ -31,6 +44,24 @@
   <section class="panel span-4" id="p-weather">
     <div class="ph"><h2>Weather and air</h2><span class="upd" id="u-weather"></span></div>
     <div id="weather"></div>
+  </section>
+
+  <section class="panel span-12" id="p-local">
+    <div class="ph"><h2>Corridor right now</h2><span class="upd" id="u-local"></span></div>
+    <div class="cgrid">
+      <div class="cmapwrap">
+        <div class="layers" role="group" aria-label="Corridor map layers">
+          <button class="chip" data-cl="mbta" aria-pressed="true"><i class="sw" style="background:#3f7ee8"></i>MBTA vehicles</button>
+          <button class="chip" data-cl="bikes" aria-pressed="true"><i class="sw" style="background:var(--ok)"></i>Bluebikes</button>
+          <button class="chip" data-cl="planes" aria-pressed="true"><i class="sw" style="background:var(--amber)"></i>Planes</button>
+          <button class="chip" data-cl="water" aria-pressed="true"><i class="sw" style="background:var(--cyan)"></i>Tide and rivers</button>
+          <button class="chip" data-cl="b311" aria-pressed="true"><i class="sw" style="background:#c79bff"></i>Boston 311</button>
+        </div>
+        <div id="cmap" role="img" aria-label="Map of Chelsea to Brigham Circle with live MBTA vehicles, Bluebikes, planes, tide and river gauges, and recent 311 requests"></div>
+      </div>
+      <div class="cside" id="cside"><p class="muted">Loading…</p></div>
+    </div>
+    <p class="note">MBTA vehicles refresh every 30 seconds in your browser. Tide, Bluebikes, planes and river gauges are collected every 10 minutes; Boston 311 every 30 minutes (Chelsea isn't in Boston's 311 system).</p>
   </section>
 
   <section class="panel span-12" id="p-map">
@@ -61,10 +92,12 @@
   </section>
 </main>
 
-<footer class="foot">Sources: MBTA V3 API, National Weather Service, Open-Meteo, USGS, NASA EONET, GDELT Project, NOAA SWPC. Map data © OpenStreetMap contributors.</footer>
+<footer class="foot">Sources: MBTA V3 API, National Weather Service, Open-Meteo, USGS (earthquakes and river gauges), NASA EONET, GDELT Project, NOAA SWPC, NOAA Tides and Currents, Bluebikes (GBFS), OpenSky Network, City of Boston 311. Map data © OpenStreetMap contributors.</footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="nav.js"></script>
 <script src="config.js"></script>
 <script src="app.js"></script>
+<script src="corridor.js"></script>
 </body>
 </html>

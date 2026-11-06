@@ -1,11 +1,15 @@
 // Runs every hour on Netlify. Saves the latest snapshot and a rolling 31-day history.
 import { getStore } from "@netlify/blobs";
 import { collect, historyRow, appendHistory, collectEcon } from "../lib/core.mjs";
+import { diffPulse, appendChanges } from "../lib/changes.mjs";
 
 export default async () => {
   const store = getStore("pulse");
+  const prev = await store.get("latest", { type: "json" });
   const snap = await collect(fetch, { mbtaKey: process.env.MBTA_API_KEY || "" });
   await store.setJSON("latest", snap);
+  const ch = diffPulse(prev, snap);
+  if (ch.length) await store.setJSON("changes-pulse", appendChanges(await store.get("changes-pulse", { type: "json" }), ch));
   const hist = (await store.get("history", { type: "json" })) || [];
   await store.setJSON("history", appendHistory(hist, historyRow(snap)));
   // economic numbers change monthly; fetch them once a day
