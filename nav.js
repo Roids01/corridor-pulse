@@ -1,15 +1,40 @@
 // One nav bar for every Corridor Pulse page. Edit the links here and every page follows.
 (() => {
-  const LINKS = [
-    ["/", "Live dashboard", /^\/(index\.html)?$/],
-    ["/shipping.html", "Global Watch", /^\/shipping(\.html)?$/],
-    ["/countries.html", "Countries", /^\/countries(\.html)?$/],
-    ["/civic.html", "Civic guide", /^\/civic(\.html)?$/],
-    ["/simulator/", "Economy simulator", /^\/simulator\//],
-    ["/status.html", "Status", /^\/status(\.html)?$/],
-    ["/now.html", "At a glance", /^\/now(\.html)?$/],
-    ["https://athousandhouseholds.com", "Play the game", null]
+  // Three parts, three front doors: your own dashboard, Chelsea's civic tool for everyone, and the simulator.
+  const GROUPS = [
+    ["My Pulse", "Mi Pulse", [
+      ["/", "Today", "Hoy", /^\/(index\.html)?$/],
+      ["/shipping.html", "Global Watch", "Mundo", /^\/shipping(\.html)?$/],
+      ["/countries.html", "Countries", "Países", /^\/countries(\.html)?$/],
+      ["/now.html", "At a glance", "De un vistazo", /^\/now(\.html)?$/]]],
+    ["Chelsea", "Chelsea", [
+      ["/civic.html", "Chelsea Civic", "Chelsea Cívico", /^\/(civic(\.html)?|chelsea\/?)$/]]],
+    ["A Thousand Households", "Mil Hogares", [
+      ["/simulator/", "Simulator", "Simulador", /^\/simulator\/(index\.html)?$/],
+      ["/simulator/teach.html", "Lessons", "Lecciones", /^\/simulator\/teach(\.html)?$/],
+      ["https://athousandhouseholds.com", "Play", "Jugar", null]]]
   ];
+  // Language: English or Spanish, remembered per browser (?lang=es or the EN/ES button switches it)
+  { const m = /[?&]lang=(en|es)\b/.exec(location.search); if (m) { try { localStorage.setItem("cp-lang", m[1]); } catch (e) {} } }
+  const LANG = (() => { try { return localStorage.getItem("cp-lang") || ((navigator.language || "").startsWith("es") && /civic|chelsea/.test(location.pathname) ? "es" : "en"); } catch (e) { return "en"; } })();
+  window.cpLang = LANG; document.documentElement.lang = LANG; document.documentElement.dataset.lang = LANG;
+  const LINKS = GROUPS.flatMap(([, , ls]) => ls.map(([h, en, es, re]) => [h, LANG === "es" ? es : en, re])).concat([["/settings.html", LANG === "es" ? "Ajustes" : "Settings", /^\/settings(\.html)?$/], ["/status.html", LANG === "es" ? "Estado" : "Status", /^\/status(\.html)?$/]]);
+
+  // Your settings, shared by every page and kept in this browser: stops, streets, watch words, district
+  window.cpPrefs = {
+    get() { try { return Object.assign({ stops: [], streets: [], words: [], district: "" }, JSON.parse(localStorage.getItem("cp-prefs") || "{}")); } catch (e) { return { stops: [], streets: [], words: [], district: "" }; } },
+    set(p) { try { localStorage.setItem("cp-prefs", JSON.stringify(p)); } catch (e) {} document.dispatchEvent(new Event("prefs:change")); }
+  };
+
+  // Private usage counts: which page, which panels get looked at. No cookies, no IDs, no addresses; one
+  // anonymous count per page view and per panel seen, so the site can drop what nobody uses.
+  { let off = false; try { off = localStorage.getItem("cp-nocount") === "1" || navigator.doNotTrack === "1"; } catch (e) {}
+    if (!off && location.hostname !== "localhost" && !/[?&]wall\b/.test(location.search)) {
+      const page = location.pathname.replace(/index\.html$/, "") || "/", seen = new Set();
+      const send = (ev) => { try { const b = JSON.stringify({ p: page, e: ev }); navigator.sendBeacon ? navigator.sendBeacon("/api/hit", b) : fetch("/api/hit", { method: "POST", body: b, keepalive: true }); } catch (e) {} };
+      send("view");
+      if ("IntersectionObserver" in window) window.addEventListener("load", () => { const io = new IntersectionObserver((es) => { for (const x of es) if (x.isIntersecting && x.target.id && !seen.has(x.target.id)) { seen.add(x.target.id); setTimeout(() => send("panel:" + x.target.id), 0); } }, { threshold: 0.5 });
+        document.querySelectorAll("section.panel[id], .lv-card[id], .card[id]").forEach((el) => io.observe(el)); }); } }
   // the same closing line on every page: what this is, and where to check on it
   const foot = document.querySelector("footer.foot");
   if (foot && !foot.querySelector(".foot-site")) {
@@ -42,10 +67,13 @@
   const nav = document.querySelector("nav.nav");
   if (!nav) return;
   const here = location.pathname;
-  nav.innerHTML = LINKS.map(([href, label, re]) => {
-    const cur = re && re.test(here);
-    return `<a href="${href}"${cur ? ' aria-current="page"' : ""}${/^https?:/.test(href) ? ' target="_blank" rel="noopener"' : ""}>${label}</a>`;
-  }).join(" ") + ` <button type="button" class="theme-btn"></button>`;
+  const link = ([href, en, es, re]) => { const cur = re && re.test(here);
+    return `<a href="${href}"${cur ? ' aria-current="page"' : ""}${/^https?:/.test(href) ? ' target="_blank" rel="noopener"' : ""}>${LANG === "es" ? es : en}</a>`; };
+  nav.innerHTML = GROUPS.map(([gen, ges, ls]) => `<span class="ng${ls.some((l) => l[3] && l[3].test(here)) ? " on" : ""}"><span class="ngl">${LANG === "es" ? ges : gen}</span>${ls.map(link).join("")}</span>`).join("")
+    + `<span class="ng tools"><a href="/settings.html" class="icon" title="${LANG === "es" ? "Ajustes" : "Settings"}" aria-label="${LANG === "es" ? "Ajustes" : "Settings"}"${/^\/settings/.test(here) ? ' aria-current="page"' : ""}>⚙</a><button type="button" class="lang-btn" lang="${LANG === "es" ? "en" : "es"}" title="${LANG === "es" ? "English" : "Español"}">${LANG === "es" ? "EN" : "ES"}</button><button type="button" class="theme-btn"></button></span>`;
+  // on a phone the bar scrolls sideways: start it at the page you're on
+  requestAnimationFrame(() => { const c = nav.querySelector(".ng.on") || nav.querySelector("[aria-current]"); if (c && nav.scrollWidth > nav.clientWidth + 4) nav.scrollLeft = Math.max(0, c.offsetLeft - nav.offsetLeft - 12); });
+  nav.querySelector(".lang-btn").addEventListener("click", () => { try { localStorage.setItem("cp-lang", LANG === "es" ? "en" : "es"); } catch (e) {} location.reload(); });
   nav.querySelector(".theme-btn").addEventListener("click", () => setTheme(curTheme() === "light" ? "dark" : "light"));
   setTheme(curTheme());
 
@@ -145,19 +173,19 @@
   }
   function palClose() { if (pal) pal.hidden = true; }
   window.__search = palOpen;
-  { const b = document.createElement("button"); b.type = "button"; b.className = "search-btn"; b.setAttribute("aria-label", "Search (Ctrl+K)"); b.title = "Search (Ctrl+K)"; b.textContent = "⌕"; b.addEventListener("click", palOpen); nav.insertBefore(b, nav.querySelector(".theme-btn")); }
+  { const b = document.createElement("button"); b.type = "button"; b.className = "search-btn"; b.setAttribute("aria-label", "Search (Ctrl+K)"); b.title = "Search (Ctrl+K)"; b.textContent = "⌕"; b.addEventListener("click", palOpen); const tb = nav.querySelector(".theme-btn"); tb.parentNode.insertBefore(b, tb); }
   document.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && (e.key === "k" || e.key === "K")) { e.preventDefault(); pal && !pal.hidden ? palClose() : palOpen(); return; }
     if (e.key === "/" && !e.target.closest("input,select,textarea,[contenteditable]")) { e.preventDefault(); palOpen(); }
   });
 
   // ---- Keyboard shortcuts ----
-  const KEYS = [["1", "/"], ["2", "/shipping.html"], ["3", "/countries.html"], ["4", "/civic.html"], ["5", "/simulator/"], ["6", "/status.html"]];
+  const KEYS = [["1", "/"], ["2", "/shipping.html"], ["3", "/countries.html"], ["4", "/civic.html"], ["5", "/simulator/"], ["6", "/status.html"], ["7", "/settings.html"]];
   let help = null;
   function toggleHelp() {
     if (help) { help.remove(); help = null; return; }
     help = document.createElement("div"); help.className = "kbd-help"; help.setAttribute("role", "dialog"); help.setAttribute("aria-label", "Keyboard shortcuts");
-    help.innerHTML = '<b>Keyboard shortcuts</b><dl>' + [["1–6", "Dashboard, Global Watch, Countries, Civic guide, Simulator, Status"], ["W", "Wall mode on or off"], ["F", "Full screen"], ["G", "Globe on Global Watch"], ["T", "Tour on Global Watch"], ["L", "Light or dark"], ["Ctrl+K or /", "Search pages, panels, countries and scenarios"], ["?", "Show or hide this"]].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("") + '</dl><button type="button">Close</button>';
+    help.innerHTML = '<b>Keyboard shortcuts</b><dl>' + [["1–7", "Today, Global Watch, Countries, Chelsea Civic, Simulator, Status, Settings"], ["W", "Wall mode on or off"], ["F", "Full screen"], ["G", "Globe on Global Watch"], ["T", "Tour on Global Watch"], ["L", "Light or dark"], ["Ctrl+K or /", "Search pages, panels, countries and scenarios"], ["?", "Show or hide this"]].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("") + '</dl><button type="button">Close</button>';
     help.querySelector("button").addEventListener("click", toggleHelp);
     document.body.appendChild(help);
   }

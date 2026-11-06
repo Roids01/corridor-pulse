@@ -59,6 +59,12 @@ input[type=range]:disabled{opacity:.4}
 table.ind{width:100%;min-width:0;border-collapse:collapse;font-size:var(--fs-s);table-layout:fixed}table.ind th:first-child{width:58%;white-space:normal}table.ind.hist th:first-child{width:18%}table.ind.hist .num{white-space:normal}table.ind th,table.ind td{overflow-wrap:anywhere}table.ind th,table.ind td{padding:4px 4px;border-bottom:1px solid var(--line);text-align:left;font-weight:400}table.ind thead th{color:var(--muted);font-size:var(--fs-s)}table.ind th[scope=row]{color:var(--ink)}table.ind .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}table.ind th i.b{display:block;height:5px;border-radius:2px;background:var(--accent);margin-top:4px;opacity:.85}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .gbonly[hidden]{display:none}
 .spark{width:100%;height:110px;display:block}
+.lesson{border:1px solid var(--accent);border-left:4px solid var(--accent);border-radius:10px;padding:14px 16px;margin:0 0 14px;background:var(--surface)}
+.lesson .les-k{font-family:var(--f-mono);font-size:var(--fs-xs);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.lesson h3{font-family:var(--f-display);font-weight:400;font-size:24px;line-height:1.15;margin:4px 0 8px}
+.lesson .les-pred button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.lesson .les-out{font-size:16px;margin:12px 0 6px}.lesson .les-cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}.lesson .les-cols ul,.lesson .les-cols ol{margin:6px 0 0;padding-left:20px}
+@media (max-width:640px){.lesson .les-cols{grid-template-columns:1fr}}
 .fam-me summary{cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;list-style:none}.fam-me summary::-webkit-details-marker{display:none}.fam-me summary h2{margin:0}.fam-me summary h2::before{content:'▸ ';color:var(--accent)}.fam-me[open] summary h2::before{content:'▾ '}
 .me-form{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px 14px;margin:12px 0 6px}.me-form label{display:grid;gap:4px;font-size:var(--fs-s)}.me-form .row{grid-column:1/-1;align-items:center;gap:12px}
 .me-form input,.me-form select{width:100%;box-sizing:border-box;min-height:38px}.me-form input{padding:6px 10px;font:inherit;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}.me-inc{display:flex;align-items:center;gap:4px}

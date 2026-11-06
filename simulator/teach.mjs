@@ -1,0 +1,62 @@
+// Builds teach.html: the lessons from src/tryit.js as a printable page for teachers (simulator/ and game/).
+import { readFileSync } from "node:fs";
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+export function lessons(srcDir) {
+  const s = readFileSync(srcDir + "/tryit.js", "utf8"), a = s.indexOf("const LESSONS=") + 14, b = s.indexOf("const LES=");
+  return new Function("return " + s.slice(a, b).trim().replace(/;$/, ""))();
+}
+export function teachPage(L, { site = false } = {}) {
+  const POL = { rentcap: "Cap rent increases", counsel: "Eviction protections", vouchers: "More rental vouchers", minWage: "Minimum wage up by a third", childcare: "Affordable childcare", nursing: "Train more nurses", freeFares: "Fare-free transit", ubi: "Basic income (10% of the average wage)" };
+  const cards = L.map((l, i) => `<article class="les" id="${l.k}">
+  <div class="n">Lesson ${i + 1} · about 20 minutes</div>
+  <h2>${esc(l.title)}</h2>
+  <p class="pol"><b>Policy compared:</b> ${esc(POL[l.policy] || l.policy)}, Chelsea and Boston, ${l.years} years ahead.</p>
+  <p><b>Prediction prompt.</b> ${esc(l.ask)}</p>
+  <div class="cols"><div><h3>Look at</h3><ul>${l.watch.map((w) => `<li>${esc(w)}</li>`).join("")}</ul></div><div><h3>Discuss</h3><ol>${l.discuss.map((w) => `<li>${esc(w)}</li>`).join("")}</ol></div></div>
+  <p class="go"><a class="btn" href="./#lesson=${l.k}">Open this lesson</a> <span class="link">Share: <code>${site ? "/simulator/" : "https://athousandhouseholds.com/"}#lesson=${l.k}</code></span></p>
+</article>`).join("\n");
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lessons · A Thousand Households</title>
+<meta name="description" content="Eight short classroom lessons with A Thousand Households: predict what a policy does to Chelsea, run it, and discuss.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+:root{--bg:#f4ecdc;--surface:#fbf6ea;--ink:#2b2418;--muted:#6b604c;--line:#d9ccb2;--accent:#1f6b52}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1f1c17;--surface:#29251e;--ink:#efe6d2;--muted:#b0a48b;--line:#4a4334;--accent:#5fb894}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif}
+main{max-width:920px;margin:0 auto;padding:28px 16px 64px}
+h1{font:400 clamp(36px,6vw,56px)/1.05 "Instrument Serif",Georgia,serif;margin:8px 0 10px}
+.k{font:600 12px "IBM Plex Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.lede{color:var(--muted);max-width:66ch}
+.how{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0 26px;padding:0;list-style:none;counter-reset:h}
+.how li{counter-increment:h;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px}.how li::before{content:counter(h);display:block;font:400 28px "Instrument Serif",serif;color:var(--accent)}
+.les{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;padding:16px 18px;margin:0 0 16px;break-inside:avoid}
+.les .n{font:600 11.5px "IBM Plex Mono",monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.les h2{font:400 28px/1.15 "Instrument Serif",serif;margin:4px 0 8px}.les h3{font-size:14px;letter-spacing:.06em;text-transform:uppercase;margin:6px 0 2px;color:var(--muted)}
+.les .pol{font-size:14.5px;color:var(--muted)}.cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}.cols ul,.cols ol{margin:4px 0;padding-left:20px}
+.btn{display:inline-block;background:var(--accent);color:var(--surface);text-decoration:none;border-radius:6px;padding:7px 14px;font-weight:600}
+.link{font-size:13px;color:var(--muted);margin-left:8px}code{font:12.5px "IBM Plex Mono",monospace}
+.note{font-size:14px;color:var(--muted);max-width:70ch}
+.top a{color:var(--accent)}
+@media (max-width:700px){.how{grid-template-columns:1fr 1fr}.cols{grid-template-columns:1fr}}
+@media print{body{background:#fff;color:#000}.go,.top{display:none}.les{border-color:#999}}
+</style>
+</head>
+<body>
+<main>
+<p class="top"><a href="./">← A Thousand Households</a>${site ? ' · <a href="/civic.html">Chelsea Civic</a>' : ""}</p>
+<div class="k">For teachers and civic groups</div>
+<h1>Lessons: what would this policy do to Chelsea?</h1>
+<p class="lede">Eight short lessons built on a real question a city could face. Each one runs a model of Chelsea and Boston forward five years twice, without and with one policy, from the same households and the same luck, so the difference between the two futures is the policy itself.</p>
+<ol class="how"><li><b>Ask.</b> Read the question aloud.</li><li><b>Predict.</b> Everyone commits: up, same or down.</li><li><b>Run.</b> About a minute on a laptop.</li><li><b>Discuss.</b> Where did the model surprise you?</li></ol>
+${cards}
+<p class="note"><b>About the model.</b> A Thousand Households is an agent-based model: about a thousand households and the businesses they work for, with rents, wages, prices and public budgets that respond to each other. It shows the direction and rough size of an effect under its assumptions; it is not a forecast. A second run with different luck checks each result, and a ✓ means both runs agree. Students can print this page; nothing in the lessons needs an account.</p>
+</main>
+</body>
+</html>
+`;
+}

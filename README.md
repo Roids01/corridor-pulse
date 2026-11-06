@@ -2,6 +2,16 @@
 
 A live command center for the Chelsea to Brigham Circle corridor, plus a global watch. Every panel pulls its own public source straight from the browser and refreshes on a timer, so there's no server to run.
 
+## Three parts, three front doors
+
+- **My Pulse** (`/`): your own dashboard. It opens with **Today**, the three things that matter right now in plain words (snow emergencies, weather warnings, the T, a slow commute, frost, a meeting or agenda this week, zoning near your streets, your watch words, a watched country rising), then live departures from your stops, and how fresh each feed is. Global Watch, Countries and At a glance sit under it.
+- **Chelsea Civic** (`/civic.html`, also `/chelsea`; `/es` opens it in Spanish): the public tool for neighbors. It has meetings, **agendas in plain language** (Claude reads each new agenda PDF and writes the main items in English and Spanish; needs `ANTHROPIC_API_KEY`), **who represents you** (the council roster read off the city's page, with your district councillor), state legislators, zoning flagged near your streets, **your own words** searched across the watched city pages (`/api/civicsearch`), city-page mentions, where to **report a problem**, and the full plain-language guide. Everything has an English and a Spanish version; the EN/ES button switches. The Spanish was written for this site, so have a native speaker review it before promoting it.
+- **A Thousand Households** (`/simulator/`, plus `/simulator/teach.html` or `/lessons`): the simulator, with **lessons** for class. Each lesson asks for a prediction first, then compares five years with and without one policy, shows what to look at, and lists questions to discuss. `#lesson=rent` opens a lesson and `#try=rentcap` runs a comparison directly. City-page items about rent, evictions, vouchers, wages, childcare, fares, training or taxes link to the matching comparison with **What would it do?**
+
+**Settings** (`/settings.html`, the ⚙ button) let anyone set the site up without code: their MBTA stops (line, direction, stop, read live from the MBTA), streets, council district, words to watch, countries, language, theme, and whether to be counted. Everything stays in the browser. **Copy my settings code** moves it all to another device.
+
+**Usage.** Each page view, and each panel that is actually on screen, adds one anonymous count (`/api/hit`; no cookies, IDs or addresses). The status page shows the last 30 days under "What gets used", so panels nobody looks at can be dropped. Counting can be switched off in Settings and is skipped for Do Not Track and wall mode.
+
 ## What's on screen
 
 | Panel | Source | Refresh |
@@ -242,6 +252,7 @@ The `pi/` folder turns a Raspberry Pi into two things (full steps in `pi/README.
 | `OPENSKY_CLIENT_ID`, `OPENSKY_CLIENT_SECRET` | More reliable plane data (optional) |
 | `MBTA_API_KEY` | Higher MBTA rate limits for the door-to-door timer (recommended) |
 | `CIVIC_KEYWORDS` | Extra words to watch for on the city's pages, comma-separated |
+| `ANTHROPIC_API_KEY` | Also writes the plain-language agenda summaries (English and Spanish) |
 
 ## Development
 

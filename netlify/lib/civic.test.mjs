@@ -72,3 +72,29 @@ test("keyword watch finds whole words, keeps first-seen times, and new lines bec
   assert.equal(evs.length, 1); assert.match(evs[0].title, /bike lane/); assert.match(evs[0].title, /broadway/);
   assert.equal(diffCivic({ t: "x", meetings: [] }, next).length, 0); // first run: no flood of alerts
 });
+
+import { parseCouncil, findAgendas, agendaDate, searchTexts, summarizeAgenda, collectCivic as cc } from "./civic.mjs";
+test("council roster reads names next to their seats, in either order", () => {
+  const a = parseCouncil("City Council\nRoberto Jimenez-Rivera\nAt-Large Councilor, President\nLeo Robinson\nAt-Large\nDistrict 1\nTodd Taylor\nDistrict 3 Councilor Norieliz DeJesus\nVoting District Maps");
+  assert.deepEqual(a.find((x) => x.seat === "1"), { seat: "1", name: "Todd Taylor" });
+  assert.equal(a.find((x) => x.seat === "3").name, "Norieliz DeJesus");
+  assert.equal(a.filter((x) => x.seat === "at-large").length, 2);
+  assert.deepEqual(parseCouncil("District 1 news"), []);
+});
+test("agendas: PDF links with agenda in them, dated, minutes skipped", () => {
+  const html = '<a href="/Document_Center/Agendas/CC%20Agenda%2011-17-2026.pdf">City Council Agenda - November 17, 2026</a><a href="/x/minutes.pdf">Minutes, November 2</a><a href="https://other/zba_agenda_2026-11-20.pdf">View</a><a href="/about">Agenda for change</a>';
+  const g = findAgendas(html, "https://www.chelseama.gov/city-council");
+  assert.equal(g.length, 2); assert.equal(g[0].d, "2026-11-20"); assert.equal(g[1].d, "2026-11-17"); assert.equal(g[1].council, true);
+  assert.equal(g[1].url, "https://www.chelseama.gov/Document_Center/Agendas/CC%20Agenda%2011-17-2026.pdf");
+  assert.equal(agendaDate("Agenda 1-5-27"), "2027-01-05");
+});
+test("your own words are searched across the stored page text", () => {
+  const h = searchTexts({ news: { name: "City news", url: "u", text: "Spencer Ave repaving begins Monday\nnothing here" } }, ["spencer ave", "x"]);
+  assert.equal(h.length, 1); assert.deepEqual(h[0].kw, ["spencer ave"]);
+});
+test("an agenda summary comes back in English and Spanish", async () => {
+  const fake = async (url) => url.endsWith(".pdf") ? { ok: true, arrayBuffer: async () => new TextEncoder().encode("%PDF-1.4 x").buffer }
+    : { ok: true, json: async () => ({ content: [{ type: "text", text: 'Here: {"en":["A vote on rent"],"es":["Una votación sobre el alquiler"]}' }] }) };
+  const s = await summarizeAgenda(fake, { ANTHROPIC_API_KEY: "k" }, { url: "https://x/a.pdf" });
+  assert.deepEqual(s.es, ["Una votación sobre el alquiler"]);
+});

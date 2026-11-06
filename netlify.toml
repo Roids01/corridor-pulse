@@ -17,3 +17,19 @@
   [headers.values]
     Cache-Control = "no-cache"
     Service-Worker-Allowed = "/"
+
+# Three front doors: /chelsea for the public civic tool (and /es for it in Spanish), /lessons for teachers
+[[redirects]]
+  from = "/chelsea"
+  to = "/civic.html"
+  status = 200
+
+[[redirects]]
+  from = "/es"
+  to = "/civic.html?lang=es"
+  status = 302
+
+[[redirects]]
+  from = "/lessons"
+  to = "/simulator/teach.html"
+  status = 200
