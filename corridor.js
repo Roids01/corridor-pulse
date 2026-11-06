@@ -11,7 +11,7 @@
   const ago = (t) => { const m = Math.round((Date.now() - (typeof t === "number" ? t : Date.parse(t))) / 6e4); if (!isFinite(m)) return ""; if (m < 60) return m + " min ago"; if (m < 2880) return Math.round(m / 60) + " h ago"; return Math.round(m / 1440) + " d ago"; };
   async function getJSON(url, ms = 12000) { const r = await fetch(url, { signal: AbortSignal.timeout(ms), headers: { Accept: "application/json, application/vnd.api+json" } }); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }
   const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-  const KIND = { weather: "Weather", transit: "MBTA", air: "Air", quake: "Quake", space: "Space", conflict: "Conflict", shipping: "Shipping", energy: "Oil", sea: "At sea", storm: "Storm", water: "Panama", tide: "Tide", river: "Rivers" };
+  const KIND = { weather: "Weather", transit: "MBTA", air: "Air", quake: "Quake", space: "Space", conflict: "Conflict", shipping: "Shipping", energy: "Oil", sea: "At sea", storm: "Storm", water: "Panama", tide: "Tide", river: "Rivers", disaster: "Disaster", advisory: "Advisory", internet: "Internet", markets: "Markets" };
 
   /* ---------- headline: one sentence on what matters right now ---------- */
   const LAST = { changes: null, local: null, ship: null };
@@ -48,7 +48,7 @@
       el.innerHTML = cps.map((c) => `<a class="${esc(c.tr.status)}" href="/shipping.html"><b>${esc(c.name.replace(/^Strait of /, "").replace(/ of Good Hope$/, " of Good Hope"))}</b><span>${esc(STLBL[c.tr.status])}${c.tr.vsBase != null ? " · " + (c.tr.vsBase >= 1 ? "+" : "−") + Math.abs(Math.round((c.tr.vsBase - 1) * 100)) + "%" : ""}</span></a>`).join("")
         + `<a class="more" href="/shipping.html"><b>Open the map →</b><span>${b ? "Brent $" + b.value.toFixed(0) + (b.ch30 != null ? ", " + (b.ch30 >= 0 ? "+" : "−") + Math.abs(b.ch30).toFixed(0) + "% this month" : "") : "Map, prices, incidents"}</span></a>`;
       $("#u-sea").textContent = "vs. 2023 traffic · updated " + ago(S.t);
-    } catch (e) { el.innerHTML = '<p class="muted">Shipping data isn’t in yet. <a href="/shipping.html">Open Chokepoint Watch</a>.</p>'; }
+    } catch (e) { el.innerHTML = '<p class="muted">Shipping data isn’t in yet. <a href="/shipping.html">Open Global Watch</a>.</p>'; }
   }
 
   /* ---------- What changed ---------- */

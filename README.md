@@ -51,9 +51,29 @@ Every page shares one nav bar (`nav.js`), and the site installs as an app from t
 
 To give Corridor Pulse an address under the game's domain: Netlify → the Corridor Pulse project → **Domain management → Add a domain** → `live.athousandhouseholds.com`. If athousandhouseholds.com's DNS is managed by Netlify, the record is created for you; otherwise add a CNAME record `live` → `roidswarroom.netlify.app` at your domain registrar. Netlify issues the HTTPS certificate on its own. The APIs already accept requests from any athousandhouseholds.com subdomain, and the game keeps reading from `roidswarroom.netlify.app`, which keeps working (change `PULSE` in `simulator/src/live.js` to switch).
 
-## Chokepoint Watch
+## Global Watch
 
-`shipping.html` watches the eleven sea passages that carry most of the world's oil, gas, grain and containers, and follows the chain to Chelsea Creek.
+`shipping.html` (formerly Chokepoint Watch) is the war room: one map and a set of panels for what is happening around the world, with the sea lanes at its center.
+
+| Layer | Source | Refresh |
+|---|---|---|
+| Conflict hotspots: places most named in reporting on strikes, shelling and fighting (24 h) | GDELT GEO 2.0 | 15 min |
+| Disaster alerts rated red, orange or green | GDACS (UN and European Commission) | 15 min |
+| Internet outages by country | IODA, Georgia Tech | 15 min |
+| Military aircraft broadcasting ADS-B, by theater | adsb.lol | 15 min |
+| Travel advisories, Levels 1–4 (map shading and list) | U.S. State Department RSS | 3 h |
+| S&P 500, VIX, 10-year Treasury, dollar index, bitcoin | FRED | 3 h |
+| Software flaws exploited in the wild | CISA KEV catalog | 3 h |
+
+`netlify/functions/world-collect.mjs` runs at :05, :20, :35 and :50 and saves blob `world`, served at `/api/world`; new red or orange disaster alerts, travel advisories raised or lowered at Level 3 or 4, major internet outages and a VIX crossing 30 also go to *What changed*. The page adds a row of world clocks, map layers for conflict, disasters and military aircraft, and country shading by travel advisory or internet outage. Hotspots are news volume, not verified events, and many military flights don't broadcast.
+
+## Status, footer and sharing
+
+`status.html` shows each collector's last run and which sources failed (`/api/status`). Every page ends with the same footer line (added by `nav.js`), unknown addresses get `404.html`, and pages carry link-preview tags with `og.png`. If you move to live.athousandhouseholds.com, update the `og:url` and `og:image` addresses.
+
+## Sea lanes (part of Global Watch)
+
+The sea-lanes part of `shipping.html` watches the eleven sea passages that carry most of the world's oil, gas, grain and containers, and follows the chain to Chelsea Creek.
 
 | Layer | Source | Refresh |
 |---|---|---|
