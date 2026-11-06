@@ -63,10 +63,13 @@ export function parseTimeline(j) {
 }
 
 // Fetch every source once and build a snapshot. Missing sources come back as null.
-export async function collect(fetchFn, { mbtaKey = "", gdeltPause = 6000 } = {}) {
+export async function collect(fetchFn, { mbtaKey = "", gdeltPause = 5200 } = {}) {
   const t = new Date().toISOString();
   const mbq = new URLSearchParams({ "filter[route]": ALERT_ROUTES.join(","), "filter[datetime]": "NOW", "fields[alert]": "effect,severity,lifecycle" });
   if (mbtaKey) mbq.set("api_key", mbtaKey);
+  // GDELT is slow and allows one request every 5 seconds: start the headlines now, alongside everything else
+  const gq = encodeURIComponent(CONFLICT_QUERY);
+  const artsP = settle(getJSON(fetchFn, `${GD}?query=${gq}&mode=artlist&format=json&maxrecords=100&timespan=24h&sort=datedesc`, 13000));
   const [alerts, quakes, kp, ...rest] = await Promise.all([
     settle(getJSON(fetchFn, "https://api-v3.mbta.com/alerts?" + mbq)),
     settle(getJSON(fetchFn, "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson")),
@@ -82,11 +85,9 @@ export async function collect(fetchFn, { mbtaKey = "", gdeltPause = 6000 } = {})
   if (!nwsR.some((r) => r.ok)) errors.push("nws: " + nwsR[0].err);
   const aqis = aqR.filter((r) => r.ok).map((r) => (r.v.current || {}).us_aqi).filter((v) => v != null);
 
-  // GDELT allows one request every 5 seconds, so these two run in sequence.
-  const gq = encodeURIComponent(CONFLICT_QUERY);
-  const arts = await settle(getJSON(fetchFn, `${GD}?query=${gq}&mode=artlist&format=json&maxrecords=100&timespan=24h&sort=datedesc`, 9000));
+  const arts = await artsP;
   await wait(gdeltPause);
-  const tl = await settle(getJSON(fetchFn, `${GD}?query=${gq}&mode=timelinevol&format=json&timespan=7d`, 9000));
+  const tl = await settle(getJSON(fetchFn, `${GD}?query=${gq}&mode=timelinevol&format=json&timespan=7d`, 10000));
 
   const articles = pick(arts, filterArticles, "gdelt articles");
   const timeline = pick(tl, parseTimeline, "gdelt timeline");

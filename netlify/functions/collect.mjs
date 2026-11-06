@@ -9,6 +9,11 @@ export default async () => {
   const store = getStore("pulse");
   const prev = await store.get("latest", { type: "json" });
   const snap = await collect(fetch, { mbtaKey: process.env.MBTA_API_KEY || "" });
+  // GDELT is often slow: keep the last good headlines and trend rather than a blank panel
+  if (prev && prev.conflict) {
+    if (!snap.conflict) snap.conflict = { ...prev.conflict, stale: prev.conflict.stale || prev.t };
+    else { if (snap.conflict.count == null && prev.conflict.articles) { snap.conflict.articles = prev.conflict.articles; snap.conflict.count = prev.conflict.count; } if (snap.conflict.ratio == null) { snap.conflict.ratio = prev.conflict.ratio; snap.conflict.timeline = prev.conflict.timeline; } }
+  }
   await store.setJSON("latest", snap);
   const ch = diffPulse(prev, snap);
   await recordChanges(store, "changes-pulse", ch);

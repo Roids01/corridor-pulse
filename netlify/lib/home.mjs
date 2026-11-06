@@ -28,10 +28,19 @@ export const MBTA = "https://api-v3.mbta.com";
 export const COMMUTE = {
   walkMin: 5,       // to the first stop
   transferMin: 4,   // Haymarket bus stop to the Green Line platform
-  work: [{ route: "111", dir: 1, from: /bellingham/i, to: /haymarket/i }, { route: "Green-E", dir: 0, from: /haymarket/i, to: /brigham/i }],
-  home: [{ route: "Green-E", dir: 1, from: /brigham/i, to: /haymarket/i }, { route: "111", dir: 0, from: /haymarket/i, to: /bellingham/i }]
+  // each stop: a name to look for, and where it is, for when the MBTA names it differently
+  work: [{ route: "111", dir: 1, from: /bellingham/i, fromAt: [42.3917, -71.0333], to: /haymarket/i, toAt: [42.3631, -71.0583] }, { route: "Green-E", dir: 0, from: /haymarket/i, fromAt: [42.3631, -71.0583], to: /brigham/i, toAt: [42.3343, -71.1043] }],
+  home: [{ route: "Green-E", dir: 1, from: /brigham/i, fromAt: [42.3343, -71.1043], to: /haymarket/i, toAt: [42.3631, -71.0583] }, { route: "111", dir: 0, from: /haymarket/i, fromAt: [42.3631, -71.0583], to: /bellingham/i, toAt: [42.3917, -71.0333] }]
 };
 const mbq = (path, q, key) => MBTA + path + "?" + new URLSearchParams({ ...q, ...(key ? { api_key: key } : {}) });
+// a stop by name if one matches, otherwise the stop on the route nearest the place (within 700 m)
+export function pickStopFrom(list, re, at) {
+  const byName = list.find((s) => re.test(s.name)); if (byName) return byName.id;
+  if (!at) return null;
+  let best = null, bd = Infinity;
+  for (const s of list) { if (!isFinite(s.lat) || !isFinite(s.lon)) continue; const dy = (s.lat - at[0]) * 111000, dx = (s.lon - at[1]) * 111000 * Math.cos(at[0] * Math.PI / 180), d = Math.hypot(dx, dy); if (d < bd) { bd = d; best = s; } }
+  return best && bd <= 700 ? best.id : null;
+}
 export function pickStop(j, re) { const s = ((j && j.data) || []).find((x) => re.test((x.attributes || {}).name || "")); return s ? s.id : null; }
 // predictions at one stop: trip id -> time (departure for the boarding stop, arrival for the alighting stop)
 export function predTimes(j, kind) {
@@ -81,16 +90,16 @@ export function usualCurve(hist, key, now) {
   return by.map((a) => (a.length >= 2 ? Math.round(median(a)) : null));
 }
 export async function fetchCommute(fetchFn, stops, key, now = Date.now()) {
-  const S = { ...(stops || {}) };
+  const S = {}; for (const [k, v] of Object.entries(stops || {})) if (Array.isArray(v) && v.length && v[0].lat != null) S[k] = v; // older caches had no locations
   const need = [...new Set([...COMMUTE.work, ...COMMUTE.home].map((l) => l.route + ":" + l.dir))].filter((k) => !S[k]);
-  for (const k of need) { const [route, dir] = k.split(":"); S[k] = await getJSON(fetchFn, mbq("/stops", { "filter[route]": route, "filter[direction_id]": dir, "fields[stop]": "name" }, key), 10000).then((j) => (j.data || []).map((x) => ({ id: x.id, name: (x.attributes || {}).name || "" }))); }
-  const idOf = (route, dir, re) => (S[route + ":" + dir] || []).find((s) => re.test(s.name))?.id || null;
+  for (const k of need) { const [route, dir] = k.split(":"); S[k] = await getJSON(fetchFn, mbq("/stops", { "filter[route]": route, "filter[direction_id]": dir, "fields[stop]": "name,latitude,longitude" }, key), 10000).then((j) => (j.data || []).map((x) => ({ id: x.id, name: (x.attributes || {}).name || "", lat: +(x.attributes || {}).latitude, lon: +(x.attributes || {}).longitude }))); }
+  const idOf = (route, dir, re, at) => pickStopFrom(S[route + ":" + dir] || [], re, at);
   const out = {};
   for (const way of ["work", "home"]) {
     const legs = [];
     for (const L of COMMUTE[way]) {
-      const from = idOf(L.route, L.dir, L.from), to = idOf(L.route, L.dir, L.to);
-      if (!from || !to) throw new Error(`MBTA stops not found for ${L.route}`);
+      const from = idOf(L.route, L.dir, L.from, L.fromAt), to = idOf(L.route, L.dir, L.to, L.toAt);
+      if (!from || !to) throw new Error(`MBTA stops not found for ${L.route} (${(S[L.route + ":" + L.dir] || []).length} stops listed)`);
       const q = (stop) => getJSON(fetchFn, mbq("/predictions", { "filter[route]": L.route, "filter[direction_id]": String(L.dir), "filter[stop]": stop, "fields[prediction]": "arrival_time,departure_time" }, key), 10000);
       const [a, b] = await Promise.all([q(from), q(to)]);
       legs.push({ route: L.route, dep: predTimes(a, "dep"), arr: predTimes(b, "arr") });

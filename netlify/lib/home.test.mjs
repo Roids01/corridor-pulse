@@ -98,7 +98,7 @@ test("diffHome: frost, snow emergency, oil on the grid, long commute", () => {
 
 test("collectHome works through a fake fetch and keeps going when a source fails", async () => {
   const pr = (stopTimes) => ({ data: Object.entries(stopTimes).map(([trip, t]) => ({ attributes: { arrival_time: new Date(t).toISOString(), departure_time: new Date(t).toISOString() }, relationships: { trip: { data: { id: trip } } } })) });
-  const stops = { "111:1": [{ id: "B1", name: "Bellingham Sq" }, { id: "H1", name: "Haymarket Station" }], "Green-E:0": [{ id: "place-haecl", name: "Haymarket" }, { id: "place-brmnl", name: "Brigham Circle" }], "Green-E:1": [{ id: "place-brmnl", name: "Brigham Circle" }, { id: "place-haecl", name: "Haymarket" }], "111:0": [{ id: "H0", name: "Haymarket Station" }, { id: "B0", name: "Bellingham Sq" }] };
+  const stops = { "111:1": [{ id: "B1", name: "Bellingham Sq", lat: 42.36, lon: -71.05 }, { id: "H1", name: "Haymarket Station", lat: 42.36, lon: -71.05 }], "Green-E:0": [{ id: "place-haecl", name: "Haymarket", lat: 42.36, lon: -71.05 }, { id: "place-brmnl", name: "Brigham Circle", lat: 42.36, lon: -71.05 }], "Green-E:1": [{ id: "place-brmnl", name: "Brigham Circle", lat: 42.36, lon: -71.05 }, { id: "place-haecl", name: "Haymarket", lat: 42.36, lon: -71.05 }], "111:0": [{ id: "H0", name: "Haymarket Station", lat: 42.36, lon: -71.05 }, { id: "B0", name: "Bellingham Sq", lat: 42.36, lon: -71.05 }] };
   const P = { "111:1:B1": { a: m(8) }, "111:1:H1": { a: m(25) }, "Green-E:0:place-haecl": { x: m(31) }, "Green-E:0:place-brmnl": { x: m(55) }, "Green-E:1:place-brmnl": { y: m(10) }, "Green-E:1:place-haecl": { y: m(34) }, "111:0:H0": { b: m(40) }, "111:0:B0": { b: m(58) } };
   const fake = async (url, init) => {
     const u = new URL(url); const ok = (o) => ({ ok: true, status: 200, headers: new Headers(), text: async () => JSON.stringify(o) });
@@ -117,4 +117,12 @@ test("collectHome works through a fake fetch and keeps going when a source fails
   assert.equal(snap.garden.now.f, 50);
   assert.ok(snap.errors.some((e) => e.startsWith("iso-ne")));
   assert.ok(snap.errors.some((e) => e.startsWith("boston notices")));
+});
+
+import { pickStopFrom } from "./home.mjs";
+test("a stop is found by name, or else by where it is", () => {
+  const list = [{ id: "a", name: "Broadway @ Fourth St", lat: 42.3925, lon: -71.0331 }, { id: "b", name: "Haymarket Sta", lat: 42.3632, lon: -71.0582 }, { id: "c", name: "Far away", lat: 42.5, lon: -71.2 }];
+  assert.equal(pickStopFrom(list, /haymarket/i, null), "b");
+  assert.equal(pickStopFrom(list, /bellingham/i, [42.3917, -71.0333]), "a");
+  assert.equal(pickStopFrom(list, /nowhere/i, [42.0, -70.0]), null);
 });
