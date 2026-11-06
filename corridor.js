@@ -11,7 +11,7 @@
   const ago = (t) => { const m = Math.round((Date.now() - (typeof t === "number" ? t : Date.parse(t))) / 6e4); if (!isFinite(m)) return ""; if (m < 60) return m + " min ago"; if (m < 2880) return Math.round(m / 60) + " h ago"; return Math.round(m / 1440) + " d ago"; };
   async function getJSON(url, ms = 12000) { const r = await fetch(url, { signal: AbortSignal.timeout(ms), headers: { Accept: "application/json, application/vnd.api+json" } }); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }
   const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-  const KIND = { weather: "Weather", transit: "MBTA", air: "Air", quake: "Quake", space: "Space", conflict: "Conflict", shipping: "Shipping", energy: "Oil", sea: "At sea", storm: "Storm", water: "Panama", tide: "Tide", river: "Rivers", disaster: "Disaster", advisory: "Advisory", internet: "Internet", markets: "Markets" };
+  const KIND = { weather: "Weather", transit: "MBTA", air: "Air", quake: "Quake", space: "Space", conflict: "Conflict", shipping: "Shipping", energy: "Oil", sea: "At sea", storm: "Storm", water: "Panama", tide: "Tide", river: "Rivers", disaster: "Disaster", advisory: "Advisory", internet: "Internet", markets: "Markets", convergence: "Warning signs", city: "Chelsea", brief: "Brief" };
 
   /* ---------- headline: one sentence on what matters right now ---------- */
   const LAST = { changes: null, local: null, ship: null };
@@ -49,6 +49,15 @@
         + `<a class="more" href="/shipping.html"><b>Open the map →</b><span>${b ? "Brent $" + b.value.toFixed(0) + (b.ch30 != null ? ", " + (b.ch30 >= 0 ? "+" : "−") + Math.abs(b.ch30).toFixed(0) + "% this month" : "") : "Map, prices, incidents"}</span></a>`;
       $("#u-sea").textContent = "vs. 2023 traffic · updated " + ago(S.t);
     } catch (e) { el.innerHTML = '<p class="muted">Shipping data isn’t in yet. <a href="/shipping.html">Open Global Watch</a>.</p>'; }
+  }
+
+  /* ---------- Morning brief ---------- */
+  async function briefTick() {
+    const el = $("#p-brief"); if (!el) return;
+    let B = null; try { B = (await getJSON("/api/brief")).brief; } catch (e) {}
+    if (!B || !B.text) { el.hidden = true; return; }
+    el.hidden = false; $("#brief-text").innerHTML = B.text.split(/\n\s*\n/).map((p) => `<p>${esc(p.trim())}</p>`).join("");
+    $("#u-brief").textContent = new Date(B.t).toLocaleString("en-US", { ...tz, weekday: "short", hour: "numeric", minute: "2-digit" }) + " · written by Claude from this site's data";
   }
 
   /* ---------- What changed ---------- */
@@ -151,6 +160,7 @@
   }
 
   { const mb = $("#changes-more"); if (mb) mb.addEventListener("click", () => { const on = $("#changes").classList.toggle("all"); mb.textContent = on ? "Show fewer" : "Show all changes"; }); }
+  briefTick(); setInterval(briefTick, 30 * 6e4);
   initMap();
   seaTick(); setInterval(seaTick, 300000);
   changesTick(); setInterval(changesTick, 120000);

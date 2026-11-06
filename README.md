@@ -51,6 +51,20 @@ Every page shares one nav bar (`nav.js`), and the site installs as an app from t
 
 To give Corridor Pulse an address under the game's domain: Netlify → the Corridor Pulse project → **Domain management → Add a domain** → `live.athousandhouseholds.com`. If athousandhouseholds.com's DNS is managed by Netlify, the record is created for you; otherwise add a CNAME record `live` → `roidswarroom.netlify.app` at your domain registrar. Netlify issues the HTTPS certificate on its own. The APIs already accept requests from any athousandhouseholds.com subdomain, and the game keeps reading from `roidswarroom.netlify.app`, which keeps working (change `PULSE` in `simulator/src/live.js` to switch).
 
+## Alerts, brief, risk, globe, civic data and long history
+
+**Phone alerts (ntfy).** Install the free ntfy app, subscribe to a long, hard-to-guess topic name, and add it in Netlify as `NTFY_TOPIC`. Every collector sends its serious changes there (`netlify/lib/notify.mjs`): flood stage, MBTA suspensions, chokepoints going down, red disaster alerts, convergences and so on. `NTFY_LEVEL=warn` sends more; `NTFY_SERVER` and `NTFY_TOKEN` are for a self-hosted server. Anyone who knows the topic can read it, so keep the name private.
+
+**Morning brief.** With `ANTHROPIC_API_KEY` set, `netlify/functions/brief-write.mjs` runs at 6:47 a.m. Boston standard time (7:47 in summer), gives Claude only the facts the collectors saved (`briefFacts` in `netlify/lib/brief.mjs`), and saves a three-paragraph brief that appears on the home page and Global Watch (`/api/brief`) and goes to ntfy. It uses `claude-haiku-5-5` by default (`BRIEF_MODEL` to change); one brief a day costs well under a cent.
+
+**Country risk score and convergence.** `netlify/lib/risk.mjs` scores every country 0–100 from conflict reporting (up to 40), travel advisory (25), internet outage (15) and disaster alerts (20), with the change over 24 hours. Three or more elevated signals at once is a *convergence*: it goes to What changed and to your phone. The score ranks where to look; it isn't a forecast or an official rating. Shade the Global Watch map by it.
+
+**Globe.** Global Watch's **Globe** button switches the map to a spinning 3D globe (an orthographic projection drawn with d3, so every layer works on it). Drag to turn it, scroll to zoom; chokepoints, the tour and hotspots turn the globe to face them. The choice is remembered.
+
+**Chelsea meetings, city pages and legislators.** `netlify/functions/civic-collect.mjs` runs every 3 hours: it reads Chelsea's calendar and council pages for upcoming meeting dates (best effort: the city's pages aren't a data feed, so check the official calendar before you go), watches the calendar, council, news and budget pages for edits, and with a free `OPENSTATES_API_KEY` (from open.pluralpolicy.com) lists Chelsea's state representative and senator with their latest bills. It shows at the top of the civic guide (`/api/civic`).
+
+**Long history.** The hourly collector also keeps one row per day for ten years (`netlify/lib/daily.mjs`), so the home page's Trends switch between 7 days, 90 days and a year, and add Brent, VIX and the top risk score in the longer views. Separately, the `archive` GitHub Action (`.github/workflows/archive.yml`, running `tools/archive.mjs`) commits a compact snapshot every hour to the repository's `data` branch, plus every country's travel advisory level and the text of Chelsea's key pages. Its commit history is a permanent record: open a file's history on GitHub to see exactly what changed and when. Set a repository variable `SITE_URL` if the site moves to another address.
+
 ## Global Watch
 
 `shipping.html` (formerly Chokepoint Watch) is the war room: one map and a set of panels for what is happening around the world, with the sea lanes at its center.

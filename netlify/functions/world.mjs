@@ -5,6 +5,10 @@ import { MARKETS, THEATERS } from "../lib/world.mjs";
 
 const META = { markets: MARKETS.map(({ id, name, dp, unit }) => ({ id, name, dp, unit })), theaters: THEATERS.map(({ id, name }) => ({ id, name })) };
 
-export default async (req) => json(req, { meta: META, world: (await getStore("pulse").get("world", { type: "json" })) || null }, 60);
+export default async (req) => {
+  const w = await getStore("pulse").get("world", { type: "json" });
+  if (w) delete w.riskHist; // internal
+  return json(req, { meta: META, world: w || null }, 60);
+};
 
 export const config = { path: "/api/world" };

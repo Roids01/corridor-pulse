@@ -1,7 +1,9 @@
 // Runs every hour on Netlify. Saves the latest snapshot and a rolling 31-day history.
 import { getStore } from "@netlify/blobs";
 import { collect, historyRow, appendHistory, collectEcon } from "../lib/core.mjs";
-import { diffPulse, appendChanges } from "../lib/changes.mjs";
+import { diffPulse } from "../lib/changes.mjs";
+import { recordChanges } from "../lib/notify.mjs";
+import { dailyRow, upsertDaily, todayKey } from "../lib/daily.mjs";
 
 export default async () => {
   const store = getStore("pulse");
@@ -9,9 +11,15 @@ export default async () => {
   const snap = await collect(fetch, { mbtaKey: process.env.MBTA_API_KEY || "" });
   await store.setJSON("latest", snap);
   const ch = diffPulse(prev, snap);
-  if (ch.length) await store.setJSON("changes-pulse", appendChanges(await store.get("changes-pulse", { type: "json" }), ch));
-  const hist = (await store.get("history", { type: "json" })) || [];
-  await store.setJSON("history", appendHistory(hist, historyRow(snap)));
+  await recordChanges(store, "changes-pulse", ch);
+  const hist = appendHistory((await store.get("history", { type: "json" })) || [], historyRow(snap));
+  await store.setJSON("history", hist);
+  // today's rollup, with a few numbers from the other collectors, kept for years
+  const [ship, world, daily] = await Promise.all(["shipping", "world", "daily"].map((k) => store.get(k, { type: "json" })));
+  const extra = { brent: ship && ship.prices && ship.prices.brent ? ship.prices.brent.value : null, vix: world && world.markets && world.markets.vix ? world.markets.vix.value : null,
+    hot: world && world.hotspots ? world.hotspots.reduce((a, h) => a + h.n, 0) : null, risk: world && world.risk && world.risk[0] ? world.risk[0].score : null,
+    red: world && world.disasters ? world.disasters.filter((d) => d.level === "red").length : null };
+  await store.setJSON("daily", upsertDaily(daily, dailyRow(todayKey(snap.t), hist, extra)));
   // economic numbers change monthly; fetch them once a day
   const econ = await store.get("econ", { type: "json" });
   if (!econ || Date.now() - Date.parse(econ.t) > 864e5) { const e = await collectEcon(fetch); if (e.unemp || e.cpi || !econ) await store.setJSON("econ", e); }

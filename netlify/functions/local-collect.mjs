@@ -2,7 +2,8 @@
 // Optional: OPENSKY_CLIENT_ID and OPENSKY_CLIENT_SECRET (a free OpenSky API client) for more reliable plane data.
 import { getStore } from "@netlify/blobs";
 import { collectLocal } from "../lib/local.mjs";
-import { diffLocal, appendChanges } from "../lib/changes.mjs";
+import { diffLocal } from "../lib/changes.mjs";
+import { recordChanges } from "../lib/notify.mjs";
 
 export default async () => {
   const store = getStore("pulse");
@@ -10,7 +11,7 @@ export default async () => {
   const snap = await collectLocal(fetch, prev, process.env);
   await store.setJSON("local", snap);
   const ch = diffLocal(prev, snap);
-  if (ch.length) await store.setJSON("changes-local", appendChanges(await store.get("changes-local", { type: "json" }), ch));
+  await recordChanges(store, "changes-local", ch);
   console.log("local", snap.t, "errors:", snap.errors.join(" | ") || "none");
 };
 

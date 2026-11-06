@@ -406,7 +406,8 @@
     const pts = rows.map((r) => ({ t: Date.parse(r.t), v: r[key] })).filter((p) => p.v != null && isFinite(p.v));
     if (pts.length < 2) return { svg: "", pts };
     const W = 300, H = 60, T = 4, B = 4;
-    const lo = Math.min(...pts.map((p) => p.v), 0), hi = Math.max(...pts.map((p) => p.v)) || 1;
+    const fit = ["brent", "vix", "risk"].includes(key); // prices and scores: scale to their own range, not from zero
+    const lo = fit ? Math.min(...pts.map((p) => p.v)) * 0.97 : Math.min(...pts.map((p) => p.v), 0), hi = Math.max(...pts.map((p) => p.v)) || 1;
     const t0 = pts[0].t, t1 = pts[pts.length - 1].t || t0 + 1;
     const x = (t) => (W * (t - t0)) / (t1 - t0 || 1);
     const y = (v) => T + (H - T - B) * (1 - (v - lo) / (hi - lo || 1));
@@ -414,12 +415,19 @@
     const last = pts[pts.length - 1];
     return { pts, svg: `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}L${x(last.t)},${H - B}L0,${H - B}Z" fill="${color}" opacity=".12"/><path d="${d}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke"/><circle cx="${x(last.t)}" cy="${y(last.v)}" r="3" fill="${color}"/></svg>` };
   }
+  // 7 days from the hourly history; 90 days and a year from the daily rollups
+  let RANGE = store.get("cp-range", "7d");
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-range]"); if (!b) return; RANGE = b.dataset.range; store.set("cp-range", RANGE); document.querySelectorAll("[data-range]").forEach((x) => x.setAttribute("aria-pressed", x.dataset.range === RANGE)); renderTrends(); });
   function renderTrends() {
     const el = $("#trends"); if (!el) return;
-    const rows = (PULSE && PULSE.history) || [];
+    document.querySelectorAll("[data-range]").forEach((x) => x.setAttribute("aria-pressed", x.dataset.range === RANGE));
+    const long = RANGE !== "7d", days = RANGE === "1y" ? 366 : 90;
+    const daily = ((PULSE && PULSE.daily) || []).map((r) => ({ ...r, t: r.d + "T17:00:00Z" })).filter((r) => Date.now() - Date.parse(r.t) < days * 864e5);
+    const rows = long ? daily : (PULSE && PULSE.history) || [];
     const upd = $("#u-trends");
     if (!PULSE) { upd.className = "upd err"; upd.textContent = "Collector not reachable"; el.innerHTML = `<p class="muted">Trends appear once the hourly collector is running on Netlify.</p>`; return; }
     upd.className = "upd"; upd.textContent = PULSE.latest ? "Collector ran " + ago(Date.parse(PULSE.latest.t)) : "Waiting for first run";
+    if (long && rows.length < 3) { el.innerHTML = `<p class="muted">Daily history started ${daily.length ? "on " + esc(daily[0].d) : "today"}: ${rows.length} day${rows.length === 1 ? "" : "s"} so far. The ${RANGE === "1y" ? "year" : "90-day"} view fills in as days pass; the full record is also archived every hour in the repository's data branch.</p>`; return; }
     if (rows.length < 3) { el.innerHTML = `<p class="muted">Collecting history: ${rows.length} of 24 hours so far. Trends fill in over the first day, and comparisons to a typical week after 7 days.</p>`; return; }
     const defs = [
       ["ta", "Transit alerts (today's)", "var(--warn)", (v) => String(Math.round(v))],
@@ -427,14 +435,19 @@
       ["qc", "Earthquakes M4.5+ in 24 h", "var(--crit)", (v) => String(Math.round(v))],
       ["aqi", "Worst AQI on corridor", "var(--ok)", (v) => String(Math.round(v))],
       ["kp", "Kp index", "var(--cyan)", (v) => v.toFixed(1)]
-    ];
+    ].concat(long ? [
+      ["brent", "Brent crude ($)", "var(--cyan)", (v) => "$" + v.toFixed(0)],
+      ["vix", "Market fear (VIX)", "var(--crit)", (v) => v.toFixed(1)],
+      ["risk", "Top country risk score", "var(--amber)", (v) => String(Math.round(v))]
+    ] : []);
+    if (long) defs[0][1] = "Transit alerts (daily peak)";
     el.innerHTML = defs.map(([k, label, color, fmt]) => {
       const m = mini(rows, k, color, fmt);
       if (!m.pts.length) return `<div class="trend"><div class="k">${label}</div><div class="muted">No data yet</div></div>`;
       const now = m.pts[m.pts.length - 1].v, avg = m.pts.reduce((s, p) => s + p.v, 0) / m.pts.length;
       const diff = avg ? (now - avg) / avg : 0;
       const cmp = Math.abs(diff) < 0.15 ? "about typical" : diff > 0 ? Math.round(diff * 100) + "% above average" : Math.round(-diff * 100) + "% below average";
-      return `<div class="trend"><div class="k">${label}</div><div class="tv">${fmt(now)} <span class="muted">${cmp}</span></div>${m.svg}<div class="meta">7-day avg ${fmt(avg)} · ${m.pts.length} h of data</div></div>`;
+      return `<div class="trend"><div class="k">${label}</div><div class="tv">${fmt(now)} <span class="muted">${cmp}</span></div>${m.svg}<div class="meta">${long ? (RANGE === "1y" ? "1-year" : "90-day") : "7-day"} avg ${fmt(avg)} · ${m.pts.length} ${long ? "days" : "h"} of data</div></div>`;
     }).join("");
   }
 

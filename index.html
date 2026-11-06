@@ -40,6 +40,11 @@
 <section class="strip" id="strip" aria-label="Status summary"></section>
 
 <main class="grid">
+  <section class="panel span-12 brief" id="p-brief" hidden>
+    <div class="ph"><h2>Morning brief</h2><span class="upd" id="u-brief"></span></div>
+    <div class="brief-text" id="brief-text"></div>
+  </section>
+
   <section class="panel span-12" id="p-changes">
     <div class="ph"><h2>What changed</h2><span class="upd" id="u-changes"></span></div>
     <ol class="changes" id="changes"><li class="muted">Loading…</li></ol>
@@ -112,7 +117,7 @@
   <h2 class="band">Over the week <span>Hourly collector</span></h2>
 
   <section class="panel span-12" id="p-trends">
-    <div class="ph"><h2>Trends · 7 days</h2><span class="upd" id="u-trends"></span></div>
+    <div class="ph"><h2>Trends</h2><span class="seg" role="group" aria-label="Time range"><button data-range="7d" aria-pressed="true">7 days</button><button data-range="90d" aria-pressed="false">90 days</button><button data-range="1y" aria-pressed="false">1 year</button></span><span class="upd" id="u-trends"></span></div>
     <div class="trends" id="trends"><p class="muted">Loading…</p></div>
   </section>
 </main>

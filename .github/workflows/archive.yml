@@ -1,0 +1,38 @@
+# Git scraping: every hour, save a compact snapshot of Corridor Pulse and the text of Chelsea's key pages
+# to the `data` branch. The commit history becomes a permanent record you can diff on GitHub.
+name: archive
+on:
+  schedule:
+    - cron: "41 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: archive
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check out the data branch
+        run: |
+          if git ls-remote --exit-code --heads origin data >/dev/null; then
+            git clone --depth 1 --branch data "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" archive
+          else
+            mkdir archive && cd archive && git init -q -b data && git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          fi
+      - name: Snapshot
+        env:
+          SITE_URL: ${{ vars.SITE_URL || 'https://roidswarroom.netlify.app' }}
+        run: node tools/archive.mjs archive "$SITE_URL"
+      - name: Commit
+        run: |
+          cd archive
+          git config user.name "corridor-pulse archive"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && { echo "nothing new"; exit 0; }
+          git commit -q -m "Snapshot $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q origin data

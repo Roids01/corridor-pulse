@@ -83,8 +83,11 @@
 
   // ---- map ----
   const box = $("#mapbox"), svg = d3.select("#smap"), canvas = $("#ships"), ctx = canvas.getContext("2d"), tip = $("#tip");
-  const projection = d3.geoNaturalEarth1().rotate([-20, 0]), path = d3.geoPath(projection);
+  const FLAT = d3.geoNaturalEarth1().rotate([-20, 0]), GLOBE = d3.geoOrthographic().clipAngle(90).precision(0.6);
+  let projection = FLAT, path = d3.geoPath(projection);
+  let globe = false, rot = [-20, -18], globeBase = 1, globeK = 1, dragging = false, spinOn = true; // globe view: rotation, base scale, zoom
   const g = svg.append("g");
+  const gSphere = g.append("path").attr("class", "sphere");
   const gGrat = g.append("path").attr("class", "grat"), gLand = g.append("path").attr("class", "land"), gCountries = g.append("g").attr("class", "countries");
   const gLanes = g.append("g"), gFlow = g.append("g"), gHot = g.append("g"), gDis = g.append("g"), gStorm = g.append("g"), gInc = g.append("g"), gCp = g.append("g");
   let countries = null, WD = null; // country outlines for shading; the Global Watch snapshot from /api/world
@@ -93,17 +96,30 @@
   let DATA = null, CPS = FALLBACK;
 
   fetch("data/land-50m.json").then((r) => r.json()).then((t) => { land = topojson.feature(t, t.objects.land); gLand.attr("d", path(land)); }).catch(() => {});
-  fetch("data/countries-110m.json").then((r) => r.json()).then((t) => { countries = topojson.feature(t, t.objects.countries).features; drawCountries(); applyZoom(); }).catch(() => {});
+  let landLow = null; // a lighter coastline for the spinning globe
+  fetch("data/countries-110m.json").then((r) => r.json()).then((t) => { countries = topojson.feature(t, t.objects.countries).features; if (t.objects.land) landLow = topojson.feature(t, t.objects.land); drawCountries(); applyZoom(); }).catch(() => {});
 
   function layout() {
     const r = box.getBoundingClientRect(); Wd = r.width; Ht = r.height;
     svg.attr("viewBox", `0 0 ${Wd} ${Ht}`); canvas.width = Wd * dpr; canvas.height = Ht * dpr;
+    if (globe) { GLOBE.rotate([rot[0], rot[1]]).fitExtent([[14, 14], [Wd - 14, Ht - 14]], { type: "Sphere" }); globeBase = GLOBE.scale(); GLOBE.scale(globeBase * globeK); reproject(); return; }
     projection.fitExtent([[8, 8], [Wd - 8, Ht - 8]], { type: "Sphere" });
     if (Wd / Ht < 1.4) { projection.scale(projection.scale() * Math.min(3, (Ht / Wd) * 1.8)).translate([Wd / 2, Ht / 2]); const c = projection([60, 12]), t = projection.translate(); projection.translate([t[0] + Wd / 2 - c[0], t[1] + Ht * 0.42 - c[1]]); }
     gGrat.attr("d", path(d3.geoGraticule10()));
     if (land) gLand.attr("d", path(land));
+    gSphere.attr("d", null);
     drawLanes(); drawCountries(); drawWorld(); drawCps(); drawIncidents(); drawStorms(); applyZoom();
   }
+  // redraw every path for the current globe rotation and zoom
+  function reproject() {
+    gSphere.attr("d", path({ type: "Sphere" }));
+    gGrat.attr("d", path(d3.geoGraticule10()));
+    const L = globe ? landLow || land : land; if (L) gLand.attr("d", path(L));
+    drawLanes(); drawCountries(); drawWorld(); drawCps(); drawIncidents(); drawStorms(); applyZoom();
+  }
+  // on the globe, only the near side shows
+  const vis = (ll) => !globe || d3.geoDistance(ll, [-rot[0], -rot[1]]) < Math.PI / 2 - 0.03;
+  const place = (ll, extra = "") => { const p = projection(ll); return p && vis(ll) ? `translate(${p[0]},${p[1]}) scale(${1 / transform.k})${extra}` : "translate(-9999,-9999)"; };
   function drawLanes() {
     gLanes.selectAll("path").data(LANES).join("path").attr("class", "lane").attr("d", (l) => path(l.geo)).attr("stroke", (l) => COLOR[l.main]);
     gFlow.selectAll("path").data(LANES).join("path").attr("class", "flow").attr("d", (l) => path(l.geo)).attr("stroke", (l) => COLOR[l.main]).style("animation-duration", (l, i) => (5 + (i % 4)) + "s");
@@ -146,21 +162,24 @@
     gLand.attr("stroke-width", .6 / k); gGrat.attr("stroke-width", .5 / k);
     gLanes.selectAll("path").attr("stroke-width", 1.1 / k);
     gFlow.selectAll("path").attr("stroke-width", 1.4 / k).attr("stroke-dasharray", `${3 / k} ${17 / k}`).style("opacity", k > 5 ? .35 : 1);
-    gCp.selectAll("g.cp").attr("transform", (d) => { const p = projection(d.at); return `translate(${p[0]},${p[1]}) scale(${1 / k})`; });
-    gInc.selectAll("rect").attr("transform", (d) => { const p = projection([d.lon, d.lat]); return `translate(${p[0]},${p[1]}) scale(${1 / k}) rotate(45) translate(-3,-3)`; });
+    gCp.selectAll("g.cp").attr("transform", (d) => place(d.at));
+    gInc.selectAll("rect").attr("transform", (d) => place([d.lon, d.lat], " rotate(45) translate(-3,-3)"));
     gStorm.selectAll("path").attr("stroke-width", 1.2 / k).attr("stroke-dasharray", `${3 / k} ${3 / k}`);
-    gStorm.selectAll("circle").attr("transform", (d) => { const p = projection([d.lon, d.lat]); return `translate(${p[0]},${p[1]}) scale(${1 / k})`; });
+    gStorm.selectAll("circle").attr("transform", (d) => place([d.lon, d.lat]));
     gCountries.selectAll("path").attr("stroke-width", .5 / k);
-    gHot.selectAll("circle").attr("transform", (d) => { const p = projection([d.lon, d.lat]); return `translate(${p[0]},${p[1]}) scale(${1 / k})`; });
-    gDis.selectAll("g").attr("transform", (d) => { const p = projection([d.lon, d.lat]); return `translate(${p[0]},${p[1]}) scale(${1 / k})`; });
+    gHot.selectAll("circle").attr("transform", (d) => place([d.lon, d.lat]));
+    gDis.selectAll("g").attr("transform", (d) => place([d.lon, d.lat]));
   }
   // ---- Global Watch layers: country shading, conflict hotspots, disasters ----
   const NAME_FIX = { "Burma (Myanmar)": "Myanmar", "Burma": "Myanmar", "Democratic Republic of the Congo": "Dem. Rep. Congo", "Republic of the Congo": "Congo", "Central African Republic": "Central African Rep.", "South Sudan": "S. Sudan", "Bosnia and Herzegovina": "Bosnia and Herz.", "Dominican Republic": "Dominican Rep.", "Equatorial Guinea": "Eq. Guinea", "North Korea": "North Korea", "Korea, North": "North Korea", "Korea, South": "South Korea", "South Korea": "South Korea", "Cote d'Ivoire": "Côte d'Ivoire", "Côte d’Ivoire": "Côte d'Ivoire", "Eswatini": "eSwatini", "Solomon Islands": "Solomon Is.", "Western Sahara": "W. Sahara", "United States": "United States of America", "Czechia": "Czechia", "The Bahamas": "Bahamas", "The Gambia": "Gambia", "Timor-Leste": "Timor-Leste", "North Macedonia": "Macedonia", "Mainland China": "China", "China": "China", "Russia": "Russia", "Iran": "Iran", "Syria": "Syria", "Venezuela": "Venezuela", "Laos": "Laos", "Vietnam": "Vietnam", "Palestine": "Palestine", "Israel, the West Bank and Gaza": "Israel" };
+  const RISK_MAP = { "DR Congo": ["Dem. Rep. Congo"], "Israel and Palestine": ["Israel", "Palestine"], "United States": ["United States of America"], "Central African Republic": ["Central African Rep."], "South Sudan": ["S. Sudan"], "North Macedonia": ["Macedonia"], "Bosnia and Herzegovina": ["Bosnia and Herz."], "Dominican Republic": ["Dominican Rep."] };
+  const riskFill = (v) => `rgba(255,${Math.round(150 - v)},${Math.round(90 - v * .6)},${(0.12 + 0.6 * v / 100).toFixed(2)})`;
   const norm = (n) => String(n || "").toLowerCase().replace(/[^a-z]/g, "");
   function countryValues() {
     const m = new Map();
     if (!WD) return m;
     if (shade === "adv") for (const a of WD.advisories || []) { const nm = NAME_FIX[a.country] || a.country; m.set(norm(nm), { v: a.level, label: a.country + ": Level " + a.level }); }
+    if (shade === "risk") for (const c of WD.risk || []) { const names = RISK_MAP[c.country] || [NAME_FIX[c.country] || c.country]; for (const nm of names) m.set(norm(nm), { v: c.score, label: c.country + ": risk score " + c.score + (c.d24 ? " (" + (c.d24 > 0 ? "+" : "") + c.d24 + " in 24 h)" : "") }); }
     if (shade === "out") for (const o of WD.outages || []) { const nm = NAME_FIX[o.name] || o.name; m.set(norm(nm), { v: o.score, label: o.name + ": internet outage score " + Math.round(o.score).toLocaleString() }); }
     return m;
   }
@@ -169,7 +188,7 @@
     if (!countries) return;
     const vals = countryValues(), maxOut = Math.max(1, ...[...vals.values()].map((x) => x.v));
     gCountries.selectAll("path").data(countries, (d) => d.id + d.properties.name).join("path").attr("d", path)
-      .attr("fill", (d) => { const x = vals.get(norm(d.properties.name)); if (!x) return "transparent"; return shade === "adv" ? ADV_FILL[x.v] || "transparent" : `rgba(199,155,255,${(0.18 + 0.6 * Math.sqrt(x.v / maxOut)).toFixed(2)})`; })
+      .attr("fill", (d) => { const x = vals.get(norm(d.properties.name)); if (!x) return "transparent"; return shade === "adv" ? ADV_FILL[x.v] || "transparent" : shade === "risk" ? riskFill(x.v) : `rgba(199,155,255,${(0.18 + 0.6 * Math.sqrt(x.v / maxOut)).toFixed(2)})`; })
       .attr("stroke", (d) => (vals.get(norm(d.properties.name)) ? "rgba(255,255,255,.18)" : "transparent"))
       .on("mouseenter", (ev, d) => { const x = vals.get(norm(d.properties.name)); if (x) showTip(ev, esc(x.label)); }).on("mouseleave", hideTip);
     gCountries.style("display", shade === "none" ? "none" : null);
@@ -179,17 +198,44 @@
     const mx = Math.max(1, ...hs.map((h) => h.n));
     gHot.selectAll("circle").data(hs, (d) => d.name + d.lat).join("circle").attr("class", "hot").attr("r", (d) => 2.5 + 11 * Math.sqrt(d.n / mx))
       .on("mouseenter", (ev, d) => showTip(ev, `<b>${esc(d.name)}</b><br>${d.n} reports in 24 h${d.links[0] ? `<br><span class="muted">${esc(d.links[0].title)}</span>` : ""}`)).on("mouseleave", hideTip)
-      .on("click", (ev, d) => { stopTour(); svg.transition().duration(reduce ? 0 : 800).call(zoom.transform, d3.zoomIdentity.translate(Wd / 2, Ht / 2).scale(6).translate(-projection([d.lon, d.lat])[0], -projection([d.lon, d.lat])[1])); });
+      .on("click", (ev, d) => { stopTour(); if (globe) return turnTo([d.lon, d.lat], 3); svg.transition().duration(reduce ? 0 : 800).call(zoom.transform, d3.zoomIdentity.translate(Wd / 2, Ht / 2).scale(6).translate(-projection([d.lon, d.lat])[0], -projection([d.lon, d.lat])[1])); });
     const sel = gDis.selectAll("g").data(ds, (d) => d.id).join((e) => { const x = e.append("g").attr("class", "dis"); x.append("path").attr("d", "M0,-7 L7,0 L0,7 L-7,0 Z"); x.append("text").attr("y", 3.2).attr("text-anchor", "middle"); return x; });
     sel.attr("data-level", (d) => d.level).select("text").text((d) => d.type.slice(0, 2));
     sel.on("mouseenter", (ev, d) => showTip(ev, `<b>${esc(d.kind)}${d.country ? " · " + esc(d.country) : ""}</b><br>${esc(d.level)} alert${d.sev ? " · " + esc(d.sev) : ""}`)).on("mouseleave", hideTip);
   }
-  const zoom = d3.zoom().scaleExtent([1, 40]).on("zoom", (ev) => { transform = ev.transform; applyZoom(); hideTip(); if (ev.sourceEvent) stopTour(); });
+  const zoom = d3.zoom().scaleExtent([1, 40]).filter((ev) => (globe ? ev.type === "wheel" : (!ev.ctrlKey || ev.type === "wheel") && !ev.button))
+    .on("zoom", (ev) => { if (globe) { globeK = Math.min(8, ev.transform.k); GLOBE.scale(globeBase * globeK); transform = d3.zoomIdentity; reproject(); } else { transform = ev.transform; applyZoom(); } hideTip(); if (ev.sourceEvent) stopTour(); });
   svg.call(zoom).on("dblclick.zoom", null);
+  // drag to turn the globe
+  svg.call(d3.drag().filter(() => globe).on("start", () => { dragging = true; stopTour(); hideTip(); })
+    .on("drag", (ev) => { const sens = 75 / (globeBase * globeK); rot = [rot[0] + ev.dx * sens, Math.max(-80, Math.min(80, rot[1] - ev.dy * sens))]; GLOBE.rotate(rot); reproject(); })
+    .on("end", () => { dragging = false; }));
+  function setGlobe(on) {
+    globe = on; const b = $("#globe"); if (b) { b.setAttribute("aria-pressed", on); b.textContent = on ? "◐ Flat map" : "◐ Globe"; }
+    box.classList.toggle("globe", on);
+    projection = on ? GLOBE : FLAT; path = d3.geoPath(projection);
+    transform = d3.zoomIdentity; globeK = 1; svg.call(zoom.transform, d3.zoomIdentity);
+    if (!on) { const L = land; if (L) gLand.attr("d", path(L)); }
+    layout();
+    try { localStorage.setItem("gw-globe", on ? "1" : "0"); } catch (e) {}
+  }
+  // turn the globe to a point (and zoom in a little)
+  function turnTo(ll, k = 2.2, dur = 1100) {
+    const from = rot.slice(), to = [-ll[0], Math.max(-70, Math.min(70, -ll[1] + 8))], k0 = globeK;
+    if (to[0] - from[0] > 180) from[0] += 360; if (from[0] - to[0] > 180) from[0] -= 360;
+    if (reduce || !dur) { rot = to; globeK = k; GLOBE.rotate(rot).scale(globeBase * globeK); reproject(); return; }
+    const t0 = performance.now(); spinOn = false;
+    const step = (now) => { const u = Math.min(1, (now - t0) / dur), e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+      rot = [from[0] + (to[0] - from[0]) * e, from[1] + (to[1] - from[1]) * e]; globeK = k0 + (k - k0) * e; GLOBE.rotate(rot).scale(globeBase * globeK); reproject();
+      if (u < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
 
   let last = performance.now();
+  let spinAcc = 0;
   function frame(now) {
     const dt = Math.min(64, now - last); last = now;
+    if (globe && spinOn && !dragging && !tourTimer && !current && !reduce && !document.hidden) { spinAcc += dt; if (spinAcc > 40) { rot = [rot[0] + 0.0045 * spinAcc, rot[1]]; spinAcc = 0; GLOBE.rotate(rot); reproject(); } }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, Wd, Ht);
     ctx.setTransform(dpr * transform.k, 0, 0, dpr * transform.k, dpr * transform.x, dpr * transform.y);
     const k = transform.k;
@@ -197,7 +243,7 @@
       const rad = 1.8 / k, fade = k > 6 ? .3 : 1;
       for (const l of LANES) for (const s of l.ships) {
         if (!reduce) { s.t += s.dir * s.speed * dt * (.35 / l.total); if (s.t > 1) s.t -= 1; if (s.t < 0) s.t += 1; }
-        const p = projection(posOn(l, s.t)); if (!p) continue;
+        const ll = posOn(l, s.t); if (!vis(ll)) continue; const p = projection(ll); if (!p) continue;
         ctx.fillStyle = COLOR[s.kind]; ctx.globalAlpha = .85 * fade; ctx.beginPath(); ctx.arc(p[0], p[1], rad, 0, 6.283); ctx.fill();
         ctx.globalAlpha = .16 * fade; ctx.beginPath(); ctx.arc(p[0], p[1], rad * 2.8, 0, 6.283); ctx.fill();
       }
@@ -207,7 +253,7 @@
       const r = Math.max(.6, 2.2 / Math.sqrt(k)) / Math.sqrt(k);
       ctx.globalAlpha = .95;
       for (const s of ships) {
-        const p = projection([s.lon, s.lat]); if (!p) continue;
+        if (!vis([s.lon, s.lat])) continue; const p = projection([s.lon, s.lat]); if (!p) continue;
         ctx.fillStyle = AIS_COLOR[s.k] || AIS_COLOR.other;
         if (k > 8 && s.cog != null && s.sog > 1) {
           const a = (s.cog - 90) * Math.PI / 180, L = 5 / k;
@@ -221,7 +267,7 @@
       const L = Math.max(2.2, 5 / Math.sqrt(k)) / k;
       ctx.globalAlpha = .95; ctx.fillStyle = css("--mil"); ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.lineWidth = .6 / k;
       for (const a of mil) {
-        const p = projection([a.lon, a.lat]); if (!p) continue;
+        if (!vis([a.lon, a.lat])) continue; const p = projection([a.lon, a.lat]); if (!p) continue;
         const ang = ((a.hdg || 0) - 90) * Math.PI / 180;
         ctx.beginPath(); ctx.moveTo(p[0] + Math.cos(ang) * L, p[1] + Math.sin(ang) * L);
         ctx.lineTo(p[0] + Math.cos(ang + 2.4) * L * .75, p[1] + Math.sin(ang + 2.4) * L * .75); ctx.lineTo(p[0] + Math.cos(ang - 2.4) * L * .75, p[1] + Math.sin(ang - 2.4) * L * .75); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -337,10 +383,11 @@
   function focusCp(id, dur) {
     const c = CPS.find((x) => x.id === id); if (!c) return;
     current = id; renderDetail(); renderLedger();
+    if (globe) { turnTo(c.at, 2.6, dur || 1100); return; }
     const p = projection(c.at), k = Wd < 640 ? 9 : 7;
     svg.transition().duration(reduce ? 0 : dur || 900).call(zoom.transform, d3.zoomIdentity.translate(Wd < 640 ? Wd / 2 : Wd * .6, Ht * (Wd < 640 ? .32 : .42)).scale(k).translate(-p[0], -p[1]));
   }
-  function resetView() { stopTour(); current = null; caption(null); renderDetail(); renderLedger(); svg.transition().duration(reduce ? 0 : 700).call(zoom.transform, d3.zoomIdentity); }
+  function resetView() { stopTour(); current = null; caption(null); renderDetail(); renderLedger(); if (globe) { spinOn = true; turnTo([20, 18], 1, 700); return; } svg.transition().duration(reduce ? 0 : 700).call(zoom.transform, d3.zoomIdentity); }
   $("#reset").addEventListener("click", resetView);
   document.querySelectorAll(".chip[data-l]").forEach((b) => b.addEventListener("click", () => { const k = b.dataset.l; layers[k] = !layers[k]; b.setAttribute("aria-pressed", layers[k]); drawWorld(); drawLanes(); drawIncidents(); drawStorms(); applyZoom(); }));
 
@@ -490,6 +537,29 @@
     $("#cylist").innerHTML = K ? `<div class="bigline"><b>${K.last30}</b><span>added in the last 30 days · ${K.total.toLocaleString()} in the catalog</span></div><ul class="cyl">${K.recent.slice(0, 6).map((v) => `<li><b>${esc(v.vendor)} ${esc(v.product)}</b>${v.ransomware ? '<span class="rw">Ransomware</span>' : "<span></span>"}<span class="meta">${esc(v.id)} · added ${day(v.added + "T12:00:00Z")} · ${esc(v.name)}</span></li>`).join("")}</ul>` : '<p class="muted">Not available right now.</p>';
     upd("#u-cy", w.slowAt ? "Checked " + ago(w.slowAt) : "");
   }
+  function renderRisk() {
+    const el = $("#risklist"); if (!el) return;
+    const R = (WD && WD.risk) || [];
+    if (!R.length) { el.innerHTML = '<p class="muted">Scores appear once the world collector has run.</p>'; return; }
+    const SIG = { conflict: "Conflict", advisory: "Advisory", outage: "Internet", disaster: "Disaster" };
+    el.innerHTML = R.slice(0, 16).map((c, i) => `<button class="rk${c.signals.length >= 3 ? " conv" : ""}" data-country="${esc(c.country)}"><span class="rn">${i + 1}</span><b>${esc(c.country)}</b>
+      <span class="rs">${c.score}</span><span class="rd ${c.d24 > 0 ? "up" : c.d24 < 0 ? "down" : ""}">${c.d24 == null ? "" : c.d24 === 0 ? "±0" : (c.d24 > 0 ? "+" : "−") + Math.abs(c.d24)}</span>
+      <span class="rbar"><i class="c1" style="width:${c.conflict}%"></i><i class="c2" style="width:${c.advisory}%"></i><i class="c3" style="width:${c.outage}%"></i><i class="c4" style="width:${c.disaster}%"></i></span>
+      <span class="rsig">${c.signals.map((x) => `<em>${SIG[x]}</em>`).join("")}</span></button>`).join("");
+    const conv = R.filter((c) => c.signals.length >= 3);
+    $("#u-risk").textContent = (conv.length ? conv.length + " with 3+ warning signs · " : "") + "updated " + ago(WD.t);
+  }
+  $("#risklist") && $("#risklist").addEventListener("click", (e) => { const b = e.target.closest("[data-country]"); if (!b) return; const sel = $("#shade"); sel.value = "risk"; shade = "risk"; drawCountries(); applyZoom(); box.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" }); });
+  async function renderBrief() {
+    const el = $("#p-brief"); if (!el) return;
+    let B = null; try { const r = await fetch("/api/brief", { signal: AbortSignal.timeout(8000) }); if (r.ok) B = (await r.json()).brief; } catch (e) {}
+    if (!B || !B.text) { el.hidden = true; return; }
+    el.hidden = false; $("#brief-text").innerHTML = B.text.split(/\n\s*\n/).map((p) => `<p>${esc(p.trim())}</p>`).join("");
+    $("#u-brief").textContent = new Date(B.t).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit" }) + " · written by Claude from this site's data";
+  }
+  renderBrief(); setInterval(renderBrief, 30 * 6e4);
+  $("#globe") && $("#globe").addEventListener("click", () => setGlobe(!globe));
+  try { if (localStorage.getItem("gw-globe") === "1") setTimeout(() => setGlobe(true), 0); } catch (e) {}
   let DATA_W_META = null;
   document.getElementById("shade").addEventListener("change", (e) => { shade = e.target.value; drawCountries(); applyZoom(); });
 
@@ -498,7 +568,7 @@
     if (DATA && DATA.meta && DATA.meta.chokepoints) CPS = DATA.meta.chokepoints;
     $("#risk-asof").textContent = DATA && DATA.meta ? new Date(DATA.meta.riskAsOf + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "—";
     drawCountries(); drawWorld(); drawCps(); drawIncidents(); drawStorms(); applyZoom();
-    renderWorld(); renderThesis(); renderStrip(); renderLedger(); renderDetail(); renderPrices(); renderLocal(); renderTrends(); renderHarbor(); renderIncidents(); renderWeather(); renderSim();
+    renderWorld(); renderRisk(); renderThesis(); renderStrip(); renderLedger(); renderDetail(); renderPrices(); renderLocal(); renderTrends(); renderHarbor(); renderIncidents(); renderWeather(); renderSim();
     const S = DATA && DATA.shipping, A = DATA && DATA.ais;
     $("#u-map").textContent = A ? `${A.ships.length} live ships · sampled ${ago(A.t)}` : S ? "Live ships appear after the first 15-minute sample" : "";
     $("#u-map").classList.toggle("err", !S);

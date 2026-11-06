@@ -1,0 +1,116 @@
+// Chelsea civic data: upcoming public meetings and changes on the city's key pages (from chelseama.gov),
+// and Chelsea's state legislators with their latest bills (Open States, free key).
+import { getJSON } from "./core.mjs";
+
+const settle = async (p) => { try { return { ok: true, v: await p }; } catch (e) { return { ok: false, err: String(e.message || e) }; } };
+async function getText(fetchFn, url, ms = 15000) {
+  const r = await fetchFn(url, { signal: AbortSignal.timeout(ms), headers: { "User-Agent": "corridor-pulse (personal civic dashboard)", Accept: "text/html,application/xhtml+xml" } });
+  if (!r.ok) throw new Error("HTTP " + r.status + " " + url.split("?")[0]);
+  return r.text();
+}
+
+// ---------- city pages ----------
+// Pages worth watching. `meetings: true` pages are searched for upcoming meeting dates.
+export const CITY = "https://www.chelseama.gov";
+export const PAGES = [
+  { id: "calendar", name: "City calendar", url: CITY + "/calendar.php", meetings: true },
+  { id: "council", name: "City Council", url: CITY + "/city-council", meetings: true },
+  { id: "council-old", name: "City Council (older page)", url: "https://chelseama.gov/government/city_council/", meetings: true },
+  { id: "news", name: "City news", url: CITY + "/news.php" },
+  { id: "budget", name: "Budget", url: CITY + "/budget" }
+];
+
+export function htmlToText(html) {
+  return String(html || "")
+    .replace(/<(script|style|noscript|svg)[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<(br|\/p|\/li|\/tr|\/h\d|\/div)[^>]*>/gi, "\n")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&#39;|&rsquo;|&lsquo;/g, "'").replace(/&quot;|&ldquo;|&rdquo;/g, '"').replace(/&ndash;|&mdash;/g, "-").replace(/&[a-z]+;/g, " ")
+    .split("\n").map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean).join("\n");
+}
+// A short fingerprint of a page's text, so we notice when the city edits it.
+export function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16); }
+
+const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+const MSHORT = MONTHS.map((m) => m.slice(0, 3));
+const BODY = /(city council|council|school committee|planning board|zoning board|board of appeals|licensing|commission|committee|board|hearing|public meeting|work session|budget hearing)/i;
+// Finds dates like "Monday, November 17, 2026", "Nov. 17, 2026" or "11/17/2026" on lines that name a public body.
+export function findMeetings(text, now = Date.now(), source = "") {
+  const out = [], seen = new Set();
+  const lines = String(text || "").split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i], prevL = lines[i - 1] || "", nextL = lines[i + 1] || "";
+    // the public body is named on the line itself or on the heading just above it
+    if (!BODY.test(line) && !(BODY.test(prevL) && prevL.length < 80 && !/\d{4}/.test(prevL))) continue;
+    const hasDate = (l) => /\b20\d\d\b/.test(l);
+    const ctx = line + (hasDate(nextL) ? "" : " " + nextL); // a time on the next line counts only if that line isn't another dated entry
+    const SRC = "\\b(?:(mon|tue|wed|thu|fri|sat|sun)[a-z]*\\.?,?\\s+)?(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?,?\\s+(20\\d\\d)|\\b(\\d{1,2})\\/(\\d{1,2})\\/(20\\d\\d)\\b";
+    const re = new RegExp(SRC, "gi"); // a separate copy is used for cleaning the title, so this one keeps its place
+    let m;
+    while ((m = re.exec(line))) {
+      let y, mo, d;
+      if (m[2]) { y = +m[4]; mo = MSHORT.indexOf(m[2].toLowerCase().slice(0, 3)); d = +m[3]; } else { y = +m[7]; mo = +m[5] - 1; d = +m[6]; }
+      if (mo < 0 || d < 1 || d > 31) continue;
+      const tm = /\b(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)/i.exec(ctx);
+      let hh = 12, mm = 0; if (tm) { hh = (+tm[1] % 12) + (/p/i.test(tm[3]) ? 12 : 0); mm = +(tm[2] || 0); }
+      // Boston time, without a time-zone library: November to mid-March is UTC-5, otherwise UTC-4 (close enough for a calendar)
+      const off = mo >= 10 || mo <= 1 || (mo === 2 && d < 9) ? 5 : 4;
+      const t = Date.UTC(y, mo, d, hh + off, mm);
+      if (t < now - 864e5 || t > now + 120 * 864e5) continue;
+      const body = (BODY.exec(line) || BODY.exec(prevL) || [""])[0];
+      let title = line.replace(new RegExp(SRC, "gi"), "").replace(/\b\d{1,2}(:\d{2})?\s*(a\.?m\.?|p\.?m\.?)/gi, "").replace(/^[\s,–—:-]+|[\s,–—:-]+$/g, "").trim();
+      if (title.length < 6 || !BODY.test(title)) title = (BODY.test(prevL) ? prevL : body).trim();
+      title = title.replace(/\s+/g, " ").slice(0, 110);
+      const key = new Date(t).toISOString().slice(0, 10) + "|" + title.toLowerCase().slice(0, 30);
+      if (seen.has(key)) continue; seen.add(key);
+      out.push({ t, title: title.charAt(0).toUpperCase() + title.slice(1), timed: !!tm, source });
+    }
+  }
+  return out;
+}
+
+// ---------- Open States (state legislators and bills) ----------
+export const OS = "https://v3.openstates.org";
+export const CHELSEA = { lat: 42.3918, lon: -71.0328 };
+export function parseLegislators(j) {
+  return ((j && j.results) || []).filter((p) => { const r = p.current_role || {}; return /upper|lower/.test(r.org_classification || "") && /ma\b|massachusetts/i.test((p.jurisdiction && (p.jurisdiction.name || p.jurisdiction.id)) || r.division_id || "ma"); })
+    .map((p) => ({ id: p.id, name: p.name, party: p.party || "", chamber: (p.current_role || {}).org_classification === "upper" ? "Senate" : "House", title: (p.current_role || {}).title || "", district: (p.current_role || {}).district || "", url: p.openstates_url || "", image: p.image || "" }));
+}
+export function parseBills(j) {
+  return ((j && j.results) || []).map((b) => ({ id: b.identifier, title: String(b.title || "").slice(0, 200), action: String(b.latest_action_description || "").slice(0, 140), date: b.latest_action_date || b.updated_at || "", url: b.openstates_url || "" })).filter((b) => b.id);
+}
+
+export async function collectCivic(fetchFn, prev = null, env = {}, now = Date.now()) {
+  const errors = [], P = prev || {};
+  const pages = await Promise.all(PAGES.map((p) => settle(getText(fetchFn, p.url))));
+  const pageState = {}, changed = [];
+  let meetings = [];
+  PAGES.forEach((p, i) => {
+    const r = pages[i], old = (P.pages || {})[p.id];
+    if (!r.ok) { if (p.id !== "council-old") errors.push(p.name + ": " + r.err); if (old) pageState[p.id] = old; return; }
+    const text = htmlToText(r.v); const h = hash(text);
+    pageState[p.id] = { name: p.name, url: p.url, hash: h, checked: new Date(now).toISOString(), changed: old && old.hash !== h ? new Date(now).toISOString() : old ? old.changed : null, chars: text.length };
+    if (old && old.hash !== h) changed.push({ id: p.id, name: p.name, url: p.url });
+    if (p.meetings) meetings = meetings.concat(findMeetings(text, now, p.url));
+  });
+  // dedupe across pages and keep what's coming up
+  const seen = new Set();
+  meetings = meetings.sort((a, b) => a.t - b.t).filter((m) => { const k = new Date(m.t).toISOString().slice(0, 10) + m.title.toLowerCase().slice(0, 24); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 20);
+
+  let legislators = P.legislators || null, bills = P.bills || {};
+  const needOS = env.OPENSTATES_API_KEY && (!P.osAt || now - Date.parse(P.osAt) > 12 * 36e5);
+  let osAt = P.osAt || null;
+  if (needOS) {
+    const h = { "X-API-KEY": env.OPENSTATES_API_KEY };
+    const lg = await settle(getJSON(fetchFn, `${OS}/people.geo?lat=${CHELSEA.lat}&lng=${CHELSEA.lon}`, 15000, h));
+    if (lg.ok) {
+      legislators = parseLegislators(lg.v); bills = {};
+      for (const l of legislators.slice(0, 4)) {
+        const b = await settle(getJSON(fetchFn, `${OS}/bills?jurisdiction=ma&sponsor=${encodeURIComponent(l.id)}&sort=latest_action_desc&per_page=5`, 15000, h));
+        if (b.ok) bills[l.id] = parseBills(b.v); else errors.push("open states bills: " + b.err);
+      }
+      osAt = new Date(now).toISOString();
+    } else errors.push("open states: " + lg.err);
+  }
+  return { t: new Date(now).toISOString(), meetings: meetings.length ? meetings : (P.meetings || []).filter((m) => m.t > now - 864e5), pages: pageState, changed, legislators, bills, osAt, openStates: !!env.OPENSTATES_API_KEY, errors };
+}
