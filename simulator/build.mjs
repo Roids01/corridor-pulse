@@ -5,6 +5,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { lessons, teachPage } from "./teach.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const src = (f) => readFileSync(join(here, "src", f), "utf8");
@@ -32,7 +33,7 @@ export const CORE = [
   "city.js",                // city view: a day of commuters, trains and buses on the map
   "report.js",              // industries card and "what did it do?" reports
   "data/history.js",        // 2019-2024 data and events
-  "family.js", "duel.js", "share.js", "history-check.js", "tour.js", "challenges.js", "art.js", "extras.js", "street.js", "mapstory.js", "econ.js", "econtabs.js", "theme.js", "ledger-ui.js", "hall-ui.js", "school-ui.js", "gov-ui.js", "house-ui.js", "lobby.js", "rolecharts.js", "feedback.js", "howto.js",
+  "family.js", "duel.js", "tryit.js", "share.js", "history-check.js", "tour.js", "challenges.js", "art.js", "extras.js", "street.js", "mapstory.js", "econ.js", "econtabs.js", "theme.js", "ledger-ui.js", "hall-ui.js", "school-ui.js", "gov-ui.js", "house-ui.js", "lobby.js", "rolecharts.js", "feedback.js", "howto.js",
   "hhmoney.js",             // a household's month in dollars
   "ui.js"                   // the dashboard; starts everything
 ];
@@ -88,6 +89,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     // link previews and icons for the real website
     .replace(/<link rel="icon" href="[^"]*">/, '<link rel="icon" href="/icon.png">\n<link rel="apple-touch-icon" href="/icon.png">\n<link rel="manifest" href="/manifest.webmanifest">\n<meta name="theme-color" content="#1f1c17">\n<meta name="mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="Households">\n<meta name="apple-mobile-web-app-status-bar-style" content="black">\n<meta property="og:image" content="https://athousandhouseholds.com/og.png">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n<meta property="og:image:alt" content="A house drawn in a grid of a thousand dots, beside the title A Thousand Households">\n<meta property="og:type" content="website">\n<meta property="og:site_name" content="A Thousand Households">\n<meta property="og:url" content="https://athousandhouseholds.com/">\n<meta name="twitter:card" content="summary_large_image">')
     .replace(/A city-government game set in Chelsea and Boston: real budgets, real places, invented people\./g, "A free game about running a Massachusetts city, school committee or the Commonwealth: real budgets, real places, invented people."));
+  // the lessons page for teachers, from the same lesson list the game uses
+  const LS = lessons(join(here, "src"));
+  writeFileSync(join(here, "teach.html"), teachPage(LS, { site: true }));
+  writeFileSync(join(here, "..", "game", "teach.html"), teachPage(LS));
   let msg = "simulator/index.html " + Math.round(site.length / 1024) + " KB";
   if (process.argv.includes("--standalone")) {
     mkdirSync(join(here, "dist"), { recursive: true });

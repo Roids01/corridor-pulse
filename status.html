@@ -56,6 +56,7 @@
 <p class="lede">Every number on this site comes from a public source, fetched on a schedule by a small collector on Netlify or straight from your browser. This page shows when each collector last ran and which sources answered.</p>
 <div class="overall" id="overall"><b>Checking…</b></div>
 <div id="groups"></div>
+<section class="usage" id="usage" aria-labelledby="usage-h"><h2 id="usage-h">What gets used</h2><p class="note">Anonymous counts from the last 30 days: page views, and for each page how often each panel was actually on screen. No cookies, IDs or addresses are kept, and anyone can switch counting off in <a href="/settings.html">Settings</a>. Panels nobody looks at are candidates to drop.</p><div id="usage-body"><p class="muted">Loading…</p></div></section>
 <p class="note">A source marked "not answering" keeps showing its last good value on the other pages until it comes back. Browser feeds (MBTA predictions, weather, earthquakes, natural events) are checked by your own browser every time a page loads, so they aren't listed here.</p>
 </main>
 <footer class="foot"></footer>
@@ -117,5 +118,23 @@
   load(); setInterval(load, 60000);
 })();
 </script>
+<script>
+// usage: which pages and panels people actually look at
+fetch("/api/hit").then((r) => (r.ok ? r.json() : null)).catch(() => null).then((j) => {
+  const el = document.getElementById("usage-body"), P = (j && j.pages) || [];
+  const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  if (!P.length) { el.innerHTML = '<p class="muted">No counts yet. They start with the next visits.</p>'; return; }
+  const mx = Math.max(...P.map((p) => p.views));
+  el.innerHTML = P.slice(0, 10).map((p) => `<details class="ug"><summary><span class="pg">${esc(p.page)}</span><span class="bar"><i style="width:${Math.round(100 * p.views / mx)}%"></i></span><span class="v">${p.views.toLocaleString()} views</span></summary>
+    ${p.panels.length ? `<ol>${p.panels.map((x) => `<li class="${x.share < 10 ? "low" : ""}"><span>${esc(x.id)}</span><span class="bar"><i style="width:${Math.min(100, x.share)}%"></i></span><span class="v">${x.share}%</span></li>`).join("")}</ol>` : '<p class="muted">No panel counts.</p>'}</details>`).join("");
+});
+</script>
+<style>
+.usage{margin:28px 0 8px}.usage h2{font-family:var(--display);letter-spacing:.06em;text-transform:uppercase;font-size:22px;margin:0 0 4px}
+.ug{border:1px solid var(--line);border-radius:6px;background:var(--panel);margin:6px 0;padding:6px 10px}.ug summary{display:grid;grid-template-columns:minmax(0,180px) 1fr auto;gap:10px;align-items:center;cursor:pointer;font-family:var(--mono);font-size:13px}
+.ug .bar{display:block;height:8px;background:var(--panel-2);border-radius:4px;overflow:hidden}.ug .bar i{display:block;height:100%;background:var(--cyan)}
+.ug ol{list-style:none;margin:8px 0 2px;padding:0;display:grid;gap:3px}.ug li{display:grid;grid-template-columns:minmax(0,180px) 1fr 44px;gap:10px;align-items:center;font-size:12.5px;font-family:var(--mono)}.ug li.low{color:var(--muted)}.ug li.low .bar i{background:var(--muted)}
+.ug .v{text-align:right;color:var(--muted)}
+</style>
 </body>
 </html>

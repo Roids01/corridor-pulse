@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="en">
 <head>
-<script>try{if(localStorage.getItem("cp-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
+<script>try{if(localStorage.getItem("cp-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}try{var l=(/[?&]lang=(en|es)\b/.exec(location.search)||[])[1]||localStorage.getItem("cp-lang")||((navigator.language||"").slice(0,2)==="es"?"es":"en");document.documentElement.dataset.lang=l;document.documentElement.lang=l}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Chelsea Civic Guide</title>
+<title>Chelsea Civic · Chelsea Cívico</title>
 <meta name="description" content="A plain-language guide to who decides what in Chelsea, Massachusetts, how to take part, and your rights to access.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Corridor Pulse">
@@ -77,6 +77,12 @@ body{font-size:16.5px;line-height:1.6}
 .cg .lgs ul{margin:6px 0 0}.cg .lgs ul li{font-size:13.5px;margin:4px 0;max-width:none}
 .lgs .bid{font-family:var(--mono);font-size:12px;color:var(--cyan);margin-right:4px}
 .lgs .act{display:block;font-size:12px;color:var(--muted)}
+html[data-lang="es"] [data-only="en"],html:not([data-lang="es"]) [data-only="es"]{display:none!important}
+.zn .try{display:inline-block;margin-left:6px;font:600 11px var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--bg);background:var(--amber);border-radius:3px;padding:1px 6px;text-decoration:none}
+.zn .try:hover{background:var(--cyan)}
+.ag-sum{margin:6px 0 0;padding-left:0}.cg .ag-sum li{font-size:14.5px;margin:4px 0}
+.dist{display:grid;gap:6px}.dist .me{border:1px solid var(--amber);border-radius:6px;padding:8px 10px}.dist .me b{font-size:17px}.dist .al{font-size:13.5px;color:var(--muted)}
+.rp{display:grid;gap:8px}.rp .big{font-size:22px;font-family:var(--mono);color:var(--ink);text-decoration:none}.rp .acts2{display:flex;flex-wrap:wrap;gap:8px}.rp .acts2 a{border:1px solid var(--cyan);border-radius:5px;padding:6px 12px;color:var(--cyan);text-decoration:none;font-size:14px}
 .lv-note{grid-column:1/-1;font-size:13px;color:var(--muted);margin:0}
 .lv-note a{color:var(--cyan)}
 @media (max-width:760px){.live{grid-template-columns:minmax(0,1fr)}}
@@ -137,12 +143,13 @@ body{font-size:16.5px;line-height:1.6}
 <body>
 <a class="skip" href="#main">Skip to the guide</a>
 <header class="bar">
-  <div class="brand"><b>Corridor Pulse</b><span class="sub">Chelsea civic guide</span></div>
+  <div class="brand"><b>Corridor Pulse</b><span class="sub" data-t="brand">Chelsea Civic</span></div>
   <nav class="nav" aria-label="Site"><a href="index.html">Live dashboard</a> <a href="shipping.html">Global Watch</a> <a href="/simulator/">Economy simulator</a></nav>
 </header>
 <main id="main" class="cg">
+<div data-only="en">
 <div class="cg-hero">
-<p class="cg-kick">Chelsea civic guide</p>
+<p class="cg-kick">Chelsea Civic</p>
 <h1>Chelsea, in plain language</h1>
 <p class="lede">Who decides what in Chelsea, Massachusetts, how money moves, how to speak up, and what the city owes residents with disabilities. Every fact links to its source; nothing here is legal advice.</p>
 <p class="updated">Last checked October 30, 2026</p>
@@ -156,33 +163,67 @@ body{font-size:16.5px;line-height:1.6}
 <a href="#meetings"><b>48 <small>hours</small></b><span>notice before any public meeting</span></a>
 <a href="#records"><b>10 <small>days</small></b><span>business days for the city to answer a records request</span></a>
 </div>
+</div>
+<div data-only="es" lang="es">
+<div class="cg-hero">
+<p class="cg-kick">Chelsea Cívico</p>
+<h1>Chelsea, en palabras sencillas</h1>
+<p class="lede">Quién decide qué en Chelsea, Massachusetts, cómo se mueve el dinero, cómo hacerse oír y qué le debe la ciudad a los residentes con discapacidades. Cada dato enlaza a su fuente; nada aquí es asesoría legal.</p>
+<p class="updated">Revisado el 30 de octubre de 2026 · Traducción al español: avísenos si algo no se entiende bien</p>
+</div>
+
+<div class="glance" aria-label="Chelsea de un vistazo">
+<a href="#who-es"><b>11</b><span>concejales: 8 por distrito y 3 para toda la ciudad</span></a>
+<a href="#who-es"><b>7 <small>de 11</small></b><span>votos del concejo necesarios para destituir al administrador municipal</span></a>
+<a href="#budget-es"><b>1 de julio</b><span>empieza el año fiscal; el presupuesto se aprueba antes</span></a>
+<a href="#cpa-es"><b>1.5%</b><span>recargo de Preservación Comunitaria, desde 2016</span></a>
+<a href="#meetings-es"><b>48 <small>horas</small></b><span>de aviso antes de cualquier reunión pública</span></a>
+<a href="#records-es"><b>10 <small>días</small></b><span>hábiles para que la ciudad responda una solicitud de documentos</span></a>
+</div>
+</div>
 
 <section class="live" id="coming-up" aria-label="Live from City Hall">
   <div class="lv-card">
-    <h2 class="lv-h">Coming up <span class="lv-src" id="mt-src"></span></h2>
-    <ul class="mt" id="meetings"><li class="muted">Checking the city calendar…</li></ul>
+    <h2 class="lv-h"><span data-t="comingUp">Coming up</span> <span class="lv-src" id="mt-src"></span></h2>
+    <ul class="mt" id="meetings"><li class="muted" data-t="loading">Loading…</li></ul>
+  </div>
+  <div class="lv-card" id="agendas-card">
+    <h2 class="lv-h"><span data-t="agendas">Agendas in plain language</span> <span class="lv-src" id="ag-src"></span></h2>
+    <ul class="zn" id="agendas"><li class="muted" data-t="loading">Loading…</li></ul>
+  </div>
+  <div class="lv-card" id="district-card">
+    <h2 class="lv-h"><span data-t="district">Who represents you</span> <span class="lv-src"><a href="/settings.html#s-place" data-t="setDistrict">set your district</a></span></h2>
+    <div id="district"><p class="muted" data-t="loading">Loading…</p></div>
   </div>
   <div class="lv-card">
-    <h2 class="lv-h">Your state legislators <span class="lv-src">Open States</span></h2>
-    <div id="legis"><p class="muted">Loading…</p></div>
+    <h2 class="lv-h"><span data-t="legis">Your state legislators</span> <span class="lv-src">Open States</span></h2>
+    <div id="legis"><p class="muted" data-t="loading">Loading…</p></div>
   </div>
   <div class="lv-card">
-    <h2 class="lv-h">Zoning and planning in Chelsea <span class="lv-src" id="zn-src">chelseama.gov</span></h2>
-    <ul class="zn" id="zoning"><li class="muted">Loading…</li></ul>
+    <h2 class="lv-h"><span data-t="zoning">Zoning and planning in Chelsea</span> <span class="lv-src" id="zn-src">chelseama.gov</span></h2>
+    <ul class="zn" id="zoning"><li class="muted" data-t="loading">Loading…</li></ul>
   </div>
-  <div class="lv-card">
-    <h2 class="lv-h">Building permits near Brigham Circle <span class="lv-src" id="pm-src">data.boston.gov</span></h2>
-    <ul class="zn" id="permits"><li class="muted">Loading…</li></ul>
+  <div class="lv-card" id="report">
+    <h2 class="lv-h"><span data-t="report">Report a problem</span> <span class="lv-src">Chelsea 311</span></h2>
+    <div id="report-body"></div>
+  </div>
+  <div class="lv-card lv-wide" id="mine-card">
+    <h2 class="lv-h"><span data-t="mine">Your words on city pages</span> <span class="lv-src"><a href="/settings.html#s-words" data-t="editWords">edit your words</a></span></h2>
+    <ul class="zn" id="mine"></ul>
+  </div>
+  <div class="lv-card lv-wide" id="mentions-card">
+    <h2 class="lv-h"><span data-t="mentions">Mentions on city pages</span> <span class="lv-src" id="mn-src"></span></h2>
+    <div class="kwchips" id="kwchips" role="group" aria-label="Show mentions of"></div>
+    <ul class="zn" id="mentions"><li class="muted" data-t="loading">Loading…</li></ul>
   </div>
   <div class="lv-card lv-wide">
-    <h2 class="lv-h">Mentions on city pages <span class="lv-src" id="mn-src"></span></h2>
-    <div class="kwchips" id="kwchips" role="group" aria-label="Show mentions of"></div>
-    <ul class="zn" id="mentions"><li class="muted">Loading…</li></ul>
+    <h2 class="lv-h"><span data-t="permits">Building permits near Brigham Circle</span> <span class="lv-src" id="pm-src">data.boston.gov</span></h2>
+    <ul class="zn" id="permits"><li class="muted" data-t="loading">Loading…</li></ul>
   </div>
   <p class="lv-note" id="pages-watch"></p>
 </section>
 
-<div class="cg-body">
+<div class="cg-body" data-only="en">
 
 <nav class="toc" aria-labelledby="toc-h"><h2 id="toc-h">On this page</h2><ol>
 <li><a href="#who">Who decides what</a></li>
@@ -305,57 +346,134 @@ body{font-size:16.5px;line-height:1.6}
 </section>
 </div>
 </div>
+<div class="cg-body" data-only="es" lang="es">
+
+<nav class="toc" aria-labelledby="toc-h-es"><h2 id="toc-h-es">En esta página</h2><ol>
+<li><a href="#who-es">Quién decide qué</a></li>
+<li><a href="#boards-es">Juntas y comisiones</a></li>
+<li><a href="#budget-es">Cómo funciona el presupuesto</a></li>
+<li><a href="#cpa-es">Preservación Comunitaria</a></li>
+<li><a href="#meetings-es">Tus derechos en las reuniones públicas</a></li>
+<li><a href="#records-es">Cómo obtener documentos públicos</a></li>
+<li><a href="#access-es">Accesibilidad y la ADA</a></li>
+<li><a href="#serve-es">Cómo participar</a></li>
+</ol></nav>
+
+<div class="cg-content">
+<section aria-labelledby="who-es"><h2 id="who-es">Quién decide qué</h2>
+<p>Chelsea tiene un gobierno con <b>administrador municipal</b> (city manager). Los votantes eligen al Concejo Municipal; el concejo contrata a un administrador profesional que dirige la ciudad en el día a día.</p>
+<div class="org" role="img" aria-label="Diagrama: los votantes eligen al Concejo Municipal y al Comité Escolar. El concejo contrata al administrador municipal, que dirige los departamentos y nombra las juntas y comisiones; el concejo puede rechazar un nombramiento dentro de 30 días. El Comité Escolar contrata al superintendente, que dirige las escuelas.">
+<div class="node top"><b>Votantes</b><span>eligen a ambos en las elecciones municipales</span></div>
+<div class="lane"><div class="arrow">eligen</div><div class="node"><b>Concejo Municipal</b><span>11 miembros · leyes y presupuesto</span></div><div class="arrow">contrata</div><div class="node"><b>Administrador municipal</b><span>dirige la ciudad a diario</span></div><div class="arrow">nombra</div><div class="node side"><b>Juntas y comisiones</b><span>el concejo puede rechazar en 30 días</span></div></div>
+<div class="lane"><div class="arrow">eligen</div><div class="node"><b>Comité Escolar</b><span>supervisa las Escuelas Públicas de Chelsea</span></div><div class="arrow">contrata</div><div class="node"><b>Superintendente</b><span>dirige las escuelas y contrata a su personal</span></div></div>
+</div>
+<table class="who"><thead><tr><th scope="col">Quién</th><th scope="col">Qué hace</th></tr></thead><tbody>
+<tr><th scope="row">Concejo Municipal</th><td>11 concejales: uno por cada uno de los 8 distritos, más 3 elegidos por toda la ciudad. Aprueba ordenanzas y el presupuesto, y contrata al administrador municipal. Suele reunirse dos lunes al mes en la Alcaldía, 500 Broadway, Sala 306, excepto en julio y agosto. Las reuniones se transmiten por Chelsea Community Cable (canal 22 de Comcast) y Facebook Live.</td></tr>
+<tr><th scope="row">Administrador municipal</th><td>El principal funcionario administrativo. Lo contrata el concejo con un contrato de al menos dos años, y solo puede ser destituido con el voto de 7 de los 11 concejales. Contrata a los jefes de departamento y al personal “basándose únicamente en el mérito y la aptitud”, salvo a los empleados escolares.</td></tr>
+<tr><th scope="row">Comité Escolar</th><td>Se elige por separado. Supervisa las Escuelas Públicas de Chelsea y contrata al superintendente; el personal escolar responde a las escuelas, no al administrador municipal.</td></tr>
+<tr><th scope="row">Juntas y comisiones</th><td>Residentes voluntarios, nombrados por el administrador municipal, que toman decisiones concretas: excepciones de zonificación, edificios históricos, licencias, reglas de estacionamiento, fondos de preservación.</td></tr>
+</tbody></table>
+<p class="src">Fuentes: <a href="https://chelseama.gov/government/city_council/">Concejo Municipal, Ciudad de Chelsea</a>; Carta de la Ciudad de Chelsea, secciones 4-1 y 4-2 (<a href="https://library.municode.com/ma/chelsea/codes/code_of_ordinances">Municode</a>).</p>
+</section>
+
+<section aria-labelledby="boards-es"><h2 id="boards-es">Juntas y comisiones</h2>
+<p>Mucho de lo que cambia una cuadra se decide aquí, no en el concejo. Algunas de las más importantes:</p>
+<ul>
+<li><b>Junta de Apelaciones de Zonificación</b> (ZBA): decide variaciones y permisos especiales, las excepciones que necesita un proyecto cuando no cumple la zonificación.</li>
+<li><b>Junta de Planificación</b>: revisa planos de obra y recomienda cambios de zonificación.</li>
+<li><b>Comisión Histórica</b>: puede retrasar la demolición de edificios antiguos para estudiar alternativas.</li>
+<li><b>Comité de Preservación Comunitaria</b>: recomienda cómo gastar los fondos de Preservación Comunitaria (<a href="#cpa-es">más abajo</a>).</li>
+<li><b>Comisión de Licencias</b>: licencias de alcohol, entretenimiento y horario nocturno.</li>
+<li><b>Comisión de Tránsito y Estacionamiento</b>: reglas y señales de estacionamiento. La preside el jefe de policía.</li>
+<li><b>Comisión de Discapacidad</b>: siete residentes que asesoran a la ciudad sobre los asuntos que importan a las personas con discapacidades y sobre políticas acordes con la ADA.</li>
+</ul>
+<div class="card"><p><b>Cómo funcionan los nombramientos.</b> El administrador municipal nombra a cada miembro de una junta de varios miembros. Cada nombramiento se presenta al Concejo Municipal y entra en vigor 30 días después, a menos que la mayoría del concejo completo vote antes para rechazarlo, o para confirmarlo antes.</p></div>
+<p class="src">Fuentes: Carta de la Ciudad de Chelsea, sección 4-2; <a href="https://chelseama.gov/government/boards___commission/disability_commission/index.php">Comisión de Discapacidad, Ciudad de Chelsea</a>.</p>
+</section>
+
+<section aria-labelledby="budget-es"><h2 id="budget-es">Cómo funciona el presupuesto</h2>
+<p>El año fiscal va del 1 de julio al 30 de junio. El administrador municipal propone el presupuesto en la primavera; el Concejo Municipal celebra audiencias y lo vota antes de julio.</p>
+<ol class="steps" aria-label="El año del presupuesto">
+<li><b>Primavera</b>El administrador propone el presupuesto</li>
+<li><b>Audiencias</b>El concejo lo revisa y escucha a los residentes</li>
+<li><b>Antes de julio</b>El concejo vota; puede recortar, no añadir</li>
+<li><b>1 de julio</b>Empieza el nuevo año fiscal</li>
+</ol>
+<ul>
+<li><b>El concejo puede recortar, pero no añadir.</b> Según la ley estatal, un concejo municipal puede reducir o rechazar partidas del presupuesto del administrador, pero no aumentarlas. La fuerza del concejo está en lo que está dispuesto a recortar.</li>
+<li><b>Primero los costos fijos.</b> El seguro médico, las pensiones, la deuda y los cargos estatales crecen cada año, crezca o no lo demás.</li>
+<li><b>Los impuestos a la propiedad tienen un techo.</b> La Proposición 2½ limita cuánto puede crecer el total recaudado sin un voto de los residentes.</li>
+</ul>
+<p class="game">Pruébalo: en <a href="/simulator/">Mil Hogares (A Thousand Households)</a>, dirige la Alcaldía de Chelsea y escribe el presupuesto con estas mismas reglas.</p>
+<p class="src">Fuentes: <a href="https://malegislature.gov/Laws/GeneralLaws/PartI/TitleVII/Chapter44/section32">M.G.L. c. 44, § 32</a> (presupuestos municipales); <a href="https://www.mass.gov/info-details/ask-dls-the-budget-setting-process">Ask DLS: el proceso presupuestario</a>; <a href="https://www.mass.gov/doc/levy-limits-a-primer-on-proposition-2-12-0/download">Límites de recaudación: guía de la Proposición 2½</a>.</p>
+</section>
+
+<section aria-labelledby="cpa-es"><h2 id="cpa-es">Preservación Comunitaria</h2>
+<p>Chelsea adoptó la Ley de Preservación Comunitaria (CPA) en 2016, cuando el 66.5% de los votantes dijo que sí. Añade un <b>recargo del 1.5%</b> a las facturas del impuesto a la propiedad residencial; el estado aporta fondos adicionales de un fondo estatal.</p>
+<ul>
+<li><b>Quién está exento:</b> los propietarios de ingresos bajos y moderados y las personas mayores, y los primeros $100,000 del valor de cada propiedad.</li>
+<li><b>Qué paga:</b> vivienda asequible, espacios abiertos y recreación, y preservación histórica. Cada año, al menos el 10% debe ir (o guardarse) para cada uno: vivienda, espacios abiertos y recursos históricos.</li>
+<li><b>Quién decide:</b> un comité de nueve miembros, con representantes de la Comisión de Conservación, la Comisión Histórica, la Autoridad de Vivienda, la Junta de Planificación y el Consejo Cultural. Recomienda proyectos y el Concejo Municipal vota.</li>
+<li><b>Un ángulo de accesibilidad:</b> los fondos de la CPA para proyectos históricos o recreativos pueden incluir hacerlos accesibles, como una rampa en un edificio histórico o un parque infantil accesible.</li>
+</ul>
+<p class="src">Fuentes: <a href="https://chelseama.gov/government/boards___commission/community_preservation/index.php">Comité de Preservación Comunitaria, Ciudad de Chelsea</a>; <a href="https://www.communitypreservation.org/">Community Preservation Coalition</a>.</p>
+</section>
+
+<section aria-labelledby="meetings-es"><h2 id="meetings-es">Tus derechos en las reuniones públicas</h2>
+<p>La Ley de Reuniones Abiertas del estado se aplica al concejo y a todas las juntas y comisiones de la ciudad.</p>
+<ul>
+<li><b>Aviso:</b> las reuniones deben publicarse al menos 48 horas antes, sin contar sábados, domingos ni feriados, con una lista de temas.</li>
+<li><b>Grabar:</b> cualquier persona puede grabar una reunión abierta, avisando antes a quien la preside.</li>
+<li><b>Hablar:</b> la ley garantiza el derecho a asistir, no a hablar. Los comentarios del público dependen de quien preside; revisa la agenda para ver si hay un turno de comentarios.</li>
+<li><b>Actas:</b> cada reunión debe tener actas, que se hacen públicas una vez aprobadas.</li>
+<li><b>Si se rompe una regla:</b> presenta una queja primero ante la junta y luego ante la División de Gobierno Abierto de la Fiscalía General.</li>
+</ul>
+<p class="src">Fuente: <a href="https://www.mass.gov/doc/open-meeting-law-primer/download">Guía de la Ley de Reuniones Abiertas, Oficina de la Fiscal General</a>.</p>
+</section>
+
+<section aria-labelledby="records-es"><h2 id="records-es">Cómo obtener documentos públicos</h2>
+<p>Casi todo lo que guarda la ciudad (correos, contratos, informes, datos) es un documento público, salvo que se aplique una excepción concreta.</p>
+<ul>
+<li>Envía una solicitud por escrito al encargado de acceso a documentos de la ciudad. No tienes que explicar para qué lo quieres.</li>
+<li>La ciudad debe responder en 10 días hábiles.</li>
+<li>Si te lo niegan, puedes apelar ante el Supervisor de Documentos del estado.</li>
+</ul>
+<p class="src">Fuente: <a href="https://www.sec.state.ma.us/divisions/public-records/public-records-law/public-records-request.htm">Cómo solicitar documentos públicos, Secretaría del Commonwealth</a>.</p>
+</section>
+
+<section aria-labelledby="access-es"><h2 id="access-es">Accesibilidad y la ADA</h2>
+<p>Según el Título II de la Ley de Estadounidenses con Discapacidades (ADA), los programas, reuniones, edificios y servicios de la ciudad deben poder ser usados por personas con discapacidades.</p>
+<h3>Qué puedes pedir</h3>
+<ul>
+<li>Cambios razonables para poder participar: un intérprete de lengua de señas o subtítulos en vivo en una reunión, documentos en letra grande u otro formato, o mover una reunión a una sala accesible. Pídelo a la ciudad con anticipación.</li>
+<li>Un procedimiento de quejas: una ciudad con 50 o más empleados debe nombrar a un coordinador de la ADA y publicar cómo presentar una queja.</li>
+<li>Un plan de transición: la lista de barreras físicas de la ciudad, como rampas faltantes en las aceras, con un calendario para eliminarlas.</li>
+</ul>
+<h3>Plazos y reglas que conviene conocer</h3>
+<ul>
+<li><b>Sitios web y aplicaciones:</b> una regla federal exige que los sitios web y aplicaciones de ciudades y pueblos cumplan normas de accesibilidad. En abril de 2026 el Departamento de Justicia aplazó las fechas un año: los lugares de menos de 50,000 habitantes, como Chelsea, tienen ahora hasta el <b>26 de abril de 2028</b>; Boston y otros lugares de 50,000 o más, hasta el 26 de abril de 2027.</li>
+<li><b>Renovaciones:</b> según las reglas de la Junta Estatal de Acceso Arquitectónico, una obra de menos de $100,000 solo tiene que hacer accesible lo nuevo. A partir de $100,000, el edificio también necesita una entrada y un baño accesibles. Cuando la obra llega al 30% del valor del edificio, todo el edificio debe cumplir.</li>
+</ul>
+<div class="card"><p><b>Por dónde empezar.</b> La <a href="https://chelseama.gov/government/boards___commission/disability_commission/index.php">Comisión de Discapacidad</a> de Chelsea indica un contacto de la ciudad para preguntas. La <a href="https://www.mass.gov/info-details/resources-and-information-for-municipal-ada-coordinators">Oficina de Discapacidad de Massachusetts</a> ayuda a residentes y ciudades con preguntas de accesibilidad.</p></div>
+<p class="game">En <a href="/simulator/">Mil Hogares</a>, la Alcaldía ya tiene un coordinador de la ADA, rampas en las aceras, un plan de transición y la regla del 30%.</p>
+<p class="src">Fuentes: <a href="https://www.ada.gov/resources/2024-03-08-web-rule/">ADA.gov, regla de accesibilidad web y móvil</a>; <a href="https://www.duanemorris.com/alerts/doj_extends_ada_title_ii_digital_accessibility_deadlines_one_year_0426.html">Duane Morris, el DOJ extiende los plazos del Título II</a>; <a href="https://regulations.justia.com/states/massachusetts/521-cmr/title-521-cmr-3/section-3-3">521 CMR 3.3</a>.</p>
+</section>
+
+<section aria-labelledby="serve-es"><h2 id="serve-es">Cómo participar</h2>
+<ul>
+<li><b>Únete a una junta:</b> los nombramientos los hace el administrador municipal; empieza con una carta de interés a su oficina. Muchas juntas tienen puestos vacantes.</li>
+<li><b>Postúlate:</b> los concejales y los miembros del Comité Escolar se eligen en las elecciones municipales. La Secretaría Municipal (City Clerk) tiene los formularios de candidatura y los plazos; las reglas de financiamiento de campañas son de la Oficina estatal de Campañas y Financiamiento Político.</li>
+<li><b>Primero, observa:</b> asiste a algunas reuniones de la junta que te interesa. Las agendas se publican con anticipación.</li>
+</ul>
+<p class="src">Fuentes: Carta de la Ciudad de Chelsea, sección 4-2; <a href="https://www.ocpf.us/">Oficina de Campañas y Financiamiento Político</a>.</p>
+</section>
+</div>
+</div>
+
 </main>
 <footer class="foot" style="max-width:1120px;margin:0 auto"></footer>
 <script src="nav.js"></script>
-<script>
-// Live from City Hall: meetings found on chelseama.gov, Chelsea's state legislators, and pages being watched
-(() => {
-  const $ = (q) => document.querySelector(q);
-  const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const safe = (u) => (/^https?:\/\//i.test(u || "") ? u : "#");
-  const tz = { timeZone: "America/New_York" };
-  const ago = (t) => { const m = Math.round((Date.now() - Date.parse(t)) / 6e4); return m < 60 ? m + " min ago" : m < 2880 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " days ago"; };
-  fetch("/api/civic").then((r) => (r.ok ? r.json() : null)).catch(() => null).then((j) => {
-    const C = j && j.civic;
-    if (!C) { $("#meetings").innerHTML = '<li class="muted">The city calendar hasn’t been read yet. See the <a href="https://www.chelseama.gov/city-council">City Council page</a> for dates.</li>'; $("#legis").innerHTML = '<p class="muted">Not available yet.</p>'; $("#mentions").innerHTML = '<li class="muted">Not available yet.</li>'; return; }
-    const M = (C.meetings || []).filter((m) => m.t > Date.now() - 6 * 36e5).slice(0, 6);
-    $("#meetings").innerHTML = M.length ? M.map((m) => { const d = new Date(m.t);
-      return `<li><span class="dt">${d.toLocaleDateString("en-US", { ...tz, month: "short" })}<b>${d.toLocaleDateString("en-US", { ...tz, day: "numeric" })}</b></span><span class="ti">${esc(m.title)}<span>${d.toLocaleDateString("en-US", { ...tz, weekday: "long" })}${m.timed ? " · " + d.toLocaleTimeString("en-US", { ...tz, hour: "numeric", minute: "2-digit" }) : ""} · <a href="${esc(safe(m.source))}">city page</a></span></span></li>`; }).join("")
-      : '<li class="muted">No upcoming dates found on the city’s pages. The council usually meets two Mondays a month, except in July and August; check the <a href="https://www.chelseama.gov/city-council">City Council page</a>.</li>';
-    $("#mt-src").textContent = "chelseama.gov · " + ago(C.t);
-    const L = C.legislators || [];
-    if (!C.openStates && !L.length) $("#legis").innerHTML = '<p class="muted">Add a free Open States API key to Netlify as <code>OPENSTATES_API_KEY</code> to see Chelsea’s state representative and senator with their latest bills.</p>';
-    else if (!L.length) $("#legis").innerHTML = '<p class="muted">Not available right now.</p>';
-    else $("#legis").innerHTML = '<div class="lgs">' + L.map((l) => { const B = (C.bills || {})[l.id] || [];
-      return `<div><div class="lwho">${l.image ? `<img src="${esc(safe(l.image))}" alt="" loading="lazy">` : ""}<div><b>${esc(l.name)}</b><span>${esc(l.chamber === "Senate" ? "State senator" : "State representative")} · ${esc(l.district)}${l.party ? " · " + esc(l.party) : ""}</span></div></div>`
-        + (B.length ? `<ul>${B.slice(0, 3).map((b) => `<li><a class="bid" href="${esc(safe(b.url))}">${esc(b.id)}</a>${esc(b.title)}<span class="act">${esc(b.action)}${b.date ? " · " + esc(String(b.date).slice(0, 10)) : ""}</span></li>`).join("")}</ul>` : "")
-        + "</div>"; }).join("") + "</div>";
-    // keyword mentions, filterable by keyword
-    const MN = C.mentions || [], KW = (C.keywords || []).filter((k) => MN.some((m) => m.kw.includes(k)));
-    let kwSel = "";
-    const mark = (t, ks) => ks.reduce((h, k) => h.replace(new RegExp("\\b(" + k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+") + "s?)\\b", "gi"), "<mark>$1</mark>"), esc(t));
-    const drawMentions = () => {
-      const L = MN.filter((m) => !kwSel || m.kw.includes(kwSel));
-      $("#mentions").innerHTML = L.length ? L.slice(0, 12).map((m) => `<li><span class="kw">${esc(m.kw.join(" · "))}</span> <span class="meta" style="display:inline">${esc(m.page)} · first seen ${esc(ago(m.first))}</span><br>${mark(m.text, m.kw)} <a href="${esc(safe(m.source))}">page</a></li>`).join("")
-        : `<li class="muted">${MN.length ? "No mentions of that one right now." : C.mentions ? "None of the watched words are on the city pages right now." : "Keyword watch starts with the next city check."}</li>`;
-      $("#kwchips").innerHTML = KW.map((k) => `<button type="button" data-kw="${esc(k)}" aria-pressed="${kwSel === k}">${esc(k)}<b>${MN.filter((m) => m.kw.includes(k)).length}</b></button>`).join("");
-    };
-    $("#kwchips").addEventListener("click", (e) => { const b = e.target.closest("[data-kw]"); if (!b) return; kwSel = kwSel === b.dataset.kw ? "" : b.dataset.kw; drawMentions(); });
-    drawMentions();
-    $("#mn-src").textContent = (C.keywords || []).length ? (C.keywords.length + " words watched · add yours as CIVIC_KEYWORDS") : "";
-    const Z = C.zoning || [];
-    $("#zoning").innerHTML = Z.length ? Z.slice(0, 8).map((z) => `<li><span class="ad${z.near ? " near" : ""}">${esc(z.addr)}</span>${z.near ? ' <span class="pill warn">near you</span>' : ""}<span class="meta">${esc(z.text)} · <a href="${esc(safe(z.source))}">city page</a></span></li>`).join("")
-      : '<li class="muted">No addressed zoning or planning items on the city pages we watch right now. Hearings are also posted on the <a href="https://www.chelseama.gov/calendar.php">city calendar</a>.</li>';
-    const PM = C.permits;
-    $("#permits").innerHTML = PM && PM.list && PM.list.length ? (PM.big && PM.big.length ? PM.big : PM.list).slice(0, 8).map((p) => `<li><span class="ad">${esc(p.addr)}</span><span class="val">${p.value ? "$" + (p.value >= 1e6 ? (p.value / 1e6).toFixed(1) + "M" : Math.round(p.value / 1e3) + "k") : ""}</span><span class="meta">${esc(p.what)}${p.note ? ": " + esc(p.note) : ""} · issued ${esc(p.issued)}</span></li>`).join("")
-      : '<li class="muted">Not available yet.</li>';
-    if (PM && PM.big && PM.big.length) $("#pm-src").textContent = "$250k and up · data.boston.gov";
-    const P = Object.values(C.pages || {}).filter((p) => p.changed);
-    $("#pages-watch").innerHTML = "Watching " + Object.keys(C.pages || {}).length + " city pages for edits. " + (P.length ? "Recently changed: " + P.map((p) => `<a href="${esc(safe(p.url))}">${esc(p.name)}</a> (${esc(ago(p.changed))})`).join(", ") + "." : "No changes spotted yet.");
-  });
-})();
-</script>
+<script src="civic.js"></script>
 <script>
 // highlight the section you're reading in the contents
 (() => {

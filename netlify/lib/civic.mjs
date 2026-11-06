@@ -102,7 +102,7 @@ export function findZoning(text, prevSeen = {}, now = Date.now(), source = "") {
 }
 // Keyword watch: any line on the watched city pages that names a word or place you care about. Add your own
 // in Netlify as CIVIC_KEYWORDS (comma-separated); they are added to these.
-export const KEYWORDS = ["Prattville", "Washington Ave", "Garfield Ave", "Broadway", "rent", "zoning", "budget", "snow emergency", "tax rate", "bike lane", "parking", "Silver Line", "Route 1"];
+export const KEYWORDS = ["Prattville", "Washington Ave", "Garfield Ave", "Broadway", "rent", "zoning", "budget", "snow emergency", "tax rate", "bike lane", "parking", "Silver Line", "Route 1", "eviction", "voucher", "affordable housing", "minimum wage", "childcare", "fare", "job training"];
 export const keywordList = (env = {}) => [...new Set([...KEYWORDS, ...String(env.CIVIC_KEYWORDS || "").split(",").map((k) => k.trim()).filter(Boolean)].map((k) => k.toLowerCase()))];
 const reEsc = (k) => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 export function findMentions(text, keywords, prevSeen = {}, now = Date.now(), source = "", page = "") {
@@ -117,6 +117,70 @@ export function findMentions(text, keywords, prevSeen = {}, now = Date.now(), so
     out.push({ kw: hits, text: excerpt, first: new Date(seen[key]).toISOString(), source, page, key });
   }
   return { items: out, seen };
+}
+// ---------- who represents you: the council roster off the City Council page ----------
+const NAME = /^(?:(?:Councill?or|President|Vice President)\s+)?([A-Z][A-Za-z.'’-]+(?:\s+(?:[A-Z]\.|[A-Z][A-Za-z.'’-]+|de|la|del)){1,4})$/;
+const SEAT = /\b(?:District|Ward)\s*(\d{1,2})\b|\bAt[- ]Large\b/i;
+const cleanName = (t) => String(t || "").replace(SEAT, "").replace(/\b(Councill?or|City|Council|President|Vice|Seat|,)\b/gi, " ").replace(/[,:;|()–—-]+/g, " ").replace(/\s+/g, " ").trim();
+export function parseCouncil(text) {
+  const L = String(text || "").split("\n").map((l) => l.trim()).filter(Boolean), out = [], have = new Set();
+  L.forEach((line, i) => {
+    if (line.length > 90) return; const m = SEAT.exec(line); if (!m) return;
+    const seat = m[1] ? String(+m[1]) : "at-large";
+    let name = cleanName(line); if (!NAME.test(name)) name = "";
+    for (const j of [i - 1, i + 1]) { if (name) break; const c = cleanName(L[j] || ""); if (c && c.length <= 40 && !/\d/.test(L[j] || "") && !SEAT.test(L[j] || "") && NAME.test(c)) name = c; }
+    if (!name || /^(City|Chelsea|District|Voting|Council)\b/.test(name)) return;
+    const k = seat + "|" + name; if (have.has(k) || (seat !== "at-large" && out.some((x) => x.seat === seat))) return; have.add(k);
+    out.push({ seat, name: name.replace(/^(Councill?or|President|Vice President)\s+/, "") });
+  });
+  return out.length >= 3 ? out : [];
+}
+
+// ---------- agendas: PDF links on the city pages, newest first ----------
+export function agendaDate(t) {
+  const s = String(t || "");
+  let m = new RegExp("(" + MONTHS.join("|") + ")\\.?\\s+(\\d{1,2}),?\\s+(20\\d\\d)", "i").exec(s);
+  if (m) return new Date(Date.UTC(+m[3], MONTHS.indexOf(m[1].toLowerCase()), +m[2])).toISOString().slice(0, 10);
+  m = /(20\d\d)[-_.](\d{1,2})[-_.](\d{1,2})/.exec(s); if (m) return `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
+  m = /\b(\d{1,2})[-_.](\d{1,2})[-_.](20\d\d|\d\d)\b/.exec(s); if (m) return `${m[3].length === 2 ? "20" + m[3] : m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}`;
+  return null;
+}
+export function findAgendas(html, base = CITY) {
+  const out = [], seen = new Set(), re = /<a\b[^>]*href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi; let m;
+  while ((m = re.exec(String(html || "")))) {
+    const href = m[1].replace(/&amp;/g, "&"), text = htmlToText(m[2]).replace(/\n/g, " ").trim();
+    if (!/agenda/i.test(href + " " + text) || /minutes/i.test(text) || !/\.pdf\b|AgendaCenter|Document_Center/i.test(href)) continue;
+    let url; try { url = new URL(href, base).toString(); } catch (e) { continue; }
+    if (seen.has(url)) continue; seen.add(url);
+    const title = (text && text.length > 3 && !/^(view|download|agenda|pdf)$/i.test(text) ? text : decodeURIComponent(url.split("/").pop().replace(/\.pdf.*$/i, "").replace(/[_+]/g, " "))).slice(0, 140);
+    out.push({ title, url, d: agendaDate(title + " " + decodeURIComponent(url)), council: /council/i.test(title + url) });
+  }
+  return out.sort((a, b) => (b.d || "").localeCompare(a.d || ""));
+}
+// A plain-language summary of one agenda, in English and Spanish, from Claude reading the PDF itself.
+export const AGENDA_PROMPT = "This is a public meeting agenda from the City of Chelsea, Massachusetts. For residents who will never read the agenda, list the items that matter most to people who live in Chelsea, in plain words (no jargon, no item numbers), at most 6, most important first. Skip routine items such as approving minutes. Reply with JSON only: {\"en\": [\"...\"], \"es\": [\"...\"]}, where es is the same list in clear Latin American Spanish.";
+export async function summarizeAgenda(fetchFn, env, ag, model = "claude-haiku-5-5") {
+  const r = await fetchFn(ag.url, { signal: AbortSignal.timeout(15000), headers: { "User-Agent": "Mozilla/5.0 corridor-pulse/1.0", Accept: "application/pdf,*/*" } });
+  if (!r.ok) throw new Error("agenda HTTP " + r.status);
+  const buf = Buffer.from(await r.arrayBuffer()); if (buf.length > 8e6) throw new Error("agenda too large"); if (buf.slice(0, 4).toString() !== "%PDF") throw new Error("agenda is not a PDF");
+  const body = { model: env.BRIEF_MODEL || model, max_tokens: 900, messages: [{ role: "user", content: [{ type: "document", source: { type: "base64", media_type: "application/pdf", data: buf.toString("base64") } }, { type: "text", text: AGENDA_PROMPT }] }] };
+  const a = await fetchFn("https://api.anthropic.com/v1/messages", { method: "POST", signal: AbortSignal.timeout(45000), headers: { "content-type": "application/json", "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" }, body: JSON.stringify(body) });
+  if (!a.ok) throw new Error("claude HTTP " + a.status);
+  const j = await a.json(), txt = ((j.content || []).find((c) => c.type === "text") || {}).text || "";
+  const o = JSON.parse(txt.slice(txt.indexOf("{"), txt.lastIndexOf("}") + 1));
+  const clean = (x) => (Array.isArray(x) ? x : []).map((v) => String(v).slice(0, 300)).filter(Boolean).slice(0, 6);
+  return { en: clean(o.en), es: clean(o.es), model: body.model };
+}
+// search the stored page text for your own words: matching lines with the page they're on
+export function searchTexts(texts, words, max = 30) {
+  const ws = (words || []).map((w) => String(w).trim().toLowerCase()).filter((w) => w.length >= 3).slice(0, 12); if (!ws.length) return [];
+  const res = ws.map((w) => [w, new RegExp("\\b" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+"), "i")]), out = [];
+  for (const [id, p] of Object.entries(texts || {})) for (const line of String(p.text || "").split("\n")) {
+    if (line.length < 12 || line.length > 600) continue; const hit = res.filter(([, r]) => r.test(line)).map(([w]) => w);
+    if (hit.length) out.push({ kw: hit, text: line.slice(0, 260), page: p.name, source: p.url });
+    if (out.length >= max) return out;
+  }
+  return out;
 }
 // Boston building permits around Brigham Circle and Mission Hill (ZIP 02115 and 02120), newest first.
 export const PERMIT_ZIPS = ["02115", "02120", "2115", "2120"];
@@ -134,12 +198,16 @@ export async function collectCivic(fetchFn, prev = null, env = {}, now = Date.no
   const errors = [], P = prev || {};
   const pages = await Promise.all(PAGES.map((p) => settle(getText(fetchFn, p.url))));
   const pageState = {}, changed = [];
-  let meetings = [], zoning = [], zSeen = {}, mentions = [], mSeen = {};
+  let meetings = [], zoning = [], zSeen = {}, mentions = [], mSeen = {}, agendas = [], council = [];
+  const texts = {};
   const KW = keywordList(env);
   PAGES.forEach((p, i) => {
     const r = pages[i], old = (P.pages || {})[p.id];
     if (!r.ok) { if (p.id !== "council-old") errors.push(p.name + ": " + r.err); if (old) pageState[p.id] = old; return; }
     const text = htmlToText(r.v); const h = hash(text);
+    texts[p.id] = { name: p.name, url: p.url, text: text.slice(0, 120000) };
+    agendas = agendas.concat(findAgendas(r.v, p.url));
+    if (p.id === "council" || (p.id === "council-old" && !council.length)) { const c = parseCouncil(text); if (c.length > council.length) council = c; }
     pageState[p.id] = { name: p.name, url: p.url, hash: h, checked: new Date(now).toISOString(), changed: old && old.hash !== h ? new Date(now).toISOString() : old ? old.changed : null, chars: text.length };
     if (old && old.hash !== h) changed.push({ id: p.id, name: p.name, url: p.url });
     if (p.meetings) meetings = meetings.concat(findMeetings(text, now, p.url));
@@ -178,5 +246,15 @@ export async function collectCivic(fetchFn, prev = null, env = {}, now = Date.no
     const pr = await settle(ckanRows(fetchFn, ["approved-building-permits"], { filters: JSON.stringify({ zip: PERMIT_ZIPS }), sort: "issued_date desc", limit: "80" }));
     if (pr.ok) { const list = parsePermits(pr.v); permits = { list: list.slice(0, 40), big: list.filter((p) => p.value >= 250000).slice(0, 10) }; permitsAt = new Date(now).toISOString(); } else errors.push("boston permits: " + pr.err);
   }
-  return { t: new Date(now).toISOString(), keywords: KW, mentions, mSeen, zoning, zSeen, permits, permitsAt, meetings: meetings.length ? meetings : (P.meetings || []).filter((m) => m.t > now - 864e5), pages: pageState, changed, legislators, bills, osAt, openStates: !!env.OPENSTATES_API_KEY, errors };
+  // agendas: newest first; one new plain-language summary per run (needs ANTHROPIC_API_KEY)
+  const ak = new Set(); agendas = agendas.concat(P.agendas || []).filter((a) => !ak.has(a.url) && ak.add(a.url)).sort((a, b) => (b.d || "").localeCompare(a.d || "")).slice(0, 12);
+  const sums = { ...(P.agendaSum || {}) };
+  for (const k of Object.keys(sums)) if (!agendas.some((a) => a.url === k)) delete sums[k];
+  if (env.ANTHROPIC_API_KEY) {
+    const todo = agendas.filter((a) => !sums[a.url] && (!a.d || Date.parse(a.d) > now - 20 * 864e5)).sort((a, b) => b.council - a.council)[0];
+    if (todo) { const s = await settle(summarizeAgenda(fetchFn, env, todo)); if (s.ok) sums[todo.url] = { ...s.v, t: new Date(now).toISOString() }; else { errors.push("agenda summary: " + s.err); sums[todo.url] = { failed: true, t: new Date(now).toISOString() }; } }
+  }
+  for (const a of agendas) if (sums[a.url] && !sums[a.url].failed) a.sum = { en: sums[a.url].en, es: sums[a.url].es };
+  if (!council.length && P.council) council = P.council;
+  return { texts, t: new Date(now).toISOString(), council, agendas, agendaSum: sums, keywords: KW, mentions, mSeen, zoning, zSeen, permits, permitsAt, meetings: meetings.length ? meetings : (P.meetings || []).filter((m) => m.t > now - 864e5), pages: pageState, changed, legislators, bills, osAt, openStates: !!env.OPENSTATES_API_KEY, errors };
 }

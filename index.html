@@ -41,6 +41,8 @@
 <section class="strip" id="strip" aria-label="Status summary"></section>
 
 <main class="grid">
+  <section class="panel span-12 today" id="today" aria-live="polite"></section>
+
   <section class="panel span-12 brief" id="p-brief" hidden>
     <div class="ph"><h2 id="brief-h">Morning brief</h2><span class="seg" role="group" aria-label="Brief or weekly digest"><button data-brief="day" aria-pressed="true">Today</button><button data-brief="week" aria-pressed="false">This week</button></span><span class="upd" id="u-brief"></span></div>
     <div class="brief-text" id="brief-text"></div>
@@ -161,5 +163,6 @@
 <script src="corridor.js"></script>
 <script src="sky.js"></script>
 <script src="home.js"></script>
+<script src="today.js"></script>
 </body>
 </html>

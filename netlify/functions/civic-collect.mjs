@@ -9,8 +9,9 @@ import { recordChanges } from "../lib/notify.mjs";
 export default async () => {
   const store = getStore("pulse");
   const prev = await store.get("civic", { type: "json" });
-  const snap = await collectCivic(fetch, prev, process.env);
+  const { texts, ...snap } = await collectCivic(fetch, prev, process.env);
   await store.setJSON("civic", snap);
+  if (Object.keys(texts).length) await store.setJSON("civic-text", { t: snap.t, pages: { ...(((await store.get("civic-text", { type: "json" })) || {}).pages || {}), ...texts } });
   await recordHealth(store, "civic", snap.t, snap.errors);
   await recordChanges(store, "changes-civic", diffCivic(prev, snap));
   console.log("civic", snap.t, snap.meetings.length, "meetings", "errors:", snap.errors.join(" | ") || "none");

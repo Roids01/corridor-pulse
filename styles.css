@@ -26,7 +26,12 @@ button,select{font:inherit;color:inherit}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(76,195,138,.6)}70%{box-shadow:0 0 0 8px rgba(76,195,138,0)}100%{box-shadow:0 0 0 0 rgba(76,195,138,0)}}
 .nav a{font-family:var(--display);font-size:15px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;color:var(--cyan);border:1px solid var(--line);border-radius:4px;padding:6px 10px}
 .nav a:hover{border-color:var(--cyan)}
-.nav{display:flex;flex-wrap:wrap;gap:6px}
+.nav{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:flex-end}
+.nav .ng{display:flex;flex-wrap:wrap;gap:6px;align-items:center;position:relative;padding-top:13px}
+.nav .ngl{position:absolute;top:0;left:1px;font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.nav .ng.on .ngl{color:var(--amber)}.nav .ng.tools{padding-top:0;margin-left:auto}
+.nav a.icon{font-size:17px;padding:4px 9px;line-height:1.2}
+.nav .lang-btn{font-family:var(--mono);font-size:12px;font-weight:600;background:transparent;color:var(--cyan);border:1px solid var(--line);border-radius:4px;padding:6px 8px;cursor:pointer}.nav .lang-btn:hover{border-color:var(--cyan)}
 .nav a[aria-current="page"]{background:var(--cyan);border-color:var(--cyan);color:var(--bg)}
 .clocks{display:flex;gap:18px}
 .clocks div{display:grid}
@@ -225,6 +230,7 @@ button,select{font:inherit;color:inherit}
   .changes:not(.all) li:nth-child(n+6){display:none}
   .changes-more{display:inline-block}
   .nav{flex-wrap:nowrap;overflow-x:auto;max-width:100%;padding-bottom:2px}
+  .nav .ng{flex-wrap:nowrap;flex:0 0 auto}.nav .ng.tools{margin-left:0}
   .nav a{font-size:13px;padding:5px 8px;white-space:nowrap}
   .bar{gap:8px}
   .changes .go{grid-column:2;justify-content:flex-start}
@@ -336,3 +342,19 @@ html[data-theme="light"] .panel{box-shadow:0 1px 2px rgba(60,40,10,.06)}
 .wcard:hover,.wcard:focus-visible{border-color:var(--cyan)}.wcard.rising{border-color:var(--crit)}
 .wcard .wn{grid-column:1/-1;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wcard .ws{font-family:var(--mono);font-size:22px;color:var(--amber)}
 .wcard .wd{font-family:var(--mono);font-size:11px;color:var(--muted);align-self:end}.wcard .wd.up{color:var(--crit)}.wcard .wd.dn{color:var(--ok)}
+
+/* Today: the three things that matter */
+.today .ph h2{font-size:26px}
+.td-list{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:6px}
+.td-list li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:8px;align-items:start;padding:9px 12px;border:1px solid var(--line);border-left:3px solid var(--line);border-radius:6px;background:var(--panel-2);font-size:16.5px;line-height:1.4}
+.td-list li a{color:var(--ink);text-decoration:none}.td-list li a:hover{color:var(--cyan)}.td-list li b{font-weight:600}
+.td-list li .ic{font-size:19px;line-height:1.25;text-align:center}
+.td-list li.p9,.td-list li.p8,.td-list li.p7{border-left-color:var(--crit)}.td-list li.p6,.td-list li.p5,.td-list li.p4{border-left-color:var(--amber)}.td-list li.p3,.td-list li.p2{border-left-color:var(--cyan)}
+.td-list.sm li{font-size:14.5px;padding:7px 10px}
+.td-more{margin-top:6px}.td-more summary{cursor:pointer;font-family:var(--mono);font-size:12px;color:var(--muted)}
+.td-deps{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:6px;margin-top:10px}
+.td-dep{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 10px;border:1px solid var(--line);border-radius:6px}
+.td-dep .td-rt{font:600 12px var(--mono);padding:2px 6px;border-radius:3px}.td-dep .sn{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.td-dep .sn small{display:block;color:var(--muted);font-size:11.5px}
+.td-dep .mn{font-family:var(--mono);font-size:15px;color:var(--amber);white-space:nowrap}
+.td-set{display:inline-block;margin-top:10px;font-size:13.5px;color:var(--cyan)}
+.td-trust{margin:10px 0 0;font-family:var(--mono);font-size:11.5px;color:var(--muted)}.td-trust a{color:var(--muted)}

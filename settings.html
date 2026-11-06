@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>try{if(localStorage.getItem("cp-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Settings · Corridor Pulse</title>
+<meta name="description" content="Set up Corridor Pulse for yourself: your stops, your streets, the words to watch on city pages, your council district, countries and language. Kept in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Corridor Pulse">
+<meta property="og:title" content="Settings · Corridor Pulse">
+<meta property="og:description" content="Set up Corridor Pulse for yourself: your stops, your streets, the words to watch on city pages, your council district, countries and language. Kept in your browser.">
+<meta property="og:url" content="https://roidswarroom.netlify.app/settings.html">
+<meta property="og:image" content="https://roidswarroom.netlify.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A dark world map of shipping lanes beside the title Corridor Pulse: Chelsea, Boston and the world, live">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0b1016">
+<link rel="icon" href="/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+<style>
+.st{max-width:860px;margin:0 auto;padding:8px 16px 56px}
+.st h1{font-family:var(--display);font-weight:700;letter-spacing:.03em;text-transform:uppercase;font-size:clamp(30px,5vw,46px);line-height:1;margin:22px 0 8px}
+.st .lede{color:var(--muted);max-width:68ch;margin:0 0 18px}
+.st .panel{margin:0 0 14px}
+.st h2{font-family:var(--display);font-size:20px;letter-spacing:.08em;text-transform:uppercase;margin:0 0 4px}
+.st .hint{color:var(--muted);font-size:13.5px;margin:0 0 10px;max-width:70ch}
+.st label{display:grid;gap:4px;font-size:13px;color:var(--muted)}
+.st select,.st input[type=text],.st textarea{font:inherit;font-size:15px;background:var(--panel-2);color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:8px 10px;width:100%;box-sizing:border-box}
+.st textarea{min-height:70px;resize:vertical}
+.st .row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:end}
+.st .btn{font:600 14px var(--body);background:transparent;color:var(--cyan);border:1px solid var(--cyan);border-radius:5px;padding:8px 14px;cursor:pointer}
+.st .btn.pri{background:var(--cyan);color:var(--bg)}.st .btn:disabled{opacity:.5;cursor:default}
+.st .acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.st .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
+.st .chip2{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:14px;padding:4px 6px 4px 10px;font-size:14px;background:var(--panel-2)}
+.st .chip2 button{background:transparent;border:0;color:var(--muted);cursor:pointer;font-size:15px;padding:0 4px}.st .chip2 button:hover{color:var(--crit)}
+.st .st-rt{display:inline-block;font:600 12px var(--mono);padding:1px 6px;border-radius:3px}
+.st .seg2{display:flex;gap:6px;flex-wrap:wrap}.st .seg2 label{display:flex;align-items:center;gap:6px;font-size:15px;color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:7px 12px;cursor:pointer}
+.st .seg2 input:checked+span{color:var(--amber);font-weight:600}
+.st .saved{font:12px var(--mono);color:var(--ok)}
+.st code{font-family:var(--mono);font-size:12px;word-break:break-all}
+@media (max-width:640px){.st .row3{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="brand"><span class="dot" id="live-dot"></span><b>Corridor Pulse</b><span class="sub" data-t="sub">Settings</span></div>
+  <nav class="nav" aria-label="Site"></nav>
+</header>
+<main class="st">
+  <h1 data-t="h1">Make it yours</h1>
+  <p class="lede" data-t="lede">Pick your stops, your streets and what to watch for. Everything stays in this browser; nothing is sent anywhere. Use “Move to another device” at the bottom to copy it to your phone.</p>
+
+  <section class="panel" id="s-stops">
+    <h2 data-t="stops">My stops</h2>
+    <p class="hint" data-t="stopsHint">Up to four. Their next departures show at the top of Today.</p>
+    <div class="row3">
+      <label><span data-t="route">Line or bus</span><select id="st-route"><option value="">…</option></select></label>
+      <label><span data-t="dir">Direction</span><select id="st-dir" disabled></select></label>
+      <label><span data-t="stop">Stop</span><select id="st-stop" disabled></select></label>
+    </div>
+    <div class="acts"><button class="btn pri" id="st-add" disabled data-t="add">Add stop</button><span class="hint" id="st-msg" aria-live="polite"></span></div>
+    <div class="chips" id="st-list"></div>
+  </section>
+
+  <section class="panel" id="s-place">
+    <h2 data-t="place">My streets and district</h2>
+    <p class="hint" data-t="placeHint">Zoning items, permits and city-page mentions on these streets are flagged “near you”. One per line or separated by commas.</p>
+    <div class="row3" style="grid-template-columns:2fr 1fr">
+      <label><span data-t="streets">Streets</span><textarea id="streets" placeholder="Washington Ave, Garfield Ave"></textarea></label>
+      <label><span data-t="district">Council district</span><select id="district"><option value="" data-t="notSure">Not sure</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select>
+        <a href="https://www.chelseama.gov/city-council" target="_blank" rel="noopener" style="font-size:12.5px" data-t="findDistrict">Find your district (city maps)</a></label>
+    </div>
+  </section>
+
+  <section class="panel" id="s-words">
+    <h2 data-t="words">Words to watch</h2>
+    <p class="hint" data-t="wordsHint">Anything on Chelsea’s city pages that mentions these shows on Chelsea Civic and in Today: a street, a business, a project, a topic.</p>
+    <label><span data-t="wordsL">Words or phrases</span><textarea id="words" placeholder="Spencer Ave, library, snow removal"></textarea></label>
+  </section>
+
+  <section class="panel" id="s-countries">
+    <h2 data-t="countries">Countries I watch</h2>
+    <p class="hint"><span data-t="countriesHint">Star countries on the</span> <a href="/countries.html" data-t="countriesLink">Countries page</a>.</p>
+    <div class="chips" id="watch-list"></div>
+  </section>
+
+  <section class="panel" id="s-look">
+    <h2 data-t="look">Language and look</h2>
+    <div class="seg2" role="radiogroup" aria-label="Language"><label><input type="radio" name="lang" value="en"><span>English</span></label><label><input type="radio" name="lang" value="es"><span>Español</span></label></div>
+    <div class="seg2" role="radiogroup" aria-label="Theme" style="margin-top:8px"><label><input type="radio" name="theme" value="dark"><span data-t="dark">Dark</span></label><label><input type="radio" name="theme" value="light"><span data-t="light">Light</span></label></div>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:12px;color:var(--ink);font-size:14px"><input type="checkbox" id="count"><span data-t="count">Count my visits anonymously (no cookies or IDs; it shows which panels people use)</span></label>
+  </section>
+
+  <section class="panel" id="s-move">
+    <h2 data-t="move">Move to another device</h2>
+    <p class="hint" data-t="moveHint">Copy this code, then paste it here on your phone or another computer.</p>
+    <div class="acts"><button class="btn" id="mv-copy" data-t="copy">Copy my settings code</button><button class="btn" id="mv-paste" data-t="paste">Paste a code</button><span class="saved" id="mv-msg" aria-live="polite"></span></div>
+  </section>
+  <p class="saved" id="saved" aria-live="polite"></p>
+</main>
+<footer class="foot"></footer>
+<script src="nav.js"></script>
+<script src="settings.js"></script>
+</body>
+</html>
