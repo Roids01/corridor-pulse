@@ -7,42 +7,64 @@
 <meta name="description" content="Live watch on the sea passages that move the world's oil, gas, grain and containers, and how they reach Chelsea Creek.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="shipping.css">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-oil" viewBox="0 0 16 16"><path d="M8 1.6C6.4 4 3.6 7.3 3.6 10a4.4 4.4 0 0 0 8.8 0C12.4 7.3 9.6 4 8 1.6z" fill="currentColor"/></symbol>
+    <symbol id="i-box" viewBox="0 0 16 16"><rect x="1.8" y="4" width="12.4" height="8.6" rx="1" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.2 4.4v7.8M8 4.4v7.8M10.8 4.4v7.8" stroke="currentColor" stroke-width="1.2"/></symbol>
+    <symbol id="i-grain" viewBox="0 0 16 16"><path d="M8 15V3.5" stroke="currentColor" stroke-width="1.3"/><path d="M8 6.5C6 6.5 5 5 5 3.4 7 3.4 8 4.8 8 6.5zm0 0c2 0 3-1.5 3-3.1C9 3.4 8 4.8 8 6.5zm0 4C6 10.5 5 9 5 7.4c2 0 3 1.4 3 3.1zm0 0c2 0 3-1.5 3-3.1-2 0-3 1.4-3 3.1z" fill="currentColor"/></symbol>
+    <symbol id="i-chip" viewBox="0 0 16 16"><rect x="4.2" y="4.2" width="7.6" height="7.6" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M6.4 1.8v2.4M9.6 1.8v2.4M6.4 11.8v2.4M9.6 11.8v2.4M1.8 6.4h2.4M1.8 9.6h2.4M11.8 6.4h2.4M11.8 9.6h2.4" stroke="currentColor" stroke-width="1.3"/></symbol>
+    <symbol id="i-ship" viewBox="0 0 16 16"><path d="M2 10.5h12l-2 3.2H4zM4.5 10.5V7h7v3.5M7 7V4.2h2.6V7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+    <symbol id="i-water" viewBox="0 0 16 16"><path d="M1.5 6c1.6 0 1.6-1.2 3.2-1.2S6.3 6 8 6s1.6-1.2 3.3-1.2S12.9 6 14.5 6M1.5 10.5c1.6 0 1.6-1.2 3.2-1.2s1.6 1.2 3.3 1.2 1.6-1.2 3.3-1.2 1.6 1.2 3.2 1.2" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+</svg>
+
 <header class="bar">
   <div class="brand"><span class="dot" id="live-dot"></span><b>Chokepoint Watch</b><span class="sub">Global shipping · Corridor Pulse</span></div>
   <nav class="nav" aria-label="Site"><a href="index.html">Live dashboard</a> <a href="civic.html">Civic guide</a> <a href="/simulator/">Economy simulator</a></nav>
   <div class="clocks"><div><span class="k">Boston</span><span class="t" id="clock-local">--:--</span></div><div><span class="k">UTC</span><span class="t" id="clock-utc">--:--</span></div></div>
 </header>
 
+<p class="thesis" id="thesis">Reading the world's sea lanes…</p>
+
 <section class="strip" id="strip" aria-label="Status summary"></section>
 
 <main class="grid">
-  <section class="panel span-12" id="p-map">
+  <section class="panel span-12 mappanel" id="p-map">
     <div class="ph"><h2>Sea lanes and chokepoints</h2><span class="upd" id="u-map"></span></div>
     <div class="layers" role="group" aria-label="Map layers">
-      <button class="chip" id="l-flow" data-l="flow" aria-pressed="true"><i class="sw flow"></i>Typical flows</button>
-      <button class="chip" id="l-ais" data-l="ais" aria-pressed="true"><i class="sw ais"></i>Live ships (AIS)</button>
-      <button class="chip" id="l-inc" data-l="inc" aria-pressed="true"><i class="sw inc"></i>Incidents · 180 days</button>
+      <button class="chip" id="l-flow" data-l="flow" aria-pressed="true"><svg class="ic"><use href="#i-oil" style="color:var(--oil)"/></svg>Typical flows</button>
+      <button class="chip" id="l-ais" data-l="ais" aria-pressed="true"><svg class="ic"><use href="#i-ship"/></svg>Live ships</button>
+      <button class="chip" id="l-inc" data-l="inc" aria-pressed="true"><i class="sw inc"></i>Incidents</button>
       <button class="chip" id="l-storm" data-l="storm" aria-pressed="true"><i class="sw storm"></i>Storms</button>
-      <button class="chip reset" id="reset">World view</button>
+      <span class="spacer"></span>
+      <button class="chip act" id="tour" aria-pressed="false">▶ Tour</button>
+      <button class="chip act" id="reset">World view</button>
     </div>
     <div class="mapbox" id="mapbox">
       <svg id="smap" role="img" aria-label="World map of shipping lanes, chokepoints, live ships, incidents and storms"></svg>
       <canvas id="ships" aria-hidden="true"></canvas>
+      <div class="caption" id="caption" aria-live="polite" hidden></div>
       <div class="tip" id="tip" hidden></div>
-      <div class="detail" id="detail" aria-live="polite"></div>
+      <div class="detail idle" id="detail" aria-live="polite"></div>
+      <div class="legend" aria-hidden="true">
+        <span><svg class="ic"><use href="#i-oil" style="color:var(--oil)"/></svg>Oil + LNG</span>
+        <span><svg class="ic"><use href="#i-box" style="color:var(--box)"/></svg>Containers</span>
+        <span><svg class="ic"><use href="#i-grain" style="color:var(--bulk)"/></svg>Grain + bulk</span>
+      </div>
     </div>
-    <p class="note">Typical flows are drawn to scale with each route's usual volume. Live ships are positions reported in the last sample near each chokepoint and in Boston Harbor; open ocean isn't covered.</p>
+    <p class="note">Typical flows are drawn to scale with each route's usual volume. Live ships are positions reported in the last sample near each chokepoint and in Boston Harbor; open ocean isn't covered. Press Tour, or open this page with <code>#tour</code>, to cycle through the chokepoints on a wall screen.</p>
   </section>
 
   <section class="panel span-12" id="p-ledger">
     <div class="ph"><h2>Chokepoint ledger</h2><span class="upd" id="u-ledger"></span></div>
     <div class="ledger" id="ledger"><p class="muted">Loading…</p></div>
-    <p class="note"><b>Traffic</b> is measured: ships per day over the last week against the 2023 average (Jan–Oct, before the Red Sea attacks), from IMF PortWatch. PortWatch runs a few days behind. <b>Risk</b> is a written note on the security picture as of <span id="risk-asof"></span>.</p>
+    <p class="note"><b>Traffic</b> is measured: ships per day over the last week against the 2023 average (January to October, before the Red Sea attacks), from IMF PortWatch, which runs a few days behind. <b>Risk</b> is a written note on the security picture as of <span id="risk-asof"></span>. Sorted with the most disrupted first.</p>
   </section>
 
   <section class="panel span-6" id="p-prices">
@@ -56,6 +78,17 @@
     <div id="local"></div>
   </section>
 
+  <section class="panel span-6" id="p-trends">
+    <div class="ph"><h2>Ships in view · 7 days</h2><span class="upd" id="u-trends"></span></div>
+    <div class="trends7" id="trends7"><p class="muted">Loading…</p></div>
+    <p class="note">Ships reporting a position near each chokepoint in each 15-minute sample. Shore receivers miss some ships, so watch the shape, not the exact count.</p>
+  </section>
+
+  <section class="panel span-6" id="p-harbor">
+    <div class="ph"><h2>Boston Harbor right now</h2><span class="upd" id="u-harbor"></span></div>
+    <div id="harbor"><p class="muted">Loading…</p></div>
+  </section>
+
   <section class="panel span-6" id="p-incidents">
     <div class="ph"><h2>Incidents at sea</h2><span class="upd" id="u-inc"></span></div>
     <h3 class="subh">Shipping headlines · 3 days</h3>
@@ -65,16 +98,22 @@
     <p class="note">Headlines are matched by GDELT's news monitoring and are unverified. Incident reports come from the U.S. National Geospatial-Intelligence Agency's anti-shipping activity messages.</p>
   </section>
 
-  <section class="panel span-6" id="p-sim">
-    <div class="ph"><h2>Storms on the lanes</h2><span class="upd" id="u-storm"></span></div>
+  <section class="panel span-6" id="p-weather">
+    <div class="ph"><h2>Weather and water</h2><span class="upd" id="u-storm"></span></div>
+    <h3 class="subh">Panama Canal · Gatun Lake</h3>
+    <div id="gatun"><p class="muted">Loading…</p></div>
+    <h3 class="subh">Tropical storms</h3>
     <ul class="feed" id="storms"><li class="muted">Loading…</li></ul>
-    <h3 class="subh">Run it in A Thousand Households</h3>
+  </section>
+
+  <section class="panel span-12" id="p-sim">
+    <div class="ph"><h2>Run it in A Thousand Households</h2></div>
     <div class="simgo" id="simgo"></div>
-    <p class="note">Each button opens the economy simulator and raises energy costs for a year. The hypothetical sizes are rough assumptions for exploring, not forecasts.</p>
+    <p class="note">Each card opens the economy simulator and raises energy costs for a year. The hypothetical sizes are rough assumptions for exploring, not forecasts. On athousandhouseholds.com, <i>Start from today's numbers</i> also starts with today's oil move, and Chelsea's city manager may face a winter heating-oil crunch.</p>
   </section>
 </main>
 
-<footer class="foot">Sources: IMF PortWatch (UN Global Platform AIS), aisstream.io, U.S. EIA via FRED, NGA Maritime Safety Information, GDELT Project, NOAA National Hurricane Center, NASA EONET, U.S. EPA (Chelsea River terminals), Massachusetts Everett Marine Terminal working group (June 2026). Chokepoint volume figures: EIA World Oil Transit Chokepoints, UNCTAD, canal authorities. Land outlines: Natural Earth.</footer>
+<footer class="foot">Sources: IMF PortWatch (UN Global Platform AIS), aisstream.io, U.S. EIA via FRED, Panama Canal Authority, NGA Maritime Safety Information, GDELT Project, NOAA National Hurricane Center, NASA EONET, U.S. EPA (Chelsea River terminals), Massachusetts Everett Marine Terminal working group (June 2026). Chokepoint volume figures: EIA World Oil Transit Chokepoints, UNCTAD, canal authorities. Land outlines: Natural Earth.</footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>

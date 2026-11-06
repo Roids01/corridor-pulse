@@ -180,6 +180,46 @@ export function mergeStorms(a, b) {
   return out;
 }
 
+// ---------- Panama Canal: Gatun Lake level (Panama Canal Authority) ----------
+// The lake feeds the locks; when it runs low the canal cuts daily transits and ship drafts (as in 2023-24).
+export const GATUN = "https://evtms-rpts.pancanal.com/eng/h2o/Download_Gatun_Lake_Water_Level_History.csv";
+export const GATUN_LOW = 80; // feet: around this level the canal limited transits in 2023-24
+export function decodeBytes(buf) {
+  const b = new Uint8Array(buf);
+  if (b[0] === 0xff && b[1] === 0xfe) return new TextDecoder("utf-16le").decode(b.subarray(2));
+  if (b[0] === 0xfe && b[1] === 0xff) return new TextDecoder("utf-16be").decode(b.subarray(2));
+  if (b.length > 3 && b[1] === 0 && b[3] === 0) return new TextDecoder("utf-16le").decode(b);
+  return new TextDecoder("utf-8").decode(b[0] === 0xef && b[1] === 0xbb && b[2] === 0xbf ? b.subarray(3) : b);
+}
+const toISO = (s) => {
+  let m = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/.exec(s); if (m) return `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
+  m = /^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/.exec(s); if (m) return `${m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}`;
+  m = /^(\d{1,2})[- ]([A-Za-z]{3})[a-z]*[- ](\d{4})/.exec(s);
+  if (m) { const mo = ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"].indexOf(m[2].toLowerCase()); if (mo >= 0) return `${m[3]}-${String(mo + 1).padStart(2, "0")}-${m[1].padStart(2, "0")}`; }
+  return null;
+};
+// Reads whatever columns the file has: a date and a lake level in feet (Gatun normally runs 78-88 ft).
+export function parseGatun(text) {
+  const byDay = new Map();
+  for (const line of String(text || "").split(/\r?\n/)) {
+    const cells = line.split(/[,;\t]/).map((c) => c.trim().replace(/^"|"$/g, ""));
+    const d = cells.map(toISO).find(Boolean); if (!d) continue;
+    const v = cells.map((c) => parseFloat(c)).find((x, i) => isFinite(x) && x > 60 && x < 95 && !toISO(cells[i]));
+    if (v != null) byDay.set(d, v);
+  }
+  const pts = [...byDay.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1));
+  if (!pts.length) return null;
+  const [date, ft] = pts[pts.length - 1];
+  const at = (days) => { const cut = iso(Date.parse(date) - days * 864e5); let p = null; for (const x of pts) { if (x[0] <= cut) p = x; else break; } return p ? p[1] : null; };
+  const yearAgo = at(365), m30 = at(30);
+  return { date, ft, ch30: m30 != null ? ft - m30 : null, yearAgo, low: GATUN_LOW, status: ft < GATUN_LOW ? "low" : ft < GATUN_LOW + 2.5 ? "watch" : "normal", pts: pts.slice(-180) };
+}
+async function getDecoded(fetchFn, url, ms = 12000) {
+  const r = await fetchFn(url, { signal: AbortSignal.timeout(ms), headers: { "User-Agent": "corridor-pulse (personal dashboard)" } });
+  if (!r.ok) throw new Error("HTTP " + r.status + " " + url.split("?")[0]);
+  return typeof r.arrayBuffer === "function" ? decodeBytes(await r.arrayBuffer()) : r.text();
+}
+
 const settle = async (p) => { try { return { ok: true, v: await p }; } catch (e) { return { ok: false, err: String(e.message || e) }; } };
 async function getText(fetchFn, url, ms = 10000) {
   const r = await fetchFn(url, { signal: AbortSignal.timeout(ms), headers: { "User-Agent": "corridor-pulse (personal dashboard)" } });
@@ -193,13 +233,14 @@ export async function collectShipping(fetchFn, prev = null, now = Date.now()) {
   const needBase = !prev || !prev.baseline || !Object.keys(prev.baseline).length || now - Date.parse(prev.baselineAt || 0) > 7 * 864e5;
   const cosd = iso(now - 400 * 864e5);
   const gq = encodeURIComponent(SHIP_QUERY);
-  const [pw, base, asam, nhc, eon, news, ...px] = await Promise.all([
+  const [pw, base, asam, nhc, eon, news, gat, ...px] = await Promise.all([
     settle(fetchPortwatch(fetchFn, 120, now)),
     needBase ? settle(fetchBaseline(fetchFn)) : Promise.resolve({ ok: true, v: null }),
     settle(getJSON(fetchFn, ASAM, 12000)),
     settle(getJSON(fetchFn, NHC, 8000)),
     settle(getJSON(fetchFn, EONET_STORMS, 10000)),
     settle(getJSON(fetchFn, `https://api.gdeltproject.org/api/v2/doc/doc?query=${gq}&mode=artlist&format=json&maxrecords=75&timespan=3d&sort=datedesc`, 10000)),
+    settle(getDecoded(fetchFn, GATUN)),
     ...PRICES.map((p) => settle(getText(fetchFn, `https://fred.stlouisfed.org/graph/fredgraph.csv?id=${p.fred}&cosd=${cosd}`)))
   ]);
   const keep = (r, f, name, old) => { if (r.ok) { try { const v = f(r.v); if (v != null) return v; } catch (e) { errors.push(name + ": parse"); return old ?? null; } } else errors.push(name + ": " + r.err); return old ?? null; };
@@ -219,6 +260,7 @@ export async function collectShipping(fetchFn, prev = null, now = Date.now()) {
     asam: keep(asam, (j) => parseAsam(j, 180, now), "asam", prev && prev.asam) || [],
     news: keep(news, filterShipNews, "gdelt shipping", prev && prev.news) || [],
     storms,
+    gatun: keep(gat, parseGatun, "gatun lake", prev && prev.gatun),
     errors
   };
 }

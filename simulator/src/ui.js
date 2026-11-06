@@ -22,7 +22,7 @@ const PLACES={
 };
 let place='simple',sizeMult=1,startMode='typical',nextLive=null;
 // today's numbers: the snapshot built into the page, replaced by fresher ones from Corridor Pulse when they arrive
-function liveNumbers(){const L=(window.__liveData&&window.__liveData())||LIVE_SNAPSHOT;return{unemp:L.unemp.v,infl:L.infl.v,rate:L.rate.v,mort:L.mort.v,labels:{unemp:L.unemp.label,infl:L.infl.label,rate:L.rate.label,mort:L.mort.label}};}
+function liveNumbers(){const L=(window.__liveData&&window.__liveData())||LIVE_SNAPSHOT;return{unemp:L.unemp.v,infl:L.infl.v,rate:L.rate.v,mort:L.mort.v,energy:L.energy?L.energy.v:null,labels:{unemp:L.unemp.label,infl:L.infl.label,rate:L.rate.label,mort:L.mort.label,energy:L.energy?L.energy.label:null}};}
 // ---------- state ----------
 let A=null,B=null,editing='A',forkT=0,playing=false,/* nothing runs until you choose a role, or Explore */acc=0,hoverT=null,followHH=null,followFirm=null,dirty=true,checkpoints=[];
 const cur=()=>editing==='B'&&B?B:A;
@@ -44,7 +44,7 @@ function warm(){const pl=PLACES[place],P=Object.assign({},DEFAULTS);
   const live=startMode==='live'?(nextLive||liveNumbers()):null;nextLive=null;if(live)applyLive(M,live);
   return{M,P,seed0:seed,log:[],lastP:JSON.stringify(P),size:sizeMult,live};}
 function reset(){fam=null;ghost=null;report=null;if($('report'))$('report').hidden=true;MAPM.sel=-1;MAPM.dots=null;A=warm();B=null;editing='A';checkpoints=[];logStart();step(A.M,A.P);checkpoint();followHH=null;followFirm=null;pickHH();pickFirm();updateCompareUI();renderRewind();dirty=true;renderAll();setTimeout(hideBuild,0);}
-function logStart(){const L=A.live;A.M.events.unshift({t:0,txt:PLACES[place].name+': a new economy opens for business'+(L?', starting from today’s numbers: unemployment '+L.unemp.toFixed(1)+'% ('+L.labels.unemp+'), prices '+L.infl.toFixed(1)+'% higher than a year earlier ('+L.labels.infl+'), interest rate '+L.rate.toFixed(2)+'% and 30-year mortgages at '+L.mort.toFixed(2)+'% ('+L.labels.mort+')':''),kind:'good'});}
+function logStart(){const L=A.live;A.M.events.unshift({t:0,txt:PLACES[place].name+': a new economy opens for business'+(L?', starting from today’s numbers: unemployment '+L.unemp.toFixed(1)+'% ('+L.labels.unemp+'), prices '+L.infl.toFixed(1)+'% higher than a year earlier ('+L.labels.infl+'), interest rate '+L.rate.toFixed(2)+'% and 30-year mortgages at '+L.mort.toFixed(2)+'% ('+L.labels.mort+')'+(L.energy!=null&&L.energy>=10?', and oil up '+Math.round(L.energy)+'% ('+L.labels.energy+'), so energy costs start high':''):''),kind:'good'});}
 function checkpoint(){const M=A.M;if(checkpoints.length&&checkpoints[checkpoints.length-1].t===M.t)return;checkpoints.push({t:M.t,data:serialize(M,true),P:Object.assign({},A.P)});if(checkpoints.length>(M.nh>2000?25:45))checkpoints.splice(1,1);renderRewind();}
 // ---------- charts ----------
 const CH=[

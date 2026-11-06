@@ -56,7 +56,7 @@ const ERA_ORGS={
     {id:'port',name:'Waterfront industry',kind:'Business',role:'industry',what:'Produce markets, oil terminals and salt piles on the creek: jobs and tax base.',cares:{jobs:1.5,roads:1,tax:1},power:0.6},
     {id:'unions',name:'City and school unions',kind:'Union',role:'unions',what:'Facing layoffs of a quarter of the workforce.',cares:{schools:1.2,safety:1.2},power:0.8}]};
 // events that couldn't happen in an era
-const EVENT_ERAS={lanes:['present','2020'],mbtacut:['present','2020','1991','1995','1973'],fare:['present','2020','1991','1995','1973'],charter:['present','2020','1995'],
+const EVENT_ERAS={heatoil:['present','2020','1995','1991'],lanes:['present','2020'],mbtacut:['present','2020','1991','1995','1973'],fare:['present','2020','1991','1995','1973'],charter:['present','2020','1995'],
   fedcut:['present','2020','1991','1995'],statecut:['present','2020','1995'],growth:['present','2020'],insurance:['present','2020','1995'],bridge:['present','2020','1991','1995','1973'],fuel:['present','2020','1991','1995','1973'],pandemic:['2020'],contract:['present','2020','1991','1995','1973'],
   waterfront:['present','2020','1991','1995','1973'],closing:['present','2020','1991','1995','1973','1908'],sale:['present','2020','1991','1995','1973']};
 function eventAllowed(H,id){const ok=EVENT_ERAS[id];return!ok||ok.includes(H.era||'present');}

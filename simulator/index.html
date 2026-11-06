@@ -1908,6 +1908,8 @@ function applyLive(M,L){CUR=M;if(!L)return;
     if(un.length<want){for(const h of shuffle(lf.filter(h=>h.emp!==null)).slice(0,want-un.length))fire(M,h,'Lost a job');}
     else if(un.length>want){const firms=M.firms;for(const h of shuffle(un).slice(0,un.length-want))hire(M,firms[Math.floor(rnd()*firms.length)],h,true);}
     for(const h of M.hh)h.story=[];}
+  // oil up 10% or more over 90 days: start with energy costs raised by that much, fading over a year
+  if(L.energy!=null&&L.energy>=10){M.shock.energy=12;M.shock.eAmp=Math.min(2,L.energy/100);}
   M.live=Object.assign({},L);}
 function owning(M,P,t){if(M.mspread!=null)M.mspread+=(MORT_SPREAD-M.mspread)/36;const Z=M.zones,y=homeYield(M),mr=mortRate(M);
   for(const z of Z){const target=z.rentU*12/y;z.hp=z.hp===undefined?target:z.hp+(target-z.hp)/18;/* prices adjust over a year or two */if(z.hp0===undefined)z.hp0=z.hp;}
@@ -2753,6 +2755,13 @@ const EVENTS=[
     ch:[{l:'Support it as proposed',n:'More homes and tax base; flood and industry worries',fx:(M,H)=>{H.later.push({t:M.t+14,id:'units',n:300});fxOrg(H,'devs',0.2);fxOrg(H,'port',-0.1);fxOrg(H,H.id==='chelsea'?'greenroots':'envgroup',-0.2);H.env-=3;}},
       {l:'Support it with 20% affordable and flood protection',n:'Fewer homes, more of them affordable',fx:(M,H)=>{H.later.push({t:M.t+18,id:'units',n:240,aff:48});fxOrg(H,'devs',0.05);fxOrg(H,H.id==='chelsea'?'tnd':'housingnp',0.15);fxOrg(H,H.id==='chelsea'?'greenroots':'envgroup',0.05);}},
       {l:'Oppose it',n:'Keeps industrial jobs; developers walk',fx:(M,H)=>{fxOrg(H,'devs',-0.25);fxOrg(H,'port',0.1);}}]},
+  {id:'heatoil',when:(M,H,mo)=>(mo>=10||mo<=1)&&M.shock.energy>0&&H.orgs.some(o=>orgDef(H,o.id).role==='services'),title:'Heating bills come due',
+    txt:(M,H)=>{const lv=typeof window!=='undefined'&&window.__liveHeat&&window.__liveHeat();
+      return 'Energy prices have jumped'+(lv?': wholesale heating oil in New York Harbor is $'+lv.v.toFixed(2)+' a gallon'+(lv.ch90!=null?', '+(lv.ch90>=0?'up ':'down ')+Math.abs(lv.ch90).toFixed(0)+'% in three months':''):'')+', just as the cold sets in. '+
+        'Much of New England’s heating oil arrives through the terminals on Chelsea Creek, and '+(orgDef(H,H.id==='chelsea'?'colab':'services').name)+' says families who heat with oil are calling for help: the state’s fuel assistance covers only part of a winter. It asks the city for '+fmtM(S$(H,0.5))+'.';},
+    ch:[{l:'Fund emergency fuel help',n:'Families stay warm; reserves down',fx:(M,H)=>{fxRes(H,S$(H,0.5));fxOrg(H,H.id==='chelsea'?'colab':'services',0.2);fxBuzz(H,0.03);}},
+      {l:'Open warming centers and a hotline',n:'Cheaper; helps the worst cases',fx:(M,H)=>{fxRes(H,S$(H,0.12));fxOrg(H,H.id==='chelsea'?'colab':'services',0.05);fxBuzz(H,0.01);}},
+      {l:'Point families to the state program',n:'No cost; frozen pipes and angry calls',fx:(M,H)=>{fxOrg(H,H.id==='chelsea'?'colab':'services',-0.15);fxBuzz(H,-0.04);}}]},
   {id:'fuel',when:(M,H)=>H.id==='chelsea',title:'A fuel-storage permit on Chelsea Creek',txt:()=>'A company wants a state permit for new fuel storage tanks on Chelsea Creek. The state environmental agencies decide; the city can only testify.',
     ch:[{l:'Testify against it',n:'Shoreline Justice Collective and neighbors with you; industry not',fx:(M,H)=>{fxOrg(H,'greenroots',0.2);fxOrg(H,'port',-0.15);H.later.push({t:M.t+6,id:'fuel',p:0.35});}},
       {l:'Stay neutral',n:'No one is pleased',fx:(M,H)=>{fxOrg(H,'greenroots',-0.1);H.later.push({t:M.t+6,id:'fuel',p:0.6});}},
@@ -3206,7 +3215,7 @@ const ERA_ORGS={
     {id:'port',name:'Waterfront industry',kind:'Business',role:'industry',what:'Produce markets, oil terminals and salt piles on the creek: jobs and tax base.',cares:{jobs:1.5,roads:1,tax:1},power:0.6},
     {id:'unions',name:'City and school unions',kind:'Union',role:'unions',what:'Facing layoffs of a quarter of the workforce.',cares:{schools:1.2,safety:1.2},power:0.8}]};
 // events that couldn't happen in an era
-const EVENT_ERAS={lanes:['present','2020'],mbtacut:['present','2020','1991','1995','1973'],fare:['present','2020','1991','1995','1973'],charter:['present','2020','1995'],
+const EVENT_ERAS={heatoil:['present','2020','1995','1991'],lanes:['present','2020'],mbtacut:['present','2020','1991','1995','1973'],fare:['present','2020','1991','1995','1973'],charter:['present','2020','1995'],
   fedcut:['present','2020','1991','1995'],statecut:['present','2020','1995'],growth:['present','2020'],insurance:['present','2020','1995'],bridge:['present','2020','1991','1995','1973'],fuel:['present','2020','1991','1995','1973'],pandemic:['2020'],contract:['present','2020','1991','1995','1973'],
   waterfront:['present','2020','1991','1995','1973'],closing:['present','2020','1991','1995','1973','1908'],sale:['present','2020','1991','1995','1973']};
 function eventAllowed(H,id){const ok=EVENT_ERAS[id];return!ok||ok.includes(H.era||'present');}
@@ -10032,7 +10041,7 @@ const PLACES={
 };
 let place='simple',sizeMult=1,startMode='typical',nextLive=null;
 // today's numbers: the snapshot built into the page, replaced by fresher ones from Corridor Pulse when they arrive
-function liveNumbers(){const L=(window.__liveData&&window.__liveData())||LIVE_SNAPSHOT;return{unemp:L.unemp.v,infl:L.infl.v,rate:L.rate.v,mort:L.mort.v,labels:{unemp:L.unemp.label,infl:L.infl.label,rate:L.rate.label,mort:L.mort.label}};}
+function liveNumbers(){const L=(window.__liveData&&window.__liveData())||LIVE_SNAPSHOT;return{unemp:L.unemp.v,infl:L.infl.v,rate:L.rate.v,mort:L.mort.v,energy:L.energy?L.energy.v:null,labels:{unemp:L.unemp.label,infl:L.infl.label,rate:L.rate.label,mort:L.mort.label,energy:L.energy?L.energy.label:null}};}
 // ---------- state ----------
 let A=null,B=null,editing='A',forkT=0,playing=false,/* nothing runs until you choose a role, or Explore */acc=0,hoverT=null,followHH=null,followFirm=null,dirty=true,checkpoints=[];
 const cur=()=>editing==='B'&&B?B:A;
@@ -10054,7 +10063,7 @@ function warm(){const pl=PLACES[place],P=Object.assign({},DEFAULTS);
   const live=startMode==='live'?(nextLive||liveNumbers()):null;nextLive=null;if(live)applyLive(M,live);
   return{M,P,seed0:seed,log:[],lastP:JSON.stringify(P),size:sizeMult,live};}
 function reset(){fam=null;ghost=null;report=null;if($('report'))$('report').hidden=true;MAPM.sel=-1;MAPM.dots=null;A=warm();B=null;editing='A';checkpoints=[];logStart();step(A.M,A.P);checkpoint();followHH=null;followFirm=null;pickHH();pickFirm();updateCompareUI();renderRewind();dirty=true;renderAll();setTimeout(hideBuild,0);}
-function logStart(){const L=A.live;A.M.events.unshift({t:0,txt:PLACES[place].name+': a new economy opens for business'+(L?', starting from today’s numbers: unemployment '+L.unemp.toFixed(1)+'% ('+L.labels.unemp+'), prices '+L.infl.toFixed(1)+'% higher than a year earlier ('+L.labels.infl+'), interest rate '+L.rate.toFixed(2)+'% and 30-year mortgages at '+L.mort.toFixed(2)+'% ('+L.labels.mort+')':''),kind:'good'});}
+function logStart(){const L=A.live;A.M.events.unshift({t:0,txt:PLACES[place].name+': a new economy opens for business'+(L?', starting from today’s numbers: unemployment '+L.unemp.toFixed(1)+'% ('+L.labels.unemp+'), prices '+L.infl.toFixed(1)+'% higher than a year earlier ('+L.labels.infl+'), interest rate '+L.rate.toFixed(2)+'% and 30-year mortgages at '+L.mort.toFixed(2)+'% ('+L.labels.mort+')'+(L.energy!=null&&L.energy>=10?', and oil up '+Math.round(L.energy)+'% ('+L.labels.energy+'), so energy costs start high':''):''),kind:'good'});}
 function checkpoint(){const M=A.M;if(checkpoints.length&&checkpoints[checkpoints.length-1].t===M.t)return;checkpoints.push({t:M.t,data:serialize(M,true),P:Object.assign({},A.P)});if(checkpoints.length>(M.nh>2000?25:45))checkpoints.splice(1,1);renderRewind();}
 // ---------- charts ----------
 const CH=[
@@ -10483,40 +10492,71 @@ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[da
       ctx.save();ctx.translate(x,y);ctx.rotate((v.bearing||0)*Math.PI/180);ctx.fillStyle=c;ctx.strokeStyle='#fff';ctx.lineWidth=2;
       ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(5,-3);ctx.lineTo(-5,-3);ctx.closePath();ctx.fill();
       ctx.beginPath();ctx.arc(0,0,gb?4:5.5,0,7);ctx.fill();ctx.stroke();ctx.restore();}}};
-  // ---- live data from Corridor Pulse (weather alerts and economic numbers) ----
-  let pulse=null;
-  async function pollPulse(){try{const r=await fetch('/api/pulse?days=1');if(r.ok)pulse=await r.json();}catch(e){}}
-  pollPulse();setInterval(pollPulse,600000);
-  // energy prices from Chokepoint Watch (/shipping.html), for the live box below
-  let ship=null;
-  async function pollShip(){try{const r=await fetch('/api/shipping');if(r.ok){const j=await r.json();ship=j&&j.shipping;}}catch(e){}}
-  pollShip();setInterval(pollShip,1800000);
-  // a link from Chokepoint Watch like /simulator/#shock=energy:1.00 runs that energy shock once the economy is ready
-  {const m=/^#shock=(energy:\d+(?:\.\d+)?)$/.exec(location.hash||'');if(m){const kind=m[1],amp=+kind.split(':')[1];let tries=0;
-    const go=()=>{if(typeof A==='undefined'||!A||!A.M||!A.M.hh){if(++tries===4&&typeof say==='function')say('Pick Explore or a role to start; the energy shock from Chokepoint Watch runs as soon as the economy is ready.');if(tries<2400)setTimeout(go,500);return;}
-      const b=document.createElement('button');b.dataset.shock=kind;b.hidden=true;b.textContent='Energy costs up '+Math.round(amp*100)+'% (from Chokepoint Watch)';document.body.appendChild(b);b.click();b.remove();
-      try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
-      if(typeof say==='function')say('Energy costs are up '+Math.round(amp*100)+'% for a year, as set on Chokepoint Watch. Press Play to watch prices, jobs and rents respond.');};
-    setTimeout(go,600);}}
-  // today's numbers for "Start from today’s numbers": the collector's figures where it has them, otherwise the snapshot built into the page
-  window.__liveData=()=>{const E=pulse&&pulse.econ,L=JSON.parse(JSON.stringify(LIVE_SNAPSHOT));if(!E)return L;
-    if(E.unemp)L.unemp={v:E.unemp.value,label:E.unemp.label};if(E.cpi&&E.cpi.change!=null)L.infl={v:E.cpi.change,label:E.cpi.label};
-    if(E.rent&&E.rent.change!=null)L.rent={v:E.rent.change,label:E.rent.label};if(E.rate)L.rate={v:E.rate.value,label:E.rate.label};if(E.mort)L.mort={v:E.mort.value,label:E.mort.label};return L;};
-  const STORMY=/coastal flood|storm surge|hurricane|tropical storm|blizzard|winter storm|high wind|nor.?easter/i;
-  window.__liveHTML=()=>{if(!pulse||!A.M.zones)return'';const L=pulse.latest||{},E=pulse.econ||{},bits=[];
-    const ev=(L.nws||[]).filter(x=>STORMY.test(x));
-    if(ev.length){const fl=ev.some(x=>/flood|surge/i.test(x));bits.push('<b style="color:var(--ink)">Right now:</b> '+esc(ev.slice(0,2).join(', '))+' around Chelsea and Boston. <button data-shock="'+(fl?'flood':'storm')+'">Simulate this storm</button>');}
-    else if(L.nws)bits.push('<b style="color:var(--ink)">Right now:</b> no storm warnings around Chelsea and Boston.');
-    if(E.unemp)bits.push('Real unemployment in Massachusetts: '+E.unemp.value.toFixed(1)+'% ('+esc(E.unemp.label)+'). In the simulation: '+A.M.hist.unemp.at(-1).toFixed(1)+'%.');
-    {const b=ship&&ship.prices&&ship.prices.brent,h=ship&&ship.prices&&ship.prices.heat;if(b&&b.ch90!=null){const amp=Math.min(2,b.ch90/100);
-      bits.push('Oil: Brent $'+b.value.toFixed(0)+' a barrel, '+(b.ch90>=0?'+':'')+b.ch90.toFixed(0)+'% over 90 days'+(h?'; NY Harbor heating oil $'+h.value.toFixed(2)+' a gallon':'')+'.'+(amp>=0.05?' <button data-shock="energy:'+amp.toFixed(2)+'">Simulate this oil rise</button>':'')+' <a href="/shipping.html">Chokepoint Watch</a>');}}
-    if(E.cpi&&E.cpi.change!=null)bits.push('Real prices in the Boston area: '+(E.cpi.change>=0?'+':'')+E.cpi.change.toFixed(1)+'% over a year ('+esc(E.cpi.label)+').');
-    return bits.length?'<div class="livebox"><b style="color:var(--ink)">Live from Corridor Pulse</b><br>'+bits.join('<br>')+'</div>':'';};
-  window.__liveEcon=()=>{const E=pulse&&pulse.econ;if(!E||!E.unemp)return'';return'<p class="note"><b style="color:var(--ink)">Latest real numbers:</b> Massachusetts unemployment '+E.unemp.value.toFixed(1)+'% ('+esc(E.unemp.label)+')'+(E.cpi&&E.cpi.change!=null?'; Boston-area prices '+(E.cpi.change>=0?'+':'')+E.cpi.change.toFixed(1)+'% over a year ('+esc(E.cpi.label)+')':'')+', from the BLS via Corridor Pulse.</p>';};
   // legend line for transit
   const lg=document.createElement('div');lg.className='maplegend transit';lg.innerHTML=ROUTES.map(r=>'<span class="k"><b class="dot" style="background:'+r[2]+';opacity:1;width:9px;height:9px;border:1.5px solid #fff;box-sizing:content-box"></b>'+r[1]+'</span>').join('');
   $('maplegend').after(lg);
   function updLegend(){const k=transitLegend();if(lg.dataset.k!==k){lg.dataset.k=k;lg.innerHTML=k;}}
+})();
+
+// ===== Live data from Corridor Pulse =====
+// On the Corridor Pulse site the API is on the same host. On athousandhouseholds.com the game asks
+// Corridor Pulse across sites (the API allows those two origins). Anywhere else, nothing is fetched.
+(() => {
+  const host = location.hostname || '';
+  const onGameSite = /(^|\.)athousandhouseholds\.(com|org)$/.test(host);
+  const onPulseSite = /^https?:$/.test(location.protocol) && /^\/simulator\//.test(location.pathname);
+  const BASE = onGameSite ? 'https://roidswarroom.netlify.app' : onPulseSite ? '' : null;
+  let pulse = null, ship = null;
+  window.__liveShip = () => ship;
+  if (BASE !== null) {
+    const poll = async (path, set) => { try { const r = await fetch(BASE + path); if (r.ok) set(await r.json()); } catch (e) {} };
+    const pollPulse = () => poll('/api/pulse?days=1', (j) => { pulse = j; });
+    const pollShip = () => poll('/api/shipping', (j) => { ship = j && j.shipping; });
+    pollPulse(); pollShip(); setInterval(pollPulse, 600000); setInterval(pollShip, 1800000);
+  }
+  const SHIP_URL = (onGameSite ? 'https://roidswarroom.netlify.app' : '') + '/shipping.html';
+
+  // A link from Chokepoint Watch like /simulator/#shock=energy:1.00 runs that energy shock once the economy is ready.
+  { const m = /^#shock=(energy:\d+(?:\.\d+)?)$/.exec(location.hash || ''); if (m) { const kind = m[1], amp = +kind.split(':')[1]; let tries = 0;
+    const go = () => {
+      if (typeof A === 'undefined' || !A || !A.M || !A.M.hh) { if (++tries === 4 && typeof say === 'function') say('Pick Explore or a role to start; the energy shock from Chokepoint Watch runs as soon as the economy is ready.'); if (tries < 2400) setTimeout(go, 500); return; }
+      const b = document.createElement('button'); b.dataset.shock = kind; b.hidden = true; b.textContent = 'Energy costs up ' + Math.round(amp * 100) + '% (from Chokepoint Watch)'; document.body.appendChild(b); b.click(); b.remove();
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+      if (typeof say === 'function') say('Energy costs are up ' + Math.round(amp * 100) + '% for a year, as set on Chokepoint Watch. Press Play to watch prices, jobs and rents respond.');
+    };
+    setTimeout(go, 600); } }
+
+  // Today's numbers for "Start from today's numbers": the collector's figures where it has them, otherwise the snapshot built into the page.
+  window.__liveData = () => {
+    const E = pulse && pulse.econ, L = JSON.parse(JSON.stringify(LIVE_SNAPSHOT));
+    if (E) {
+      if (E.unemp) L.unemp = { v: E.unemp.value, label: E.unemp.label }; if (E.cpi && E.cpi.change != null) L.infl = { v: E.cpi.change, label: E.cpi.label };
+      if (E.rent && E.rent.change != null) L.rent = { v: E.rent.change, label: E.rent.label }; if (E.rate) L.rate = { v: E.rate.value, label: E.rate.label }; if (E.mort) L.mort = { v: E.mort.value, label: E.mort.label };
+    }
+    const b = ship && ship.prices && ship.prices.brent;
+    if (b && b.ch90 != null) L.energy = { v: b.ch90, label: '90 days to ' + new Date(b.date + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric' }), price: b.value };
+    return L;
+  };
+  // Heating oil in New York Harbor, for the winter heating-oil event's wording.
+  window.__liveHeat = () => { const h = ship && ship.prices && ship.prices.heat; return h ? { v: h.value, ch90: h.ch90 } : null; };
+
+  const STORMY = /coastal flood|storm surge|hurricane|tropical storm|blizzard|winter storm|high wind|nor.?easter/i;
+  window.__liveHTML = () => {
+    if ((!pulse && !ship) || !A.M.zones) return '';
+    const L = (pulse && pulse.latest) || {}, E = (pulse && pulse.econ) || {}, bits = [];
+    const ev = (L.nws || []).filter((x) => STORMY.test(x));
+    if (ev.length) { const fl = ev.some((x) => /flood|surge/i.test(x)); bits.push('<b style="color:var(--ink)">Right now:</b> ' + esc(ev.slice(0, 2).join(', ')) + ' around Chelsea and Boston. <button data-shock="' + (fl ? 'flood' : 'storm') + '">Simulate this storm</button>'); }
+    else if (L.nws) bits.push('<b style="color:var(--ink)">Right now:</b> no storm warnings around Chelsea and Boston.');
+    if (E.unemp) bits.push('Real unemployment in Massachusetts: ' + E.unemp.value.toFixed(1) + '% (' + esc(E.unemp.label) + '). In the simulation: ' + A.M.hist.unemp.at(-1).toFixed(1) + '%.');
+    { const b = ship && ship.prices && ship.prices.brent, h = ship && ship.prices && ship.prices.heat;
+      if (b && b.ch90 != null) { const amp = Math.min(2, b.ch90 / 100);
+        bits.push('Oil: Brent $' + b.value.toFixed(0) + ' a barrel, ' + (b.ch90 >= 0 ? '+' : '') + b.ch90.toFixed(0) + '% over 90 days' + (h ? '; NY Harbor heating oil $' + h.value.toFixed(2) + ' a gallon' : '') + '.' + (amp >= 0.05 ? ' <button data-shock="energy:' + amp.toFixed(2) + '">Simulate this oil rise</button>' : '') + ' <a href="' + SHIP_URL + '" target="_blank" rel="noopener">Chokepoint Watch</a>'); }
+      const down = ship && ship.traffic ? Object.entries(ship.traffic).filter(([, t]) => t && t.status === 'disrupted').map(([k]) => ({ hormuz: 'Hormuz', bab: 'Bab el-Mandeb', suez: 'Suez', panama: 'Panama', malacca: 'Malacca', taiwan: 'Taiwan Strait', turkish: 'the Turkish Straits', danish: 'the Danish Straits', gibraltar: 'Gibraltar', dover: 'Dover', cape: 'the Cape' }[k] || k)) : [];
+      if (down.length) bits.push('Shipping: traffic is down sharply at ' + esc(down.join(', ')) + '.'); }
+    if (E.cpi && E.cpi.change != null) bits.push('Real prices in the Boston area: ' + (E.cpi.change >= 0 ? '+' : '') + E.cpi.change.toFixed(1) + '% over a year (' + esc(E.cpi.label) + ').');
+    return bits.length ? '<div class="livebox"><b style="color:var(--ink)">Live from Corridor Pulse</b><br>' + bits.join('<br>') + '</div>' : '';
+  };
+  window.__liveEcon = () => { const E = pulse && pulse.econ; if (!E || !E.unemp) return ''; return '<p class="note"><b style="color:var(--ink)">Latest real numbers:</b> Massachusetts unemployment ' + E.unemp.value.toFixed(1) + '% (' + esc(E.unemp.label) + ')' + (E.cpi && E.cpi.change != null ? '; Boston-area prices ' + (E.cpi.change >= 0 ? '+' : '') + E.cpi.change.toFixed(1) + '% over a year (' + esc(E.cpi.label) + ')' : '') + ', from the BLS via Corridor Pulse.</p>'; };
 })();
 
 })();

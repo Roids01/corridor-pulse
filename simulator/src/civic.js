@@ -203,6 +203,13 @@ const EVENTS=[
     ch:[{l:'Support it as proposed',n:'More homes and tax base; flood and industry worries',fx:(M,H)=>{H.later.push({t:M.t+14,id:'units',n:300});fxOrg(H,'devs',0.2);fxOrg(H,'port',-0.1);fxOrg(H,H.id==='chelsea'?'greenroots':'envgroup',-0.2);H.env-=3;}},
       {l:'Support it with 20% affordable and flood protection',n:'Fewer homes, more of them affordable',fx:(M,H)=>{H.later.push({t:M.t+18,id:'units',n:240,aff:48});fxOrg(H,'devs',0.05);fxOrg(H,H.id==='chelsea'?'tnd':'housingnp',0.15);fxOrg(H,H.id==='chelsea'?'greenroots':'envgroup',0.05);}},
       {l:'Oppose it',n:'Keeps industrial jobs; developers walk',fx:(M,H)=>{fxOrg(H,'devs',-0.25);fxOrg(H,'port',0.1);}}]},
+  {id:'heatoil',when:(M,H,mo)=>(mo>=10||mo<=1)&&M.shock.energy>0&&H.orgs.some(o=>orgDef(H,o.id).role==='services'),title:'Heating bills come due',
+    txt:(M,H)=>{const lv=typeof window!=='undefined'&&window.__liveHeat&&window.__liveHeat();
+      return 'Energy prices have jumped'+(lv?': wholesale heating oil in New York Harbor is $'+lv.v.toFixed(2)+' a gallon'+(lv.ch90!=null?', '+(lv.ch90>=0?'up ':'down ')+Math.abs(lv.ch90).toFixed(0)+'% in three months':''):'')+', just as the cold sets in. '+
+        'Much of New England’s heating oil arrives through the terminals on Chelsea Creek, and '+(orgDef(H,H.id==='chelsea'?'colab':'services').name)+' says families who heat with oil are calling for help: the state’s fuel assistance covers only part of a winter. It asks the city for '+fmtM(S$(H,0.5))+'.';},
+    ch:[{l:'Fund emergency fuel help',n:'Families stay warm; reserves down',fx:(M,H)=>{fxRes(H,S$(H,0.5));fxOrg(H,H.id==='chelsea'?'colab':'services',0.2);fxBuzz(H,0.03);}},
+      {l:'Open warming centers and a hotline',n:'Cheaper; helps the worst cases',fx:(M,H)=>{fxRes(H,S$(H,0.12));fxOrg(H,H.id==='chelsea'?'colab':'services',0.05);fxBuzz(H,0.01);}},
+      {l:'Point families to the state program',n:'No cost; frozen pipes and angry calls',fx:(M,H)=>{fxOrg(H,H.id==='chelsea'?'colab':'services',-0.15);fxBuzz(H,-0.04);}}]},
   {id:'fuel',when:(M,H)=>H.id==='chelsea',title:'A fuel-storage permit on Chelsea Creek',txt:()=>'A company wants a state permit for new fuel storage tanks on Chelsea Creek. The state environmental agencies decide; the city can only testify.',
     ch:[{l:'Testify against it',n:'Shoreline Justice Collective and neighbors with you; industry not',fx:(M,H)=>{fxOrg(H,'greenroots',0.2);fxOrg(H,'port',-0.15);H.later.push({t:M.t+6,id:'fuel',p:0.35});}},
       {l:'Stay neutral',n:'No one is pleased',fx:(M,H)=>{fxOrg(H,'greenroots',-0.1);H.later.push({t:M.t+6,id:'fuel',p:0.6});}},

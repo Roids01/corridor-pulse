@@ -713,6 +713,8 @@ function applyLive(M,L){CUR=M;if(!L)return;
     if(un.length<want){for(const h of shuffle(lf.filter(h=>h.emp!==null)).slice(0,want-un.length))fire(M,h,'Lost a job');}
     else if(un.length>want){const firms=M.firms;for(const h of shuffle(un).slice(0,un.length-want))hire(M,firms[Math.floor(rnd()*firms.length)],h,true);}
     for(const h of M.hh)h.story=[];}
+  // oil up 10% or more over 90 days: start with energy costs raised by that much, fading over a year
+  if(L.energy!=null&&L.energy>=10){M.shock.energy=12;M.shock.eAmp=Math.min(2,L.energy/100);}
   M.live=Object.assign({},L);}
 function owning(M,P,t){if(M.mspread!=null)M.mspread+=(MORT_SPREAD-M.mspread)/36;const Z=M.zones,y=homeYield(M),mr=mortRate(M);
   for(const z of Z){const target=z.rentU*12/y;z.hp=z.hp===undefined?target:z.hp+(target-z.hp)/18;/* prices adjust over a year or two */if(z.hp0===undefined)z.hp0=z.hp;}

@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { groupSeries, parseBaseline, trafficStatus, parsePriceCSV, parseAsam, parseNhc, parseEonetStorms, mergeStorms, filterShipNews,
-  foldAis, summarizeAis, sampleAis, collectShipping, matchChokepoint, appendAisHistory, shipKind } from "./shipping.mjs";
+  foldAis, summarizeAis, sampleAis, collectShipping, matchChokepoint, appendAisHistory, shipKind, parseGatun, decodeBytes } from "./shipping.mjs";
 
 const day = (i) => new Date(Date.UTC(2026, 9, 1) + i * 864e5);
 
@@ -140,4 +140,17 @@ test("collectShipping reads PortWatch and FRED responses", async () => {
   assert.equal(s.traffic.hormuz, null);
   assert.equal(s.prices.heat.value, 77);
   assert.equal(s.series.suez.length, 40);
+});
+
+test("Gatun Lake levels parse from several date formats and UTF-16", () => {
+  const csv = "DATE,GATUN LAKE LEVEL (FT)\n2025-11-05,86.1\n10/06/2026,84.0\n05-Nov-2026,82.4\n";
+  const g = parseGatun(csv);
+  assert.equal(g.date, "2026-11-05");
+  assert.equal(g.ft, 82.4);
+  assert.equal(g.yearAgo, 86.1);
+  assert.ok(Math.abs(g.ch30 - -1.6) < 1e-9);
+  assert.equal(g.status, "watch");
+  const u16 = new Uint8Array([0xff, 0xfe, ...[...csv].flatMap((c) => [c.charCodeAt(0), 0])]);
+  assert.equal(parseGatun(decodeBytes(u16.buffer)).ft, 82.4);
+  assert.equal(parseGatun("nothing here"), null);
 });

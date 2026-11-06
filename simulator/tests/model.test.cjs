@@ -771,3 +771,19 @@ test("People are born and die at believable rates, including before 68", () => {
   assert.ok(br > 6 && br < 18, "births per 1,000: " + br); assert.ok(dr > 4 && dr < 12, "deaths per 1,000: " + dr);
   assert.ok(M.hh.some((h) => (h.story || []).some((s) => /Lost a family member/.test(s.txt))), "some households lose someone before 68 and carry on");
 });
+
+test("today's oil rise starts the economy with an energy shock, and winter brings the heating-oil event", () => {
+  const M = S.newModel(Object.assign({ seed: 7 }, PLACES.corridor()));
+  S.applyLive(M, { unemp: 4.3, infl: 3, rate: 3.875, mort: 7, energy: 25, labels: {} });
+  assert.equal(M.shock.energy, 12);
+  assert.ok(Math.abs(M.shock.eAmp - 0.25) < 1e-9);
+  const calm = S.newModel(Object.assign({ seed: 7 }, PLACES.corridor()));
+  S.applyLive(calm, { unemp: 4.3, infl: 3, rate: 3.875, mort: 7, energy: 4, labels: {} });
+  assert.equal(calm.shock.energy, 0, "a small move starts no shock");
+  const ev = S.EVENTS.find((e) => e.id === "heatoil");
+  assert.ok(ev, "the heating-oil event exists");
+  const H = { id: "chelsea", orgs: [{ id: "colab" }], era: "present" };
+  assert.equal(ev.when(M, H, 11), true, "December during an energy shock");
+  assert.equal(ev.when(M, H, 6), false, "not in July");
+  assert.equal(ev.when(calm, H, 11), false, "not without an energy shock");
+});
