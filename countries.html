@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>try{if(localStorage.getItem("cp-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Countries · Corridor Pulse</title>
+<meta name="description" content="Every country ranked: live warning signs alongside World Bank figures for people, economy, security and displacement, with a profile for each.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Corridor Pulse">
+<meta property="og:title" content="Countries · Corridor Pulse">
+<meta property="og:description" content="Every country ranked: live warning signs alongside World Bank figures for people, economy, security and displacement, with a profile for each.">
+<meta property="og:url" content="https://roidswarroom.netlify.app/countries.html">
+<meta property="og:image" content="https://roidswarroom.netlify.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A dark world map of shipping lanes beside the title Corridor Pulse: Chelsea, Boston and the world, live">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0b1016">
+<link rel="icon" href="/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+<style>
+.cx{max-width:1240px;margin:0 auto;padding:8px 0 48px}
+.cx h1{font-family:var(--display);font-weight:700;letter-spacing:.03em;text-transform:uppercase;font-size:clamp(30px,5vw,46px);line-height:1;margin:22px 0 8px}
+.cx .lede{color:var(--muted);max-width:75ch;margin:0 0 16px}
+</style>
+<link rel="stylesheet" href="countries.css">
+</head>
+<body>
+<header class="bar">
+  <div class="brand"><span class="dot" id="live-dot"></span><b>Corridor Pulse</b><span class="sub">Countries</span></div>
+  <nav class="nav" aria-label="Site"></nav>
+</header>
+<main class="cx">
+  <h1>Countries</h1>
+  <p class="lede">Every country, ranked. The live warning signs from Global Watch (conflict reporting, travel advisories, internet outages and disaster alerts) beside the World Bank’s latest figures on people, the economy, security and displacement. Click any country for its profile.</p>
+  <section class="boards" id="boards" aria-label="Rankings at a glance"><p class="muted">Loading…</p></section>
+  <section class="panel ctable">
+    <div class="cctl">
+      <input type="search" id="q" placeholder="Find a country or capital" aria-label="Find a country">
+      <label>Region <select id="region"><option value="">All regions</option></select></label>
+      <label>Rank by <select id="sort"></select></label>
+      <span class="upd" id="u-c"></span>
+    </div>
+    <div class="tbl"><table class="ct" id="ct"><thead></thead><tbody><tr><td class="muted">Loading…</td></tr></tbody></table></div>
+    <p class="note">Risk is our 0–100 ranking of where to look, from four live public signals; it is not an official rating. World Bank figures are each country’s latest year with data (often one to three years old). Battle deaths and displacement come from the Uppsala Conflict Data Program and IDMC via the World Bank.</p>
+  </section>
+</main>
+<div class="cprof" id="cprof" hidden role="dialog" aria-modal="true" aria-label="Country profile"><div class="cp-box" id="cp-box"></div></div>
+<footer class="foot"></footer>
+<script src="nav.js"></script>
+<script src="countries.js"></script>
+</body>
+</html>
