@@ -73,6 +73,17 @@
   let pulse=null;
   async function pollPulse(){try{const r=await fetch('/api/pulse?days=1');if(r.ok)pulse=await r.json();}catch(e){}}
   pollPulse();setInterval(pollPulse,600000);
+  // energy prices from Chokepoint Watch (/shipping.html), for the live box below
+  let ship=null;
+  async function pollShip(){try{const r=await fetch('/api/shipping');if(r.ok){const j=await r.json();ship=j&&j.shipping;}}catch(e){}}
+  pollShip();setInterval(pollShip,1800000);
+  // a link from Chokepoint Watch like /simulator/#shock=energy:1.00 runs that energy shock once the economy is ready
+  {const m=/^#shock=(energy:\d+(?:\.\d+)?)$/.exec(location.hash||'');if(m){const kind=m[1],amp=+kind.split(':')[1];let tries=0;
+    const go=()=>{if(typeof A==='undefined'||!A||!A.M||!A.M.hh){if(++tries===4&&typeof say==='function')say('Pick Explore or a role to start; the energy shock from Chokepoint Watch runs as soon as the economy is ready.');if(tries<2400)setTimeout(go,500);return;}
+      const b=document.createElement('button');b.dataset.shock=kind;b.hidden=true;b.textContent='Energy costs up '+Math.round(amp*100)+'% (from Chokepoint Watch)';document.body.appendChild(b);b.click();b.remove();
+      try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
+      if(typeof say==='function')say('Energy costs are up '+Math.round(amp*100)+'% for a year, as set on Chokepoint Watch. Press Play to watch prices, jobs and rents respond.');};
+    setTimeout(go,600);}}
   // today's numbers for "Start from today’s numbers": the collector's figures where it has them, otherwise the snapshot built into the page
   window.__liveData=()=>{const E=pulse&&pulse.econ,L=JSON.parse(JSON.stringify(LIVE_SNAPSHOT));if(!E)return L;
     if(E.unemp)L.unemp={v:E.unemp.value,label:E.unemp.label};if(E.cpi&&E.cpi.change!=null)L.infl={v:E.cpi.change,label:E.cpi.label};
@@ -83,6 +94,8 @@
     if(ev.length){const fl=ev.some(x=>/flood|surge/i.test(x));bits.push('<b style="color:var(--ink)">Right now:</b> '+esc(ev.slice(0,2).join(', '))+' around Chelsea and Boston. <button data-shock="'+(fl?'flood':'storm')+'">Simulate this storm</button>');}
     else if(L.nws)bits.push('<b style="color:var(--ink)">Right now:</b> no storm warnings around Chelsea and Boston.');
     if(E.unemp)bits.push('Real unemployment in Massachusetts: '+E.unemp.value.toFixed(1)+'% ('+esc(E.unemp.label)+'). In the simulation: '+A.M.hist.unemp.at(-1).toFixed(1)+'%.');
+    {const b=ship&&ship.prices&&ship.prices.brent,h=ship&&ship.prices&&ship.prices.heat;if(b&&b.ch90!=null){const amp=Math.min(2,b.ch90/100);
+      bits.push('Oil: Brent $'+b.value.toFixed(0)+' a barrel, '+(b.ch90>=0?'+':'')+b.ch90.toFixed(0)+'% over 90 days'+(h?'; NY Harbor heating oil $'+h.value.toFixed(2)+' a gallon':'')+'.'+(amp>=0.05?' <button data-shock="energy:'+amp.toFixed(2)+'">Simulate this oil rise</button>':'')+' <a href="/shipping.html">Chokepoint Watch</a>');}}
     if(E.cpi&&E.cpi.change!=null)bits.push('Real prices in the Boston area: '+(E.cpi.change>=0?'+':'')+E.cpi.change.toFixed(1)+'% over a year ('+esc(E.cpi.label)+').');
     return bits.length?'<div class="livebox"><b style="color:var(--ink)">Live from Corridor Pulse</b><br>'+bits.join('<br>')+'</div>':'';};
   window.__liveEcon=()=>{const E=pulse&&pulse.econ;if(!E||!E.unemp)return'';return'<p class="note"><b style="color:var(--ink)">Latest real numbers:</b> Massachusetts unemployment '+E.unemp.value.toFixed(1)+'% ('+esc(E.unemp.label)+')'+(E.cpi&&E.cpi.change!=null?'; Boston-area prices '+(E.cpi.change>=0?'+':'')+E.cpi.change.toFixed(1)+'% over a year ('+esc(E.cpi.label)+')':'')+', from the BLS via Corridor Pulse.</p>';};

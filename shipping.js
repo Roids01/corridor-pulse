@@ -1,0 +1,330 @@
+// Chokepoint Watch: map, ledger, prices, incidents, storms and the Chelsea Creek panel.
+// Data comes from /api/shipping (netlify/functions/shipping.mjs), refreshed every 5 minutes.
+(() => {
+  "use strict";
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const safeUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : "#");
+  const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const ago = (t) => { const m = Math.round((Date.now() - (typeof t === "number" ? t : Date.parse(t))) / 6e4); if (!isFinite(m)) return ""; if (m < 60) return m + " min ago"; if (m < 2880) return Math.round(m / 60) + " h ago"; return Math.round(m / 1440) + " days ago"; };
+  const day = (t) => new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  const pct = (v, dp = 0) => (v == null || !isFinite(v) ? "—" : (v >= 0 ? "+" : "") + v.toFixed(dp) + "%");
+
+  // ---- clocks ----
+  const tick = () => { const d = new Date(); $("#clock-utc").textContent = d.toISOString().slice(11, 16); $("#clock-local").textContent = d.toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }); };
+  tick(); setInterval(tick, 15000);
+
+  // ---- built-in places so the map draws even before the data arrives ----
+  const FALLBACK = [
+    ["hormuz", "Strait of Hormuz", [56.45, 26.55]], ["malacca", "Strait of Malacca", [100.8, 2.9]], ["bab", "Bab el-Mandeb", [43.4, 12.6]],
+    ["suez", "Suez Canal", [32.55, 30.4]], ["cape", "Cape of Good Hope", [18.5, -35.2]], ["panama", "Panama Canal", [-79.7, 9.1]],
+    ["taiwan", "Taiwan Strait", [119.6, 24.2]], ["turkish", "Turkish Straits", [29.05, 41.1]], ["danish", "Danish Straits", [11.0, 55.6]],
+    ["gibraltar", "Strait of Gibraltar", [-5.6, 35.95]], ["dover", "Dover Strait", [1.45, 51.0]]
+  ].map(([id, name, at]) => ({ id, name, at }));
+  const STATUS_LABEL = { normal: "Normal traffic", reduced: "Reduced traffic", disrupted: "Traffic down sharply", surge: "Traffic surging", nodata: "No traffic data" };
+  const RISK_LABEL = { normal: "Low risk", watch: "Watch", high: "High risk" };
+
+  // ---- typical flows: [lon, lat] waypoints; weight sets ship count; mix splits ships by cargo ----
+  const W = {
+    gulf: [[50.2, 26.7], [52.6, 26.4], [56.45, 26.55], [58.3, 24.6], [62, 21], [72, 10], [80.5, 5.5]],
+    malacca: [[80.5, 5.5], [95, 6.2], [97.5, 5.6], [100.8, 2.9], [103.5, 1.2], [105, 2.2]],
+    scs: [[105, 2.2], [109.5, 9], [114, 18], [117.5, 22.3], [119.6, 24.2], [122.3, 30.6]],
+    suez: [[80.5, 5.5], [62, 12.5], [50, 12.3], [43.4, 12.6], [38.5, 20], [34, 27.4], [32.55, 29.9], [32.35, 31.3]],
+    med: [[32.35, 31.3], [25, 33.6], [15.5, 36.3], [11.5, 37.4], [5, 37.6], [-1, 36.6], [-5.6, 35.95], [-9.5, 36.5]],
+    iberia: [[-9.5, 36.5], [-10.3, 43.2], [-6, 48.4], [1.45, 51.0], [3.9, 52.0]],
+    cape: [[80.5, 5.5], [74, 0], [60, -15], [45, -30], [30, -36], [18.5, -35.2], [8, -25], [-5, -5], [-18, 10], [-19, 25], [-12, 38], [-10.3, 43.2], [-6, 48.4], [1.45, 51.0], [3.9, 52.0]]
+  };
+  const join = (...p) => p.reduce((a, s) => (a.length ? a.concat(s.slice(1)) : s.slice()), []);
+  const rev = (a) => a.slice().reverse();
+  const LANES = [
+    { pts: join(W.gulf, W.malacca, W.scs), weight: 34, mix: { oil: 1 } },
+    { pts: join(rev(W.scs), rev(W.malacca), W.cape), weight: 28, mix: { box: .7, oil: .3 } },
+    { pts: join(rev(W.malacca), W.suez, W.med, W.iberia), weight: 9, mix: { box: .7, oil: .3 } },
+    { pts: [[50.2, 26.7], [52.6, 26.4], [56.45, 26.55], [58.3, 24.6], [62, 19], [52, 13], [43.4, 12.6], [38.5, 20], [34, 27.4], [32.55, 29.9], [32.35, 31.3], [25, 33.6], [15.5, 36.3], [11.5, 37.4], [9, 41], [8.9, 44.3]], weight: 6, mix: { oil: 1 } },
+    { pts: [[122.3, 30.6], [131, 33], [142, 36], [165, 42], [-165, 46], [-140, 42], [-118.3, 33.7]], weight: 22, mix: { box: .9, bulk: .1 } },
+    { pts: [[3.9, 52.0], [1.45, 51.0], [-6, 49.6], [-25, 46], [-50, 42], [-70.5, 42.3], [-70.95, 42.34]], weight: 6, mix: { oil: .6, box: .4 } },
+    { pts: [[3.9, 52.0], [1.45, 51.0], [-6, 49.6], [-25, 46], [-50, 42], [-74, 40.4]], weight: 10, mix: { box: .7, oil: .3 } },
+    { pts: [[-94.8, 29.2], [-88, 25.5], [-84.5, 21.5], [-81, 14], [-79.9, 9.4], [-79.5, 8.7], [-85, 6], [-110, 15], [-150, 22], [175, 30], [150, 33], [139.8, 34.9]], weight: 12, mix: { oil: .5, bulk: .5 } },
+    { pts: [[-74, 40.4], [-73, 33], [-74, 22], [-76.5, 18], [-79.9, 9.4], [-79.5, 8.7], [-85, 6], [-110, 15], [-150, 22], [175, 30], [150, 33], [139.8, 34.9]], weight: 7, mix: { box: 1 } },
+    { pts: [[-94.8, 29.2], [-85, 25], [-80.2, 24.3], [-75, 32], [-70.5, 41], [-70.95, 42.34]], weight: 5, mix: { oil: 1 } },
+    { pts: [[30.75, 46.4], [30.5, 43.5], [29.05, 41.1], [26.4, 40.2], [25.5, 38.5], [24.5, 36.3], [28, 34], [32.35, 31.3]], weight: 7, mix: { bulk: .7, oil: .3 } },
+    { pts: [[28.6, 60.3], [22, 59.6], [19.5, 57.5], [14.5, 55.2], [11.0, 55.6], [10.8, 57.4], [7.5, 57.6], [4, 54.5], [1.45, 51.0], [-6, 49.6]], weight: 8, mix: { oil: .7, bulk: .3 } },
+    { pts: [[-46.3, -24.1], [-35, -28], [-10, -33], [18.5, -35.2], [40, -33], [75, -25], [103, -11], [115.7, -8.8], [118.5, -4], [121, 6], [117.5, 22.3], [119.6, 24.2], [122.3, 30.6]], weight: 10, mix: { bulk: 1 } },
+    { pts: [[118.6, -20.2], [116, -14], [115.7, -8.8], [118.5, -4], [123, 5], [125, 15], [123.5, 27], [122.3, 30.6]], weight: 9, mix: { bulk: 1 } },
+    { pts: [[51.6, 25.95], [52.6, 26.4], [56.45, 26.55], [58.3, 24.6], [62, 21], [72, 10], [80.5, 5.5], [95, 6.2], [97.5, 5.6], [100.8, 2.9], [103.5, 1.2], [105, 2.2], [109.5, 9], [114, 18], [121, 22], [128, 30], [135.5, 34]], weight: 8, mix: { oil: 1 } }
+  ];
+  const COLOR = { oil: css("--oil"), box: css("--box"), bulk: css("--bulk") };
+  const AIS_COLOR = { tanker: css("--oil"), cargo: css("--box"), passenger: css("--ship-other"), other: css("--ship-other"), unknown: css("--ship-other") };
+  const ST_COLOR = { normal: css("--ok"), reduced: css("--warn"), disrupted: css("--crit"), surge: css("--cyan"), nodata: css("--muted") };
+  const layers = { flow: true, ais: true, inc: true, storm: true };
+
+  LANES.forEach((l) => {
+    l.segs = []; l.total = 0;
+    for (let i = 0; i < l.pts.length - 1; i++) { const d = d3.geoDistance(l.pts[i], l.pts[i + 1]); l.segs.push({ d, start: l.total, f: d3.geoInterpolate(l.pts[i], l.pts[i + 1]) }); l.total += d; }
+    l.geo = { type: "LineString", coordinates: l.pts };
+    const n = Math.round(l.weight * 1.6), counts = {};
+    l.ships = d3.range(n).map((i) => { const r = (i + .5) / n; let acc = 0, kind = "oil"; for (const [k, v] of Object.entries(l.mix)) { acc += v; if (r <= acc + 1e-9) { kind = k; break; } } counts[kind] = (counts[kind] || 0) + 1; return { t: Math.random(), dir: i % 2 ? 1 : -1, kind, speed: 4e-5 + Math.random() * 2e-5 }; });
+    l.main = Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0];
+  });
+  const posOn = (l, t) => { const target = t * l.total; let s = l.segs[l.segs.length - 1]; for (const x of l.segs) if (target <= x.start + x.d) { s = x; break; } return s.f(s.d ? (target - s.start) / s.d : 0); };
+
+  // ---- map ----
+  const box = $("#mapbox"), svg = d3.select("#smap"), canvas = $("#ships"), ctx = canvas.getContext("2d"), tip = $("#tip");
+  const projection = d3.geoNaturalEarth1().rotate([-20, 0]), path = d3.geoPath(projection);
+  const g = svg.append("g");
+  const gGrat = g.append("path").attr("class", "grat"), gLand = g.append("path").attr("class", "land");
+  const gLanes = g.append("g"), gStorm = g.append("g"), gInc = g.append("g"), gCp = g.append("g");
+  let land = null, transform = d3.zoomIdentity, Wd = 0, Ht = 0, current = null;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let DATA = null, CPS = FALLBACK;
+
+  fetch("data/land-50m.json").then((r) => r.json()).then((t) => { land = topojson.feature(t, t.objects.land); gLand.attr("d", path(land)); }).catch(() => {});
+
+  function layout() {
+    const r = box.getBoundingClientRect(); Wd = r.width; Ht = r.height;
+    svg.attr("viewBox", `0 0 ${Wd} ${Ht}`); canvas.width = Wd * dpr; canvas.height = Ht * dpr;
+    projection.fitExtent([[8, 8], [Wd - 8, Ht - 8]], { type: "Sphere" });
+    if (Wd / Ht < 1.4) { projection.scale(projection.scale() * Math.min(3, (Ht / Wd) * 1.8)).translate([Wd / 2, Ht / 2]); const c = projection([60, 12]), t = projection.translate(); projection.translate([t[0] + Wd / 2 - c[0], t[1] + Ht * 0.42 - c[1]]); }
+    gGrat.attr("d", path(d3.geoGraticule10()));
+    if (land) gLand.attr("d", path(land));
+    drawLanes(); drawCps(); drawIncidents(); drawStorms(); applyZoom();
+  }
+  function drawLanes() {
+    gLanes.selectAll("path").data(LANES).join("path").attr("class", "lane").attr("d", (l) => path(l.geo)).attr("stroke", (l) => COLOR[l.main]).style("display", layers.flow ? null : "none");
+  }
+  const statusOf = (id) => (DATA && DATA.shipping && DATA.shipping.traffic && DATA.shipping.traffic[id] ? DATA.shipping.traffic[id].status : "nodata");
+  function drawCps() {
+    const sel = gCp.selectAll("g.cp").data(CPS, (d) => d.id).join((enter) => {
+      const e = enter.append("g").attr("class", "cp").attr("tabindex", 0).attr("role", "button");
+      e.append("circle").attr("class", "pulse"); e.append("circle").attr("class", "ring").attr("r", 7); e.append("circle").attr("class", "core").attr("r", 3.2);
+      e.append("text").attr("class", "lbl").attr("x", 10).attr("y", 3.5);
+      e.on("click", (ev, d) => focusCp(d.id)).on("keydown", (ev, d) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); focusCp(d.id); } });
+      return e;
+    });
+    sel.attr("aria-label", (d) => d.name + ", " + STATUS_LABEL[statusOf(d.id)]);
+    sel.select("text").text((d) => d.name.replace(/^Strait of /, "").replace(/ Straits?$/, "").toUpperCase());
+    sel.select(".pulse").attr("stroke", (d) => ST_COLOR[statusOf(d.id)]).style("display", (d) => (["normal", "nodata"].includes(statusOf(d.id)) ? "none" : null));
+    sel.select(".ring").attr("stroke", (d) => ST_COLOR[statusOf(d.id)]);
+    sel.select(".core").attr("fill", (d) => ST_COLOR[statusOf(d.id)]);
+  }
+  function showTip(ev, html) { tip.innerHTML = html; tip.hidden = false; const r = box.getBoundingClientRect(); const x = ev.clientX - r.left, y = ev.clientY - r.top; tip.style.left = Math.min(Wd - 290, x + 12) + "px"; tip.style.top = Math.max(4, y - 40) + "px"; }
+  const hideTip = () => { tip.hidden = true; };
+  function drawIncidents() {
+    const list = (DATA && DATA.shipping && DATA.shipping.asam) || [];
+    gInc.style("display", layers.inc ? null : "none");
+    gInc.selectAll("rect").data(list, (d) => d.ref + d.t).join("rect").attr("class", "inc").attr("width", 6).attr("height", 6)
+      .on("mouseenter", (ev, d) => showTip(ev, `<b>${esc(d.kind || "Incident")}</b> · ${day(d.t)}<br>${esc(d.victim)}<br><span class="muted">${esc(d.text.slice(0, 160))}</span>`)).on("mouseleave", hideTip);
+  }
+  function drawStorms() {
+    const list = (DATA && DATA.shipping && DATA.shipping.storms) || [];
+    gStorm.style("display", layers.storm ? null : "none");
+    const s = gStorm.selectAll("g.storm").data(list, (d) => d.name).join((e) => { const x = e.append("g").attr("class", "storm"); x.append("path"); x.append("circle").attr("r", 7); return x; });
+    s.select("path").attr("d", (d) => (d.track && d.track.length > 1 ? path({ type: "LineString", coordinates: d.track }) : null));
+    s.select("circle").on("mouseenter", (ev, d) => showTip(ev, `<b>${esc(d.name)}</b>${d.wind ? " · " + d.wind + " kt" : ""}<br><span class="muted">${esc(d.src)}${d.t ? " · " + esc(ago(d.t)) : ""}</span>`)).on("mouseleave", hideTip);
+  }
+  function applyZoom() {
+    g.attr("transform", transform); const k = transform.k;
+    gLand.attr("stroke-width", .6 / k); gGrat.attr("stroke-width", .5 / k); gLanes.selectAll("path").attr("stroke-width", 1.1 / k);
+    gCp.selectAll("g.cp").attr("transform", (d) => { const p = projection(d.at); return `translate(${p[0]},${p[1]}) scale(${1 / k})`; });
+    gInc.selectAll("rect").attr("transform", (d) => { const p = projection([d.lon, d.lat]); return `translate(${p[0]},${p[1]}) scale(${1 / k}) rotate(45) translate(-3,-3)`; });
+    gStorm.selectAll("path").attr("stroke-width", 1.2 / k);
+    gStorm.selectAll("circle").attr("transform", (d) => { const p = projection([d.lon, d.lat]); return `translate(${p[0]},${p[1]}) scale(${1 / k})`; });
+  }
+  const zoom = d3.zoom().scaleExtent([1, 40]).on("zoom", (ev) => { transform = ev.transform; applyZoom(); hideTip(); });
+  svg.call(zoom).on("dblclick.zoom", null);
+
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(64, now - last); last = now;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, Wd, Ht);
+    ctx.setTransform(dpr * transform.k, 0, 0, dpr * transform.k, dpr * transform.x, dpr * transform.y);
+    const k = transform.k;
+    if (layers.flow) {
+      const rad = 1.8 / k, fade = k > 6 ? .35 : 1;
+      for (const l of LANES) for (const s of l.ships) {
+        if (!reduce) { s.t += s.dir * s.speed * dt * (.35 / l.total); if (s.t > 1) s.t -= 1; if (s.t < 0) s.t += 1; }
+        const p = projection(posOn(l, s.t)); if (!p) continue;
+        ctx.fillStyle = COLOR[s.kind]; ctx.globalAlpha = .85 * fade; ctx.beginPath(); ctx.arc(p[0], p[1], rad, 0, 6.283); ctx.fill();
+        ctx.globalAlpha = .16 * fade; ctx.beginPath(); ctx.arc(p[0], p[1], rad * 2.6, 0, 6.283); ctx.fill();
+      }
+    }
+    const ships = layers.ais && DATA && DATA.ais ? DATA.ais.ships : null;
+    if (ships) {
+      const r = Math.max(.6, 2.2 / Math.sqrt(k)) / Math.sqrt(k);
+      ctx.globalAlpha = .95; ctx.strokeStyle = css("--bg");
+      for (const s of ships) {
+        const p = projection([s.lon, s.lat]); if (!p) continue;
+        ctx.fillStyle = AIS_COLOR[s.k] || AIS_COLOR.other;
+        if (k > 8 && s.cog != null && s.sog > 1) {
+          const a = (s.cog - 90) * Math.PI / 180, L = 5 / k;
+          ctx.beginPath(); ctx.moveTo(p[0] + Math.cos(a) * L, p[1] + Math.sin(a) * L);
+          ctx.lineTo(p[0] + Math.cos(a + 2.5) * L * .6, p[1] + Math.sin(a + 2.5) * L * .6); ctx.lineTo(p[0] + Math.cos(a - 2.5) * L * .6, p[1] + Math.sin(a - 2.5) * L * .6); ctx.closePath(); ctx.fill();
+        } else { ctx.fillRect(p[0] - r, p[1] - r, r * 2, r * 2); }
+      }
+    }
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(frame);
+  }
+
+  // ---- ledger and detail ----
+  function spark(series, baseline, color) {
+    if (!series || series.length < 2) return '<p class="fig">No daily counts yet</p>';
+    const vals = series.map((r) => r.n), max = Math.max(...vals, baseline || 0) * 1.1 || 1, n = vals.length;
+    const x = (i) => (i / (n - 1)) * 200, y = (v) => 36 - (v / max) * 34;
+    const d = vals.map((v, i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1)).join("");
+    return `<svg class="spark" viewBox="0 0 200 38" preserveAspectRatio="none" aria-hidden="true"><path class="ar" fill="${color}" d="${d}L200 38L0 38Z"/><path class="ln" stroke="${color}" d="${d}"/>${baseline ? `<line class="base" x1="0" x2="200" y1="${y(baseline).toFixed(1)}" y2="${y(baseline).toFixed(1)}"/>` : ""}</svg>`;
+  }
+  const trafficLine = (tr) => (tr ? `<b>${tr.last7}</b> ships/day${tr.vsBase != null ? ` · ${pct((tr.vsBase - 1) * 100)} vs. 2023` : ""}` : "No traffic data yet");
+  function renderLedger() {
+    const S = DATA && DATA.shipping, A = DATA && DATA.ais;
+    $("#ledger").innerHTML = CPS.map((c) => {
+      const tr = S && S.traffic && S.traffic[c.id], st = tr ? tr.status : "nodata", live = A && A.boxes && A.boxes[c.id];
+      return `<button class="cpcard ${st}" data-cp="${c.id}" aria-current="${current === c.id}">
+        <b>${esc(c.name)}</b>
+        <span class="pills"><span class="pill ${st}">${STATUS_LABEL[st]}</span>${c.risk ? `<span class="pill ${c.risk}">${RISK_LABEL[c.risk]}</span>` : ""}</span>
+        <span class="fig">${trafficLine(tr)}</span>
+        ${spark(S && S.series && S.series[c.id], tr && tr.baseline, ST_COLOR[st])}
+        <span class="fig">${tr ? "Through " + day(tr.latest + "T12:00:00Z") : ""}${live ? `${tr ? " · " : ""}${live.seen} ships in view now` : ""}</span>
+      </button>`;
+    }).join("");
+    $("#u-ledger").textContent = S ? "Updated " + ago(S.t) : "";
+  }
+  $("#ledger").addEventListener("click", (e) => { const b = e.target.closest("[data-cp]"); if (b) { focusCp(b.dataset.cp); box.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" }); } });
+  function renderDetail() {
+    const c = CPS.find((x) => x.id === current);
+    $("#detail").classList.toggle("idle", !c);
+    if (!c) { $("#detail").innerHTML = `<h3>World view</h3><p>Tap a chokepoint to zoom in. Drag to pan; scroll or pinch to zoom. Close in, live ships show their heading.</p>`; return; }
+    const S = DATA && DATA.shipping, tr = S && S.traffic && S.traffic[c.id], st = tr ? tr.status : "nodata", live = DATA && DATA.ais && DATA.ais.boxes && DATA.ais.boxes[c.id];
+    const rows = [];
+    if (tr) { rows.push(["Ships/day, last 7 days", tr.last7]); if (tr.baseline) rows.push(["2023 average", tr.baseline]); if (tr.vsPrev != null) rows.push(["vs. previous 4 weeks", pct((tr.vsPrev - 1) * 100)]); }
+    if (live) rows.push(["In view now (AIS)", `${live.seen} · ${live.tanker} tankers · ${live.cargo} cargo`]);
+    for (const f of c.facts || []) rows.push(f);
+    $("#detail").innerHTML = `<h3>${esc(c.name)} <span class="pill ${st}">${STATUS_LABEL[st]}</span>${c.risk ? `<span class="pill ${c.risk}">${RISK_LABEL[c.risk]}</span>` : ""}</h3>
+      ${c.riskNote ? `<p>${esc(c.riskNote)}</p>` : ""}<dl class="kv">${rows.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl>`;
+  }
+  function focusCp(id) {
+    const c = CPS.find((x) => x.id === id); if (!c) return;
+    current = id; renderDetail(); renderLedger();
+    const p = projection(c.at), k = Wd < 640 ? 9 : 8;
+    svg.transition().duration(reduce ? 0 : 900).call(zoom.transform, d3.zoomIdentity.translate(Wd / 2, Ht * .35).scale(k).translate(-p[0], -p[1]));
+  }
+  $("#reset").addEventListener("click", () => { current = null; renderDetail(); renderLedger(); svg.transition().duration(reduce ? 0 : 700).call(zoom.transform, d3.zoomIdentity); });
+  document.querySelectorAll(".chip[data-l]").forEach((b) => b.addEventListener("click", () => { const k = b.dataset.l; layers[k] = !layers[k]; b.setAttribute("aria-pressed", layers[k]); drawLanes(); drawIncidents(); drawStorms(); applyZoom(); }));
+
+  // ---- strip ----
+  function renderStrip() {
+    const S = DATA && DATA.shipping, A = DATA && DATA.ais, P = (S && S.prices) || {};
+    const tr = S ? Object.values(S.traffic || {}).filter(Boolean) : [];
+    const bad = tr.filter((t) => t.status === "disrupted").length, low = tr.filter((t) => t.status === "reduced").length;
+    const inc90 = S ? (S.asam || []).filter((a) => Date.now() - a.t < 90 * 864e5).length : null;
+    const cell = (k, v, s, cls) => `<div class="stat ${cls || ""}"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+    const px = (p, dp, pre = "$") => (p ? pre + p.value.toFixed(dp) : "—");
+    $("#strip").innerHTML = [
+      cell("Chokepoints", tr.length ? `${bad} down · ${low} low` : "—", tr.length ? `of ${tr.length} with data` : "Waiting for data", bad ? "crit" : low ? "warn" : tr.length ? "ok" : ""),
+      cell("Brent crude", px(P.brent, 2), P.brent ? pct(P.brent.ch30, 1) + " in 30 days" : "", P.brent && P.brent.ch30 > 10 ? "warn" : ""),
+      cell("Heating oil (NY Harbor)", px(P.heat, 2), P.heat ? pct(P.heat.ch30, 1) + " in 30 days" : "", P.heat && P.heat.ch30 > 10 ? "warn" : ""),
+      cell("Incidents at sea", inc90 ?? "—", "last 90 days (NGA)", inc90 > 10 ? "warn" : ""),
+      cell("Storms", S ? S.storms.length : "—", S ? (S.storms.length ? S.storms.slice(0, 2).map((s) => s.name).join(", ") : "none active") : "", S && S.storms.some((s) => s.wind >= 64) ? "warn" : ""),
+      cell("Live ships", A ? A.ships.length : "—", A ? "sampled " + ago(A.t) : DATA && DATA.aisStatus && DATA.aisStatus.error ? "feed error" : "AIS key not set", A ? "ok" : "")
+    ].join("");
+  }
+
+  // ---- prices ----
+  function priceSpark(p) {
+    const v = p.pts.slice(-90).map((x) => x[1]); if (v.length < 2) return "";
+    const lo = Math.min(...v), hi = Math.max(...v), r = hi - lo || 1, n = v.length;
+    const d = v.map((y, i) => (i ? "L" : "M") + ((i / (n - 1)) * 120).toFixed(1) + " " + (34 - ((y - lo) / r) * 30).toFixed(1)).join("");
+    return `<svg class="spark" viewBox="0 0 120 38" preserveAspectRatio="none" aria-hidden="true"><path class="ln" stroke="${css("--amber")}" d="${d}"/></svg>`;
+  }
+  function renderPrices() {
+    const S = DATA && DATA.shipping, meta = (DATA && DATA.meta && DATA.meta.prices) || [];
+    if (!S) { $("#prices").innerHTML = '<p class="muted">Price data isn’t available yet.</p>'; return; }
+    $("#prices").innerHTML = meta.map((m) => {
+      const p = S.prices[m.id]; if (!p) return `<div class="price"><div><div class="k">${esc(m.name)}</div><div class="v">—</div></div></div>`;
+      const c = (v) => `<span class="${v > 0 ? "up" : "down"}">${pct(v, 1)}</span>`;
+      return `<div class="price"><div><div class="k">${esc(m.name)}</div><div class="v">$${p.value.toFixed(m.dp)} <small>${esc(m.unit)}</small></div>
+        <div class="ch">${c(p.ch30)} 30d · ${c(p.ch90)} 90d · ${c(p.ch365)} 1y <span class="muted">· ${day(p.date + "T12:00:00Z")}</span></div></div>${priceSpark(p)}</div>`;
+    }).join("");
+    $("#u-prices").textContent = "Updated " + ago(S.t);
+  }
+
+  // ---- Chelsea Creek ----
+  let gallons = 700;
+  try { gallons = +localStorage.getItem("cp-gallons") || 700; } catch (e) {}
+  function heatDelta(p, days) {
+    if (!p || !p.pts.length) return null; const cut = new Date(Date.parse(p.date) - days * 864e5).toISOString().slice(0, 10);
+    let then = null; for (const x of p.pts) { if (x[0] <= cut) then = x[1]; else break; } return then == null ? null : p.value - then;
+  }
+  function renderLocal() {
+    const S = DATA && DATA.shipping, P = (S && S.prices) || {}, A = DATA && DATA.ais, harbor = A && A.boxes && A.boxes.boston;
+    const v = (p, dp, unit) => (p ? `<span class="live">$${p.value.toFixed(dp)}${unit}</span> (${pct(p.ch30, 1)} in 30 days)` : '<span class="live">—</span>');
+    const hz = S && S.traffic && S.traffic.hormuz;
+    $("#local").innerHTML = `<ol class="chain">
+      <li><div><b>A chokepoint tightens</b><p>About a fifth of the world's oil passes Hormuz.${hz ? ` Last week: <span class="live">${hz.last7}</span> ships a day.` : ""} When traffic drops or insurance jumps, crude prices move first. Brent today: ${v(P.brent, 2, "/bbl")}.</p></div></li>
+      <li><div><b>New York Harbor sets the wholesale price</b><p>Heating oil and diesel for New England are priced off NY Harbor: ${v(P.heat, 3, "/gal")}. Jet fuel: ${v(P.jet, 3, "/gal")}.</p></div></li>
+      <li><div><b>Tankers unload on Chelsea Creek</b><p>Terminals along the creek in Chelsea, Revere and East Boston (Gulf Oil, Chelsea Sandwich, Global, Irving Oil, Sunoco) store much of New England's heating fuel and all of Logan Airport's jet fuel.${harbor ? ` Ships in Boston Harbor right now: <span class="live">${harbor.seen}</span>${harbor.tanker ? `, ${harbor.tanker} of them tankers` : ""}.` : ""}</p></div></li>
+      <li><div><b>Your tank, the airport and the trucks</b><p>Dealers pass wholesale changes on within weeks, so a jump at Hormuz shows up in heating bills, flight costs and delivery prices here.</p></div></li>
+      <li><div><b>Gas comes in by ship too</b><p>The Everett Marine Terminal, across the Mystic River, imports LNG that utilities draw on during cold snaps. Their contracts run through 2030, and the state has found that ending reliance on it by then isn't feasible. Henry Hub gas: ${v(P.gas, 2, "/MMBtu")}.</p></div></li>
+    </ol>
+    <div class="calc"><label for="gal">Gallons of heating oil a winter <input id="gal" type="number" min="0" max="5000" step="50" value="${gallons}"> <span class="muted">(example; use your own)</span></label>
+      <div class="out" id="calc-out"></div></div>`;
+    $("#gal").addEventListener("input", (e) => { gallons = Math.max(0, +e.target.value || 0); try { localStorage.setItem("cp-gallons", gallons); } catch (x) {} calc(); });
+    calc();
+    $("#u-local").textContent = S ? "Updated " + ago(S.t) : "";
+  }
+  function calc() {
+    const p = DATA && DATA.shipping && DATA.shipping.prices && DATA.shipping.prices.heat, d = heatDelta(p, 90), el = $("#calc-out"); if (!el) return;
+    if (d == null) { el.textContent = "Waiting for the heating oil price."; return; }
+    const amt = d * gallons;
+    el.innerHTML = `Wholesale heating oil moved <span class="${d > 0 ? "up" : "down"}">${d >= 0 ? "+" : "−"}$${Math.abs(d).toFixed(2)}/gal</span> over 90 days: about <span class="${amt > 0 ? "up" : "down"}">${amt >= 0 ? "+" : "−"}$${Math.abs(amt).toFixed(0)}</span> on a ${gallons}-gallon winter before dealer margins and taxes.`;
+  }
+
+  // ---- incidents ----
+  const CPNAME = (id) => (CPS.find((c) => c.id === id) || {}).name;
+  function renderIncidents() {
+    const S = DATA && DATA.shipping;
+    if (!S) { $("#news").innerHTML = $("#asam").innerHTML = '<li class="muted">Not available yet.</li>'; return; }
+    $("#news").innerHTML = (S.news || []).slice(0, 10).map((a) => `<li><a href="${esc(safeUrl(a.url))}" target="_blank" rel="noopener">${esc(a.title)}</a><span class="meta">${a.tag ? `<span class="tag">${esc(CPNAME(a.tag) || a.tag)}</span> · ` : ""}${esc(a.domain || "")}${a.seen ? " · " + ago(a.seen) : ""}</span></li>`).join("") || '<li class="muted">No shipping headlines in the last 3 days.</li>';
+    $("#asam").innerHTML = (S.asam || []).slice(0, 8).map((a) => `<li><span><b>${esc(a.kind || "Incident")}</b>${a.victim ? " · " + esc(a.victim) : ""}</span><span class="meta">${day(a.t)} · ${a.lat.toFixed(1)}°, ${a.lon.toFixed(1)}°</span><span class="muted">${esc(a.text.slice(0, 200))}${a.text.length > 200 ? "…" : ""}</span></li>`).join("") || '<li class="muted">No reports in the last 180 days.</li>';
+    $("#u-inc").textContent = "Updated " + ago(S.t);
+  }
+
+  // ---- storms and simulator ----
+  function renderStorms() {
+    const S = DATA && DATA.shipping;
+    $("#storms").innerHTML = !S ? '<li class="muted">Not available yet.</li>' : (S.storms || []).map((s) => `<li><span><b>${esc(s.name)}</b>${s.wind ? " · " + s.wind + " kt" : ""}</span><span class="meta">${s.lat.toFixed(1)}°, ${s.lon.toFixed(1)}° · ${esc(s.src)}${s.t ? " · " + esc(ago(s.t)) : ""}</span></li>`).join("") || '<li class="muted">No active tropical storms.</li>';
+    if (S) $("#u-storm").textContent = "Updated " + ago(S.t);
+  }
+  function renderSim() {
+    const b = DATA && DATA.shipping && DATA.shipping.prices && DATA.shipping.prices.brent, out = [];
+    if (b && b.ch90 != null && b.ch90 >= 5) out.push([Math.min(2, b.ch90 / 100), "Today's oil market", `Brent is ${pct(b.ch90, 0)} over 90 days. Run that rise through the economy for a year.`]);
+    else if (b && b.ch90 != null) out.push(null, `Brent is ${pct(b.ch90, 0)} over 90 days, so there's no real price shock to run right now.`);
+    out.push([0.5, "Red Sea stays shut", "Hypothetical: energy costs up about half for a year."]);
+    out.push([1, "Hormuz closes", "Hypothetical: energy costs double for a year."]);
+    out.push([1.5, "Hormuz and the Red Sea both shut", "Hypothetical: energy costs up 150% for a year."]);
+    let note = "";
+    $("#simgo").innerHTML = out.map((x, i) => { if (x === null) return ""; if (typeof x === "string") { note = `<p class="note">${esc(x)}</p>`; return ""; } return `<a href="/simulator/#shock=energy:${x[0].toFixed(2)}"><b>${esc(x[1])}</b><span>${esc(x[2])}</span></a>`; }).join("") + note;
+  }
+
+  // ---- load ----
+  function renderAll() {
+    if (DATA && DATA.meta && DATA.meta.chokepoints) CPS = DATA.meta.chokepoints;
+    $("#risk-asof").textContent = DATA && DATA.meta ? new Date(DATA.meta.riskAsOf + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "—";
+    drawCps(); drawIncidents(); drawStorms(); applyZoom();
+    renderStrip(); renderLedger(); renderDetail(); renderPrices(); renderLocal(); renderIncidents(); renderStorms(); renderSim();
+    const S = DATA && DATA.shipping, A = DATA && DATA.ais;
+    $("#u-map").textContent = A ? `${A.ships.length} live ships · sampled ${ago(A.t)}` : S ? "Live ships: add an aisstream.io key to turn this on" : "";
+    $("#u-map").classList.toggle("err", !S);
+    $("#live-dot").classList.toggle("stale", !S || Date.now() - Date.parse(S.t) > 3 * 36e5);
+  }
+  async function load() {
+    try { const r = await fetch("/api/shipping", { signal: AbortSignal.timeout(12000) }); if (!r.ok) throw new Error("HTTP " + r.status); DATA = await r.json(); }
+    catch (e) { if (!DATA) { $("#u-map").textContent = "Couldn't reach the shipping data. Showing typical flows only."; $("#u-map").classList.add("err"); } }
+    renderAll();
+  }
+  new ResizeObserver(layout).observe(box);
+  layout(); renderAll(); load(); setInterval(load, 300000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+  requestAnimationFrame(frame);
+})();
