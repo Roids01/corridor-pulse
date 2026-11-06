@@ -70,3 +70,9 @@ test("PurpleAir PM2.5 turns into the EPA index", () => {
   assert.equal(p.worst, "Route 1");
   assert.equal(p.max, pmToAqi(21.5));
 });
+
+import { parseAdsbPlanes } from "./local.mjs";
+test("adsb.lol planes around Logan parse as a fallback", () => {
+  const p = parseAdsbPlanes({ now: 1793990000000, ac: [{ hex: "a1", flight: "JBU123 ", lat: 42.4, lon: -71.0, alt_baro: 3500, gs: 180, track: 90 }, { hex: "a2", lat: 42.36, lon: -71.01, alt_baro: "ground" }, { hex: "a3" }] });
+  assert.equal(p.planes.length, 2); assert.equal(p.airborne, 1); assert.equal(p.ground, 1); assert.equal(p.planes[0].cs, "JBU123"); assert.equal(p.src, "adsb.lol");
+});

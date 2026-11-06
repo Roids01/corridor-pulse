@@ -131,7 +131,7 @@
         ${Object.values(B.byArea).some((a) => a.empty) ? `<p>${Object.values(B.byArea).reduce((n, a) => n + a.empty, 0)} nearby stations are empty.</p>` : ""}</div>`);
     }
     const P = D.planes;
-    cards.push(`<div class="ccard"><h3>Planes around Logan <small>OpenSky${P && P.t ? " · " + esc(ago(P.t)) : ""}</small></h3>${P ? `<div class="big">${P.airborne} <small>in the air · ${P.ground} on the ground</small></div>` : "<p>Not available right now.</p>"}</div>`);
+    cards.push(`<div class="ccard"><h3>Planes around Logan <small>${P && P.src ? esc(P.src) : "OpenSky"}${P && P.t ? " · " + esc(ago(P.t)) : ""}</small></h3>${P ? `<div class="big">${P.airborne} <small>in the air · ${P.ground} on the ground</small></div>` : "<p>Not available right now.</p>"}</div>`);
     const Rv = D.rivers;
     if (Rv && Rv.length) cards.push(`<div class="ccard"><h3>Rivers and streams <small>USGS</small></h3><div class="rows">${Rv.slice(0, 5).map((r) => `<div><span>${esc(r.name.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()).replace(/ At /g, " at ").replace(/ Near /g, " near ").replace(/, Ma$/, ", MA").slice(0, 44))}</span><b>${r.stage != null ? r.stage.toFixed(2) + " ft" : ""}${r.flow != null ? (r.stage != null ? " · " : "") + Math.round(r.flow) + " cfs" : ""}</b></div>`).join("")}</div></div>`);
     const S = D.b311;

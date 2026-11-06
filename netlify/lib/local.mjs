@@ -62,6 +62,14 @@ export function parsePlanes(j) {
   return { t: j && j.time ? new Date(j.time * 1000).toISOString() : null, planes: s.slice(0, 120), airborne: s.filter((p) => !p.ground).length, ground: s.filter((p) => p.ground).length };
 }
 
+// adsb.lol (open community network) as a fallback: aircraft within 25 nautical miles of Logan
+export const ADSB_LOGAN = "https://api.adsb.lol/v2/point/42.3656/-71.0096/25";
+export function parseAdsbPlanes(j) {
+  const s = ((j && (j.ac || j.aircraft)) || []).map((a) => ({ id: String(a.hex || "").replace(/^~/, ""), cs: String(a.flight || "").trim(), lon: +a.lon, lat: +a.lat, alt: a.alt_baro === "ground" ? 0 : a.alt_baro != null ? Math.round(+a.alt_baro) : null, ground: a.alt_baro === "ground", kt: a.gs != null ? Math.round(+a.gs) : null, hdg: a.track != null ? Math.round(+a.track) : null }))
+    .filter((p) => p.id && isFinite(p.lat) && isFinite(p.lon));
+  return { t: j && j.now ? new Date(+j.now).toISOString() : null, planes: s.slice(0, 120), airborne: s.filter((p) => !p.ground).length, ground: s.filter((p) => p.ground).length, src: "adsb.lol" };
+}
+
 // ---------- River and creek gauges (USGS) ----------
 export const USGS = "https://waterservices.usgs.gov/nwis/iv/?format=json&bBox=-71.25,42.30,-70.95,42.47&parameterCd=00065,00060&siteStatus=active";
 export function parseGauges(j) {
@@ -150,7 +158,7 @@ export async function collectLocal(fetchFn, prev = null, env = {}, now = Date.no
     settle(getJSON(fetchFn, CO + "&product=predictions&interval=hilo&begin_date=" + ymd(now - 864e5) + "&range=72", 10000)),
     settle(getJSON(fetchFn, GBFS + "station_information.json", 10000)),
     settle(getJSON(fetchFn, GBFS + "station_status.json", 10000)),
-    settle(getJSON(fetchFn, OPENSKY, 10000, skyHeaders)),
+    settle(getJSON(fetchFn, OPENSKY, 15000, skyHeaders)),
     settle(getJSON(fetchFn, USGS, 12000)),
     need311 ? settle(fetch311(fetchFn, now)) : Promise.resolve({ ok: true, v: null }),
     needAir ? settle(getJSON(fetchFn, PURPLE, 12000, { "X-API-Key": env.PURPLEAIR_API_KEY })) : Promise.resolve({ ok: true, v: null })
@@ -158,7 +166,9 @@ export async function collectLocal(fetchFn, prev = null, env = {}, now = Date.no
   const keep = (ok, f, name, old) => { try { const v = ok(); if (v != null) return v; } catch (e) { errors.push(name + ": " + (e.message || e)); } return old ?? null; };
   const tide = keep(() => { if (!obs.ok && !pred.ok) throw new Error(obs.err); return parseTide(obs.ok ? obs.v : null, pred.ok ? pred.v : null, now); }, null, "tide", prev && prev.tide);
   const bikes = keep(() => { if (!info.ok || !status.ok) throw new Error((info.err || status.err)); return parseBikes(info.v, status.v); }, null, "bluebikes", prev && prev.bikes);
-  const planes = keep(() => { if (!sky.ok) throw new Error(sky.err); return parsePlanes(sky.v); }, null, "opensky", prev && prev.planes);
+  let planes = sky.ok ? (() => { try { return { ...parsePlanes(sky.v), src: "OpenSky" }; } catch (e) { return null; } })() : null;
+  if (!planes) { const ad = await settle(getJSON(fetchFn, ADSB_LOGAN, 10000)); if (ad.ok) { try { planes = parseAdsbPlanes(ad.v); } catch (e) {} }
+    if (!planes) { errors.push("opensky: " + (sky.err || "parse") + "; adsb.lol: " + (ad.ok ? "parse" : ad.err)); planes = (prev && prev.planes) || null; } }
   const rivers = keep(() => { if (!gauges.ok) throw new Error(gauges.err); return parseGauges(gauges.v); }, null, "usgs", prev && prev.rivers);
   let b = prev && prev.b311, bAt = prev && prev.b311At;
   if (need311) { if (b311.ok && b311.v) { b = b311.v; bAt = new Date(now).toISOString(); } else if (!b311.ok) errors.push("boston 311: " + b311.err); }
