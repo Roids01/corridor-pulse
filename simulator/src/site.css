@@ -16,3 +16,6 @@
 .leaflet-container{font-family:var(--f-body)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.82) contrast(.9) saturate(.6)}}
 :root[data-theme="dark"] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.82) contrast(.9) saturate(.6)}
+
+/* the transit key reads as one wrapped row, like the dot key above it */
+.maplegend.transit{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:4px 14px}

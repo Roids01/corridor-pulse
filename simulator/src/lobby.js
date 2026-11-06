@@ -33,7 +33,8 @@ function renderLobby(){const el=$('lobby');if(!el)return;el.hidden=!LOBBY;if(!LO
   const opts=typeof thLobbyHTML==='function'?'<div class="lobby-opts">'+thLobbyHTML()+'</div>':'';
   // settings, feedback and the fine print fold away under the job tiles
   const about='<details class="lobby-about"'+(LOBBY_ABOUT?' open':'')+'><summary>About and settings</summary>'+opts+'<div id="fb-inbox" hidden></div>'+foot+'</details>';
-  const html=resume+hero+grid+shelf+about;
+  const live=typeof window!=='undefined'&&window.__liveLobby?window.__liveLobby():'';// what is really happening in Chelsea, ready to play (Corridor Pulse and athousandhouseholds.com only)
+  const html=resume+hero+live+grid+shelf+about;
   if(el.dataset.h!==html){el.dataset.h=html;el.innerHTML=html;if(typeof fbInbox==='function')fbInbox();}}
 function setMode(k){MODE=k;LOBBY=false;const M=A.M;
   if(k!=='explore'){if(M.hall&&k!=='city')hallLeave();if(M.gov2&&!M.gov2.ai&&k!=='gov')govLeave();if(M.rep&&k!=='rep')repLeave();}

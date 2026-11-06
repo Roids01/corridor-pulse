@@ -70,7 +70,6 @@ export function buildSite() {
   const links = body.match(/<link[^>]*>\n?/g) || [];
   for (const l of links) body = body.replace(l, "");
   body = body
-    .replace('<div class="app">\n  <header>\n    <div>', '<div class="app">\n  <header>\n    <div>\n      <a class="backlink" href="/">← Corridor Pulse</a>')
     .replace("\n<script>\n(() => {", '\n<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>\n<script src="/config.js"></script>\n<script>\n(() => {');
   return '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n' + title +
     '\n<meta name="description" content="An agent-based economy of Chelsea, Boston and the 177 MBTA Communities, with a live street map and MBTA vehicles.">\n' +
