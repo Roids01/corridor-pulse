@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<script>try{if(localStorage.getItem("cp-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}try{var l=(/[?&]lang=(en|es)\b/.exec(location.search)||[])[1]||localStorage.getItem("cp-lang")||((navigator.language||"").slice(0,2)==="es"?"es":"en");document.documentElement.dataset.lang=l;document.documentElement.lang=l}catch(e){}</script>
+<script>try{if(localStorage.getItem("cp-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}try{document.documentElement.dataset.mode=localStorage.getItem("cp-mode")||"standard"}catch(e){}try{var l=(/[?&]lang=(en|es)\b/.exec(location.search)||[])[1]||localStorage.getItem("cp-lang")||((navigator.language||"").slice(0,2)==="es"?"es":"en");document.documentElement.dataset.lang=l;document.documentElement.lang=l}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Chelsea Civic · Chelsea Cívico</title>
@@ -216,11 +216,11 @@ html[data-lang="es"] [data-only="en"],html:not([data-lang="es"]) [data-only="es"
     <div class="kwchips" id="kwchips" role="group" aria-label="Show mentions of"></div>
     <ul class="zn" id="mentions"><li class="muted" data-t="loading">Loading…</li></ul>
   </div>
-  <div class="lv-card lv-wide">
+  <div class="lv-card lv-wide" data-tier="more">
     <h2 class="lv-h"><span data-t="permits">Building permits near Brigham Circle</span> <span class="lv-src" id="pm-src">data.boston.gov</span></h2>
     <ul class="zn" id="permits"><li class="muted" data-t="loading">Loading…</li></ul>
   </div>
-  <p class="lv-note" id="pages-watch"></p>
+  <p class="lv-note" id="pages-watch" data-tier="more"></p>
 </section>
 
 <div class="cg-body" data-only="en">
@@ -473,6 +473,7 @@ html[data-lang="es"] [data-only="en"],html:not([data-lang="es"]) [data-only="es"
 </main>
 <footer class="foot" style="max-width:1120px;margin:0 auto"></footer>
 <script src="nav.js"></script>
+<script src="meta.js" defer></script>
 <script src="civic.js"></script>
 <script>
 // highlight the section you're reading in the contents

@@ -63,3 +63,5 @@ body.noscroll{overflow:hidden}
 .cmpt tr.grp th{font-family:var(--display);font-size:14px;letter-spacing:.1em;text-transform:uppercase;color:var(--amber);padding-top:12px}
 .cp-go button.chip{color:var(--cyan)}
 @media (max-width:640px){.cp-head.cmp{grid-template-columns:1fr 1fr auto}.cp-head.cmp .vs{display:none}.cp-head.cmp h2{font-size:18px}}
+.cdl{font-size:13.5px;color:var(--muted);margin:12px 0 0}.cdl a{color:var(--cyan)}
+html[data-mode="pro"] .ct td,html[data-mode="pro"] .ct th{padding-top:4px;padding-bottom:4px}

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<script>try{if(localStorage.getItem("cp-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
+<script>try{if(localStorage.getItem("cp-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}try{document.documentElement.dataset.mode=localStorage.getItem("cp-mode")||"standard"}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Global Watch · Corridor Pulse</title>
@@ -50,9 +50,9 @@
 
 <div class="wclocks" id="wclocks" aria-label="World clocks"></div>
 
-<p class="thesis" id="thesis">Reading the world's sea lanes…</p>
+<p class="thesis" id="thesis" data-tier="more">Reading the world's sea lanes…</p>
 
-<section class="strip" id="strip" aria-label="Status summary"></section>
+<section class="strip" id="strip" data-tier="more" aria-label="Status summary"></section>
 
 <main class="grid">
   <section class="panel span-12 mappanel" id="p-map">
@@ -95,7 +95,7 @@
     <p class="note">Typical flows are drawn to scale with each route's usual volume. Live ships are positions reported in the last sample near each chokepoint and in Boston Harbor; open ocean isn't covered. Press Tour, or open this page with <code>#tour</code>, to cycle through the chokepoints on a wall screen.</p>
   </section>
 
-  <h2 class="band">The world <span>Conflict, disasters, networks, markets</span></h2>
+  <h2 class="band" data-tier="more">The world <span>Conflict, disasters, networks, markets</span></h2>
 
   <section class="panel span-12 brief" id="p-brief" hidden>
     <div class="ph"><h2 id="brief-h">Morning brief</h2><span class="seg" role="group" aria-label="Brief or weekly digest"><button data-brief="day" aria-pressed="true">Today</button><button data-brief="week" aria-pressed="false">This week</button></span><span class="upd" id="u-brief"></span></div>
@@ -116,7 +116,7 @@
     <p class="note">Places named most often in English-language reporting on strikes, shelling and fighting, from GDELT. News volume, not verified events or casualties.</p>
   </section>
 
-  <section class="panel span-12" id="p-acled" hidden>
+  <section class="panel span-12" id="p-acled" data-tier="more" hidden>
     <div class="ph"><h2>Verified conflict events</h2><span class="upd" id="u-acled"></span></div>
     <div id="acled"></div>
     <p class="note">ACLED codes each battle, explosion, attack on civilians and protest from reporting, with fatality estimates; the latest week usually arrives with a lag. Shown only on your own screens: ACLED's terms don't allow republishing it.</p>
@@ -140,67 +140,67 @@
     <p class="note">Countries you starred on the <a href="/countries.html">Countries</a> page, with today's risk score and the change over 24 hours. Kept in this browser only.</p>
   </section>
 
-  <section class="panel span-4" id="p-outages">
+  <section class="panel span-4" id="p-outages" data-tier="more">
     <div class="ph"><h2>Internet outages · 24h</h2><span class="upd" id="u-out"></span></div>
     <div id="outlist"><p class="muted">Loading…</p></div>
     <p class="note">Countries whose internet connectivity dropped, scored by IODA at Georgia Tech from routing, probing and traffic signals. Shutdowns, power cuts and cable breaks all show up here.</p>
   </section>
 
-  <section class="panel span-4" id="p-mil">
+  <section class="panel span-4" id="p-mil" data-tier="more">
     <div class="ph"><h2>Military air activity</h2><span class="upd" id="u-mil"></span></div>
     <div id="millist"><p class="muted">Loading…</p></div>
     <p class="note">Military aircraft broadcasting their position on ADS-B, from the adsb.lol community network. Many military flights don't broadcast, so this is a floor, not a count.</p>
   </section>
 
-  <section class="panel span-4" id="p-advisories">
+  <section class="panel span-4" id="p-advisories" data-tier="more">
     <div class="ph"><h2>Travel advisories</h2><span class="upd" id="u-adv"></span></div>
     <div id="advlist"><p class="muted">Loading…</p></div>
     <p class="note">U.S. State Department levels: 4 Do not travel, 3 Reconsider travel. Shade the map by advisory above.</p>
   </section>
 
-  <section class="panel span-6" id="p-markets">
+  <section class="panel span-6" id="p-markets" data-tier="more">
     <div class="ph"><h2>Markets</h2><span class="upd" id="u-mk"></span></div>
     <div class="mkgrid" id="mkgrid"><p class="muted">Loading…</p></div>
     <p class="note">Daily closes from FRED (Federal Reserve Bank of St. Louis). A VIX above 30 usually means markets are bracing for trouble.</p>
   </section>
 
-  <section class="panel span-6" id="p-cyber">
+  <section class="panel span-6" id="p-cyber" data-tier="more">
     <div class="ph"><h2>Cyber: flaws under attack</h2><span class="upd" id="u-cy"></span></div>
     <div id="cylist"><p class="muted">Loading…</p></div>
     <p class="note">CISA's catalog of software vulnerabilities known to be exploited in the wild. If you run one of these products, patch it.</p>
   </section>
 
-  <h2 class="band">Sea lanes <span>Chokepoints, prices and Chelsea Creek</span></h2>
+  <h2 class="band" data-tier="more">Sea lanes <span>Chokepoints, prices and Chelsea Creek</span></h2>
 
-  <section class="panel span-12" id="p-ledger">
+  <section class="panel span-12" id="p-ledger" data-tier="more">
     <div class="ph"><h2>Chokepoint ledger</h2><span class="upd" id="u-ledger"></span></div>
     <div class="ledger" id="ledger"><p class="muted">Loading…</p></div>
     <p class="note"><b>Traffic</b> is measured: ships per day over the last week against the 2023 average (January to October, before the Red Sea attacks), from IMF PortWatch, which runs a few days behind. <b>Risk</b> is a written note on the security picture as of <span id="risk-asof"></span>. Sorted with the most disrupted first.</p>
   </section>
 
-  <section class="panel span-6" id="p-prices">
+  <section class="panel span-6" id="p-prices" data-tier="more">
     <div class="ph"><h2>Energy prices</h2><span class="upd" id="u-prices"></span></div>
     <div class="prices" id="prices"><p class="muted">Loading…</p></div>
     <p class="note">Daily spot prices from the U.S. EIA via FRED. They run about a week behind.</p>
   </section>
 
-  <section class="panel span-6" id="p-local">
+  <section class="panel span-6" id="p-local" data-tier="more">
     <div class="ph"><h2>From Hormuz to Chelsea Creek</h2><span class="upd" id="u-local"></span></div>
     <div id="local"></div>
   </section>
 
-  <section class="panel span-6" id="p-trends">
+  <section class="panel span-6" id="p-trends" data-tier="more">
     <div class="ph"><h2>Ships in view · 7 days</h2><span class="upd" id="u-trends"></span></div>
     <div class="trends7" id="trends7"><p class="muted">Loading…</p></div>
     <p class="note">Ships reporting a position near each chokepoint in each 15-minute sample. Shore receivers miss some ships, so watch the shape, not the exact count.</p>
   </section>
 
-  <section class="panel span-6" id="p-harbor">
+  <section class="panel span-6" id="p-harbor" data-tier="more">
     <div class="ph"><h2>Boston Harbor right now</h2><span class="upd" id="u-harbor"></span></div>
     <div id="harbor"><p class="muted">Loading…</p></div>
   </section>
 
-  <section class="panel span-6" id="p-incidents">
+  <section class="panel span-6" id="p-incidents" data-tier="more">
     <div class="ph"><h2>Incidents at sea</h2><span class="upd" id="u-inc"></span></div>
     <h3 class="subh">Shipping headlines · 3 days</h3>
     <ul class="feed" id="news"><li class="muted">Loading…</li></ul>
@@ -209,7 +209,7 @@
     <p class="note">Headlines are matched by GDELT's news monitoring and are unverified. Incident reports come from the U.S. National Geospatial-Intelligence Agency's anti-shipping activity messages.</p>
   </section>
 
-  <section class="panel span-6" id="p-weather">
+  <section class="panel span-6" id="p-weather" data-tier="more">
     <div class="ph"><h2>Weather and water</h2><span class="upd" id="u-storm"></span></div>
     <h3 class="subh">Panama Canal · Gatun Lake</h3>
     <div id="gatun"><p class="muted">Loading…</p></div>
@@ -217,7 +217,7 @@
     <ul class="feed" id="storms"><li class="muted">Loading…</li></ul>
   </section>
 
-  <section class="panel span-12" id="p-sim">
+  <section class="panel span-12" id="p-sim" data-tier="more">
     <div class="ph"><h2>Run it in A Thousand Households</h2></div>
     <div class="simgo" id="simgo"></div>
     <p class="note">Each card opens the economy simulator and raises energy costs for a year. The hypothetical sizes are rough assumptions for exploring, not forecasts. On athousandhouseholds.com, <i>Start from today's numbers</i> also starts with today's oil move, and Chelsea's city manager may face a winter heating-oil crunch.</p>
@@ -229,6 +229,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
 <script src="nav.js"></script>
+<script src="meta.js" defer></script>
 <script src="shipping.js"></script>
 </body>
 </html>

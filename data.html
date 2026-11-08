@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>try{if(localStorage.getItem("cp-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}try{document.documentElement.dataset.mode=localStorage.getItem("cp-mode")||"standard"}catch(e){}</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Methods and data · Corridor Pulse</title>
+<meta name="description" content="Where every number on Corridor Pulse comes from, how it is worked out, its limits, and how to download and cite it.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Corridor Pulse">
+<meta property="og:title" content="Methods and data · Corridor Pulse">
+<meta property="og:description" content="Where every number on Corridor Pulse comes from, how it is worked out, its limits, and how to download and cite it.">
+<meta property="og:url" content="https://roidswarroom.netlify.app/data.html">
+<meta property="og:image" content="https://roidswarroom.netlify.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A dark world map of shipping lanes beside the title Corridor Pulse: Chelsea, Boston and the world, live">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0b1016">
+<link rel="icon" href="/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+<style>
+.dm{max-width:980px;margin:0 auto;padding:8px 16px 64px}
+.dm h1{font-family:var(--display);font-weight:700;letter-spacing:.03em;text-transform:uppercase;font-size:clamp(30px,5vw,46px);line-height:1;margin:22px 0 8px}
+.dm h2{font-family:var(--display);font-size:24px;letter-spacing:.07em;text-transform:uppercase;margin:34px 0 8px;scroll-margin-top:16px}
+.dm h3{font-size:16px;margin:18px 0 6px}
+.dm .lede{color:var(--muted);max-width:72ch}
+.dm p,.dm li{max-width:76ch;line-height:1.55}
+.dm .doors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.dm .door{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:12px 14px}.dm .door>b{display:block;font-size:16px;margin-bottom:4px}.dm .door p{font-size:14px;color:var(--muted);margin:0 0 6px}.dm .door a{color:var(--cyan);font-size:14px}
+.dm table{width:100%;border-collapse:collapse;font-size:14px}.dm th,.dm td{text-align:left;vertical-align:top;border-bottom:1px solid var(--line);padding:8px 8px 8px 0}
+.dm thead th{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.dm td a{color:var(--cyan);font-family:var(--mono);font-size:12.5px}
+.dm .tbl{overflow-x:auto}
+.dm .meth{display:grid;gap:8px}.dm .meth div{border-left:2px solid var(--line);padding:2px 0 2px 12px}.dm .meth b{font-size:14.5px}.dm .meth span{display:block;font-size:13.5px;color:var(--muted)}
+.dm .formula{font-family:var(--mono);font-size:13px;background:var(--panel-2);border:1px solid var(--line);border-radius:6px;padding:10px 12px;overflow-x:auto;white-space:pre}
+.dm .cite{position:relative;font-family:var(--mono);font-size:12.5px;background:var(--panel-2);border:1px solid var(--line);border-radius:6px;padding:10px 12px;white-space:pre-wrap;word-break:break-word}
+.dm .cite button{position:absolute;top:6px;right:6px;font:600 12px var(--body);background:transparent;color:var(--cyan);border:1px solid var(--line);border-radius:4px;padding:3px 8px;cursor:pointer}
+.dm .toc2{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.dm .toc2 a{font-size:13px;color:var(--cyan);border:1px solid var(--line);border-radius:14px;padding:3px 10px;text-decoration:none}
+@media (max-width:720px){.dm .doors{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="brand"><span class="dot" id="live-dot"></span><b>Corridor Pulse</b><span class="sub">Methods and data</span></div>
+  <nav class="nav" aria-label="Site"></nav>
+</header>
+<main class="dm">
+  <h1>Methods and data</h1>
+  <p class="lede">Where every number on this site comes from, how it is worked out, what it can't tell you, and how to download and cite it. Everything here comes from public sources; nothing is official, and figures can lag their sources.</p>
+  <nav class="toc2" aria-label="On this page"><a href="#use">Ways to use it</a><a href="#data">Downloads</a><a href="#home">My Pulse methods</a><a href="#gw">Global Watch methods</a><a href="#risk">The risk score</a><a href="#cv">Chelsea Civic methods</a><a href="#sim">The simulator</a><a href="#limits">Limits</a><a href="#cite">How to cite</a></nav>
+
+  <h2 id="use">Ways to use it</h2>
+  <div class="doors">
+    <div class="door"><b>Living here</b><p>Pick the <b>Simple</b> view at the bottom of any page. Today gives the three things that matter; Chelsea Civic covers meetings, agendas in plain English and Spanish, and who represents you.</p><a href="/civic.html">Chelsea Civic →</a></div>
+    <div class="door"><b>Work and research</b><p>Pick <b>Pro</b>: every panel, denser, with each panel's source under its heading and the ⓘ button for method and downloads. Country rankings and the risk score download as CSV below.</p><a href="/countries.html">Countries →</a></div>
+    <div class="door"><b>Teaching and learning</b><p>Eight lessons in A Thousand Households ask students to predict what a policy does to Chelsea, then run it. This page is the methods appendix.</p><a href="/simulator/teach.html">Lessons →</a></div>
+  </div>
+
+  <h2 id="data">Downloads</h2>
+  <p>Tidy tables, one row per observation, as CSV (opens in Excel) or JSON (with the source and the time it was retrieved). Links always give the latest data.</p>
+  <div class="tbl"><table><thead><tr><th>Dataset</th><th>Source</th><th>Updated</th><th>Download</th></tr></thead><tbody id="ds"></tbody></table></div>
+  <h3>Live JSON endpoints</h3>
+  <p style="font-family:var(--mono);font-size:13px">/api/world · /api/countries · /api/countries?iso=SDN · /api/riskhist · /api/changes · /api/civic · /api/local · /api/shipping · /api/home · /api/now · /api/status</p>
+  <p class="muted" style="font-size:13.5px">These are for reading, not heavy scraping; responses are cached for one to sixty minutes. For long series, download the CSV and keep your own copy.</p>
+
+  <h2 id="home">My Pulse methods</h2><div class="meth" data-pg="home"></div>
+  <h2 id="gw">Global Watch methods</h2><div class="meth" data-pg="gw"></div>
+
+  <h2 id="risk">The country risk score</h2>
+  <p>A 0–100 composite of four signals the site already collects, meant to rank where attention should go. It is not a forecast, a probability or an official rating.</p>
+  <div class="formula">score = min(100, conflict + advisory + outage + disaster)
+
+conflict = min(40, 40 × √(A ÷ 600))      A = articles about assaults, fights and mass violence
+                                           located in the country, last 24 h (GDELT 2.0, CAMEO 18–20)
+advisory = 25 (level 4) · 12 (level 3) · 3 (level 2) · 0     U.S. State Department
+outage   = 15 (IODA score ≥ 10,000) · 8 (≥ 1,000) · 3 (> 0) · 0
+disaster = 20 (GDACS red) · 10 (orange) · 0</div>
+  <p>A country shows a <b>warning sign</b> for each signal that is clearly elevated (100+ articles, advisory level 3 or 4, outage score 1,000+, any orange or red alert); three or more at once is a <b>convergence</b>. The 24-hour change compares with the score a day earlier; the daily record keeps each day's highest score for 120 days. Names are matched across sources with an alias list; the score treats Israel and the Palestinian territories as one place because the sources do.</p>
+  <p><b>Known biases.</b> Conflict counts follow English-language news volume, so places with large press corps score higher than equally violent places with little coverage. Advisories reflect U.S. policy. Outages can be technical, not political. Read the score as "where the signals are loud", and check the components.</p>
+
+  <h2 id="cv">Chelsea Civic methods</h2><div class="meth" data-pg="cv"></div>
+  <p><b>Agenda summaries</b> are written by Claude (an AI model made by Anthropic) from the agenda PDF, in English and Spanish, as at most six items in plain words. They can miss or misstate items: the PDF is always linked and is the record. <b>Who represents you</b> is read off the City Council page and may lag a change in membership. <b>Mentions</b> are whole-word matches on the city pages the site watches, kept 30 days after first seen.</p>
+
+  <h2 id="sim">The simulator</h2>
+  <p><a href="/simulator/">A Thousand Households</a> is an agent-based model: about a thousand households and the businesses they work for, with wages, rents, prices, savings, public budgets and moves between Chelsea, Boston and nearby towns that respond to each other month by month. Starting values come from public data (Census ACS, BLS, Massachusetts DLS and DESE, MBTA), cited in the simulator's sources panel. A policy comparison runs the same households forward twice with the same random draws, so the gap is the policy; a second pair with different draws checks the direction, and a ✓ means both agree. Results show direction and rough size under the model's assumptions, not forecasts. The <a href="/simulator/teach.html">lessons</a> use these comparisons.</p>
+
+  <h2 id="limits">Limits</h2>
+  <ul>
+    <li>Sources fail or lag; a panel keeps its last good value and says how old it is. The <a href="/status.html">status page</a> shows which sources are answering.</li>
+    <li>Headlines and reporting counts are unverified. Verified event data (ACLED) is shown only privately because its terms don't allow republishing.</li>
+    <li>World Bank figures are each country's latest year with data, often one to three years old, so years differ between countries.</li>
+    <li>Live ship positions cover chokepoints and Boston Harbor, not the open ocean.</li>
+    <li>Nothing here is legal, financial, medical or safety advice. In an emergency, call 911.</li>
+  </ul>
+
+  <h2 id="cite">How to cite</h2>
+  <p>Cite the original source for any figure you use (World Bank, GDELT, NWS and so on, listed above). To cite this site or a download:</p>
+  <div class="cite" id="apa"></div><p></p>
+  <div class="cite" id="bib"></div>
+  <p class="muted" style="font-size:13.5px">World Bank data is CC BY 4.0. GDELT is free to use with attribution. U.S. government data (NWS, NOAA, USGS, State Department, EIA, CISA) is in the public domain. MBTA data is used under the MBTA developer terms. City of Chelsea pages are public records.</p>
+</main>
+<footer class="foot"></footer>
+<script src="nav.js"></script>
+<script src="meta.js"></script>
+<script>
+(() => {
+  const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const NAMES = { "home:today": "Today", "home:p-brief": "Morning brief", "home:p-changes": "What changed", "home:p-transit": "Commute (live departures)", "home:p-weather": "Weather and air", "home:p-commute": "Door to door", "home:p-winter": "Snow and streets", "home:p-garden": "Garden", "home:p-grid": "Power grid", "home:p-sky": "Sky tonight", "home:p-watch": "Countries you watch", "home:p-local": "Corridor right now", "home:p-trends": "Trends",
+    "gw:p-map": "Sea lanes map", "gw:p-risk": "Country risk", "gw:p-hotspots": "Conflict hotspots", "gw:p-acled": "Verified conflict events", "gw:p-disasters": "Disaster alerts", "gw:p-quakes": "Earthquakes", "gw:p-watch": "Your watchlist", "gw:p-outages": "Internet outages", "gw:p-mil": "Military air activity", "gw:p-advisories": "Travel advisories", "gw:p-markets": "Markets", "gw:p-cyber": "Cyber", "gw:p-ledger": "Chokepoint ledger", "gw:p-prices": "Energy prices", "gw:p-harbor": "Boston Harbor", "gw:p-incidents": "Incidents at sea", "gw:p-weather": "Weather and water",
+    "cv:agendas-card": "Meetings and agendas", "cv:mentions-card": "Mentions on city pages" };
+  const M = window.cpMeta || {};
+  for (const box of document.querySelectorAll(".meth")) box.innerHTML = Object.entries(M).filter(([k]) => k.startsWith(box.dataset.pg + ":")).map(([k, s]) => `<div id="m-${esc(k.replace(":", "-"))}"><b>${esc(NAMES[k] || k)}</b><span>${s[0]} · ${esc(s[1])}</span><span>${s[2]}${s[3] ? ` <a href="/api/export?d=${s[3]}&fmt=csv">CSV</a>` : ""}</span></div>`).join("");
+  fetch("/api/export").then((r) => (r.ok ? r.json() : null)).catch(() => null).then((j) => {
+    const D = (j && j.datasets && Object.keys(j.datasets).length && j.datasets) || { countries: { title: "Country indicators and live risk", source: "World Bank; Corridor Pulse risk score", freq: "weekly / hourly" }, risk: { title: "Country risk score with components", source: "GDELT, State Dept., IODA, GDACS", freq: "hourly" }, riskhist: { title: "Daily risk score, 120 days", source: "Corridor Pulse", freq: "daily" }, changes: { title: "What changed, last week", source: "Many, as labeled", freq: "10–60 min" }, meetings: { title: "Chelsea public meetings", source: "City of Chelsea", freq: "3 h" }, mentions: { title: "Watched words on Chelsea city pages", source: "City of Chelsea", freq: "3 h" } };
+    document.getElementById("ds").innerHTML = Object.entries(D).map(([k, d]) => `<tr><td><b>${esc(d.title)}</b><br><span class="muted" style="font-family:var(--mono);font-size:12px">${k}</span></td><td>${esc(d.source)}</td><td>${esc(d.freq)}</td><td><a href="/api/export?d=${k}&fmt=csv">CSV</a> · <a href="/api/export?d=${k}&fmt=json" target="_blank" rel="noopener">JSON</a></td></tr>`).join("");
+  });
+  const now = new Date(), acc = now.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }), y = now.getFullYear(), iso = now.toISOString().slice(0, 10);
+  const apa = `Corridor Pulse. (${y}). Corridor Pulse: Live public data for Chelsea, Boston and the world [Data set and website]. Retrieved ${acc}, from https://roidswarroom.netlify.app/`;
+  const bib = `@misc{corridorpulse${y},
+  title  = {Corridor Pulse: Live public data for Chelsea, Boston and the world},
+  year   = {${y}},
+  url    = {https://roidswarroom.netlify.app/},
+  note   = {Data set and website. Accessed ${iso}}
+}`;
+  for (const [id, t] of [["apa", apa], ["bib", bib]]) { const el = document.getElementById(id); el.textContent = t; const b = document.createElement("button"); b.type = "button"; b.textContent = "Copy"; b.addEventListener("click", async () => { try { await navigator.clipboard.writeText(t); b.textContent = "Copied"; } catch (e) {} }); el.appendChild(b); }
+})();
+</script>
+</body>
+</html>

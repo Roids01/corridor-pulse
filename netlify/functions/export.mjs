@@ -1,0 +1,24 @@
+// /api/export?d=countries|risk|riskhist|changes|meetings|mentions&fmt=csv|json : tidy downloads with their source.
+import { getStore } from "@netlify/blobs";
+import { cors } from "../lib/cors.mjs";
+import { DATASETS, rowsFor, toCSV } from "../lib/export.mjs";
+import { mergeChanges } from "../lib/changes.mjs";
+
+export default async (req) => {
+  const u = new URL(req.url), d = u.searchParams.get("d") || "", fmt = u.searchParams.get("fmt") === "json" ? "json" : "csv";
+  if (!DATASETS[d]) return new Response(JSON.stringify({ datasets: DATASETS }), { headers: { "Content-Type": "application/json", ...cors(req) } });
+  const s = getStore("pulse"), get = (k) => s.get(k, { type: "json" });
+  const B = {};
+  if (d === "countries") [B.countries, B.world] = await Promise.all([get("countries"), get("world")]);
+  if (d === "risk") B.world = await get("world");
+  if (d === "riskhist") B.riskhist = await get("risk-daily");
+  if (d === "changes") B.changes = mergeChanges(...(await Promise.all(["changes-pulse", "changes-shipping", "changes-local", "changes-world", "changes-civic", "changes-home", "changes-harbor"].map(get))));
+  if (d === "meetings" || d === "mentions") B.civic = await get("civic");
+  if (d === "risk" && !B.world) B.world = { risk: [] };
+  const rows = rowsFor(d, B) || [], day = new Date().toISOString().slice(0, 10), name = `corridor-pulse-${d}-${day}`;
+  const head = { "Cache-Control": "public, max-age=600", ...cors(req) };
+  if (fmt === "json") return new Response(JSON.stringify({ dataset: d, ...DATASETS[d], retrieved: new Date().toISOString(), site: "https://roidswarroom.netlify.app/data.html", rows }), { headers: { ...head, "Content-Type": "application/json", "Content-Disposition": `inline; filename="${name}.json"` } });
+  return new Response(toCSV(rows), { headers: { ...head, "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${name}.csv"` } });
+};
+
+export const config = { path: "/api/export" };

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<script>try{if(localStorage.getItem("cp-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
+<script>try{if(localStorage.getItem("cp-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}try{document.documentElement.dataset.mode=localStorage.getItem("cp-mode")||"standard"}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Settings · Corridor Pulse</title>
@@ -93,7 +93,8 @@
 
   <section class="panel" id="s-look">
     <h2 data-t="look">Language and look</h2>
-    <div class="seg2" role="radiogroup" aria-label="Language"><label><input type="radio" name="lang" value="en"><span>English</span></label><label><input type="radio" name="lang" value="es"><span>Español</span></label></div>
+    <div class="seg2" role="radiogroup" aria-label="View"><label><input type="radio" name="mode" value="simple"><span data-t="mSimple">Simple: the essentials</span></label><label><input type="radio" name="mode" value="standard"><span data-t="mStandard">Standard: everything</span></label><label><input type="radio" name="mode" value="pro"><span data-t="mPro">Pro: denser, with sources and downloads</span></label></div>
+    <div class="seg2" style="margin-top:8px" role="radiogroup" aria-label="Language"><label><input type="radio" name="lang" value="en"><span>English</span></label><label><input type="radio" name="lang" value="es"><span>Español</span></label></div>
     <div class="seg2" role="radiogroup" aria-label="Theme" style="margin-top:8px"><label><input type="radio" name="theme" value="dark"><span data-t="dark">Dark</span></label><label><input type="radio" name="theme" value="light"><span data-t="light">Light</span></label></div>
     <label style="display:flex;gap:8px;align-items:center;margin-top:12px;color:var(--ink);font-size:14px"><input type="checkbox" id="count"><span data-t="count">Count my visits anonymously (no cookies or IDs; it shows which panels people use)</span></label>
   </section>

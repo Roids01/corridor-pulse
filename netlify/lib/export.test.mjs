@@ -1,0 +1,17 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { toCSV, rowsFor } from "./export.mjs";
+
+test("CSV quotes commas, quotes and lists, and starts with a BOM for Excel", () => {
+  const c = toCSV([{ a: 'He said "hi", twice', b: ["x", "y"], c: null }]);
+  assert.ok(c.startsWith("﻿a,b,c\r\n"));
+  assert.ok(c.includes('"He said ""hi"", twice",x; y,'));
+});
+test("datasets come out as one row per observation", () => {
+  const B = { countries: { indicators: [{ k: "pop" }], countries: [{ iso3: "SDN", iso2: "SD", name: "Sudan", region: "Africa", risk: "Sudan", v: { pop: [5e7, 2024] } }] }, world: { t: "x", risk: [{ country: "Sudan", score: 77, d24: 2, level: 4, conflict: 40, advisory: 25, outage: 8, disaster: 0, articles: 900, outageScore: 2000, signals: ["conflict"] }] }, riskhist: { d: { "2026-11-01": { Sudan: 70, Haiti: 40 }, "2026-11-02": { Sudan: 72 } } } };
+  const c = rowsFor("countries", B)[0];
+  assert.equal(c.risk_score, 77); assert.equal(c.pop, 5e7); assert.equal(c.pop_year, 2024);
+  assert.equal(rowsFor("riskhist", B).length, 3);
+  assert.equal(rowsFor("risk", B)[0].conflict_points, 40);
+  assert.equal(rowsFor("nope", B), null);
+});
