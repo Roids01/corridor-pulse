@@ -12,7 +12,7 @@
     words: "Palabras a vigilar", wordsHint: "Todo lo que en las páginas de la ciudad de Chelsea mencione estas palabras aparece en Chelsea Cívico y en Hoy: una calle, un negocio, un proyecto, un tema.", wordsL: "Palabras o frases",
     countries: "Países que sigo", countriesHint: "Marca países con la estrella en la", countriesLink: "página de Países",
     look: "Idioma y apariencia", dark: "Oscuro", light: "Claro", count: "Contar mis visitas de forma anónima (sin cookies ni identificadores; muestra qué secciones se usan)",
-    move: "Pasar a otro dispositivo", moveHint: "Copia este código y pégalo aquí en tu teléfono u otra computadora.", copy: "Copiar mi código", paste: "Pegar un código"
+    mSimple: "Sencilla: lo esencial", mStandard: "Estándar: todo", mPro: "Pro: más compacta, con fuentes y descargas", move: "Pasar a otro dispositivo", moveHint: "Copia este código y pégalo aquí en tu teléfono u otra computadora.", copy: "Copiar mi código", paste: "Pegar un código"
   };
   if (ES) document.querySelectorAll("[data-t]").forEach((e) => { const v = T[e.dataset.t]; if (v) e.textContent = v; });
   const L = (en, es) => (ES ? es : en);
@@ -72,6 +72,8 @@
   document.addEventListener("click", (e) => { const b = e.target.closest("[data-rm-watch]"); if (b && window.cpWatch) { window.cpWatch.toggle(b.dataset.rmWatch); drawWatch(); saved(); } });
 
   /* ---------- language, look, counting ---------- */
+  { const m = document.querySelector(`input[name=mode][value=${window.cpMode || "standard"}]`); if (m) m.checked = true; }
+  document.querySelectorAll("input[name=mode]").forEach((i) => i.addEventListener("change", () => { window.cpSetMode(i.value); saved(); }));
   document.querySelector(`input[name=lang][value=${ES ? "es" : "en"}]`).checked = true;
   document.querySelector(`input[name=theme][value=${document.documentElement.dataset.theme === "light" ? "light" : "dark"}]`).checked = true;
   document.querySelectorAll("input[name=lang]").forEach((i) => i.addEventListener("change", () => { try { localStorage.setItem("cp-lang", i.value); } catch (e) {} location.reload(); }));

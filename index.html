@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<script>try{if(localStorage.getItem("cp-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
+<script>try{if(localStorage.getItem("cp-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}try{document.documentElement.dataset.mode=localStorage.getItem("cp-mode")||"standard"}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Corridor Pulse</title>
@@ -36,9 +36,9 @@
   <div class="clocks"><div><span class="k">Boston</span><span class="t" id="clock-local">--:--</span></div><div><span class="k">UTC</span><span class="t" id="clock-utc">--:--</span></div></div>
 </header>
 
-<p class="thesis" id="thesis">Checking the corridor…</p>
+<p class="thesis" id="thesis" data-tier="more">Checking the corridor…</p>
 
-<section class="strip" id="strip" aria-label="Status summary"></section>
+<section class="strip" id="strip" data-tier="more" aria-label="Status summary"></section>
 
 <main class="grid">
   <section class="panel span-12 today" id="today" aria-live="polite"></section>
@@ -48,14 +48,14 @@
     <div class="brief-text" id="brief-text"></div>
   </section>
 
-  <section class="panel span-12" id="p-changes">
+  <section class="panel span-12" id="p-changes" data-tier="more">
     <div class="ph"><h2>What changed</h2><span class="upd" id="u-changes"></span></div>
     <ol class="changes" id="changes"><li class="muted">Loading…</li></ol>
     <button class="changes-more" id="changes-more" aria-controls="changes">Show all changes</button>
     <p class="note">New weather alerts, MBTA disruptions, flood tides, rising rivers, chokepoint and oil moves, incidents at sea and storms, checked every 10 to 60 minutes. <b>Try it</b> opens the matching scenario in the economy simulator.</p>
   </section>
 
-  <h2 class="band">Here <span>Chelsea to Brigham Circle</span></h2>
+  <h2 class="band" data-tier="more">Here <span>Chelsea to Brigham Circle</span></h2>
 
   <section class="panel span-8" id="p-transit">
     <div class="ph"><h2>Commute</h2><span class="upd" id="u-transit"></span></div>
@@ -71,7 +71,7 @@
     <div id="weather"></div>
   </section>
 
-  <section class="panel span-6" id="p-commute">
+  <section class="panel span-6" id="p-commute" data-tier="more">
     <div class="ph"><h2>Door to door</h2><span class="upd" id="u-commute"></span></div>
     <div id="commute"><div class="skel-li"><span class="skel"></span></div><div class="skel-li"><span class="skel short"></span></div></div>
   </section>
@@ -79,11 +79,11 @@
     <div class="ph"><h2>Snow and streets</h2><span class="upd" id="u-winter"></span></div>
     <div id="winter"><div class="skel-li"><span class="skel"></span></div><div class="skel-li"><span class="skel short"></span></div></div>
   </section>
-  <section class="panel span-6" id="p-garden">
+  <section class="panel span-6" id="p-garden" data-tier="more">
     <div class="ph"><h2>Garden</h2><span class="upd" id="u-garden"></span></div>
     <div id="garden"><div class="skel-li"><span class="skel"></span></div><div class="skel-li"><span class="skel short"></span></div></div>
   </section>
-  <section class="panel span-6" id="p-grid">
+  <section class="panel span-6" id="p-grid" data-tier="more">
     <div class="ph"><h2>Power grid</h2><span class="upd" id="u-grid"></span></div>
     <div id="grid"><div class="skel-li"><span class="skel"></span></div><div class="skel-li"><span class="skel short"></span></div></div>
   </section>
@@ -97,7 +97,7 @@
     <div id="watch"></div>
   </section>
 
-  <section class="panel span-12" id="p-local">
+  <section class="panel span-12" id="p-local" data-tier="more">
     <div class="ph"><h2>Corridor right now</h2><span class="upd" id="u-local"></span></div>
     <div class="cgrid">
       <div class="cmapwrap">
@@ -116,27 +116,27 @@
     <p class="note">MBTA vehicles refresh every 30 seconds in your browser. Tide, Bluebikes, planes and river gauges are collected every 10 minutes; Boston 311 every 30 minutes (Chelsea isn't in Boston's 311 system).</p>
   </section>
 
-  <h2 class="band">The world <span>Sea lanes, hazards and conflict</span></h2>
+  <h2 class="band" data-tier="more">The world <span>Sea lanes, hazards and conflict</span></h2>
 
-  <section class="panel span-12" id="p-sea">
+  <section class="panel span-12" id="p-sea" data-tier="more">
     <div class="ph"><h2>Sea lanes</h2><span class="upd" id="u-sea"></span></div>
     <div class="sea" id="sea"><p class="muted">Loading…</p></div>
   </section>
 
-  <section class="panel span-12" id="p-map">
+  <section class="panel span-12" id="p-map" data-tier="more">
     <div class="ph"><h2>Global map</h2><span class="legend"><i class="lg q"></i>Earthquake M4.5+<i class="lg e"></i>Natural event</span></div>
     <div id="map" role="img" aria-label="World map of recent earthquakes and natural events"></div>
   </section>
 
 
-  <section class="panel span-6" id="p-conflict">
+  <section class="panel span-6" id="p-conflict" data-tier="more">
     <div class="ph"><h2>Conflict reporting · 24h</h2><span class="upd" id="u-conflict"></span></div>
     <div id="conflict-chart"></div>
     <ul class="feed" id="conflict"><li class="muted">Loading…</li></ul>
     <p class="note">Headlines matched by GDELT's worldwide news monitoring. Unverified reporting, not confirmed events.</p>
   </section>
 
-  <section class="panel span-6" id="p-hazards">
+  <section class="panel span-6" id="p-hazards" data-tier="more">
     <div class="ph"><h2>Earthquakes and disasters</h2><span class="upd" id="u-hazards"></span></div>
     <h3 class="subh">Earthquakes, last 24 hours</h3>
     <ul class="feed" id="quakes"><li class="muted">Loading…</li></ul>
@@ -146,9 +146,9 @@
     <div id="kp"></div>
   </section>
 
-  <h2 class="band">Over the week <span>Hourly collector</span></h2>
+  <h2 class="band" data-tier="more">Over the week <span>Hourly collector</span></h2>
 
-  <section class="panel span-12" id="p-trends">
+  <section class="panel span-12" id="p-trends" data-tier="more">
     <div class="ph"><h2>Trends</h2><span class="seg" role="group" aria-label="Time range"><button data-range="7d" aria-pressed="true">7 days</button><button data-range="90d" aria-pressed="false">90 days</button><button data-range="1y" aria-pressed="false">1 year</button></span><span class="upd" id="u-trends"></span></div>
     <div class="trends" id="trends"><p class="muted">Loading…</p></div>
   </section>
@@ -158,6 +158,7 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="nav.js"></script>
+<script src="meta.js" defer></script>
 <script src="config.js"></script>
 <script src="app.js"></script>
 <script src="corridor.js"></script>

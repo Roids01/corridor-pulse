@@ -18,7 +18,15 @@
   { const m = /[?&]lang=(en|es)\b/.exec(location.search); if (m) { try { localStorage.setItem("cp-lang", m[1]); } catch (e) {} } }
   const LANG = (() => { try { return localStorage.getItem("cp-lang") || ((navigator.language || "").startsWith("es") && /civic|chelsea/.test(location.pathname) ? "es" : "en"); } catch (e) { return "en"; } })();
   window.cpLang = LANG; document.documentElement.lang = LANG; document.documentElement.dataset.lang = LANG;
-  const LINKS = GROUPS.flatMap(([, , ls]) => ls.map(([h, en, es, re]) => [h, LANG === "es" ? es : en, re])).concat([["/settings.html", LANG === "es" ? "Ajustes" : "Settings", /^\/settings(\.html)?$/], ["/status.html", LANG === "es" ? "Estado" : "Status", /^\/status(\.html)?$/]]);
+  const LINKS = GROUPS.flatMap(([, , ls]) => ls.map(([h, en, es, re]) => [h, LANG === "es" ? es : en, re])).concat([["/settings.html", LANG === "es" ? "Ajustes" : "Settings", /^\/settings(\.html)?$/], ["/status.html", LANG === "es" ? "Estado" : "Status", /^\/status(\.html)?$/], ["/data.html", LANG === "es" ? "Métodos y datos" : "Methods and data", /^\/data(\.html)?$/]]);
+
+  // Three ways to read the site: simple (the essentials, larger), standard (everything), pro (everything, denser,
+  // with sources and downloads up front). Remembered per browser; the welcome card asks once.
+  const MODES = { simple: ["Simple", "Sencilla"], standard: ["Standard", "Estándar"], pro: ["Pro", "Pro"] };
+  let MODE = "standard"; try { MODE = localStorage.getItem("cp-mode") || "standard"; } catch (e) {}
+  if (!MODES[MODE]) MODE = "standard";
+  document.documentElement.dataset.mode = MODE; window.cpMode = MODE;
+  window.cpSetMode = (m) => { try { localStorage.setItem("cp-mode", m); } catch (e) {} document.documentElement.dataset.mode = m; window.cpMode = m; document.dispatchEvent(new Event("mode:change")); };
 
   // Your settings, shared by every page and kept in this browser: stops, streets, watch words, district
   window.cpPrefs = {
@@ -76,6 +84,42 @@
   nav.querySelector(".lang-btn").addEventListener("click", () => { try { localStorage.setItem("cp-lang", LANG === "es" ? "en" : "es"); } catch (e) {} location.reload(); });
   nav.querySelector(".theme-btn").addEventListener("click", () => setTheme(curTheme() === "light" ? "dark" : "light"));
   setTheme(curTheme());
+
+  { const ES = LANG === "es", T = (en, es) => (ES ? es : en), main = document.querySelector("main"), isWallPage = /[?&]wall\b/.test(location.search);
+    const asked = (() => { try { return !!localStorage.getItem("cp-mode") || localStorage.getItem("cp-welcomed") === "1"; } catch (e) { return true; } })();
+    // first visit: who's this for? one tap sets the view and points to the right front door
+    if (!asked && main && !isWallPage && /^\/(index\.html|shipping\.html|civic\.html|countries\.html|chelsea)?$/.test(here)) {
+      const w = document.createElement("section"); w.className = "welcome"; w.setAttribute("aria-label", T("Welcome", "Bienvenida"));
+      const opts = [["simple", T("I live around here", "Vivo por aquí"), T("The essentials, in plain words: weather, the T, snow, city meetings.", "Lo esencial en palabras sencillas: clima, el T, nieve, reuniones de la ciudad."), "/civic.html"],
+        ["pro", T("For work or research", "Para trabajo o investigación"), T("Every panel, denser, with sources, methods and downloads.", "Todos los paneles, más compactos, con fuentes, métodos y descargas."), null],
+        ["standard", T("Teaching or learning", "Para enseñar o aprender"), T("Everything, plus lessons and how each number is made.", "Todo, más lecciones y cómo se calcula cada número."), "/simulator/teach.html"]];
+      w.innerHTML = `<div class="wl-h"><b>${T("Welcome to Corridor Pulse.", "Bienvenido a Corridor Pulse.")}</b> ${T("What brings you here? This sets how much each page shows; change it any time at the bottom of the page.", "¿Qué te trae por aquí? Esto define cuánto muestra cada página; cámbialo cuando quieras al final de la página.")}</div>
+        <div class="wl-o">${opts.map(([m, t, d, go]) => `<button type="button" data-welcome="${m}"${go ? ` data-go="${go}"` : ""}><b>${t}</b><span>${d}</span></button>`).join("")}</div>
+        <button type="button" class="wl-x" data-welcome="standard" aria-label="${T("Show everything and close", "Mostrar todo y cerrar")}">${T("Just show me everything", "Muéstrame todo")} ✕</button>`;
+      main.insertAdjacentElement("afterbegin", w);
+      w.addEventListener("click", (e) => { const b = e.target.closest("[data-welcome]"); if (!b) return; try { localStorage.setItem("cp-welcomed", "1"); } catch (x) {}
+        window.cpSetMode(b.dataset.welcome);
+        const go = b.dataset.go, onIt = go && here.startsWith(go.replace(/\.html$/, ""));
+        w.innerHTML = `<div class="wl-h">${T("Done:", "Listo:")} <b>${MODES[b.dataset.welcome][ES ? 1 : 0]}</b> ${T("view. Your stops, streets and words to watch are in", "Tus paradas, calles y palabras están en")} <a href="/settings.html">${T("Settings", "Ajustes")}</a>.${go && !onIt ? ` <a href="${go}">${go.includes("teach") ? T("See the lessons", "Ver las lecciones") : T("Open Chelsea Civic", "Abrir Chelsea Cívico")} →</a>` : ""}</div>`;
+        setTimeout(() => w.remove(), 9000); });
+    }
+    // simple view: say what's hidden and how to see it
+    const more = () => {
+      let bar = document.querySelector(".more-bar"); const n = document.querySelectorAll('[data-tier="more"].panel, [data-tier="more"].lv-card').length;
+      if (window.cpMode !== "simple" || !n || !main) { if (bar) bar.remove(); return; }
+      if (!bar) { bar = document.createElement("div"); bar.className = "more-bar"; main.appendChild(bar); }
+      bar.innerHTML = `<span>${T("Simple view", "Vista sencilla")}: ${n} ${T(n === 1 ? "more panel hidden" : "more panels hidden", n === 1 ? "panel más oculto" : "paneles más ocultos")}.</span> <button type="button" data-mode-set="standard">${T("Show everything", "Mostrar todo")}</button>`;
+    };
+    // the view switch, at the foot of every page
+    const sw = () => {
+      const f = document.querySelector("footer.foot"); if (!f) return; let d = f.querySelector(".foot-mode");
+      if (!d) { d = document.createElement("div"); d.className = "foot-mode"; f.insertAdjacentElement("afterbegin", d); }
+      d.innerHTML = `<span>${T("View", "Vista")}:</span>` + Object.entries(MODES).map(([k, n]) => `<button type="button" data-mode-set="${k}" aria-pressed="${window.cpMode === k}">${n[ES ? 1 : 0]}</button>`).join("") + ` <a href="/data.html">${T("Methods & data", "Métodos y datos")}</a>`;
+    };
+    document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("[data-mode-set]"); if (!b) return; window.cpSetMode(b.dataset.modeSet); try { localStorage.setItem("cp-welcomed", "1"); } catch (x) {} });
+    document.addEventListener("mode:change", () => { more(); sw(); window.dispatchEvent(new Event("resize")); });
+    more(); sw();
+  }
 
   // The morning brief and weekly digest panel (home page and Global Watch)
   const panel = document.getElementById("p-brief");

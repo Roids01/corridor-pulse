@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<script>try{if(localStorage.getItem("cp-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
+<script>try{if(localStorage.getItem("cp-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}try{document.documentElement.dataset.mode=localStorage.getItem("cp-mode")||"standard"}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Countries · Corridor Pulse</title>
@@ -50,10 +50,12 @@
     <div class="tbl"><table class="ct" id="ct"><thead></thead><tbody><tr><td class="muted">Loading…</td></tr></tbody></table></div>
     <p class="note">Risk is our 0–100 ranking of where to look, from four live public signals; it is not an official rating. World Bank figures are each country’s latest year with data (often one to three years old). Battle deaths and displacement come from the Uppsala Conflict Data Program and IDMC via the World Bank.</p>
   </section>
+  <p class="cdl">Download every country: <a href="/api/export?d=countries&fmt=csv">CSV</a> · <a href="/api/export?d=countries&fmt=json" target="_blank" rel="noopener">JSON</a> · daily risk, 120 days: <a href="/api/export?d=riskhist&fmt=csv">CSV</a> · <a href="/data.html#risk">How the risk score works</a> · <a href="/data.html#cite">How to cite</a></p>
 </main>
 <div class="cprof" id="cprof" hidden role="dialog" aria-modal="true" aria-label="Country profile"><div class="cp-box" id="cp-box"></div></div>
 <footer class="foot"></footer>
 <script src="nav.js"></script>
+<script src="meta.js" defer></script>
 <script src="countries.js"></script>
 </body>
 </html>
