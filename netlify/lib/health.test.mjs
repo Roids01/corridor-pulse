@@ -18,7 +18,7 @@ test("health: a quick collector failing 3 runs in a row waits for 2 hours before
 });
 test("watchdog: a collector that stops running alerts once, and again when it's back", () => {
   const now = Date.parse("2026-11-06T12:00:00Z"), ago = (m) => new Date(now - m * 6e4).toISOString();
-  const runs = { latest: ago(50), "ais-status": ago(14), local: ago(45), home: ago(5), world: ago(10), shipping: ago(70), civic: ago(100), countries: ago(600) };
+  const runs = { latest: ago(50), "ais-status": ago(14), local: ago(75), home: ago(5), world: ago(10), shipping: ago(70), civic: ago(100), countries: ago(600) };
   const a = staleCollectors(runs, {}, now);
   assert.deepEqual(a.alerts.map((x) => x.key), ["local"]);
   assert.equal(staleCollectors(runs, a.state, now).alerts.length, 0);

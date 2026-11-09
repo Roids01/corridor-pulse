@@ -1,4 +1,4 @@
-// Every 20 minutes: write one plain-language summary (English and Spanish) of the newest agenda or minutes that
+// Every hour: write one plain-language summary (English and Spanish) of the newest agenda or minutes that
 // doesn't have one yet, with every recorded vote from the minutes. Kept apart from civic-collect so each run fits
 // in a scheduled function's time limit. Needs ANTHROPIC_API_KEY.
 import { getStore } from "@netlify/blobs";
@@ -27,4 +27,4 @@ export default async () => {
   await store.setJSON("civic-sums", S);
 };
 
-export const config = { schedule: "4,24,44 * * * *" };
+export const config = { schedule: "44 * * * *" };

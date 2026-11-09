@@ -1,4 +1,4 @@
-// Every 10 minutes: the door-to-door commute against a usual day, the New England grid, the garden, and the
+// Every 20 minutes: the door-to-door commute against a usual day, the New England grid, the garden, and the
 // winter watch (snow emergencies, parking bans, street work). Optional: EIA_API_KEY for grid demand.
 import { getStore } from "@netlify/blobs";
 import { recordHealth } from "../lib/health.mjs";
@@ -17,4 +17,4 @@ export default async () => {
   console.log("home", snap.t, "errors:", snap.errors.join(" | ") || "none");
 };
 
-export const config = { schedule: "*/10 * * * *" };
+export const config = { schedule: "*/20 * * * *" };

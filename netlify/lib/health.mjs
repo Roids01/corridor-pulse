@@ -33,7 +33,7 @@ export async function recordHealth(store, key, t, errors, fetchFn = fetch) {
 }
 
 // The watchdog: a collector that stops running at all logs nothing, so check each one's last run against its schedule.
-export const EXPECT = { latest: 60, "ais-status": 15, local: 10, home: 10, world: 15, shipping: 60, civic: 180, countries: 1440 }; // minutes between runs
+export const EXPECT = { latest: 60, "ais-status": 30, local: 20, home: 20, world: 30, shipping: 60, civic: 180, countries: 1440 }; // minutes between runs
 export function staleCollectors(lastRuns, state = {}, now = Date.now(), factor = 3) {
   const S = { ...state }, alerts = [], back = [];
   for (const [k, every] of Object.entries(EXPECT)) {

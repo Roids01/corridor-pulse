@@ -1,5 +1,5 @@
 /* Home panels: door-to-door commute against a usual day, the winter watch, the garden, and the New England
-   power grid. Everything comes from /api/home (netlify/functions/home-collect.mjs, every 10 minutes). */
+   power grid. Everything comes from /api/home (netlify/functions/home-collect.mjs, every 20 minutes). */
 (function () {
   "use strict";
   const $ = (s) => document.querySelector(s);
@@ -134,7 +134,7 @@
   async function load() {
     let H = null;
     try { const r = await fetch("/api/home", { signal: AbortSignal.timeout(12000) }); if (r.ok) H = await r.json(); } catch (e) {}
-    if (!H || !H.t) { for (const id of ["commute", "winter", "garden", "grid"]) { const el = $("#" + id); if (el && /skel/.test(el.innerHTML)) el.innerHTML = '<p class="muted">Not available yet. The home collector runs every 10 minutes once deployed.</p>'; } return; }
+    if (!H || !H.t) { for (const id of ["commute", "winter", "garden", "grid"]) { const el = $("#" + id); if (el && /skel/.test(el.innerHTML)) el.innerHTML = '<p class="muted">Not available yet. The home collector runs every 20 minutes once deployed.</p>'; } return; }
     for (const f of [renderCommute, renderWinter, renderGarden, renderGrid]) { try { f(H); } catch (e) { console.error(e); } }
     window.__home = H; document.dispatchEvent(new Event("home:data"));
   }
