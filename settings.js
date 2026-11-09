@@ -12,7 +12,7 @@
     words: "Palabras a vigilar", wordsHint: "Todo lo que en las páginas de la ciudad de Chelsea mencione estas palabras aparece en Chelsea Cívico y en Hoy: una calle, un negocio, un proyecto, un tema.", wordsL: "Palabras o frases",
     countries: "Países que sigo", countriesHint: "Marca países con la estrella en la", countriesLink: "página de Países",
     look: "Idioma y apariencia", dark: "Oscuro", light: "Claro", count: "Contar mis visitas de forma anónima (sin cookies ni identificadores; muestra qué secciones se usan)",
-    mSimple: "Sencilla: lo esencial", mStandard: "Estándar: todo", mPro: "Pro: más compacta, con fuentes y descargas", move: "Pasar a otro dispositivo", moveHint: "Copia este código y pégalo aquí en tu teléfono u otra computadora.", copy: "Copiar mi código", paste: "Pegar un código"
+    mSimple: "Sencilla: lo esencial", mStandard: "Estándar: todo", mPro: "Pro: más compacta, con fuentes y descargas", alerts: "Alertas al teléfono", alertsHint: "Elige de qué quieres enterarte. Las alertas llegan desde este sitio a través de tu navegador: sin aplicación, sin cuenta, sin número de teléfono. En un iPhone, primero añade este sitio a tu pantalla de inicio (Compartir → Agregar a inicio) y ábrelo desde allí.", alOn: "Activar alertas", alTest: "Enviarme una prueba", alOff: "Desactivar", move: "Pasar a otro dispositivo", moveHint: "Copia este código y pégalo aquí en tu teléfono u otra computadora.", copy: "Copiar mi código", paste: "Pegar un código"
   };
   if (ES) document.querySelectorAll("[data-t]").forEach((e) => { const v = T[e.dataset.t]; if (v) e.textContent = v; });
   const L = (en, es) => (ES ? es : en);
@@ -96,6 +96,35 @@
       location.reload();
     } catch (e) { $("#mv-msg").textContent = L("That code didn't work.", "Ese código no funcionó."); }
   });
+
+  /* ---------- phone alerts (Web Push) ---------- */
+  const TOP = { safety: L("Snow emergencies, weather warnings, flood tides", "Emergencias de nieve, avisos del tiempo, mareas altas"), transit: L("MBTA suspensions and big delays", "Suspensiones y grandes retrasos del MBTA"), city: L("New Chelsea meetings and agendas", "Nuevas reuniones y agendas de Chelsea"), mine: L("My streets and words on city pages", "Mis calles y palabras en las páginas de la ciudad"), countries: L("Countries I watch", "Países que sigo"), garden: L("Frost and freeze nights", "Noches de helada") };
+  const ok = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  const pp = P.get(), on = new Set(pp.alerts || ["safety", "city", "mine"]);
+  $("#al-topics").innerHTML = Object.entries(TOP).map(([k, t]) => `<label><input type="checkbox" value="${k}"${on.has(k) ? " checked" : ""}> <span>${t}</span></label>`).join("");
+  const msg = (t) => ($("#al-msg").textContent = t);
+  const b64 = (s) => { const p = "=".repeat((4 - (s.length % 4)) % 4), r = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from([...r].map((c) => c.charCodeAt(0))); };
+  const topics = () => [...document.querySelectorAll("#al-topics input:checked")].map((i) => i.value);
+  const body = (sub) => { const p = P.get(); return { sub: sub.toJSON(), topics: topics(), words: p.words, streets: p.streets, countries: window.cpWatch ? window.cpWatch.get() : [], lang: ES ? "es" : "en" }; };
+  const post = (o) => fetch("/api/push", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(o) }).then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "HTTP " + r.status); return j; });
+  const current = async () => { if (!ok) return null; const reg = await navigator.serviceWorker.ready; return reg.pushManager.getSubscription(); };
+  const show = (sub) => { $("#al-on").textContent = sub ? L("Save my choices", "Guardar mis opciones") : L("Turn on alerts", "Activar alertas"); $("#al-test").hidden = $("#al-off").hidden = !sub; };
+  if (!ok) { $("#al-on").disabled = true; msg(L("This browser can't receive alerts. On an iPhone, add the site to your Home Screen first.", "Este navegador no puede recibir alertas. En un iPhone, primero añade el sitio a tu pantalla de inicio.")); }
+  else current().then(show).catch(() => {});
+  $("#al-on").addEventListener("click", async () => {
+    try {
+      const p = P.get(); p.alerts = topics(); P.set(p);
+      if (Notification.permission !== "granted" && (await Notification.requestPermission()) !== "granted") { msg(L("Alerts are blocked for this site in your browser settings.", "Las alertas están bloqueadas para este sitio en tu navegador.")); return; }
+      const k = await fetch("/api/push").then((r) => r.json()); if (!k.key) { msg(L("Phone alerts aren't set up on this site yet.", "Las alertas aún no están configuradas en este sitio.")); return; }
+      const reg = await navigator.serviceWorker.ready;
+      const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(k.key) }));
+      await post(body(sub)); show(sub); msg(L("Alerts are on.", "Alertas activadas.") + " ✓");
+    } catch (e) { msg(L("Couldn't turn on alerts: ", "No se pudieron activar: ") + e.message); }
+  });
+  $("#al-test").addEventListener("click", async () => { try { const s = await current(); await post({ test: s.endpoint }); msg(L("Sent. It should arrive in a few seconds.", "Enviada. Debería llegar en unos segundos.")); } catch (e) { msg(e.message); } });
+  $("#al-off").addEventListener("click", async () => { try { const s = await current(); if (s) { await post({ unsubscribe: s.endpoint }); await s.unsubscribe(); } show(null); msg(L("Alerts are off.", "Alertas desactivadas.")); } catch (e) { msg(e.message); } });
+  // keep the server's copy of your words, streets and countries current
+  document.addEventListener("prefs:change", () => current().then((s) => { if (s) post(body(s)).catch(() => {}); }).catch(() => {}));
 
   drawStops(); drawWatch();
 })();

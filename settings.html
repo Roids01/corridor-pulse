@@ -44,6 +44,7 @@
 .st .seg2{display:flex;gap:6px;flex-wrap:wrap}.st .seg2 label{display:flex;align-items:center;gap:6px;font-size:15px;color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:7px 12px;cursor:pointer}
 .st .seg2 input:checked+span{color:var(--amber);font-weight:600}
 .st .saved{font:12px var(--mono);color:var(--ok)}
+.st .topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px}.st .topics label{display:flex;gap:8px;align-items:flex-start;color:var(--ink);font-size:14.5px;border:1px solid var(--line);border-radius:5px;padding:8px 10px;cursor:pointer}.st .topics input{margin-top:3px}
 .st code{font-family:var(--mono);font-size:12px;word-break:break-all}
 @media (max-width:640px){.st .row3{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -83,6 +84,13 @@
     <h2 data-t="words">Words to watch</h2>
     <p class="hint" data-t="wordsHint">Anything on Chelsea’s city pages that mentions these shows on Chelsea Civic and in Today: a street, a business, a project, a topic.</p>
     <label><span data-t="wordsL">Words or phrases</span><textarea id="words" placeholder="Spencer Ave, library, snow removal"></textarea></label>
+  </section>
+
+  <section class="panel" id="s-alerts">
+    <h2 data-t="alerts">Phone alerts</h2>
+    <p class="hint" data-t="alertsHint">Pick what you want to hear about. Alerts come from this site through your browser: no app, no account, no phone number. On an iPhone, first add this site to your Home Screen (Share → Add to Home Screen) and open it from there.</p>
+    <div class="topics" id="al-topics"></div>
+    <div class="acts"><button class="btn pri" id="al-on" data-t="alOn">Turn on alerts</button><button class="btn" id="al-test" hidden data-t="alTest">Send me a test</button><button class="btn" id="al-off" hidden data-t="alOff">Turn off</button><span class="hint" id="al-msg" aria-live="polite"></span></div>
   </section>
 
   <section class="panel" id="s-countries">

@@ -4,3 +4,4 @@ simulator/tools/input/
 simulator/tools/towns_built.json
 simulator/tools/net_gb.json
 __pycache__/
+smoke-shots/

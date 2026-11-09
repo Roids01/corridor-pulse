@@ -18,6 +18,10 @@ export const PAGES = [
   { id: "calendar", name: "City calendar", url: CITY + "/calendar.php", meetings: true },
   { id: "council", name: "City Council", url: CITY + "/city-council", meetings: true },
   { id: "council-old", name: "City Council (older page)", url: "https://chelseama.gov/government/city_council/", meetings: true },
+  // where agendas and minutes are listed (these addresses are guesses; a page that doesn't answer is skipped quietly).
+  // Set CIVIC_MINUTES_URL in Netlify to the city's "Agendas & Minutes" page if neither works.
+  { id: "docs", name: "Agendas and minutes", url: CITY + "/agendas_minutes", optional: true },
+  { id: "docs-old", name: "Agendas and minutes (older page)", url: "https://chelseama.gov/government/agendas___minutes/index.php", optional: true },
   { id: "news", name: "City news", url: CITY + "/news.php" },
   { id: "budget", name: "Budget", url: CITY + "/budget" }
 ];
@@ -145,11 +149,15 @@ export function agendaDate(t) {
   m = /\b(\d{1,2})[-_.](\d{1,2})[-_.](20\d\d|\d\d)\b/.exec(s); if (m) return `${m[3].length === 2 ? "20" + m[3] : m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}`;
   return null;
 }
-export function findAgendas(html, base = CITY) {
+export const findAgendas = (html, base = CITY) => findDocs(html, base, "agenda");
+export const findMinutes = (html, base = CITY) => findDocs(html, base, "minutes");
+export function findDocs(html, base = CITY, kind = "agenda") {
   const out = [], seen = new Set(), re = /<a\b[^>]*href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi; let m;
   while ((m = re.exec(String(html || "")))) {
     const href = m[1].replace(/&amp;/g, "&"), text = htmlToText(m[2]).replace(/\n/g, " ").trim();
-    if (!/agenda/i.test(href + " " + text) || /minutes/i.test(text) || !/\.pdf\b|AgendaCenter|Document_Center/i.test(href)) continue;
+    const isMin = /minutes|\/\d{2}m\d{1,3}\.pdf/i.test(href + " " + text);
+    if (kind === "agenda" ? (!/agenda/i.test(href + " " + text) || isMin) : !isMin) continue;
+    if (!/\.pdf\b|AgendaCenter|Document_Center/i.test(href)) continue;
     let url; try { url = new URL(href, base).toString(); } catch (e) { continue; }
     if (seen.has(url)) continue; seen.add(url);
     const title = (text && text.length > 3 && !/^(view|download|agenda|pdf)$/i.test(text) ? text : decodeURIComponent(url.split("/").pop().replace(/\.pdf.*$/i, "").replace(/[_+]/g, " "))).slice(0, 140);
@@ -159,18 +167,39 @@ export function findAgendas(html, base = CITY) {
 }
 // A plain-language summary of one agenda, in English and Spanish, from Claude reading the PDF itself.
 export const AGENDA_PROMPT = "This is a public meeting agenda from the City of Chelsea, Massachusetts. For residents who will never read the agenda, list the items that matter most to people who live in Chelsea, in plain words (no jargon, no item numbers), at most 6, most important first. Skip routine items such as approving minutes. Reply with JSON only: {\"en\": [\"...\"], \"es\": [\"...\"]}, where es is the same list in clear Latin American Spanish.";
-export async function summarizeAgenda(fetchFn, env, ag, model = "claude-haiku-5-5") {
-  const r = await fetchFn(ag.url, { signal: AbortSignal.timeout(15000), headers: { "User-Agent": "Mozilla/5.0 corridor-pulse/1.0", Accept: "application/pdf,*/*" } });
-  if (!r.ok) throw new Error("agenda HTTP " + r.status);
-  const buf = Buffer.from(await r.arrayBuffer()); if (buf.length > 8e6) throw new Error("agenda too large"); if (buf.slice(0, 4).toString() !== "%PDF") throw new Error("agenda is not a PDF");
-  const body = { model: env.BRIEF_MODEL || model, max_tokens: 900, messages: [{ role: "user", content: [{ type: "document", source: { type: "base64", media_type: "application/pdf", data: buf.toString("base64") } }, { type: "text", text: AGENDA_PROMPT }] }] };
-  const a = await fetchFn("https://api.anthropic.com/v1/messages", { method: "POST", signal: AbortSignal.timeout(45000), headers: { "content-type": "application/json", "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" }, body: JSON.stringify(body) });
+// Minutes: what happened, in both languages, and every recorded roll-call vote by name.
+export const MINUTES_PROMPT = "These are the minutes of a public meeting of the City of Chelsea, Massachusetts. 1) In plain words for residents, list at most 6 things that were decided or discussed, most important first. 2) List every vote recorded in the minutes. For each give the item in a few plain words, the result (passed, failed, referred, tabled or other) and, where the minutes record a roll call, the members' last names under yes, no, absent and abstain; leave a list empty when the minutes don't say. If a vote is recorded only as unanimous, put \"unanimous\" in note. Reply with JSON only: {\"date\": \"YYYY-MM-DD\", \"body\": \"the board or council\", \"en\": [\"...\"], \"es\": [\"...\"], \"votes\": [{\"item\": \"...\", \"result\": \"passed\", \"yes\": [], \"no\": [], \"absent\": [], \"abstain\": [], \"note\": \"\"}]}, where es is the en list in clear Latin American Spanish.";
+export async function summarizeDoc(fetchFn, env, doc, kind = "agenda", model = "claude-haiku-5-5", ms = 22000) {
+  const t0 = Date.now();
+  const r = await fetchFn(doc.url, { signal: AbortSignal.timeout(8000), headers: { "User-Agent": "Mozilla/5.0 corridor-pulse/1.0", Accept: "application/pdf,*/*" } });
+  if (!r.ok) throw new Error(kind + " HTTP " + r.status);
+  const buf = Buffer.from(await r.arrayBuffer()); if (buf.length > 8e6) throw new Error(kind + " too large"); if (buf.slice(0, 4).toString() !== "%PDF") throw new Error(kind + " is not a PDF");
+  const body = { model: env.BRIEF_MODEL || model, max_tokens: kind === "minutes" ? 2500 : 900, messages: [{ role: "user", content: [{ type: "document", source: { type: "base64", media_type: "application/pdf", data: buf.toString("base64") } }, { type: "text", text: kind === "minutes" ? MINUTES_PROMPT : AGENDA_PROMPT }] }] };
+  const a = await fetchFn("https://api.anthropic.com/v1/messages", { method: "POST", signal: AbortSignal.timeout(Math.max(5000, ms - (Date.now() - t0))), headers: { "content-type": "application/json", "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" }, body: JSON.stringify(body) });
   if (!a.ok) throw new Error("claude HTTP " + a.status);
   const j = await a.json(), txt = ((j.content || []).find((c) => c.type === "text") || {}).text || "";
   const o = JSON.parse(txt.slice(txt.indexOf("{"), txt.lastIndexOf("}") + 1));
-  const clean = (x) => (Array.isArray(x) ? x : []).map((v) => String(v).slice(0, 300)).filter(Boolean).slice(0, 6);
-  return { en: clean(o.en), es: clean(o.es), model: body.model };
+  const clean = (x, n = 6, len = 300) => (Array.isArray(x) ? x : []).map((v) => String(v).slice(0, len)).filter(Boolean).slice(0, n);
+  const out = { en: clean(o.en), es: clean(o.es), model: body.model };
+  if (kind === "minutes") { out.date = /^\d{4}-\d{2}-\d{2}$/.test(o.date || "") ? o.date : null; out.body = String(o.body || "").slice(0, 80);
+    out.votes = (Array.isArray(o.votes) ? o.votes : []).slice(0, 60).map((v) => ({ item: String(v.item || "").slice(0, 200), result: String(v.result || "other").toLowerCase().slice(0, 20), yes: clean(v.yes, 15, 40), no: clean(v.no, 15, 40), absent: clean(v.absent, 15, 40), abstain: clean(v.abstain, 15, 40), note: String(v.note || "").slice(0, 80) })); }
+  return out;
 }
+// Each councillor's record across the minutes summarized so far: votes cast, with the majority, against it, absent.
+const last = (n) => String(n || "").toLowerCase().replace(/^(councill?or|president|vice president|mr\.?|ms\.?|mrs\.?)\s+/i, "").trim().split(/\s+/).pop().replace(/[^a-záéíóúñü'-]/g, "");
+export function voteRecord(council, minutes) {
+  const R = (council || []).map((c) => ({ name: c.name, seat: c.seat, key: last(c.name), yes: 0, no: 0, absent: 0, abstain: 0, withMaj: 0, cast: 0, against: [] }));
+  const find = (n) => { const k = last(n); return R.find((r) => r.key === k) || null; };
+  let votes = 0, rollcalls = 0;
+  for (const m of minutes || []) for (const v of (m.sum && m.sum.votes) || []) {
+    votes++; if (!v.yes.length && !v.no.length) continue; rollcalls++;
+    const maj = v.yes.length >= v.no.length ? "yes" : "no";
+    for (const side of ["yes", "no", "absent", "abstain"]) for (const n of v[side]) { const r = find(n); if (!r) continue; r[side]++;
+      if (side === "yes" || side === "no") { r.cast++; if (side === maj) r.withMaj++; else if (r.against.length < 5) r.against.push({ item: v.item, d: m.d || (m.sum && m.sum.date), url: m.url, vote: side }); } }
+  }
+  return { votes, rollcalls, meetings: (minutes || []).filter((m) => m.sum).length, members: R.map(({ key, ...r }) => r) };
+}
+export async function summarizeAgenda(fetchFn, env, ag, model = "claude-haiku-5-5") { return summarizeDoc(fetchFn, env, ag, "agenda", model); }
 // search the stored page text for your own words: matching lines with the page they're on
 export function searchTexts(texts, words, max = 30) {
   const ws = (words || []).map((w) => String(w).trim().toLowerCase()).filter((w) => w.length >= 3).slice(0, 12); if (!ws.length) return [];
@@ -196,17 +225,18 @@ export function parsePermits(rows) {
 
 export async function collectCivic(fetchFn, prev = null, env = {}, now = Date.now()) {
   const errors = [], P = prev || {};
-  const pages = await Promise.all(PAGES.map((p) => settle(getText(fetchFn, p.url))));
+  const LIST = PAGES.concat(env.CIVIC_MINUTES_URL ? [{ id: "docs-env", name: "Agendas and minutes", url: env.CIVIC_MINUTES_URL }] : []);
+  const pages = await Promise.all(LIST.map((p) => settle(getText(fetchFn, p.url))));
   const pageState = {}, changed = [];
-  let meetings = [], zoning = [], zSeen = {}, mentions = [], mSeen = {}, agendas = [], council = [];
+  let meetings = [], zoning = [], zSeen = {}, mentions = [], mSeen = {}, agendas = [], minutes = [], council = [];
   const texts = {};
   const KW = keywordList(env);
-  PAGES.forEach((p, i) => {
+  LIST.forEach((p, i) => {
     const r = pages[i], old = (P.pages || {})[p.id];
-    if (!r.ok) { if (p.id !== "council-old") errors.push(p.name + ": " + r.err); if (old) pageState[p.id] = old; return; }
+    if (!r.ok) { if (p.id !== "council-old" && !p.optional) errors.push(p.name + ": " + r.err); if (old) pageState[p.id] = old; return; }
     const text = htmlToText(r.v); const h = hash(text);
     texts[p.id] = { name: p.name, url: p.url, text: text.slice(0, 120000) };
-    agendas = agendas.concat(findAgendas(r.v, p.url));
+    agendas = agendas.concat(findAgendas(r.v, p.url)); minutes = minutes.concat(findMinutes(r.v, p.url));
     if (p.id === "council" || (p.id === "council-old" && !council.length)) { const c = parseCouncil(text); if (c.length > council.length) council = c; }
     pageState[p.id] = { name: p.name, url: p.url, hash: h, checked: new Date(now).toISOString(), changed: old && old.hash !== h ? new Date(now).toISOString() : old ? old.changed : null, chars: text.length };
     if (old && old.hash !== h) changed.push({ id: p.id, name: p.name, url: p.url });
@@ -215,9 +245,9 @@ export async function collectCivic(fetchFn, prev = null, env = {}, now = Date.no
     const mm = findMentions(text, KW, P.mSeen || {}, now, p.url, p.name); mentions = mentions.concat(mm.items); Object.assign(mSeen, mm.seen);
   });
   // mentions: newest first, kept 30 days after first seen; pages that failed this time keep their old ones
-  for (const [k, v] of Object.entries(P.mSeen || {})) if (!mSeen[k] && now - v < 30 * 864e5 && PAGES.some((p, i) => !pages[i].ok && k.startsWith(p.name + "|"))) mSeen[k] = v;
+  for (const [k, v] of Object.entries(P.mSeen || {})) if (!mSeen[k] && now - v < 30 * 864e5 && LIST.some((p, i) => !pages[i].ok && k.startsWith(p.name + "|"))) mSeen[k] = v;
   const mk = new Set();
-  mentions = mentions.concat((P.mentions || []).filter((m) => PAGES.some((p, i) => !pages[i].ok && p.name === m.page)))
+  mentions = mentions.concat((P.mentions || []).filter((m) => LIST.some((p, i) => !pages[i].ok && p.name === m.page)))
     .filter((m) => now - Date.parse(m.first) < 30 * 864e5 && !mk.has(m.key) && mk.add(m.key)).sort((a, b) => (a.first < b.first ? 1 : -1)).slice(0, 40);
   // dedupe across pages and keep what's coming up
   const seen = new Set();
@@ -246,15 +276,9 @@ export async function collectCivic(fetchFn, prev = null, env = {}, now = Date.no
     const pr = await settle(ckanRows(fetchFn, ["approved-building-permits"], { filters: JSON.stringify({ zip: PERMIT_ZIPS }), sort: "issued_date desc", limit: "80" }));
     if (pr.ok) { const list = parsePermits(pr.v); permits = { list: list.slice(0, 40), big: list.filter((p) => p.value >= 250000).slice(0, 10) }; permitsAt = new Date(now).toISOString(); } else errors.push("boston permits: " + pr.err);
   }
-  // agendas: newest first; one new plain-language summary per run (needs ANTHROPIC_API_KEY)
-  const ak = new Set(); agendas = agendas.concat(P.agendas || []).filter((a) => !ak.has(a.url) && ak.add(a.url)).sort((a, b) => (b.d || "").localeCompare(a.d || "")).slice(0, 12);
-  const sums = { ...(P.agendaSum || {}) };
-  for (const k of Object.keys(sums)) if (!agendas.some((a) => a.url === k)) delete sums[k];
-  if (env.ANTHROPIC_API_KEY) {
-    const todo = agendas.filter((a) => !sums[a.url] && (!a.d || Date.parse(a.d) > now - 20 * 864e5)).sort((a, b) => b.council - a.council)[0];
-    if (todo) { const s = await settle(summarizeAgenda(fetchFn, env, todo)); if (s.ok) sums[todo.url] = { ...s.v, t: new Date(now).toISOString() }; else { errors.push("agenda summary: " + s.err); sums[todo.url] = { failed: true, t: new Date(now).toISOString() }; } }
-  }
-  for (const a of agendas) if (sums[a.url] && !sums[a.url].failed) a.sum = { en: sums[a.url].en, es: sums[a.url].es };
+  // agendas and minutes, newest first (their summaries are written by civic-summarize and merged in by /api/civic)
+  const dedupe = (L, old) => { const k = new Set(); return L.concat(old || []).map(({ sum, ...x }) => x).filter((a) => !k.has(a.url) && k.add(a.url)).sort((a, b) => (b.d || "").localeCompare(a.d || "")).slice(0, 16); };
+  agendas = dedupe(agendas, P.agendas); minutes = dedupe(minutes, P.minutes);
   if (!council.length && P.council) council = P.council;
-  return { texts, t: new Date(now).toISOString(), council, agendas, agendaSum: sums, keywords: KW, mentions, mSeen, zoning, zSeen, permits, permitsAt, meetings: meetings.length ? meetings : (P.meetings || []).filter((m) => m.t > now - 864e5), pages: pageState, changed, legislators, bills, osAt, openStates: !!env.OPENSTATES_API_KEY, errors };
+  return { texts, t: new Date(now).toISOString(), council, agendas, minutes, keywords: KW, mentions, mSeen, zoning, zSeen, permits, permitsAt, meetings: meetings.length ? meetings : (P.meetings || []).filter((m) => m.t > now - 864e5), pages: pageState, changed, legislators, bills, osAt, openStates: !!env.OPENSTATES_API_KEY, errors };
 }

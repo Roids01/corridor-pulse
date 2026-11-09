@@ -40,6 +40,7 @@
 .dm .formula{font-family:var(--mono);font-size:13px;background:var(--panel-2);border:1px solid var(--line);border-radius:6px;padding:10px 12px;overflow-x:auto;white-space:pre}
 .dm .cite{position:relative;font-family:var(--mono);font-size:12.5px;background:var(--panel-2);border:1px solid var(--line);border-radius:6px;padding:10px 12px;white-space:pre-wrap;word-break:break-word}
 .dm .cite button{position:absolute;top:6px;right:6px;font:600 12px var(--body);background:transparent;color:var(--cyan);border:1px solid var(--line);border-radius:4px;padding:3px 8px;cursor:pointer}
+.dm details.dict{border:1px solid var(--line);border-radius:6px;background:var(--panel);margin:6px 0;padding:6px 10px}.dm details.dict summary{cursor:pointer;font-weight:600}.dm details.dict table{margin-top:6px;font-size:13px}.dm details.dict td:first-child{font-family:var(--mono);font-size:12.5px;white-space:nowrap}
 .dm .toc2{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.dm .toc2 a{font-size:13px;color:var(--cyan);border:1px solid var(--line);border-radius:14px;padding:3px 10px;text-decoration:none}
 @media (max-width:720px){.dm .doors{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -52,7 +53,7 @@
 <main class="dm">
   <h1>Methods and data</h1>
   <p class="lede">Where every number on this site comes from, how it is worked out, what it can't tell you, and how to download and cite it. Everything here comes from public sources; nothing is official, and figures can lag their sources.</p>
-  <nav class="toc2" aria-label="On this page"><a href="#use">Ways to use it</a><a href="#data">Downloads</a><a href="#home">My Pulse methods</a><a href="#gw">Global Watch methods</a><a href="#risk">The risk score</a><a href="#cv">Chelsea Civic methods</a><a href="#sim">The simulator</a><a href="#limits">Limits</a><a href="#cite">How to cite</a></nav>
+  <nav class="toc2" aria-label="On this page"><a href="#use">Ways to use it</a><a href="#data">Downloads</a><a href="#dicts">Dictionaries</a><a href="#doi">Snapshots and DOIs</a><a href="#home">My Pulse methods</a><a href="#gw">Global Watch methods</a><a href="#risk">The risk score</a><a href="#cv">Chelsea Civic methods</a><a href="#sim">The simulator</a><a href="#limits">Limits</a><a href="#cite">How to cite</a></nav>
 
   <h2 id="use">Ways to use it</h2>
   <div class="doors">
@@ -64,6 +65,13 @@
   <h2 id="data">Downloads</h2>
   <p>Tidy tables, one row per observation, as CSV (opens in Excel) or JSON (with the source and the time it was retrieved). Links always give the latest data.</p>
   <div class="tbl"><table><thead><tr><th>Dataset</th><th>Source</th><th>Updated</th><th>Download</th></tr></thead><tbody id="ds"></tbody></table></div>
+  <h3>Data dictionaries</h3>
+  <p>Every column of every table: type, unit and meaning. Also in each JSON download and as a CSV.</p>
+  <div id="dicts"></div>
+  <h3>Monthly snapshots with a DOI</h3>
+  <p id="doi">On the 1st of each month every table above, its dictionary, a <a href="https://specs.frictionlessdata.io/data-package/">Frictionless Data Package</a> description and a README are saved as a snapshot. Each one is published on Zenodo with its own DOI, so a paper can cite the exact data it used.</p>
+  <h3>A starter notebook</h3>
+  <p>A Python notebook that loads the downloads with pandas, reads the dictionaries, and makes three first looks (the risk score by component, 120 days of risk, risk against World Bank indicators): <a href="https://github.com/Roids01/corridor-pulse/blob/main/notebooks/corridor_pulse_starter.ipynb">corridor_pulse_starter.ipynb</a>.</p>
   <h3>Live JSON endpoints</h3>
   <p style="font-family:var(--mono);font-size:13px">/api/world · /api/countries · /api/countries?iso=SDN · /api/riskhist · /api/changes · /api/civic · /api/local · /api/shipping · /api/home · /api/now · /api/status</p>
   <p class="muted" style="font-size:13.5px">These are for reading, not heavy scraping; responses are cached for one to sixty minutes. For long series, download the CSV and keep your own copy.</p>
@@ -116,18 +124,27 @@ disaster = 20 (GDACS red) · 10 (orange) · 0</div>
   const M = window.cpMeta || {};
   for (const box of document.querySelectorAll(".meth")) box.innerHTML = Object.entries(M).filter(([k]) => k.startsWith(box.dataset.pg + ":")).map(([k, s]) => `<div id="m-${esc(k.replace(":", "-"))}"><b>${esc(NAMES[k] || k)}</b><span>${s[0]} · ${esc(s[1])}</span><span>${s[2]}${s[3] ? ` <a href="/api/export?d=${s[3]}&fmt=csv">CSV</a>` : ""}</span></div>`).join("");
   fetch("/api/export").then((r) => (r.ok ? r.json() : null)).catch(() => null).then((j) => {
+    if (j && j.doi) { const d = String(j.doi).replace(/^https?:[/][/]doi[.]org[/]/, ""); document.getElementById("doi").insertAdjacentHTML("beforeend", ` All snapshots: <a href="https://doi.org/${esc(d)}">doi.org/${esc(d)}</a> (this DOI always points to the newest; each month has its own).`); window.__doi = d; cite(); }
     const D = (j && j.datasets && Object.keys(j.datasets).length && j.datasets) || { countries: { title: "Country indicators and live risk", source: "World Bank; Corridor Pulse risk score", freq: "weekly / hourly" }, risk: { title: "Country risk score with components", source: "GDELT, State Dept., IODA, GDACS", freq: "hourly" }, riskhist: { title: "Daily risk score, 120 days", source: "Corridor Pulse", freq: "daily" }, changes: { title: "What changed, last week", source: "Many, as labeled", freq: "10–60 min" }, meetings: { title: "Chelsea public meetings", source: "City of Chelsea", freq: "3 h" }, mentions: { title: "Watched words on Chelsea city pages", source: "City of Chelsea", freq: "3 h" } };
+    Promise.all(Object.keys(D).map((k) => fetch("/api/export?d=" + k + "&fmt=dict").then((r) => (r.ok ? r.json() : null)).catch(() => null))).then((L) => {
+      document.getElementById("dicts").innerHTML = L.filter((x) => x && x.columns).map((x) => `<details class="dict"><summary>${esc(x.title)} <span class="muted" style="font-weight:400;font-family:var(--mono);font-size:12px">${esc(x.dataset)} · ${x.columns.length} columns</span></summary><div class="tbl"><table><thead><tr><th>Column</th><th>Type</th><th>Unit</th><th>Meaning</th></tr></thead><tbody>${x.columns.map((c) => `<tr><td>${esc(c.name)}</td><td>${esc(c.type)}</td><td>${esc(c.unit)}</td><td>${esc(c.description)}</td></tr>`).join("")}</tbody></table></div><p style="font-size:13px"><a href="/api/export?d=${esc(x.dataset)}&fmt=dictcsv">Dictionary as CSV</a></p></details>`).join("") || '<p class="muted">Dictionaries load from the live site.</p>';
+    });
     document.getElementById("ds").innerHTML = Object.entries(D).map(([k, d]) => `<tr><td><b>${esc(d.title)}</b><br><span class="muted" style="font-family:var(--mono);font-size:12px">${k}</span></td><td>${esc(d.source)}</td><td>${esc(d.freq)}</td><td><a href="/api/export?d=${k}&fmt=csv">CSV</a> · <a href="/api/export?d=${k}&fmt=json" target="_blank" rel="noopener">JSON</a></td></tr>`).join("");
   });
+  function cite() {
   const now = new Date(), acc = now.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }), y = now.getFullYear(), iso = now.toISOString().slice(0, 10);
   const apa = `Corridor Pulse. (${y}). Corridor Pulse: Live public data for Chelsea, Boston and the world [Data set and website]. Retrieved ${acc}, from https://roidswarroom.netlify.app/`;
+  const doi = window.__doi, apa2 = doi ? apa.replace(/Retrieved .*$/, "https://doi.org/" + doi) : apa;
   const bib = `@misc{corridorpulse${y},
   title  = {Corridor Pulse: Live public data for Chelsea, Boston and the world},
-  year   = {${y}},
+  year   = {${y}},${doi ? `
+  doi    = {${doi}},` : ""}
   url    = {https://roidswarroom.netlify.app/},
   note   = {Data set and website. Accessed ${iso}}
 }`;
-  for (const [id, t] of [["apa", apa], ["bib", bib]]) { const el = document.getElementById(id); el.textContent = t; const b = document.createElement("button"); b.type = "button"; b.textContent = "Copy"; b.addEventListener("click", async () => { try { await navigator.clipboard.writeText(t); b.textContent = "Copied"; } catch (e) {} }); el.appendChild(b); }
+  for (const [id, t] of [["apa", apa2], ["bib", bib]]) { const el = document.getElementById(id); el.textContent = t; const b = document.createElement("button"); b.type = "button"; b.textContent = "Copy"; b.addEventListener("click", async () => { try { await navigator.clipboard.writeText(t); b.textContent = "Copied"; } catch (e) {} }); el.appendChild(b); }
+  }
+  cite();
 })();
 </script>
 </body>

@@ -15,3 +15,10 @@ test("datasets come out as one row per observation", () => {
   assert.equal(rowsFor("risk", B)[0].conflict_points, 40);
   assert.equal(rowsFor("nope", B), null);
 });
+
+import { DICTIONARY, DATASETS } from "./export.mjs";
+test("every column in every download is in the data dictionary", () => {
+  const B = { countries: { indicators: [{ k: "pop" }], countries: [{ iso3: "SDN", name: "Sudan", risk: "Sudan", v: {} }] }, world: { t: "x", risk: [{ country: "Sudan", score: 1, signals: [] }] }, riskhist: { d: { "2026-11-01": { Sudan: 1 } } },
+    changes: [{ t: "x", kind: "city", sev: "info", title: "t" }], civic: { meetings: [{ t: 1, title: "m", source: "s" }], mentions: [{ first: "x", kw: ["a"], page: "p", text: "t", source: "s" }] } };
+  for (const d of Object.keys(DATASETS)) { const names = new Set(DICTIONARY[d].map((c) => c.name)); for (const k of Object.keys(rowsFor(d, B)[0])) assert.ok(names.has(k), d + "." + k + " is missing from the dictionary"); }
+});

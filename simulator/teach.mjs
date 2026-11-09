@@ -13,7 +13,7 @@ export function teachPage(L, { site = false } = {}) {
   <p class="pol"><b>Policy compared:</b> ${esc(POL[l.policy] || l.policy)}, Chelsea and Boston, ${l.years} years ahead.</p>
   <p><b>Prediction prompt.</b> ${esc(l.ask)}</p>
   <div class="cols"><div><h3>Look at</h3><ul>${l.watch.map((w) => `<li>${esc(w)}</li>`).join("")}</ul></div><div><h3>Discuss</h3><ol>${l.discuss.map((w) => `<li>${esc(w)}</li>`).join("")}</ol></div></div>
-  <p class="go"><a class="btn" href="./#lesson=${l.k}">Open this lesson</a> <span class="link">Share: <code>${site ? "/simulator/" : "https://athousandhouseholds.com/"}#lesson=${l.k}</code></span></p>
+  <p class="go"><a class="btn" href="./#lesson=${l.k}" data-lesson="${l.k}">Open this lesson</a> <span class="link">Share: <code>${site ? "/simulator/" : "https://athousandhouseholds.com/"}#lesson=${l.k}</code></span></p>
 </article>`).join("\n");
   return `<!doctype html>
 <html lang="en">
@@ -41,6 +41,17 @@ h1{font:400 clamp(36px,6vw,56px)/1.05 "Instrument Serif",Georgia,serif;margin:8p
 .btn{display:inline-block;background:var(--accent);color:var(--surface);text-decoration:none;border-radius:6px;padding:7px 14px;font-weight:600}
 .link{font-size:13px;color:var(--muted);margin-left:8px}code{font:12.5px "IBM Plex Mono",monospace}
 .note{font-size:14px;color:var(--muted);max-width:70ch}
+.cls{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:0 0 22px}.cls h2{font:400 28px/1.15 "Instrument Serif",serif;margin:4px 0 6px}
+.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}button.btn{border:0;cursor:pointer;font:inherit;font-weight:600}
+#cls-code{font:600 16px "IBM Plex Mono",monospace;width:8ch;text-transform:uppercase;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.cls-or{font-size:14px;color:var(--muted);margin-left:8px}
+.code{font:600 clamp(40px,9vw,72px)/1 "IBM Plex Mono",monospace;letter-spacing:.12em;color:var(--accent);margin:8px 0}
+.join{font-size:15px}.join code{font-size:14px;background:var(--bg);padding:2px 6px;border-radius:4px}
+.tal{display:grid;gap:10px;margin-top:12px}.tal .row{display:grid;grid-template-columns:minmax(0,220px) 1fr auto;gap:12px;align-items:center;font-size:14.5px}
+.tal .bars{display:flex;height:24px;border-radius:5px;overflow:hidden;background:var(--bg);border:1px solid var(--line)}.tal .bars i{display:flex;align-items:center;justify-content:center;font:600 12px "IBM Plex Mono",monospace;color:#fff;min-width:0}
+.tal .up{background:#b5432f}.tal .same{background:#8a7d63}.tal .down{background:#1f6b52}.tal .n{font-family:"IBM Plex Mono",monospace;font-size:13px;color:var(--muted)}
+.tal .key{font-size:12.5px;color:var(--muted)}.tal a{color:var(--accent)}
+@media (max-width:700px){.tal .row{grid-template-columns:1fr}}
 .top a{color:var(--accent)}
 @media (max-width:700px){.how{grid-template-columns:1fr 1fr}.cols{grid-template-columns:1fr}}
 @media print{body{background:#fff;color:#000}.go,.top{display:none}.les{border-color:#999}}
@@ -53,9 +64,43 @@ h1{font:400 clamp(36px,6vw,56px)/1.05 "Instrument Serif",Georgia,serif;margin:8p
 <h1>Lessons: what would this policy do to Chelsea?</h1>
 <p class="lede">Eight short lessons built on a real question a city could face. Each one runs a model of Chelsea and Boston forward five years twice, without and with one policy, from the same households and the same luck, so the difference between the two futures is the policy itself.</p>
 <ol class="how"><li><b>Ask.</b> Read the question aloud.</li><li><b>Predict.</b> Everyone commits: up, same or down.</li><li><b>Run.</b> About a minute on a laptop.</li><li><b>Discuss.</b> Where did the model surprise you?</li></ol>
+<section class="cls" id="class">
+  <div class="k">Run it with a class</div>
+  <h2>Live predictions from the whole room</h2>
+  <p>Start a class to get a six-letter code. Students open a lesson with the code (or type the link), make their prediction, and it appears here instantly: no names, no accounts, one vote per device. Codes last 14 days.</p>
+  <div id="cls-box"><button class="btn" id="cls-start" type="button">Start a class</button> <span class="cls-or">or open one: <input id="cls-code" maxlength="6" placeholder="CODE" aria-label="Class code"> <button class="btn ghost" id="cls-open" type="button">Open</button></span></div>
+  <div id="cls-live" hidden></div>
+</section>
 ${cards}
 <p class="note"><b>About the model.</b> A Thousand Households is an agent-based model: about a thousand households and the businesses they work for, with rents, wages, prices and public budgets that respond to each other. It shows the direction and rough size of an effect under its assumptions; it is not a forecast. A second run with different luck checks each result, and a ✓ means both runs agree. Students can print this page; nothing in the lessons needs an account.</p>
 </main>
+<script>
+(() => {
+  const API = /(^|\.)roidswarroom\.netlify\.app$|^localhost$|^local$/.test(location.hostname) ? "" : "https://roidswarroom.netlify.app";
+  const L = ${JSON.stringify(L.map((l) => [l.k, l.title]))};
+  const $ = (s) => document.querySelector(s), esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  let code = "", timer = null;
+  const keyOf = (c) => { try { return localStorage.getItem("ath-class-key-" + c) || ""; } catch (e) { return ""; } };
+  const call = (o) => fetch(API + "/api/class" + (o ? "" : "?code=" + code), o ? { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(o) } : {}).then((r) => r.json());
+  const base = location.origin + location.pathname.replace(/teach\.html$/, "");
+  function draw(j) {
+    if (!j || j.error) { $("#cls-live").hidden = false; $("#cls-live").innerHTML = '<p class="note">' + esc((j && j.error) || "Couldn't reach the class service.") + "</p>"; return; }
+    const T = j.lessons || {}, teacher = !!keyOf(code);
+    $("#cls-live").hidden = false;
+    $("#cls-live").innerHTML = '<div class="code" aria-label="Class code">' + code + '</div><p class="join">Students open <code>' + esc(base.replace(/^https?:[/][/]/, "")) + "</code>, open a lesson, choose “In a class? Enter its code” and type this code, or follow a lesson link below. Expires " + new Date(j.expires).toLocaleDateString("en-US", { month: "long", day: "numeric" }) + '.</p><div class="tal">' +
+      L.map(([k, t]) => { const x = T[k] || { up: 0, same: 0, down: 0, n: 0 }, w = (v) => (x.n ? (100 * v) / x.n : 0);
+        return '<div class="row"><a href="./#lesson=' + k + "&class=" + code + '">' + esc(t) + '</a><div class="bars" role="img" aria-label="' + x.up + " up, " + x.same + " same, " + x.down + ' down">' + (x.n ? '<i class="up" style="width:' + w(x.up) + '%">' + (x.up || "") + '</i><i class="same" style="width:' + w(x.same) + '%">' + (x.same || "") + '</i><i class="down" style="width:' + w(x.down) + '%">' + (x.down || "") + "</i>" : "") + '</div><span class="n">' + x.n + (teacher && x.n ? ' · <a href="#" data-clear="' + k + '">reset</a>' : "") + "</span></div>"; }).join("") +
+      '</div><p class="key"><span style="color:#b5432f">■</span> go up · <span style="color:#8a7d63">■</span> about the same · <span style="color:#1f6b52">■</span> go down. Updates every few seconds.</p>';
+    for (const a of document.querySelectorAll(".go a[data-lesson]")) a.href = "./#lesson=" + a.dataset.lesson + "&class=" + code;
+  }
+  const poll = () => call().then(draw).catch(() => draw(null));
+  function open(c) { code = c; try { history.replaceState(null, "", "#class=" + c); } catch (e) {} poll(); clearInterval(timer); timer = setInterval(() => { if (!document.hidden) poll(); }, 4000); }
+  $("#cls-start").addEventListener("click", () => call({ start: true }).then((j) => { if (j.code) { try { localStorage.setItem("ath-class-key-" + j.code, j.key); } catch (e) {} open(j.code); } else draw(j); }).catch(() => draw(null)));
+  $("#cls-open").addEventListener("click", () => { const c = $("#cls-code").value.trim().toUpperCase(); if (/^[A-HJKMNP-Z2-9]{6}$/.test(c)) open(c); });
+  document.addEventListener("click", (e) => { const a = e.target.closest("[data-clear]"); if (!a) return; e.preventDefault(); call({ code, key: keyOf(code), clear: a.dataset.clear }).then(draw); });
+  const m = /#class=([A-Za-z0-9]{6})/.exec(location.hash); if (m) open(m[1].toUpperCase());
+})();
+</script>
 </body>
 </html>
 `;

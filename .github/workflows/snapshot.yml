@@ -1,0 +1,42 @@
+# Monthly citable snapshot: on the 1st of each month, every download, its data dictionary, a Frictionless Data
+# Package and a README go into snapshots/YYYY-MM/ on the `data` branch. With a ZENODO_TOKEN secret, the snapshot
+# is also published on Zenodo as a new version of one record, so each month gets its own DOI.
+name: snapshot
+on:
+  schedule:
+    - cron: "23 7 1 * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: archive
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - name: Check out the data branch
+        run: |
+          if git ls-remote --exit-code --heads origin data >/dev/null; then
+            git clone --depth 1 --branch data "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" archive
+          else
+            mkdir archive && cd archive && git init -q -b data && git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          fi
+      - name: Snapshot
+        env:
+          ZENODO_TOKEN: ${{ secrets.ZENODO_TOKEN }}
+          ZENODO_CREATOR: ${{ vars.ZENODO_CREATOR }}
+          ZENODO_SANDBOX: ${{ vars.ZENODO_SANDBOX }}
+        run: node tools/snapshot.mjs archive "${{ vars.SITE_URL || 'https://roidswarroom.netlify.app' }}"
+      - name: Commit
+        run: |
+          cd archive
+          git config user.name "corridor-pulse snapshot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && { echo "nothing new"; exit 0; }
+          git commit -q -m "Monthly snapshot $(date -u +%Y-%m)"
+          git push -q origin data
