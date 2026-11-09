@@ -10,8 +10,21 @@ export const TOPICS = {
   city: "New Chelsea meetings and agendas",
   mine: "Your streets and words on city pages",
   countries: "Countries you watch: warnings and big moves",
-  garden: "Frost and freeze nights"
+  garden: "Frost and freeze nights",
+  follow: "Items you follow at City Hall"
 };
+// "Follow an item": a phrase matches a line when most of its meaningful words are in it (so "rent stabilization
+// home-rule petition" still matches "the council voted on the rent stabilization petition").
+const STOP = new Set("a an and the of for to on in at by with from about this that order resolution item city chelsea council councillor vote voted motion petition approve approved accept".split(" "));
+export const words = (t) => [...new Set(String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/(\w)-(\w)/g, "$1$2").replace(/[^a-z0-9 ]+/g, " ").split(" ").filter((w) => w.length >= 3 && !STOP.has(w)))];
+export function followMatch(phrase, text) { const P = words(phrase); if (!P.length) return false; const T = new Set(words(text)); const hit = P.filter((w) => T.has(w) || [...T].some((x) => x.length > 4 && w.length > 4 && (x.startsWith(w.slice(0, 5)) || w.startsWith(x.slice(0, 5))))).length; return hit >= Math.max(1, Math.ceil(P.length * 0.6)); }
+// new summaries (agenda, minutes) mentioning what someone follows
+export function followEvents(doc, kind, sum, s, t) {
+  if (!(s.topics || []).includes("follow") || !(s.follows || []).length || !sum) return [];
+  const lines = [...(sum.en || []), ...((sum.votes || []).map((v) => v.item + " (" + v.result + ")"))], out = [];
+  for (const f of s.follows) { const hit = lines.find((l) => followMatch(f, l)); if (hit) out.push({ id: "follow:" + doc.url + ":" + f, t, kind: "city", sev: "info", title: (s.lang === "es" ? "Novedad sobre “" : "Update on “") + f.slice(0, 60) + "”", detail: (kind === "minutes" ? (s.lang === "es" ? "Acta: " : "Minutes: ") : (s.lang === "es" ? "Agenda: " : "Agenda: ")) + hit.slice(0, 200), link: "/civic.html#follow-card" }); }
+  return out.slice(0, 2);
+}
 export const subKey = (endpoint) => "s-" + createHash("sha256").update(String(endpoint)).digest("hex").slice(0, 32);
 const RANK = { info: 0, ok: 0, warn: 1, crit: 2 };
 const WORLD = new Set(["conflict", "advisory", "convergence", "disaster", "internet", "quake"]);
@@ -21,7 +34,7 @@ export function cleanSub(b) {
   if (!s || typeof s.endpoint !== "string" || !/^https:\/\//.test(s.endpoint) || s.endpoint.length > 1000 || !s.keys || typeof s.keys.p256dh !== "string" || typeof s.keys.auth !== "string") return null;
   const list = (x, n, len = 60) => (Array.isArray(x) ? x : []).map((v) => String(v).trim().slice(0, len)).filter((v) => v.length >= 2).slice(0, n);
   return { sub: { endpoint: s.endpoint, keys: { p256dh: s.keys.p256dh.slice(0, 200), auth: s.keys.auth.slice(0, 100) } },
-    topics: list(b.topics, 10, 20).filter((t) => TOPICS[t]), words: list(b.words, 20), streets: list(b.streets, 20), countries: list(b.countries, 30), lang: b.lang === "es" ? "es" : "en" };
+    topics: list(b.topics, 10, 20).filter((t) => TOPICS[t]), follows: list(b.follows, 20, 100), words: list(b.words, 20), streets: list(b.streets, 20), countries: list(b.countries, 30), lang: b.lang === "es" ? "es" : "en" };
 }
 // does this event go to this subscriber?
 export function matches(e, s) {
@@ -31,6 +44,7 @@ export function matches(e, s) {
   if (T.has("city") && e.kind === "city" && /^New on the calendar|agenda|^What happened/i.test(e.title)) return true;
   if (T.has("garden") && e.kind === "garden") return true;
   if (T.has("countries") && WORLD.has(e.kind) && (s.countries || []).some((c) => e.title.toLowerCase().includes(c.toLowerCase()))) return true;
+  if (T.has("follow") && e.kind === "city" && (s.follows || []).some((f) => followMatch(f, e.title + " " + (e.detail || "")))) return true;
   if (T.has("mine") && e.kind === "city") { const txt = (e.title + " " + (e.detail || "")).toLowerCase(); if ([...(s.words || []), ...(s.streets || [])].some((w) => txt.includes(w.toLowerCase()))) return true; }
   return false;
 }

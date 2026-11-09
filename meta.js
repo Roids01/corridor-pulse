@@ -40,6 +40,8 @@
     "cv:agendas-card": ["City of Chelsea website", "every 3 hours", "Meeting dates are read from the city calendar and council pages; agenda summaries are written by Claude from the agenda PDF and should be checked against it.", "meetings"],
     "cv:votes-card": ["City of Chelsea council minutes, read by Claude", "as minutes are posted", "Each roll call is matched to the council roster by name; a name that can't be placed for certain is left out. With the majority = voted the way most voting members did. Attendance comes from the roll at the start of each meeting, or from who voted.", "votes"],
     "cv:align-card": ["City of Chelsea council minutes, read by Claude", "as minutes are posted", "For each pair: the share of roll calls where both voted yes or no and voted the same way. Unanimous votes without a roll call aren't counted.", "votes"],
+    "cv:follow-card": ["City of Chelsea agendas, minutes and pages, read by the site", "as they're posted", "An item you follow matches a line when most of its meaningful words appear in it, so later wording still counts."],
+    "cv:budget-card": ["City of Chelsea budget book (read by Claude); Massachusetts DLS (levy, FY2026) and DESE (Chapter 70, FY2026)", "when a new budget book is posted", "Departments and totals are read from the PDF; per-household figures use the 13,353 households in the Census ACS."],
     "cv:mentions-card": ["City of Chelsea website", "every 3 hours", "Lines on the watched pages that contain a watched word, kept 30 days after first seen.", "mentions"]
   };
   const L = (en, es) => (ES ? es : en);

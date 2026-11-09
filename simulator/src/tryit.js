@@ -60,6 +60,7 @@ function renderLesson(){let box=$('lesson-box');const L=LES.cur;const card=$('du
   if(!box){box=document.createElement('div');box.id='lesson-box';box.className='lesson';card.insertAdjacentElement('afterbegin',box);}
   const res=DUEL.res,row=res&&res.rows.find(r=>r.m.k===L.key),done=res&&res.both;
   const actual=row?(row.small?'same':row.d>0?'up':'down'):null;
+  if(CLASS&&actual&&done&&LES.sentRes!==L.k+':'+res.id){LES.sentRes=L.k+':'+res.id;classPost({code:CLASS,lesson:L.k,result:actual,dev:DEV});}
   box.innerHTML='<div class="les-k">Lesson · '+(LESSONS.indexOf(L)+1)+' of '+LESSONS.length+'</div><h3>'+esc(L.title)+'</h3><p><b>Predict first.</b> '+esc(L.ask)+'</p>'+
     '<div class="row les-pred" role="group" aria-label="Your prediction">'+['up','same','down'].map(d=>'<button data-les-pred="'+d+'" aria-pressed="'+(LES.pred===d)+'"'+(DUEL.run||res?' disabled':'')+'>'+({up:'Go up',same:'About the same',down:'Go down'})[d]+'</button>').join('')+
     (!DUEL.run&&!res?'<button class="primary" data-les-run'+(LES.pred?'':' disabled')+'>Run both futures</button>':'')+'</div>'+

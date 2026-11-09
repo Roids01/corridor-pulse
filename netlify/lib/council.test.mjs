@@ -24,3 +24,16 @@ test("the record: attendance, votes, motions, sponsors, and who votes with whom"
   assert.equal(R.rows.filter((r) => r.member === "Todd Taylor").length, 2);
   assert.equal(R.rows.find((r) => r.member === "Leo Robinson" && r.item === "Rent petition").vote, "absent");
 });
+
+import { inferRoster } from "./council.mjs";
+test("votes carry a topic, and each member's record splits by topic", () => {
+  const minutes = [{ url: "m", d: "2026-10-06", sum: { votes: [{ item: "Rent petition", result: "passed", topic: "housing", yes: ["Taylor", "DeJesus"], no: ["Robinson"], absent: [], abstain: [] }, { item: "Snow contract", result: "passed", topic: "city services", yes: ["Robinson", "Taylor"], no: ["DeJesus"], absent: [], abstain: [] }] } }];
+  const R = councilRecord(COUNCIL, minutes), rob = R.members.find((m) => m.name === "Leo Robinson");
+  assert.deepEqual(R.topics, { housing: 1, "city services": 1 });
+  assert.equal(rob.topics.housing.majority, 0); assert.equal(rob.topics["city services"].majority, 100);
+  assert.equal(R.rows[0].topic, "housing");
+});
+test("a board's members are inferred from its minutes", () => {
+  const r = inferRoster([{ sum: { present: ["Member Jeanette Velez", "Rosemarie Carlisle"], votes: [{ yes: ["Velez", "Carlisle"], no: ["Kelly Garcia"], absent: [], abstain: [] }] } }]);
+  assert.deepEqual(r.map((x) => x.name).sort(), ["Jeanette Velez", "Kelly Garcia", "Rosemarie Carlisle"]);
+});

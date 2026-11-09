@@ -31,9 +31,26 @@
 
   // Your settings, shared by every page and kept in this browser: stops, streets, watch words, district
   window.cpPrefs = {
-    get() { try { return Object.assign({ stops: [], streets: [], words: [], district: "" }, JSON.parse(localStorage.getItem("cp-prefs") || "{}")); } catch (e) { return { stops: [], streets: [], words: [], district: "" }; } },
+    get() { try { return Object.assign({ stops: [], streets: [], words: [], district: "", follows: [] }, JSON.parse(localStorage.getItem("cp-prefs") || "{}")); } catch (e) { return { stops: [], streets: [], words: [], district: "" }; } },
     set(p) { try { localStorage.setItem("cp-prefs", JSON.stringify(p)); } catch (e) {} document.dispatchEvent(new Event("prefs:change")); }
   };
+
+  // Items you follow at City Hall (a phrase like "rent stabilization petition"), and the matching rule the server uses
+  { const STOP = new Set("a an and the of for to on in at by with from about this that order resolution item city chelsea council councillor vote voted motion petition approve approved accept".split(" "));
+    const words = (t) => [...new Set(String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/(\w)-(\w)/g, "$1$2").replace(/[^a-z0-9 ]+/g, " ").split(" ").filter((w) => w.length >= 3 && !STOP.has(w)))];
+    window.cpFollowMatch = (phrase, text) => { const P = words(phrase); if (!P.length) return false; const T = new Set(words(text)); const hit = P.filter((w) => T.has(w) || [...T].some((x) => x.length > 4 && w.length > 4 && (x.startsWith(w.slice(0, 5)) || w.startsWith(x.slice(0, 5))))).length; return hit >= Math.max(1, Math.ceil(P.length * 0.6)); };
+    // a short phrase to follow, from a long agenda line: its first five meaningful words
+    window.cpFollowKey = (t) => { const keep = String(t || "").replace(/\([^)]*\)/g, " ").split(/\s+/).filter((w) => { const k = w.toLowerCase().replace(/[^a-z0-9áéíóúñ-]/g, ""); return k.length >= 3 && !STOP.has(k); }); return keep.slice(0, 5).join(" ").replace(/[,.;:]+$/, ""); };
+    window.cpFollow = {
+      get() { return (window.cpPrefs.get().follows || []); },
+      has(f) { return this.get().some((x) => x.toLowerCase() === String(f).toLowerCase()); },
+      toggle(f) { f = String(f).trim().slice(0, 100); const p = window.cpPrefs.get(), L = p.follows || [], i = L.findIndex((x) => x.toLowerCase() === f.toLowerCase()); if (i >= 0) L.splice(i, 1); else L.unshift(f); p.follows = L.slice(0, 20); window.cpPrefs.set(p); return i < 0; }
+    };
+    // any element with data-follow="phrase" is a follow button
+    const label = (on) => (LANG === "es" ? (on ? "★ Siguiendo" : "☆ Seguir") : (on ? "★ Following" : "☆ Follow"));
+    const paint = () => document.querySelectorAll("[data-follow]").forEach((b) => { const on = window.cpFollow.has(b.dataset.follow); b.textContent = label(on); b.setAttribute("aria-pressed", on); b.classList.add("follow-btn"); });
+    document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("[data-follow]"); if (!b) return; e.preventDefault(); e.stopPropagation(); window.cpFollow.toggle(b.dataset.follow); paint(); document.dispatchEvent(new Event("follow:change")); });
+    window.cpPaintFollows = paint; new MutationObserver(() => { clearTimeout(window.__fpt); window.__fpt = setTimeout(paint, 50); }).observe(document.documentElement, { childList: true, subtree: true }); }
 
   // Private usage counts: which page, which panels get looked at. No cookies, no IDs, no addresses; one
   // anonymous count per page view and per panel seen, so the site can drop what nobody uses.

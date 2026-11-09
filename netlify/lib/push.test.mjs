@@ -29,3 +29,13 @@ test("new lines on city pages become your own alerts", () => {
 test("fanout does nothing without keys", async () => {
   assert.deepEqual(await fanout({}, [{ kind: "snow" }], {}), { sent: 0 });
 });
+
+import { followMatch, followEvents } from "./push.mjs";
+test("following an item matches later mentions in different words, and new summaries alert followers", () => {
+  assert.ok(followMatch("Rent stabilization home-rule petition", "The council voted 7 to 4 to send the rent stabilization petition to the State House"));
+  assert.ok(!followMatch("Rent stabilization home-rule petition", "Snow removal contract approved"));
+  const s = { topics: ["follow"], follows: ["Broadway rezoning"], lang: "en" };
+  const e = followEvents({ url: "u" }, "minutes", { en: ["Held a hearing on rezoning parts of Broadway for housing"], votes: [] }, s, "t");
+  assert.equal(e.length, 1); assert.match(e[0].title, /Broadway rezoning/);
+  assert.equal(followEvents({ url: "u" }, "minutes", { en: ["x"] }, { topics: ["safety"], follows: ["x"] }, "t").length, 0);
+});

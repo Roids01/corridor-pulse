@@ -12,7 +12,7 @@
     words: "Palabras a vigilar", wordsHint: "Todo lo que en las páginas de la ciudad de Chelsea mencione estas palabras aparece en Chelsea Cívico y en Hoy: una calle, un negocio, un proyecto, un tema.", wordsL: "Palabras o frases",
     countries: "Países que sigo", countriesHint: "Marca países con la estrella en la", countriesLink: "página de Países",
     look: "Idioma y apariencia", dark: "Oscuro", light: "Claro", count: "Contar mis visitas de forma anónima (sin cookies ni identificadores; muestra qué secciones se usan)",
-    mSimple: "Sencilla: lo esencial", mStandard: "Estándar: todo", mPro: "Pro: más compacta, con fuentes y descargas", alerts: "Alertas al teléfono", alertsHint: "Elige de qué quieres enterarte. Las alertas llegan desde este sitio a través de tu navegador: sin aplicación, sin cuenta, sin número de teléfono. En un iPhone, primero añade este sitio a tu pantalla de inicio (Compartir → Agregar a inicio) y ábrelo desde allí.", alOn: "Activar alertas", alTest: "Enviarme una prueba", alOff: "Desactivar", move: "Pasar a otro dispositivo", moveHint: "Copia este código y pégalo aquí en tu teléfono u otra computadora.", copy: "Copiar mi código", paste: "Pegar un código"
+    mSimple: "Sencilla: lo esencial", mStandard: "Estándar: todo", mPro: "Pro: más compacta, con fuentes y descargas", follows: "Asuntos que sigo en la Alcaldía", followsHint: "Temas que quieres seguir en agendas, actas y votaciones. Aparecen en Chelsea Cívico y en Hoy, y en las alertas si “Asuntos que sigo” está activado.", followAdd: "Seguir", alerts: "Alertas al teléfono", alertsHint: "Elige de qué quieres enterarte. Las alertas llegan desde este sitio a través de tu navegador: sin aplicación, sin cuenta, sin número de teléfono. En un iPhone, primero añade este sitio a tu pantalla de inicio (Compartir → Agregar a inicio) y ábrelo desde allí.", alOn: "Activar alertas", alTest: "Enviarme una prueba", alOff: "Desactivar", move: "Pasar a otro dispositivo", moveHint: "Copia este código y pégalo aquí en tu teléfono u otra computadora.", copy: "Copiar mi código", paste: "Pegar un código"
   };
   if (ES) document.querySelectorAll("[data-t]").forEach((e) => { const v = T[e.dataset.t]; if (v) e.textContent = v; });
   const L = (en, es) => (ES ? es : en);
@@ -64,6 +64,15 @@
   for (const [id, k] of [["#streets", "streets"], ["#words", "words"]]) $(id).addEventListener("change", () => { const p = P.get(); p[k] = list($(id).value); P.set(p); $(id).value = p[k].join(", "); saved(); });
   $("#district").addEventListener("change", () => { const p = P.get(); p.district = $("#district").value; P.set(p); saved(); });
 
+  /* ---------- items you follow at City Hall ---------- */
+  function drawFollows() {
+    const el = $("#follow-list"); if (!el) return; const F = P.get().follows || [];
+    el.innerHTML = F.length ? F.map((f) => `<span class="chip2">${esc(f)}<button data-rm-follow="${esc(f)}" aria-label="${L("Stop following", "Dejar de seguir")} ${esc(f)}">✕</button></span>`).join("") : `<span class="muted">${L("Nothing yet. Tap ☆ Follow on Chelsea Civic, or add a phrase below.", "Nada todavía. Toca ☆ Seguir en Chelsea Cívico o añade una frase abajo.")}</span>`;
+  }
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-rm-follow]"); if (b && window.cpFollow) { window.cpFollow.toggle(b.dataset.rmFollow); drawFollows(); saved(); } });
+  $("#follow-add") && $("#follow-add").addEventListener("click", () => { const v = $("#follow-new").value.trim(); if (v.length >= 3 && window.cpFollow && !window.cpFollow.has(v)) { window.cpFollow.toggle(v); $("#follow-new").value = ""; drawFollows(); saved(); } });
+  drawFollows();
+
   /* ---------- countries ---------- */
   function drawWatch() {
     const W = window.cpWatch ? window.cpWatch.get() : [];
@@ -98,14 +107,14 @@
   });
 
   /* ---------- phone alerts (Web Push) ---------- */
-  const TOP = { safety: L("Snow emergencies, weather warnings, flood tides", "Emergencias de nieve, avisos del tiempo, mareas altas"), transit: L("MBTA suspensions and big delays", "Suspensiones y grandes retrasos del MBTA"), city: L("New Chelsea meetings and agendas", "Nuevas reuniones y agendas de Chelsea"), mine: L("My streets and words on city pages", "Mis calles y palabras en las páginas de la ciudad"), countries: L("Countries I watch", "Países que sigo"), garden: L("Frost and freeze nights", "Noches de helada") };
+  const TOP = { safety: L("Snow emergencies, weather warnings, flood tides", "Emergencias de nieve, avisos del tiempo, mareas altas"), transit: L("MBTA suspensions and big delays", "Suspensiones y grandes retrasos del MBTA"), city: L("New Chelsea meetings and agendas", "Nuevas reuniones y agendas de Chelsea"), mine: L("My streets and words on city pages", "Mis calles y palabras en las páginas de la ciudad"), countries: L("Countries I watch", "Países que sigo"), follow: L("Items I follow at City Hall", "Asuntos que sigo en la Alcaldía"), garden: L("Frost and freeze nights", "Noches de helada") };
   const ok = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
-  const pp = P.get(), on = new Set(pp.alerts || ["safety", "city", "mine"]);
+  const pp = P.get(), on = new Set(pp.alerts || ["safety", "city", "mine", "follow"]);
   $("#al-topics").innerHTML = Object.entries(TOP).map(([k, t]) => `<label><input type="checkbox" value="${k}"${on.has(k) ? " checked" : ""}> <span>${t}</span></label>`).join("");
   const msg = (t) => ($("#al-msg").textContent = t);
   const b64 = (s) => { const p = "=".repeat((4 - (s.length % 4)) % 4), r = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from([...r].map((c) => c.charCodeAt(0))); };
   const topics = () => [...document.querySelectorAll("#al-topics input:checked")].map((i) => i.value);
-  const body = (sub) => { const p = P.get(); return { sub: sub.toJSON(), topics: topics(), words: p.words, streets: p.streets, countries: window.cpWatch ? window.cpWatch.get() : [], lang: ES ? "es" : "en" }; };
+  const body = (sub) => { const p = P.get(); return { sub: sub.toJSON(), topics: topics(), follows: p.follows || [], words: p.words, streets: p.streets, countries: window.cpWatch ? window.cpWatch.get() : [], lang: ES ? "es" : "en" }; };
   const post = (o) => fetch("/api/push", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(o) }).then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "HTTP " + r.status); return j; });
   const current = async () => { if (!ok) return null; const reg = await navigator.serviceWorker.ready; return reg.pushManager.getSubscription(); };
   const show = (sub) => { $("#al-on").textContent = sub ? L("Save my choices", "Guardar mis opciones") : L("Turn on alerts", "Activar alertas"); $("#al-test").hidden = $("#al-off").hidden = !sub; };
