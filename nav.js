@@ -49,7 +49,8 @@
     };
     // any element with data-follow="phrase" is a follow button
     const label = (on) => (LANG === "es" ? (on ? "★ Siguiendo" : "☆ Seguir") : (on ? "★ Following" : "☆ Follow"));
-    const paint = () => document.querySelectorAll("[data-follow]").forEach((b) => { const on = window.cpFollow.has(b.dataset.follow); b.textContent = label(on); b.setAttribute("aria-pressed", on); b.classList.add("follow-btn"); });
+    // (only touch a button when it changes: writing the same text again is a mutation, which would wake the observer below forever)
+    const paint = () => document.querySelectorAll("[data-follow]").forEach((b) => { const on = window.cpFollow.has(b.dataset.follow), t = label(on); if (b.textContent !== t) b.textContent = t; if (b.getAttribute("aria-pressed") !== String(on)) b.setAttribute("aria-pressed", on); if (!b.classList.contains("follow-btn")) b.classList.add("follow-btn"); });
     document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("[data-follow]"); if (!b) return; e.preventDefault(); e.stopPropagation(); window.cpFollow.toggle(b.dataset.follow); paint(); document.dispatchEvent(new Event("follow:change")); });
     window.cpPaintFollows = paint; new MutationObserver(() => { clearTimeout(window.__fpt); window.__fpt = setTimeout(paint, 50); }).observe(document.documentElement, { childList: true, subtree: true }); }
 
@@ -267,4 +268,30 @@
   });
   // a hint in the footer
   if (foot && !foot.querySelector(".foot-keys")) { const d = document.createElement("div"); d.className = "foot-keys"; d.innerHTML = 'Press <kbd>?</kbd> for keyboard shortcuts · <a href="?wall">Wall mode</a> for a TV or Raspberry Pi'; foot.appendChild(d); }
+  // read aloud: any button with data-speak="<selector>" reads that element (or data-say text) in the page's language
+  (() => {
+    const SS = window.speechSynthesis, PL = () => document.documentElement.dataset.lang || LANG; window.cpCanSpeak = !!SS;
+    let on = null;
+    const stop = () => { try { SS.cancel(); } catch (e) {} if (on) { on.setAttribute("aria-pressed", "false"); on.classList.remove("on"); } on = null; };
+    window.cpSpeak = (text, lang, btn) => {
+      if (!SS) return; stop(); const lg = lang === "es" ? "es" : "en", vs = SS.getVoices(), v = vs.find((x) => x.lang && x.lang.toLowerCase().startsWith(lg === "es" ? "es-us" : "en-us")) || vs.find((x) => x.lang && x.lang.toLowerCase().startsWith(lg));
+      // long text in one utterance cuts off in some browsers, so queue it a sentence or two at a time
+      const parts = String(text).replace(/\s+/g, " ").replace(/[↗☆★✉📅🔊]/gu, "").match(/[^.!?;:]+[.!?;:]*\s*/g) || [];
+      const chunks = []; for (const p of parts) { if (chunks.length && (chunks[chunks.length - 1] + p).length < 220) chunks[chunks.length - 1] += p; else chunks.push(p); }
+      if (btn) { on = btn; btn.setAttribute("aria-pressed", "true"); btn.classList.add("on"); }
+      chunks.forEach((c, i) => { const u = new SpeechSynthesisUtterance(c.trim()); u.lang = lg === "es" ? "es-US" : "en-US"; if (v) u.voice = v; u.rate = 0.97; if (i === chunks.length - 1) u.onend = () => { if (on === btn) stop(); }; SS.speak(u); });
+    };
+    window.cpSpeakBtn = (sel, label) => (SS ? `<button type="button" class="spk" data-speak="${sel}" aria-pressed="false" title="${PL() === "es" ? "Escuchar" : "Listen"}">🔊 ${label || (PL() === "es" ? "Escuchar" : "Listen")}</button>` : "");
+    document.addEventListener("click", (e) => {
+      const b = e.target.closest && e.target.closest("[data-speak]"); if (!b || !SS) return; e.preventDefault();
+      if (on === b) { stop(); return; }
+      const tgt = b.dataset.say ? null : b.dataset.speak ? (b.dataset.speak.startsWith("^") ? b.closest(b.dataset.speak.slice(1)) : document.querySelector(b.dataset.speak)) : null;
+      let txt = b.dataset.say || "";
+      if (!txt && tgt) { const c = tgt.cloneNode(true); c.querySelectorAll("button, .spk, .tryit, [data-follow], script, style, svg, .gl-pop, .noread").forEach((y) => y.remove());
+        c.querySelectorAll("li, p, h1, h2, h3, h4, tr, dt, dd").forEach((y) => { if (!/[.!?:]\s*$/.test(y.textContent)) y.appendChild(document.createTextNode(". ")); else y.appendChild(document.createTextNode(" ")); });
+        txt = c.textContent; }
+      if (txt.trim()) window.cpSpeak(txt, b.dataset.lang || document.documentElement.dataset.lang || LANG, b);
+    });
+    if (SS) { try { SS.getVoices(); SS.onvoiceschanged = () => {}; } catch (e) {} window.addEventListener("pagehide", stop); }
+  })();
 })();
