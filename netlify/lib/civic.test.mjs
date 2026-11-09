@@ -36,7 +36,7 @@ test("collectCivic notices a changed page and skips Open States without a key", 
   assert.equal(a.openStates, false);
   body = "<p>City Council Meeting - Monday, November 17, 2026 7:30 PM</p>";
   const b = await collectCivic(fake, a, {}, NOW);
-  assert.equal(b.changed.length, 5);
+  assert.equal(b.changed.length, 7); // every watched page, including the two agendas-and-minutes pages
   assert.ok(b.pages.council.changed);
   assert.notEqual(hash("a"), hash("b"));
 });
@@ -97,4 +97,27 @@ test("an agenda summary comes back in English and Spanish", async () => {
     : { ok: true, json: async () => ({ content: [{ type: "text", text: 'Here: {"en":["A vote on rent"],"es":["Una votación sobre el alquiler"]}' }] }) };
   const s = await summarizeAgenda(fake, { ANTHROPIC_API_KEY: "k" }, { url: "https://x/a.pdf" });
   assert.deepEqual(s.es, ["Una votación sobre el alquiler"]);
+});
+
+import { findMinutes, voteRecord, summarizeDoc } from "./civic.mjs";
+test("minutes links are found apart from agendas", () => {
+  const html = '<a href="/Document_Center/Agendas%20&%20Minutes/City%20Council/2026/Minutes/26m20.pdf">October 20, 2026</a><a href="/x/CC%20Agenda%2011-17-2026.pdf">City Council Agenda</a><a href="/y/minutes-zba-2026-10-01.pdf">ZBA Minutes</a>';
+  const m = findMinutes(html, "https://www.chelseama.gov/");
+  assert.equal(m.length, 2); assert.equal(m.find((x) => x.council).d, "2026-10-20");
+  assert.equal(findAgendas(html).length, 1);
+});
+test("voting record: votes with the majority, against it, and absences, matched by last name", () => {
+  const council = [{ seat: "1", name: "Todd Taylor" }, { seat: "3", name: "Norieliz DeJesus" }, { seat: "at-large", name: "Leo Robinson" }];
+  const minutes = [{ url: "u1", d: "2026-10-20", sum: { votes: [{ item: "Rent petition", result: "passed", yes: ["Councillor Taylor", "Robinson"], no: ["DeJesus"], absent: [], abstain: [] }, { item: "Sewer loan", result: "passed", yes: [], no: [], absent: [], abstain: [], note: "unanimous" }] } },
+    { url: "u2", d: "2026-11-02", sum: { votes: [{ item: "Parking rules", result: "failed", yes: ["Taylor"], no: ["DeJesus", "Robinson"], absent: [], abstain: [] }] } }];
+  const R = voteRecord(council, minutes), T = R.members.find((m) => m.seat === "1"), D = R.members.find((m) => m.seat === "3");
+  assert.equal(R.votes, 3); assert.equal(R.rollcalls, 2); assert.equal(R.meetings, 2);
+  assert.equal(T.cast, 2); assert.equal(T.withMaj, 1); assert.equal(T.against[0].item, "Parking rules");
+  assert.equal(D.withMaj, 1); assert.equal(D.no, 2);
+});
+test("minutes summary returns votes by name", async () => {
+  const fake = async (url) => url.endsWith(".pdf") ? { ok: true, arrayBuffer: async () => new TextEncoder().encode("%PDF-1.4").buffer }
+    : { ok: true, json: async () => ({ content: [{ type: "text", text: '{"date":"2026-10-20","body":"City Council","en":["Passed the rent petition"],"es":["Aprobó la petición"],"votes":[{"item":"Rent petition","result":"Passed","yes":["Taylor"],"no":["DeJesus"],"absent":[],"abstain":[]}]}' }] }) };
+  const s = await summarizeDoc(fake, { ANTHROPIC_API_KEY: "k" }, { url: "https://x/m.pdf" }, "minutes");
+  assert.equal(s.date, "2026-10-20"); assert.equal(s.votes[0].result, "passed"); assert.deepEqual(s.votes[0].no, ["DeJesus"]);
 });

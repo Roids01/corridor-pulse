@@ -1,0 +1,40 @@
+# Checks every pull request and every push to main: the unit tests, the simulator tests, and a real browser opening
+# every page at desktop and phone size with recorded data (tools/smoke.mjs). Screenshots are attached to each run.
+name: checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - name: Unit tests
+        run: node --test netlify/lib/*.test.mjs
+      - name: Simulator tests
+        run: node --test simulator/tests/*.test.cjs
+      - name: Simulator build is up to date
+        run: |
+          node simulator/build.mjs
+          git diff --stat --exit-code -- simulator/index.html game/index.html simulator/teach.html game/teach.html || { echo "::error::Run node simulator/build.mjs and commit the result"; exit 1; }
+      - name: Install a browser
+        run: npm install --no-save --no-audit --no-fund playwright@1.49.1 && npx playwright install --with-deps chromium
+      - name: Page checks
+        run: node tools/smoke.mjs
+      - name: Screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: page-screenshots
+          path: smoke-shots/
+          retention-days: 14

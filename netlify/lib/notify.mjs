@@ -40,4 +40,6 @@ export async function recordChanges(store, key, events, fetchFn = fetch) {
   if (!events || !events.length) return;
   await store.setJSON(key, appendChanges(await store.get(key, { type: "json" }), events));
   await sendAlerts(fetchFn, events);
+  // and to everyone who turned on phone alerts in Settings, by their own topics
+  if (process.env.VAPID_PUBLIC_KEY) { try { const [{ getStore }, { fanout }] = await Promise.all([import("@netlify/blobs"), import("./push.mjs")]); const r = await fanout(getStore("push"), events, process.env, null, SITE); if (r.sent || r.gone) console.log("push", key, r); } catch (e) { console.log("push:", e.message); } }
 }

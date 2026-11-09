@@ -2,6 +2,15 @@
 
 A live command center for the Chelsea to Brigham Circle corridor, plus a global watch. Every panel pulls its own public source straight from the browser and refreshes on a timer, so there's no server to run.
 
+## Checks, alerts for everyone, council votes, class codes, citable data
+
+- **Page checks.** `.github/workflows/checks.yml` runs on every pull request and every push to main. It runs the unit tests and the simulator tests, confirms the simulator build is committed, and runs `tools/smoke.mjs`. That script opens every page at desktop and phone size in a real browser, with recorded data from `tests/fixtures/` standing in for the APIs and live feeds cut off. A page fails on a script error, on being wider than the screen, or if its main content never fills in. Screenshots are attached to each run. To run it locally: `npx playwright install chromium && node tools/smoke.mjs`.
+- **Feed-failure alerts.** A source that fails three runs in a row, for at least two hours, sends one alert to ntfy or Telegram, and another when it recovers. Before, it took 12 hours. `netlify/functions/watchdog.mjs` checks every 30 minutes that each collector is still running on schedule and alerts if one has stopped.
+- **Phone alerts for anyone** (Web Push; no app or account). In Settings, people choose topics: safety (snow emergencies, weather warnings, flood tides), the T, new meetings and agendas, their own streets and words appearing on city pages, the countries they watch, or frost. Alerts go out as the collectors find changes. To set it up, run `npx web-push generate-vapid-keys` once and add `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` in Netlify (`VAPID_SUBJECT`, a `mailto:` or https address, is optional). On iPhone, the site must be added to the Home Screen first.
+- **What happened and how the council voted.** `netlify/functions/civic-summarize.mjs` runs every 20 minutes. Each run takes the newest agenda or minutes without a summary and has Claude read the PDF. For minutes, it writes what was decided in English and Spanish and lists every recorded vote with names. Chelsea Civic shows "What happened" and "How the council voted": each councillor's roll-call votes, how often they voted with the majority, the items where they didn't, and absences. Votes recorded only as unanimous aren't counted by name. The site looks for an agendas-and-minutes page at two likely addresses; if the minutes never appear, set `CIVIC_MINUTES_URL` to the city's "Agendas & Minutes" page.
+- **Class codes.** On `/lessons`, a teacher presses **Start a class** and gets a six-letter code. Students join through a lesson link or the "In a class? Enter its code" box, and their predictions (up, about the same, down) appear live on the teacher's screen. There are no names, one vote per device, and codes last 14 days (`/api/class`). This also works from athousandhouseholds.com.
+- **Citable data.** Every download has a data dictionary (`/api/export?d=…&fmt=dict` or `fmt=dictcsv`; also inside each JSON download), shown on `/data.html`. On the 1st of each month, `.github/workflows/snapshot.yml` saves every table, its dictionary, a Frictionless `datapackage.json` and a README to `snapshots/YYYY-MM/` on the `data` branch. If the repo has a `ZENODO_TOKEN` secret (zenodo.org → Applications → Personal access token, scopes `deposit:write` and `deposit:actions`), the snapshot is also published on Zenodo as a new version of one record, so each month gets a DOI. Set the record's concept DOI in Netlify as `ZENODO_CONCEPT_DOI` and the Methods page and its citations will show it. The `ZENODO_CREATOR` repository variable sets the author name. `CITATION.cff` gives the repo a "Cite this repository" button, and `notebooks/corridor_pulse_starter.ipynb` loads the data with pandas.
+
 ## Three parts, three front doors
 
 - **My Pulse** (`/`): your own dashboard. It opens with **Today**, the three things that matter right now in plain words (snow emergencies, weather warnings, the T, a slow commute, frost, a meeting or agenda this week, zoning near your streets, your watch words, a watched country rising), then live departures from your stops, and how fresh each feed is. Global Watch, Countries and At a glance sit under it.
@@ -261,7 +270,10 @@ The `pi/` folder turns a Raspberry Pi into two things (full steps in `pi/README.
 | `OPENSKY_CLIENT_ID`, `OPENSKY_CLIENT_SECRET` | More reliable plane data (optional) |
 | `MBTA_API_KEY` | Higher MBTA rate limits for the door-to-door timer (recommended) |
 | `CIVIC_KEYWORDS` | Extra words to watch for on the city's pages, comma-separated |
-| `ANTHROPIC_API_KEY` | Also writes the plain-language agenda summaries (English and Spanish) |
+| `ANTHROPIC_API_KEY` | Also writes the plain-language agenda and minutes summaries (English and Spanish) and the council voting record |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Phone alerts for anyone (make them with `npx web-push generate-vapid-keys`) |
+| `CIVIC_MINUTES_URL` | The city's Agendas & Minutes page, if the built-in guesses don't find minutes |
+| `ZENODO_CONCEPT_DOI` | The DOI of the monthly snapshots, shown on the Methods page |
 
 ## Development
 

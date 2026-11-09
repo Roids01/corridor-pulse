@@ -81,6 +81,10 @@ html[data-lang="es"] [data-only="en"],html:not([data-lang="es"]) [data-only="es"
 .zn .try{display:inline-block;margin-left:6px;font:600 11px var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--bg);background:var(--amber);border-radius:3px;padding:1px 6px;text-decoration:none}
 .zn .try:hover{background:var(--cyan)}
 .ag-sum{margin:6px 0 0;padding-left:0}.cg .ag-sum li{font-size:14.5px;margin:4px 0}
+.vt{width:100%;border-collapse:collapse;font-size:13.5px}.vt th,.vt td{text-align:left;padding:5px 6px 5px 0;border-bottom:1px solid var(--line);vertical-align:top}.vt thead th{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:500}.vt td.n{text-align:right;font-family:var(--mono)}.vt tr.me td{color:var(--amber)}
+.vt .vbar{display:inline-block;width:46px;height:6px;background:var(--panel-2);border-radius:3px;vertical-align:middle;margin-left:4px;overflow:hidden}.vt .vbar i{display:block;height:100%;background:var(--cyan)}
+.vt details summary{cursor:pointer;color:var(--muted);font-size:12.5px}.vt details li{font-size:12.5px}
+.vlist{margin:6px 0 0;padding:0;list-style:none}.cg .vlist li{font-size:13px;margin:3px 0;padding-left:0}.cg .vlist li::before{display:none}.vlist .res{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;margin-right:6px}.vlist .res.passed{color:var(--ok)}.vlist .res.failed{color:var(--crit)}
 .dist{display:grid;gap:6px}.dist .me{border:1px solid var(--amber);border-radius:6px;padding:8px 10px}.dist .me b{font-size:17px}.dist .al{font-size:13.5px;color:var(--muted)}
 .rp{display:grid;gap:8px}.rp .big{font-size:22px;font-family:var(--mono);color:var(--ink);text-decoration:none}.rp .acts2{display:flex;flex-wrap:wrap;gap:8px}.rp .acts2 a{border:1px solid var(--cyan);border-radius:5px;padding:6px 12px;color:var(--cyan);text-decoration:none;font-size:14px}
 .lv-note{grid-column:1/-1;font-size:13px;color:var(--muted);margin:0}
@@ -190,6 +194,14 @@ html[data-lang="es"] [data-only="en"],html:not([data-lang="es"]) [data-only="es"
   <div class="lv-card" id="agendas-card">
     <h2 class="lv-h"><span data-t="agendas">Agendas in plain language</span> <span class="lv-src" id="ag-src"></span></h2>
     <ul class="zn" id="agendas"><li class="muted" data-t="loading">Loading…</li></ul>
+  </div>
+  <div class="lv-card" id="minutes-card">
+    <h2 class="lv-h"><span data-t="minutes">What happened</span> <span class="lv-src" id="mi-src"></span></h2>
+    <ul class="zn" id="minutes"><li class="muted" data-t="loading">Loading…</li></ul>
+  </div>
+  <div class="lv-card" id="votes-card">
+    <h2 class="lv-h"><span data-t="votes">How the council voted</span> <span class="lv-src" id="vo-src"></span></h2>
+    <div id="votes"><p class="muted" data-t="loading">Loading…</p></div>
   </div>
   <div class="lv-card" id="district-card">
     <h2 class="lv-h"><span data-t="district">Who represents you</span> <span class="lv-src"><a href="/settings.html#s-place" data-t="setDistrict">set your district</a></span></h2>

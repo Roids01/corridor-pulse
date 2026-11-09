@@ -1,7 +1,7 @@
 // Corridor Pulse offline support. Everything is fetched fresh when there's a connection; the last good copy
 // of each page, script and data answer is kept for when there isn't.
 // Bump VERSION when the list of pages changes.
-const VERSION = "cp-v5";
+const VERSION = "cp-v7";
 const SHELL = ["/", "/index.html", "/now.html", "/shipping.html", "/civic.html", "/status.html", "/countries.html", "/countries.js", "/countries.css", "/styles.css", "/shipping.css", "/nav.js", "/config.js", "/app.js", "/corridor.js", "/home.js", "/sky.js", "/today.js", "/civic.js", "/settings.html", "/settings.js", "/meta.js", "/data.html", "/shipping.js", "/manifest.webmanifest", "/icon-192.png", "/data/countries-110m.json"];
 const NO_CACHE = ["/api/ingest", "/api/telegram", "/api/acled", "/api/hit", "/api/export"];
 
@@ -19,4 +19,15 @@ self.addEventListener("fetch", (e) => {
   // pages and assets: fresh when online, the saved copy when offline
   e.respondWith(fetch(req).then((r) => { if (r.ok && r.type === "basic") { const c = r.clone(); caches.open(VERSION).then((x) => x.put(req, c)); } return r; })
     .catch(() => caches.match(req, { ignoreSearch: req.mode === "navigate" }).then((m) => m || (req.mode === "navigate" ? caches.match("/now.html") : Response.error()))));
+});
+
+// Phone alerts (Web Push): show what the server sends; a tap opens the page it points to.
+self.addEventListener("push", (e) => {
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch (err) { d = { title: e.data ? e.data.text() : "Corridor Pulse" }; }
+  e.waitUntil(self.registration.showNotification(d.title || "Corridor Pulse", { body: d.body || "", tag: d.tag || undefined, icon: "/icon-192.png", badge: "/icon-192.png", data: { url: d.url || "/" } }));
+});
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || "/";
+  e.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then((ws) => { for (const w of ws) if (w.url === url && "focus" in w) return w.focus(); return clients.openWindow(url); }));
 });

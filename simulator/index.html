@@ -91,6 +91,8 @@ table.ind{width:100%;min-width:0;border-collapse:collapse;font-size:var(--fs-s);
 .lesson .les-k{font-family:var(--f-mono);font-size:var(--fs-xs);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
 .lesson h3{font-family:var(--f-display);font-weight:400;font-size:24px;line-height:1.15;margin:4px 0 8px}
 .lesson .les-pred button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.lesson .les-class{font-family:var(--f-mono);font-size:var(--fs-s);background:var(--bg);border:1px dashed var(--accent);border-radius:6px;padding:6px 10px;margin:10px 0 0}
+.lesson .les-join{margin:8px 0 0;font-size:var(--fs-s)}.lesson .les-join summary{cursor:pointer;color:var(--muted)}.lesson .les-join input{font-family:var(--f-mono);text-transform:uppercase;width:8ch;padding:4px 6px}
 .lesson .les-out{font-size:16px;margin:12px 0 6px}.lesson .les-cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}.lesson .les-cols ul,.lesson .les-cols ol{margin:6px 0 0;padding-left:20px}
 @media (max-width:640px){.lesson .les-cols{grid-template-columns:1fr}}
 .fam-me summary{cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;list-style:none}.fam-me summary::-webkit-details-marker{display:none}.fam-me summary h2{margin:0}.fam-me summary h2::before{content:'▸ ';color:var(--accent)}.fam-me[open] summary h2::before{content:'▾ '}
@@ -8173,7 +8175,13 @@ const LESSONS=[
     ask:'Over five years, will inflation go up, stay about the same, or go down?',
     watch:['Inflation','Lowest-income fifth: money left each month','Unemployment'],
     discuss:['If prices rise, do people still come out ahead? For whom?','What would you change about the design to make it cost less?']}];
-const LES={cur:null,pred:null,shown:null};
+const LES={cur:null,pred:null,shown:null,tally:null};
+// class codes: students who join a teacher's class send their prediction (anonymously) to the class tally
+const ATH_API=(typeof window!=='undefined'&&window.ATH_API)||(/(^|\.)roidswarroom\.netlify\.app$|^localhost$|^local$/.test(location.hostname)?'':'https://roidswarroom.netlify.app');
+let CLASS=(()=>{let c='';try{const m=/[?&#]class=([A-Za-z0-9]{6})\b/.exec(location.search+location.hash);c=m?m[1].toUpperCase():(sessionStorage.getItem('ath-class')||'');if(c)sessionStorage.setItem('ath-class',c);}catch(e){}return /^[A-HJKMNP-Z2-9]{6}$/.test(c)?c:'';})();
+const DEV=(()=>{try{let d=localStorage.getItem('ath-dev');if(!d){d=Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2);localStorage.setItem('ath-dev',d);}return d.slice(0,32);}catch(e){return Math.random().toString(36).slice(2,14);}})();
+function classPost(o){return fetch(ATH_API+'/api/class',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(o)}).then(r=>r.json()).catch(()=>null);}
+function classPull(){if(!CLASS||!LES.cur)return;fetch(ATH_API+'/api/class?code='+CLASS).then(r=>r.json()).then(j=>{if(j&&j.lessons){LES.tally=j.lessons[LES.cur.k]||{up:0,same:0,down:0,n:0};renderLesson();}else if(j&&j.error){LES.classErr=j.error;renderLesson();}}).catch(()=>{});}
 function lessonByKey(k){return LESSONS.find(l=>l.k===k);}
 function tryOpen(policy,lesson){let tries=0;const go=()=>{
     if(typeof A==='undefined'||!A||!A.M||!A.M.hh){if(++tries<120)setTimeout(go,500);return;}
@@ -8181,7 +8189,7 @@ function tryOpen(policy,lesson){let tries=0;const go=()=>{
       if(typeof setMode==='function')setMode('explore');}catch(e){}
     const av=duelAvail(A.M);if(!av.some(p=>p.k===policy)){if(typeof say==='function')say('That policy needs a place with neighborhoods. Pick Chelsea and Boston under Place, then try again.');return;}
     DUEL.k=DUEL.pref=policy;DUEL.years=lesson?lesson.years:5;DUEL.res=null;DUEL.run=null;
-    if(typeof etabGo==='function')etabGo('duel');renderDuel();LES.cur=lesson||null;LES.pred=null;LES.shown=null;renderLesson();
+    if(typeof etabGo==='function')etabGo('duel');renderDuel();LES.cur=lesson||null;LES.pred=null;LES.shown=null;LES.tally=null;renderLesson();if(CLASS)classPull();
     const card=$('duel-card');if(card)setTimeout(()=>card.scrollIntoView({behavior:'smooth',block:'start'}),300);
     if(!lesson){const go2=$('duel-go');if(go2&&!DUEL.run)go2.click();const pr=DUEL_PRESETS.find(p=>p.k===policy);if(typeof say==='function'&&pr)say('Running Chelsea five years ahead, without and with '+pr.l.toLowerCase()+'. Same people, same luck: the gap is the policy.');}
     try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}};
@@ -8195,19 +8203,23 @@ function renderLesson(){let box=$('lesson-box');const L=LES.cur;const card=$('du
   box.innerHTML='<div class="les-k">Lesson · '+(LESSONS.indexOf(L)+1)+' of '+LESSONS.length+'</div><h3>'+esc(L.title)+'</h3><p><b>Predict first.</b> '+esc(L.ask)+'</p>'+
     '<div class="row les-pred" role="group" aria-label="Your prediction">'+['up','same','down'].map(d=>'<button data-les-pred="'+d+'" aria-pressed="'+(LES.pred===d)+'"'+(DUEL.run||res?' disabled':'')+'>'+({up:'Go up',same:'About the same',down:'Go down'})[d]+'</button>').join('')+
     (!DUEL.run&&!res?'<button class="primary" data-les-run'+(LES.pred?'':' disabled')+'>Run both futures</button>':'')+'</div>'+
+    (!CLASS&&!res?'<details class="les-join"><summary>In a class? Enter its code</summary><input id="les-code" maxlength="6" placeholder="CODE" aria-label="Class code" autocomplete="off"> <button data-les-join>Join</button></details>':'')+
+    (CLASS?'<p class="les-class"><b>Class '+CLASS+'</b> · '+(LES.classErr?esc(LES.classErr):LES.tally?LES.tally.n+' prediction'+(LES.tally.n===1?'':'s')+' so far'+(row?': '+['down','same','up'].map(d=>LES.tally[d]+' '+({up:'go up',same:'about the same',down:'go down'})[d]).join(', '):'')+(row&&LES.tally.n?'. '+Math.round(100*(LES.tally[actual]||0)/LES.tally.n)+'% of the class matched the model.':''):(LES.pred?'sending…':'your prediction goes to your teacher’s screen, with no name attached'))+'</p>':'')+
     (row?'<p class="les-out"><b>The model says it would '+LDIR[actual]+'</b>'+(row.small?'':' ('+esc(row.m.dfmt(row.d))+')')+'. '+(LES.pred?(LES.pred===actual?'That matches your prediction.':'You predicted it would '+LDIR[LES.pred]+'. What did you expect that the model doesn’t do?'):'')+(done?'':' <span class="muted">Checking with different luck…</span>')+'</p>':'')+
     (row?'<div class="les-cols"><div><b>Look at</b><ul>'+L.watch.map(w=>'<li>'+esc(w)+'</li>').join('')+'</ul></div><div><b>Discuss</b><ol>'+L.discuss.map(w=>'<li>'+esc(w)+'</li>').join('')+'</ol></div></div>'+
       '<div class="row"><button data-les-copy>Copy a link to this lesson</button>'+(LESSONS.indexOf(L)<LESSONS.length-1?'<button data-les-next>Next lesson</button>':'')+'<a href="teach.html">All lessons</a></div>':'')+
     '<p class="note">A model, not a forecast: it shows the direction and rough size of an effect under its assumptions. Every run starts from the same households, so the gap between the two futures is the policy.</p>';}
-document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-les-pred],[data-les-run],[data-les-copy],[data-les-next]');if(!t)return;
-  if(t.dataset.lesPred){LES.pred=t.dataset.lesPred;renderLesson();return;}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-les-pred],[data-les-run],[data-les-copy],[data-les-next],[data-les-join]');if(!t)return;
+  if(t.dataset.lesJoin!==undefined){const c=($('les-code').value||'').trim().toUpperCase();if(/^[A-HJKMNP-Z2-9]{6}$/.test(c)){CLASS=c;try{sessionStorage.setItem('ath-class',c);}catch(e){}classPull();if(LES.pred)classPost({code:CLASS,lesson:LES.cur.k,pred:LES.pred,dev:DEV});renderLesson();}else{$('les-code').value='';$('les-code').placeholder='6 letters';}return;}
+  if(t.dataset.lesPred){LES.pred=t.dataset.lesPred;renderLesson();if(CLASS)classPost({code:CLASS,lesson:LES.cur.k,pred:LES.pred,dev:DEV}).then(j=>{if(j&&j.lessons){LES.tally=j.lessons[LES.cur.k];LES.classErr=null;}else if(j&&j.error)LES.classErr=j.error;renderLesson();});return;}
   if(t.dataset.lesRun!==undefined){const g=$('duel-go');if(g&&!DUEL.run)g.click();renderLesson();return;}
-  if(t.dataset.lesCopy!==undefined){const u=location.origin+location.pathname+'#lesson='+LES.cur.k;try{navigator.clipboard.writeText(u);t.textContent='Link copied';}catch(err){prompt('Copy this link',u);}return;}
+  if(t.dataset.lesCopy!==undefined){const u=location.origin+location.pathname+'#lesson='+LES.cur.k+(CLASS?'&class='+CLASS:'');try{navigator.clipboard.writeText(u);t.textContent='Link copied';}catch(err){prompt('Copy this link',u);}return;}
   if(t.dataset.lesNext!==undefined){const n=LESSONS[LESSONS.indexOf(LES.cur)+1];if(n){const r=$('duel-res');if(r){r.innerHTML='';delete r.dataset.shown;delete r.dataset.rid;}tryOpen(n.policy,n);}}});
 // keep the lesson box in step with the comparison as it runs
+setInterval(()=>{if(CLASS&&LES.cur&&!document.hidden)classPull();},8000);
 setInterval(()=>{if(!LES.cur)return;const sig=(DUEL.run?'r'+DUEL.run.pair:'')+(DUEL.res?(DUEL.res.id||'')+(DUEL.res.both?'b':''):'');if(sig!==LES.shown){LES.shown=sig;renderLesson();}},700);
 {let h='';try{h=decodeURIComponent(location.hash||'');}catch(e){}
-  const m=/^#try=([A-Za-z0-9]+)$/.exec(h),l=/^#lesson=([a-z]+)$/.exec(h);
+  const m=/^#try=([A-Za-z0-9]+)$/.exec(h),l=/^#lesson=([a-z]+)(?:&class=[A-Za-z0-9]{6})?$/.exec(h);
   if(m&&DUEL_PRESETS.some(p=>p.k===m[1]))tryOpen(m[1],null);
   else if(l&&lessonByKey(l[1])){const L=lessonByKey(l[1]);tryOpen(L.policy,L);}}
 

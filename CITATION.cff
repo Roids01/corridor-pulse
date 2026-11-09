@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "If you use Corridor Pulse data, please cite the original sources for any figures and this data set as below. Monthly snapshots with DOIs are listed at https://roidswarroom.netlify.app/data.html"
+title: "Corridor Pulse: live public data for Chelsea, Boston and the world"
+type: dataset
+authors:
+  - name: "Corridor Pulse"
+url: "https://roidswarroom.netlify.app/"
+repository-code: "https://github.com/Roids01/corridor-pulse"
+license: CC-BY-4.0
+keywords:
+  - Chelsea, Massachusetts
+  - civic data
+  - country risk
+  - agent-based model
+  - open data
