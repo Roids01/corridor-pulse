@@ -8,6 +8,7 @@
   // [source, how often, how it's worked out, dataset for /api/export]
   const SRC = {
     "home:today": ["Built from the panels below and your Settings", "every 2 minutes", "Each possible item gets a priority (safety first, then getting around, the garden, the city, the world); the three highest show."],
+    "home:ask": ["Claude, reading only the site's collected data (meetings, minutes, votes, budget, rents, EPA, commute, world risk)", "when you ask", "The question picks which collected data to send; the answer must cite it, and only cited sources are shown. Limited to 15 questions per visitor a day."],
     "home:p-brief": ["Written by Claude from the day's collected facts", "each morning; digest on Sundays", "A short summary of facts the collectors already gathered. Check the panels for the figures."],
     "home:p-changes": ["NWS, MBTA, NOAA tides, USGS, GDACS, NGA, EIA, City of Chelsea, World Bank and others", "every 10 to 60 minutes", "Each collector compares its new snapshot with the last one and records what crossed a threshold.", "changes"],
     "home:p-transit": ["MBTA V3 API (predictions, alerts)", "every 30 seconds, in your browser", "Live predictions at each stop; alerts filtered to the lines shown."],
@@ -42,6 +43,8 @@
     "cv:align-card": ["City of Chelsea council minutes, read by Claude", "as minutes are posted", "For each pair: the share of roll calls where both voted yes or no and voted the same way. Unanimous votes without a roll call aren't counted.", "votes"],
     "cv:follow-card": ["City of Chelsea agendas, minutes and pages, read by the site", "as they're posted", "An item you follow matches a line when most of its meaningful words appear in it, so later wording still counts."],
     "cv:budget-card": ["City of Chelsea budget book (read by Claude); Massachusetts DLS (levy, FY2026) and DESE (Chapter 70, FY2026)", "when a new budget book is posted", "Departments and totals are read from the PDF; per-household figures use the 13,353 households in the Census ACS."],
+    "cv:housing-card": ["Zillow Observed Rent Index (ZORI), by ZIP and Boston metro; city agendas and pages for lottery and affordable-unit lines", "weekly (Zillow updates monthly)", "ZORI is a typical asking rent for listed homes, smoothed; it isn't what current tenants pay. The one-year change compares the latest month with the same month a year before."],
+    "cv:env-card": ["EPA ECHO (Enforcement and Compliance History Online), facilities in Chelsea, MA", "weekly", "Facilities are ranked by current serious violation, then quarters out of compliance in the last three years, then penalties. A violation can be paperwork; read the EPA report before drawing conclusions."],
     "cv:mentions-card": ["City of Chelsea website", "every 3 hours", "Lines on the watched pages that contain a watched word, kept 30 days after first seen.", "mentions"]
   };
   const L = (en, es) => (ES ? es : en);

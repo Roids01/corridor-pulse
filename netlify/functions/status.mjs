@@ -3,7 +3,7 @@ import { getStore } from "@netlify/blobs";
 import { json } from "../lib/cors.mjs";
 import { recent } from "../lib/health.mjs";
 
-const KEYS = ["latest", "econ", "shipping", "ais-status", "local", "world", "civic", "brief", "digest", "home", "harbor", "acled", "countries"];
+const KEYS = ["latest", "econ", "shipping", "ais-status", "local", "world", "civic", "brief", "digest", "home", "harbor", "acled", "countries", "env", "housing"];
 
 export default async (req) => {
   const store = getStore("pulse");

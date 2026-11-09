@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>try{if(localStorage.getItem("cp-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}try{var l=(/[?&]lang=(en|es)\b/.exec(location.search)||[])[1]||localStorage.getItem("cp-lang")||((navigator.language||"").slice(0,2)==="es"?"es":"en");document.documentElement.dataset.lang=l;document.documentElement.lang=l}catch(e){}try{document.documentElement.dataset.mode=localStorage.getItem("cp-mode")||"standard"}catch(e){}</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>My street · Chelsea Civic</title>
+<meta name="description" content="Everything happening near an address in Chelsea: zoning hearings, street work, city-page mentions, flood risk, air, regulated facilities, your ward and councillor.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Corridor Pulse">
+<meta property="og:title" content="My street · Chelsea Civic">
+<meta property="og:description" content="Everything happening near an address in Chelsea: zoning hearings, street work, city-page mentions, flood risk, air, regulated facilities, your ward and councillor.">
+<meta property="og:url" content="https://roidswarroom.netlify.app/street.html">
+<meta property="og:image" content="https://roidswarroom.netlify.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A dark world map of shipping lanes beside the title Corridor Pulse: Chelsea, Boston and the world, live">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0b1016">
+<link rel="icon" href="/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+.ms{max-width:1180px;margin:0 auto;padding:8px 16px 56px}
+.ms h1{font-family:var(--display);font-weight:700;letter-spacing:.03em;text-transform:uppercase;font-size:clamp(30px,5vw,46px);line-height:1;margin:22px 0 6px}
+.ms .lede{color:var(--muted);max-width:72ch;margin:0 0 12px}
+.msf{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.msf input{flex:1;min-width:220px;font:inherit;font-size:16px;background:var(--panel-2);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+.msf button{font:600 14.5px var(--body);background:var(--cyan);color:var(--bg);border:0;border-radius:6px;padding:0 16px;cursor:pointer}.msf button.ghost{background:transparent;color:var(--cyan);border:1px solid var(--cyan)}
+.msg{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px;align-items:start}
+#msmap{height:560px;border:1px solid var(--line);border-radius:8px;position:sticky;top:12px}
+.msr .panel{margin:0 0 10px}.msr h2{font-family:var(--display);font-size:17px;letter-spacing:.08em;text-transform:uppercase;margin:0 0 6px}
+.msr .big{font-size:18px;font-weight:600}.msr .muted{font-size:13px}.msr ul{list-style:none;margin:0;padding:0}.msr li{padding:6px 0;border-top:1px solid var(--line);font-size:14px}.msr li:first-child{border-top:0}.msr li .m{display:block;font-size:12.5px;color:var(--muted)}.msr a{color:var(--cyan)}
+.risk{display:inline-block;font:600 11px var(--mono);text-transform:uppercase;letter-spacing:.05em;border:1px solid currentColor;border-radius:3px;padding:1px 6px;margin-right:6px}.risk.high{color:var(--crit)}.risk.moderate{color:var(--warn)}.risk.minimal{color:var(--ok)}.risk.unknown{color:var(--muted)}
+.msr .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.msr .acts button{font:600 12.5px var(--body);color:var(--cyan);background:transparent;border:1px solid var(--line);border-radius:5px;padding:5px 10px;cursor:pointer}
+.aqi{font-family:var(--mono);font-weight:600}.msr .acts a.btn-l{font:600 12.5px var(--body);color:var(--cyan);border:1px solid var(--line);border-radius:5px;padding:5px 10px;text-decoration:none}.lyr{display:flex;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:6px 0 0}
+@media (max-width:860px){.msg{grid-template-columns:minmax(0,1fr)}#msmap{height:340px;position:static}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="brand"><span class="dot" id="live-dot"></span><b>Corridor Pulse</b><span class="sub" data-t="sub">My street</span></div>
+  <nav class="nav" aria-label="Site"></nav>
+</header>
+<main class="ms">
+  <h1 data-t="h1">What's happening on my street</h1>
+  <p class="lede" data-t="lede">Type an address in Chelsea or tap the map. You'll see zoning hearings and street work nearby, what the city's pages say about your street, flood risk, the air, regulated facilities, and who represents you.</p>
+  <form class="msf" id="msf"><input type="text" id="addr" placeholder="e.g. 150 Garfield Ave" autocomplete="street-address" aria-label="Address"><button type="submit" data-t="find">Find</button><button type="button" class="ghost" id="mine" data-t="mine" hidden>My street</button><button type="button" class="ghost" id="loc" data-t="here">Where I am</button></form>
+  <div class="msg"><div><div id="msmap" role="img" aria-label="Map of Chelsea"></div><div class="lyr"><label><input type="checkbox" id="l-flood"> <span data-t="lflood">FEMA flood zones</span></label><label><input type="checkbox" id="l-fac" checked> <span data-t="lfac">EPA facilities</span></label><label><input type="checkbox" id="l-air" checked> <span data-t="lair">Air sensors</span></label></div></div>
+  <div class="msr" id="msr"><p class="muted" data-t="start">Pick a place to begin.</p></div></div>
+</main>
+<footer class="foot"></footer>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="nav.js"></script>
+<script src="street.js"></script>
+</body>
+</html>

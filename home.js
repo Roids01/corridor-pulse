@@ -30,12 +30,23 @@
     const nx = (nowMin() / 1440) * w;
     return `<svg class="tcurve" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="Typical trip time by hour of day"><path d="${d}" fill="none" stroke="${css("--muted")}" stroke-width="1.4" vector-effect="non-scaling-stroke"/><circle cx="${nx.toFixed(1)}" cy="${y(cur).toFixed(1)}" r="3.5" fill="${css("--amber")}"/><text x="2" y="${h - 1}" class="ax">12a</text><text x="${w / 2}" y="${h - 1}" class="ax" text-anchor="middle">noon</text><text x="${w - 2}" y="${h - 1}" class="ax" text-anchor="end">11p</text></svg>`;
   }
+  // how dependable each weekday hour is: typical door-to-door time, a bad day, and how often within 5 minutes of typical
+  let relWay = new Date().getHours() >= 12 ? "home" : "work";
+  function relHTML(R) {
+    const rows = R && R[relWay]; if (!rows || rows.length < 3) return "";
+    const H = rows.filter((r) => r.h >= 5 && r.h <= 21), mx = Math.max(...H.map((r) => r.bad)), best = H.slice().sort((a, b) => b.onTime - a.onTime || a.typical - b.typical)[0];
+    const fmtH = (h) => (h % 12 || 12) + (h < 12 ? "a" : "p");
+    return `<div class="rel"><div class="rel-h"><b>When is it dependable?</b><span class="seg rel-seg" role="group" aria-label="Which trip"><button data-rel="work" aria-pressed="${relWay === "work"}">To work</button><button data-rel="home" aria-pressed="${relWay === "home"}">Home</button></span></div>
+      <div class="rel-bars" role="img" aria-label="Typical and bad-day trip time by hour">${H.map((r) => `<div class="rb" title="${fmtH(r.h)}: typical ${r.typical} min, bad day ${r.bad} min, within 5 min ${r.onTime}% of days (${r.n} samples)"><i class="bad" style="height:${Math.round((100 * r.bad) / mx)}%"></i><i class="typ" style="height:${Math.round((100 * r.typical) / mx)}%"></i><span>${fmtH(r.h)}</span><em class="${r.onTime >= 80 ? "ok" : r.onTime >= 60 ? "warn" : "crit"}">${r.onTime}%</em></div>`).join("")}</div>
+      <p class="note">Weekdays, last ${R.days || 28} days: solid bar is the typical trip, faint bar a bad day (1 in 10 is worse); the % is how often the trip came within 5 minutes of typical. Most dependable: <b>${fmtH(best.h)}</b> (${best.onTime}%, about ${best.typical} min).</p></div>`;
+  }
   function renderCommute(H) {
     const c = H.commute, el = $("#commute");
     if (!c) { el.innerHTML = '<p class="muted">The commute timer starts with the first 10-minute run of the home collector.</p>'; return; }
     el.innerHTML = `<div class="trips">${trip("To Brigham Circle", c.work, c.usualWork, c.curveWork)}${trip("Home to Chelsea", c.home, c.usualHome, c.curveHome)}</div>` +
-      (c.samples < 300 ? `<p class="note">Learning what a usual trip looks like: ${c.samples} samples so far. The comparison gets steady after about a week.</p>` : "");
+      (c.samples < 300 ? `<p class="note">Learning what a usual trip looks like: ${c.samples} samples so far. The comparison gets steady after about a week.</p>` : "") + relHTML(H.reliability);
     $("#u-commute").textContent = "If you left now · " + ago(c.t);
+    const rs = el.querySelector(".rel-seg"); if (rs) rs.addEventListener("click", (e) => { const b = e.target.closest("[data-rel]"); if (!b) return; relWay = b.dataset.rel; renderCommute(H); });
   }
 
   /* ---------- winter watch ---------- */

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>try{if(localStorage.getItem("cp-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}try{var l=(/[?&]lang=(en|es)\b/.exec(location.search)||[])[1]||localStorage.getItem("cp-lang")||((navigator.language||"").slice(0,2)==="es"?"es":"en");document.documentElement.dataset.lang=l;document.documentElement.lang=l}catch(e){}try{document.documentElement.dataset.mode=localStorage.getItem("cp-mode")||"standard"}catch(e){}</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chelsea this week · Chelsea esta semana</title>
+<meta name="description" content="A one-page sheet for the week in Chelsea, in English and Spanish: meetings, council votes, weather, snow, rents and where to get help. Print it and post it.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Corridor Pulse">
+<meta property="og:title" content="Chelsea this week · Chelsea esta semana">
+<meta property="og:description" content="A one-page sheet for the week in Chelsea, in English and Spanish: meetings, council votes, weather, snow, rents and where to get help. Print it and post it.">
+<meta property="og:url" content="https://roidswarroom.netlify.app/weekly.html">
+<meta property="og:image" content="https://roidswarroom.netlify.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A dark world map of shipping lanes beside the title Corridor Pulse: Chelsea, Boston and the world, live">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0b1016">
+<link rel="icon" href="/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+<style>
+.wk{max-width:1060px;margin:0 auto;padding:10px 16px 40px}
+.wk-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}.wk-bar button,.wk-bar a{font:600 14px var(--body);color:var(--cyan);background:transparent;border:1px solid var(--cyan);border-radius:6px;padding:7px 14px;cursor:pointer;text-decoration:none}.wk-bar button.pri{background:var(--cyan);color:var(--bg)}
+.sheet{background:#fff;color:#111;border-radius:6px;padding:28px 30px;font-family:"IBM Plex Sans",system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+.sheet h1{font:700 30px/1.05 "Barlow Condensed",sans-serif;letter-spacing:.02em;text-transform:uppercase;margin:0}.sheet .sub{font-size:13px;color:#555;margin:2px 0 12px}
+.sheet .cols{display:grid;grid-template-columns:1fr 1fr;gap:22px}.sheet .cols.one{grid-template-columns:1fr}
+.sheet h2{font:700 15px "Barlow Condensed",sans-serif;letter-spacing:.08em;text-transform:uppercase;border-bottom:2px solid #111;margin:12px 0 5px;padding-bottom:1px}
+.sheet ul{margin:0;padding-left:16px}.sheet li{font-size:12.5px;margin:2px 0;line-height:1.35}.sheet p{font-size:12.5px;margin:3px 0;line-height:1.35}.sheet b{font-weight:600}
+.sheet .foot2{display:flex;gap:16px;align-items:center;border-top:2px solid #111;margin-top:14px;padding-top:10px}.sheet .qr{width:96px;height:96px;flex:0 0 96px}.sheet .qr svg,.sheet .qr img{width:96px;height:96px}
+.sheet .foot2 p{font-size:12px}.sheet .big{font:700 20px "IBM Plex Mono",monospace}
+@media (max-width:760px){.sheet .cols{grid-template-columns:1fr}.sheet{padding:18px}}
+@media print{@page{size:letter;margin:0.4in}body{background:#fff}.bar,.nav,.wk-bar,.foot,.welcome,.more-bar{display:none!important}.wk{padding:0;max-width:none}.sheet{box-shadow:none;padding:0}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="brand"><span class="dot" id="live-dot"></span><b>Corridor Pulse</b><span class="sub">Chelsea this week</span></div>
+  <nav class="nav" aria-label="Site"></nav>
+</header>
+<main class="wk">
+  <div class="wk-bar"><button type="button" class="pri" onclick="print()">🖨 Print / Imprimir</button><a href="?lang=both" id="w-both">English + Español</a><a href="?lang=en" id="w-en">English</a><a href="?lang=es" id="w-es">Español</a><span class="muted" style="font-size:13px">One letter-size page. Post it at the library, a laundromat or a senior center.</span></div>
+  <article class="sheet" id="sheet"><p>Loading…</p></article>
+</main>
+<footer class="foot"></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="nav.js"></script>
+<script src="weekly.js"></script>
+</body>
+</html>

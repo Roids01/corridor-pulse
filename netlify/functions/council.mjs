@@ -3,6 +3,7 @@
 import { getStore } from "@netlify/blobs";
 import { json } from "../lib/cors.mjs";
 import { loadCivic, councilOf, boardOf, BOARDS, boardMinutes } from "../lib/civicload.mjs";
+import { ordersTracker } from "../lib/council.mjs";
 
 export default async (req) => {
   const civic = await loadCivic(getStore("pulse"));
@@ -13,7 +14,8 @@ export default async (req) => {
   const store = getStore("pulse"), money = (await store.get("council-money", { type: "json" })) || null;
   const { rows, ...R } = councilOf(civic);
   const minutes = (civic.minutes || []).filter((m) => m.council).map((m) => ({ title: m.title, url: m.url, d: m.d, summarized: !!m.sum, votes: m.sum && m.sum.votes ? m.sum.votes.length : 0 }));
-  return json(req, { t: civic.t, council: civic.council || [], minutes, boards, money, ...R }, 600);
+  const orders = ordersTracker(civic.minutes, civic.agendas);
+  return json(req, { t: civic.t, council: civic.council || [], minutes, boards, money, orders, ...R }, 600);
 };
 
 export const config = { path: "/api/council" };

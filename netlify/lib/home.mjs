@@ -83,6 +83,14 @@ export function appendCommute(hist, row, days = 28) {
   const cut = Date.parse(row.t) - days * 864e5;
   return [...(hist || []).filter((r) => Date.parse(r.t) >= cut), row];
 }
+// How dependable the trip is, by hour of a weekday: the typical time, a bad day (the 90th percentile), and how often
+// the trip ran within 5 minutes of typical, over the last four weeks of samples.
+export function reliability(hist, key) {
+  const by = Array.from({ length: 24 }, () => []);
+  for (const r of hist || []) { if (r[key] == null) continue; const q = nyParts(Date.parse(r.t)); if (!q.weekend) by[Math.floor(q.min / 60)].push(r[key]); }
+  const pct = (a, p) => { const v = a.slice().sort((x, y) => x - y); return v[Math.min(v.length - 1, Math.floor(p * v.length))]; };
+  return by.map((a, h) => { if (a.length < 4) return null; const med = Math.round(median(a)); return { h, n: a.length, typical: med, bad: Math.round(pct(a, 0.9)), onTime: Math.round((100 * a.filter((x) => x <= med + 5).length) / a.length) }; }).filter(Boolean);
+}
 // A day's shape: the typical trip for each hour of the day (weekday or weekend like today), for the small chart.
 export function usualCurve(hist, key, now) {
   const p = nyParts(now); const by = Array.from({ length: 24 }, () => []);

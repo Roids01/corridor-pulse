@@ -95,6 +95,16 @@ html[data-lang="es"] [data-only="en"],html:not([data-lang="es"]) [data-only="es"
 .bx-lines{list-style:none;margin:8px 0;padding:0}.cg .bx-lines li{display:grid;grid-template-columns:minmax(0,200px) 1fr 64px 48px;gap:8px;align-items:center;font-size:13.5px;margin:3px 0;padding:0}.cg .bx-lines li::before{display:none}
 .bx-lines .bxbar{height:9px;background:var(--panel-2);border-radius:4px;overflow:hidden;display:block}.bx-lines .bxbar i{display:block;height:100%;background:var(--amber)}.bx-lines .a{font-family:var(--mono);text-align:right}.bx-lines .c{font-family:var(--mono);font-size:12px;text-align:right;color:var(--muted)}.bx-lines .c.up{color:var(--warn)}.bx-lines .c.dn{color:var(--ok)}
 @media (max-width:640px){.bx-facts{grid-template-columns:minmax(0,1fr)}.cg .bx-lines li{grid-template-columns:minmax(0,1fr) 60px 44px}.bx-lines .bxbar{display:none}}
+.ask-civic{margin:14px 0 0;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 14px}.ask-civic .ph h2{font-size:18px;margin:0}.ask-civic .ph{display:flex;justify-content:space-between;align-items:baseline}
+.civic-tools{margin:10px 0 0;font-size:14.5px}.civic-tools a{color:var(--cyan)}
+.hs-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:14px;align-items:start}.hs-big .v{font-family:var(--mono);font-size:30px;font-weight:600}.hs-big .k{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}.hs-big .s{font-size:13px;color:var(--muted)}
+.hs-chart{width:100%;height:120px;display:block}.hs-chart path{fill:none;stroke-width:2;vector-effect:non-scaling-stroke}.hs-chart .c0{stroke:var(--amber)}.hs-chart .c1{stroke:var(--cyan);stroke-dasharray:4 3}.hs-chart line{stroke:var(--line)}
+.hs-key{font-size:12px;color:var(--muted)}.hs-key b{font-weight:600}.hs-key .k0{color:var(--amber)}.hs-key .k1{color:var(--cyan)}
+.hs-zips{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:8px}.hs-zips td,.hs-zips th{text-align:left;padding:4px 8px 4px 0;border-bottom:1px solid var(--line)}.hs-zips td.n{text-align:right;font-family:var(--mono)}.hs-zips th{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;color:var(--muted);font-weight:500}
+.rights{columns:2;column-gap:24px;margin:8px 0 0;padding:0;list-style:none}.cg .rights li{break-inside:avoid;font-size:13.5px;margin:0 0 8px;padding-left:0}.cg .rights li::before{display:none}.rights b{display:block;font-size:14px}.rights a{color:var(--cyan)}
+.fac{list-style:none;margin:6px 0 0;padding:0}.cg .fac li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:7px 0;border-top:1px solid var(--line);margin:0;font-size:14px}.cg .fac li::before{display:none}.fac li:first-child{border-top:0}
+.fac .m{grid-column:1/-1;font-size:12.5px;color:var(--muted)}.fac .tg{font:600 10px var(--mono);text-transform:uppercase;border:1px solid var(--line);border-radius:3px;padding:0 4px;margin-left:4px;color:var(--muted)}.fac .bad{color:var(--crit);border-color:var(--crit)}.fac a{color:var(--cyan)}
+@media (max-width:760px){.hs-top{grid-template-columns:minmax(0,1fr)}.rights{columns:1}}
 .vt a{color:var(--ink);text-decoration:none}.vt a:hover b{color:var(--cyan);text-decoration:underline}.vt .al2{font-size:12px;color:var(--muted)}.tblx{overflow-x:auto}
 .mxwrap{overflow-x:auto;max-width:100%;padding-right:70px}.cg table.mx,.mx{width:auto;border-collapse:separate;border-spacing:2px;font-family:var(--mono);font-size:12px;table-layout:fixed}.mx th[scope=row]{position:sticky;left:0;background:var(--panel);z-index:1}
 .mx th{font-weight:500;color:var(--muted);text-align:right;padding:2px 6px;white-space:nowrap}.mx th a{color:var(--ink);text-decoration:none;font-family:var(--body);font-size:13px}.mx th a:hover{color:var(--cyan)}
@@ -203,6 +213,8 @@ html[data-lang="es"] [data-only="en"],html:not([data-lang="es"]) [data-only="es"
 </div>
 </div>
 
+<section class="panel ask-civic" id="ask"></section>
+<p class="civic-tools"><a href="/street.html">📍 <span data-t="myStreet">What's happening on my street</span></a> · <a href="/weekly.html">🖨 <span data-t="weekly">This week, on one page</span></a> · <a href="/council.html">🗳 <span data-t="councilVotes">Council votes</span></a></p>
 <section class="live" id="coming-up" aria-label="Live from City Hall">
   <div class="lv-card">
     <h2 class="lv-h"><span data-t="comingUp">Coming up</span> <span class="lv-src" id="mt-src"></span></h2>
@@ -252,6 +264,14 @@ html[data-lang="es"] [data-only="en"],html:not([data-lang="es"]) [data-only="es"
     <h2 class="lv-h"><span data-t="mentions">Mentions on city pages</span> <span class="lv-src" id="mn-src"></span></h2>
     <div class="kwchips" id="kwchips" role="group" aria-label="Show mentions of"></div>
     <ul class="zn" id="mentions"><li class="muted" data-t="loading">Loading…</li></ul>
+  </div>
+  <div class="lv-card lv-wide" id="housing-card">
+    <h2 class="lv-h"><span data-t="housing">Housing</span> <span class="lv-src" id="hs-src"></span></h2>
+    <div id="housing"><p class="muted" data-t="loading">Loading…</p></div>
+  </div>
+  <div class="lv-card lv-wide" id="env-card">
+    <h2 class="lv-h"><span data-t="env">Environment watch</span> <span class="lv-src" id="env-src">EPA ECHO</span></h2>
+    <div id="env"><p class="muted" data-t="loading">Loading…</p></div>
   </div>
   <div class="lv-card lv-wide" id="budget-card">
     <h2 class="lv-h"><span data-t="budgetx">Chelsea's budget</span> <span class="lv-src"><a href="#budget" data-t="howBudget">how the budget works</a></span></h2>
@@ -516,6 +536,7 @@ html[data-lang="es"] [data-only="en"],html:not([data-lang="es"]) [data-only="es"
 <script src="nav.js"></script>
 <script src="meta.js" defer></script>
 <script src="civic.js"></script>
+<script src="ask.js"></script>
 <script>
 // highlight the section you're reading in the contents
 (() => {
