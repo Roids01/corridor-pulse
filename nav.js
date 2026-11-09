@@ -9,6 +9,7 @@
       ["/now.html", "At a glance", "De un vistazo", /^\/now(\.html)?$/]]],
     ["Chelsea", "Chelsea", [
       ["/civic.html", "Chelsea Civic", "Chelsea Cívico", /^\/(civic(\.html)?|chelsea\/?)$/],
+      ["/street.html", "My street", "Mi calle", /^\/street(\.html)?$/],
       ["/council.html", "Council votes", "Votos del concejo", /^\/council(\.html)?$/]]],
     ["A Thousand Households", "Mil Hogares", [
       ["/simulator/", "Simulator", "Simulador", /^\/simulator\/(index\.html)?$/],

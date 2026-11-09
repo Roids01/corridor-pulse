@@ -1,9 +1,9 @@
 // Corridor Pulse offline support. Everything is fetched fresh when there's a connection; the last good copy
 // of each page, script and data answer is kept for when there isn't.
 // Bump VERSION when the list of pages changes.
-const VERSION = "cp-v9";
-const SHELL = ["/", "/index.html", "/now.html", "/shipping.html", "/civic.html", "/status.html", "/countries.html", "/countries.js", "/countries.css", "/styles.css", "/shipping.css", "/nav.js", "/config.js", "/app.js", "/corridor.js", "/home.js", "/sky.js", "/today.js", "/civic.js", "/settings.html", "/settings.js", "/meta.js", "/data.html", "/council.html", "/council.js", "/shipping.js", "/manifest.webmanifest", "/icon-192.png", "/data/countries-110m.json"];
-const NO_CACHE = ["/api/ingest", "/api/telegram", "/api/acled", "/api/hit", "/api/export"];
+const VERSION = "cp-v10";
+const SHELL = ["/", "/index.html", "/now.html", "/shipping.html", "/civic.html", "/status.html", "/countries.html", "/countries.js", "/countries.css", "/styles.css", "/shipping.css", "/nav.js", "/config.js", "/app.js", "/corridor.js", "/home.js", "/sky.js", "/today.js", "/civic.js", "/settings.html", "/settings.js", "/meta.js", "/data.html", "/council.html", "/council.js", "/shipping.js", "/street.html", "/street.js", "/weekly.html", "/weekly.js", "/ask.js", "/manifest.webmanifest", "/icon-192.png", "/data/countries-110m.json"];
+const NO_CACHE = ["/api/ingest", "/api/telegram", "/api/acled", "/api/hit", "/api/export", "/api/ask", "/api/place"];
 
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSION && k !== VERSION + "-api").map((k) => caches.delete(k)))).then(() => self.clients.claim())); });

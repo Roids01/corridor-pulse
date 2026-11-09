@@ -392,3 +392,16 @@ html[data-mode="simple"] .info-btn{display:none}
 html[data-mode="pro"] .src-line{display:block}
 .follow-btn{font:600 11px var(--mono);letter-spacing:.04em;background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:10px;padding:1px 7px;cursor:pointer;margin-left:6px;white-space:nowrap;vertical-align:1px}
 .follow-btn:hover{color:var(--amber);border-color:var(--amber)}.follow-btn[aria-pressed="true"]{color:var(--amber);border-color:var(--amber)}
+
+/* Ask Corridor Pulse */
+.askf{display:flex;gap:8px;margin:4px 0 8px}.askf input{flex:1;min-width:0;font:inherit;font-size:16px;background:var(--panel-2);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:10px 12px}.askf input:focus{border-color:var(--cyan);outline:none}
+.askf button{font:600 15px var(--body);background:var(--cyan);color:var(--bg);border:0;border-radius:6px;padding:0 18px;cursor:pointer}
+.ask-ex{display:flex;flex-wrap:wrap;gap:6px}.ask-ex button{font-size:12.5px;background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:14px;padding:3px 10px;cursor:pointer}.ask-ex button:hover{color:var(--cyan);border-color:var(--cyan)}
+.ask-a .ans{font-size:16px;line-height:1.55;margin:12px 0 6px;max-width:80ch}.ask-a .cite{color:var(--cyan);text-decoration:none;font-size:12px;vertical-align:2px}.ask-a .srcs{font-size:13px;color:var(--muted)}.ask-a .srcs a{color:var(--cyan)}.ask-a .note{font-size:12px}
+
+/* commute reliability */
+.rel{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}.rel-h{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
+.rel-bars{display:flex;gap:3px;align-items:flex-end;height:110px;margin:8px 0 4px;padding-bottom:30px;position:relative}
+.rel-bars .rb{flex:1;min-width:0;height:100%;position:relative}.rel-bars .rb i{position:absolute;left:12%;right:12%;bottom:0;border-radius:2px 2px 0 0}.rel-bars .rb i.bad{background:var(--line)}.rel-bars .rb i.typ{background:var(--cyan)}
+.rel-bars .rb span{position:absolute;bottom:-16px;left:0;right:0;text-align:center;font:10px var(--mono);color:var(--muted)}.rel-bars .rb em{position:absolute;bottom:-29px;left:0;right:0;text-align:center;font:600 9.5px var(--mono);font-style:normal}
+.rel-bars em.ok{color:var(--ok)}.rel-bars em.warn{color:var(--warn)}.rel-bars em.crit{color:var(--crit)}

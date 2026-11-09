@@ -37,3 +37,12 @@ test("a board's members are inferred from its minutes", () => {
   const r = inferRoster([{ sum: { present: ["Member Jeanette Velez", "Rosemarie Carlisle"], votes: [{ yes: ["Velez", "Carlisle"], no: ["Kelly Garcia"], absent: [], abstain: [] }] } }]);
   assert.deepEqual(r.map((x) => x.name).sort(), ["Jeanette Velez", "Kelly Garcia", "Rosemarie Carlisle"]);
 });
+
+import { ordersTracker } from "./council.mjs";
+test("council orders: answered when a later document reports back on the same thing", () => {
+  const minutes = [{ council: true, url: "m1", d: "2026-09-08", sum: { sponsors: [{ item: "Order asking DPW to repair the sidewalk on Spencer Ave", by: ["Taylor"], to: "DPW" }, { item: "Order on rodent control in District 1", by: ["Hines"], to: "Inspectional Services" }] } },
+    { council: true, url: "m2", d: "2026-10-06", sum: { en: ["DPW reported that the Spencer Ave sidewalk repair is scheduled for November"], votes: [] } }];
+  const O = ordersTracker(minutes, [], Date.parse("2026-11-09T00:00:00Z"));
+  const sw = O.find((o) => /Spencer/.test(o.item)), rat = O.find((o) => /rodent/.test(o.item));
+  assert.equal(sw.status, "back"); assert.equal(sw.back.url, "m2"); assert.equal(rat.status, "waiting"); assert.equal(rat.days, 62); assert.equal(rat.to, "Inspectional Services");
+});

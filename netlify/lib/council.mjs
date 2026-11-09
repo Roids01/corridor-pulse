@@ -66,3 +66,21 @@ export function inferRoster(minutes) {
   for (const k of keys) { const last = k.split(" ").pop(); if (out.some((o) => o.k.split(" ").pop() === last && (o.k.endsWith(" " + k) || k === last))) continue; out.push({ k, name: seen.get(k)[0].replace(/^(Member|Mr\.?|Ms\.?|Mrs\.?|Dr\.?|Chair|Vice Chair)\s+/i, "") }); }
   return out.map((o) => ({ seat: "member", name: o.name }));
 }
+
+// Council orders: what members asked the city to do, and whether it came back. An order counts as answered when a
+// later agenda or set of minutes mentions the same thing with a report, response, update or vote on it.
+import { followMatch } from "./push.mjs";
+const BACK = /\b(report|respon|update|present|answer|recommend|plan|completed|installed|repaired|approved|adopted)/i;
+export function ordersTracker(minutes, agendas, now = Date.now()) {
+  const M = [...(minutes || [])].filter((m) => m.council && m.sum).sort((a, b) => String(a.d || "").localeCompare(String(b.d || "")));
+  const later = [...M.map((m) => ({ d: m.d, url: m.url, kind: "minutes", lines: [...(m.sum.en || []), ...((m.sum.votes || []).map((v) => v.item + " " + v.result))] })),
+    ...(agendas || []).filter((a) => a.sum).map((a) => ({ d: a.d, url: a.url, kind: "agenda", lines: a.sum.en || [] }))];
+  const out = [], seen = new Set();
+  for (const m of M) for (const o of m.sum.sponsors || []) {
+    const k = (o.item || "").toLowerCase().slice(0, 80); if (!o.item || seen.has(k)) continue; seen.add(k);
+    const hit = later.filter((x) => String(x.d || "") > String(m.d || "") && x.url !== m.url).sort((a, b) => String(a.d).localeCompare(String(b.d))).find((x) => x.lines.some((l) => followMatch(o.item, l) && BACK.test(l)));
+    const days = m.d ? Math.round((now - Date.parse(m.d + "T12:00:00Z")) / 864e5) : null;
+    out.push({ item: o.item, by: o.by || [], to: o.to || "", d: m.d, url: m.url, status: hit ? "back" : "waiting", back: hit ? { d: hit.d, url: hit.url, kind: hit.kind, line: hit.lines.find((l) => followMatch(o.item, l) && BACK.test(l)) } : null, days });
+  }
+  return out.reverse();
+}

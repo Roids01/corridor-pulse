@@ -126,3 +126,10 @@ test("a stop is found by name, or else by where it is", () => {
   assert.equal(pickStopFrom(list, /bellingham/i, [42.3917, -71.0333]), "a");
   assert.equal(pickStopFrom(list, /nowhere/i, [42.0, -70.0]), null);
 });
+
+import { reliability } from "./home.mjs";
+test("reliability by weekday hour: typical, a bad day, and how often within 5 minutes", () => {
+  const rows = []; for (let d = 0; d < 10; d++) { const t = Date.parse("2026-10-19T12:30:00Z") + d * 864e5; rows.push({ t: new Date(t).toISOString(), w: d === 3 ? 80 : 50 + (d % 3) }); }
+  const R = reliability(rows, "w"), h8 = R.find((x) => x.h === 8);
+  assert.ok(h8.n >= 6); assert.equal(h8.typical, 51); assert.equal(h8.bad, 80); assert.ok(h8.onTime >= 80 && h8.onTime < 100);
+});
