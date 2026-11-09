@@ -13,7 +13,7 @@ export default async (req) => {
   // 24 hours of runs per collector: when, and which sources failed
   const H = await Promise.all(KEYS.map((k) => store.get("health-" + k, { type: "json" }).catch(() => null)));
   const health = {}; KEYS.forEach((k, i) => { if (H[i]) health[k] = { runs: recent(H[i]).map((r) => [r.t, r.e]), down: H[i].down || {} }; });
-  return json(req, { now: new Date().toISOString(), collectors: out, health }, 30);
+  return json(req, { now: new Date().toISOString(), collectors: out, health }, 120);
 };
 
 export const config = { path: "/api/status" };

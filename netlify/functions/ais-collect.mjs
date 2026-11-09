@@ -1,4 +1,4 @@
-// Every 15 minutes: listens to aisstream.io for about 18 seconds and saves the ships seen near
+// Every 30 minutes: listens to aisstream.io for about 18 seconds and saves the ships seen near
 // each chokepoint and in Boston Harbor. Needs an AISSTREAM_API_KEY environment variable in Netlify.
 import { getStore } from "@netlify/blobs";
 import { recordHealth } from "../lib/health.mjs";
@@ -29,4 +29,4 @@ export default async () => {
   console.log("ais", t, r.ships.length, "ships", r.error || "");
 };
 
-export const config = { schedule: "*/15 * * * *" };
+export const config = { schedule: "*/30 * * * *" };

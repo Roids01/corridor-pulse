@@ -1,4 +1,4 @@
-// Every 30 minutes: is every collector still running on schedule? A collector that has stopped (a deploy that
+// Every hour: is every collector still running on schedule? A collector that has stopped (a deploy that
 // broke it, a function timing out before it logs) sends one alert, and another when it's back.
 import { getStore } from "@netlify/blobs";
 import { EXPECT, staleCollectors } from "../lib/health.mjs";
@@ -17,4 +17,4 @@ export default async () => {
   console.log("watchdog", Object.keys(last).length, "collectors checked;", alerts.length, "stopped;", back.length, "back");
 };
 
-export const config = { schedule: "8,38 * * * *" };
+export const config = { schedule: "38 * * * *" };

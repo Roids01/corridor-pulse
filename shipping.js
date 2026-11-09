@@ -492,7 +492,7 @@
   // ---- ship trends and Boston Harbor ----
   function renderTrends() {
     const H = (DATA && DATA.aisHistory) || [];
-    if (H.length < 3) { $("#trends7").innerHTML = `<p class="muted">${DATA && DATA.ais ? "The 7-day lines fill in as the sampler runs every 15 minutes." : "Waiting for the first live-ship samples."}</p>`; $("#u-trends").textContent = ""; return; }
+    if (H.length < 3) { $("#trends7").innerHTML = `<p class="muted">${DATA && DATA.ais ? "The 7-day lines fill in as the sampler runs every 30 minutes." : "Waiting for the first live-ship samples."}</p>`; $("#u-trends").textContent = ""; return; }
     $("#trends7").innerHTML = sortedCps().map((c) => {
       const s = aisSeries(c.id); if (!s.length) return "";
       const now = s[s.length - 1], avg = s.reduce((a, b) => a + b, 0) / s.length;

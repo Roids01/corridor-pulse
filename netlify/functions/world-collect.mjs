@@ -32,4 +32,4 @@ export default async () => {
   console.log("world", snap.t, "errors:", snap.errors.join(" | ") || "none");
 };
 
-export const config = { schedule: "5,20,35,50 * * * *" };
+export const config = { schedule: "5,35 * * * *" };
