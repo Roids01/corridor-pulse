@@ -7,6 +7,7 @@ A live command center for the Chelsea to Brigham Circle corridor, plus a global 
 Netlify bills in credits. As of November 2026: the Free plan has 300 a month and pauses every project when they run out; Personal ($9/month) has 1,000. Each **production deploy costs 15 credits**, function run time costs 10 credits per GB-hour, bandwidth 20 per GB, and web requests 2 per 10,000. Deploy previews are free. To stay inside a budget:
 - **Deploys:** pushes that change nothing a site serves are skipped (the `ignore` lines in `netlify.toml` and `game/netlify.toml`), and the game site deploys only when `game/` changes. Merge several pull requests at once where possible: each merge to main is a deploy.
 - **Collectors:** the 10- and 15-minute collectors now run every 20 or 30 minutes. That is about 250 credits a month of function time (the ship sampler is the biggest, about 80; running the ship stream on the Raspberry Pi makes it stand aside).
+- **API answers are cached at Netlify's edge** (`Netlify-CDN-Cache-Control: durable`, for as long as each answer's `max-age`). Many visitors, tabs and wall screens polling the same address run the function about once per period instead of once per request. Usage counts go in one beacon per page view.
 - **Rough monthly total:** about 250 for functions, 15 per deploy, plus a little for traffic. That is too much for Free and comfortable on Personal.
 
 ## Checks, alerts for everyone, council votes, class codes, citable data

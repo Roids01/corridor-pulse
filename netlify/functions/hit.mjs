@@ -7,10 +7,13 @@ export default async (req) => {
   const store = getStore("pulse");
   if (req.method === "GET") return json(req, { t: new Date().toISOString(), days: 30, pages: summarize(await store.get("usage", { type: "json" })) }, 600);
   if (req.method !== "POST") return new Response("", { status: 405 });
-  let b = null; try { const t = await req.text(); if (t.length > 300) return new Response("", { status: 413 }); b = JSON.parse(t); } catch (e) { return new Response("", { status: 400 }); }
+  let b = null; try { const t = await req.text(); if (t.length > 2000) return new Response("", { status: 413 }); b = JSON.parse(t); } catch (e) { return new Response("", { status: 400 }); }
   if (/bot|crawl|spider|headless/i.test(req.headers.get("user-agent") || "")) return new Response("", { status: 204 });
-  const next = addHit(await store.get("usage", { type: "json" }), String(b && b.p || ""), String(b && b.e || ""), new Date().toISOString().slice(0, 10));
-  if (next) await store.setJSON("usage", next);
+  // one beacon carries the view and the panels seen (older pages sent one event per beacon)
+  const evs = (Array.isArray(b && b.e) ? b.e : [b && b.e]).slice(0, 41).map(String), day = new Date().toISOString().slice(0, 10), page = String((b && b.p) || "");
+  let doc = await store.get("usage", { type: "json" }), changed = false;
+  for (const e of evs) { const n = addHit(doc, page, e, day); if (n) { doc = n; changed = true; } }
+  if (changed) await store.setJSON("usage", doc);
   return new Response("", { status: 204 });
 };
 

@@ -8,7 +8,7 @@ const META = { markets: MARKETS.map(({ id, name, dp, unit }) => ({ id, name, dp,
 export default async (req) => {
   const w = await getStore("pulse").get("world", { type: "json" });
   if (w) { delete w.riskHist; delete w.hotAcc; } // internal
-  return json(req, { meta: META, world: w || null }, 60);
+  return json(req, { meta: META, world: w || null }, 300);
 };
 
 export const config = { path: "/api/world" };

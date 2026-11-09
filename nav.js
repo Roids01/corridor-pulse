@@ -40,9 +40,11 @@
   { let off = false; try { off = localStorage.getItem("cp-nocount") === "1" || navigator.doNotTrack === "1"; } catch (e) {}
     if (!off && location.hostname !== "localhost" && !/[?&]wall\b/.test(location.search)) {
       const page = location.pathname.replace(/index\.html$/, "") || "/", seen = new Set();
-      const send = (ev) => { try { const b = JSON.stringify({ p: page, e: ev }); navigator.sendBeacon ? navigator.sendBeacon("/api/hit", b) : fetch("/api/hit", { method: "POST", body: b, keepalive: true }); } catch (e) {} };
-      send("view");
-      if ("IntersectionObserver" in window) window.addEventListener("load", () => { const io = new IntersectionObserver((es) => { for (const x of es) if (x.isIntersecting && x.target.id && !seen.has(x.target.id)) { seen.add(x.target.id); setTimeout(() => send("panel:" + x.target.id), 0); } }, { threshold: 0.5 });
+      // one beacon per page view, sent when the page is hidden or closed: the view plus every panel that was on screen
+      let sent = false; const send = () => { if (sent) return; sent = true; try { const b = JSON.stringify({ p: page, e: ["view", ...[...seen].slice(0, 40).map((id) => "panel:" + id)] }); navigator.sendBeacon ? navigator.sendBeacon("/api/hit", b) : fetch("/api/hit", { method: "POST", body: b, keepalive: true }); } catch (e) {} };
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") send(); }); window.addEventListener("pagehide", send);
+
+      if ("IntersectionObserver" in window) window.addEventListener("load", () => { const io = new IntersectionObserver((es) => { for (const x of es) if (x.isIntersecting && x.target.id) seen.add(x.target.id); }, { threshold: 0.5 });
         document.querySelectorAll("section.panel[id], .lv-card[id], .card[id]").forEach((el) => io.observe(el)); }); } }
   // the same closing line on every page: what this is, and where to check on it
   const foot = document.querySelector("footer.foot");
