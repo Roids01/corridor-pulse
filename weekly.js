@@ -33,6 +33,9 @@
       <div class="cols${both ? "" : " one"}">${both ? col("en") + col("es") : col(mode)}</div>
       <div class="foot2"><div class="qr" id="qr"></div><p>${mode !== "es" ? "Scan for live updates, council votes, your street and alerts on your phone. " : ""}${mode !== "en" ? "Escanea para ver novedades, votos del concejo, tu calle y alertas en tu teléfono. " : ""}<b>${esc(location.host)}/civic.html</b><br><span style="color:#555">Corridor Pulse · ${mode === "es" ? "datos públicos, no es un documento oficial" : "public data, not an official city document"}</span></p></div>`;
     try { const q = window.qrcode(0, "M"); q.addData(site + "/civic.html" + (mode === "es" ? "?lang=es" : "")); q.make(); $("#qr").innerHTML = q.createSvgTag({ cellSize: 3, margin: 0 }); } catch (e) { $("#qr").remove(); }
+    // read it aloud, in each language on the sheet
+    if (window.cpCanSpeak) { const bar = document.querySelector(".wk-bar"), langs = both ? ["en", "es"] : [mode]; bar.querySelectorAll(".spk").forEach((x) => x.remove());
+      langs.forEach((lg, i) => bar.insertAdjacentHTML("beforeend", `<button type="button" class="spk" data-speak="#sheet .cols > div:nth-child(${i + 1})" data-lang="${lg}" aria-pressed="false">🔊 ${lg === "es" ? "Escuchar" : "Listen"}</button>`)); }
     for (const k of ["both", "en", "es"]) { const a = $("#w-" + k); if (a && k === mode) a.style.background = "var(--cyan)", a.style.color = "var(--bg)"; }
   });
 })();

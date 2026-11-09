@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>try{if(localStorage.getItem("cp-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}try{var l=(/[?&]lang=(en|es)\b/.exec(location.search)||[])[1]||localStorage.getItem("cp-lang")||((navigator.language||"").slice(0,2)==="es"?"es":"en");document.documentElement.dataset.lang=l;document.documentElement.lang=l}catch(e){}try{document.documentElement.dataset.mode=localStorage.getItem("cp-mode")||"standard"}catch(e){}</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Meeting prep · Chelsea Civic</title>
+<meta name="description" content="Get ready for a Chelsea meeting: each agenda item in plain words, how the council voted on similar items before, related orders, and how to take part.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Corridor Pulse">
+<meta property="og:title" content="Meeting prep · Chelsea Civic">
+<meta property="og:description" content="Get ready for a Chelsea meeting: each agenda item in plain words, how the council voted on similar items before, related orders, and how to take part.">
+<meta property="og:url" content="https://roidswarroom.netlify.app/meeting.html">
+<meta property="og:image" content="https://roidswarroom.netlify.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A dark world map of shipping lanes beside the title Corridor Pulse: Chelsea, Boston and the world, live">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0b1016">
+<link rel="icon" href="/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+<style>
+.mp{max-width:1100px;margin:0 auto;padding:8px 16px 56px}
+.mp h1{font-family:var(--display);font-weight:700;letter-spacing:.03em;text-transform:uppercase;font-size:clamp(28px,4.6vw,44px);line-height:1.02;margin:22px 0 6px}
+.mp .lede{color:var(--muted);max-width:74ch;margin:0 0 10px}
+.mp-when{font-size:17px;font-weight:600;margin:0 0 8px}.mp-when .m{display:block;font-weight:400;font-size:14px;color:var(--muted)}
+.mp-acts{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 16px}.mp-acts a,.mp-acts button{font:600 13px var(--body);color:var(--cyan);background:transparent;border:1px solid var(--line);border-radius:5px;padding:6px 12px;text-decoration:none;cursor:pointer}
+.mp-g{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+.mp-items{list-style:none;margin:0;padding:0;counter-reset:it}
+.mp-it{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:14px 16px;margin:0 0 12px;counter-increment:it}
+.mp-it>h2{font:600 17px/1.35 var(--body);margin:0 0 6px;letter-spacing:0;text-transform:none}.mp-it>h2::before{content:counter(it);display:inline-block;min-width:24px;font:600 12px var(--mono);color:var(--amber);vertical-align:2px}
+.mp-it .tg{display:inline-block;font:600 10.5px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:0 5px;margin:0 6px 0 0}
+.mp-it h3{font:600 12px var(--mono);text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:12px 0 4px}
+.mp-it ul{list-style:none;margin:0;padding:0}.mp-it li{font-size:14px;padding:5px 0;border-top:1px solid var(--line)}.mp-it li:first-child{border-top:0}.mp-it li .m{display:block;font-size:12.5px;color:var(--muted)}
+.mp-it .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.mp-it .row button,.mp-it .row a{font:600 12px var(--body);color:var(--cyan);background:transparent;border:1px solid var(--line);border-radius:5px;padding:4px 9px;text-decoration:none;cursor:pointer}
+.lean{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px}.lean span{white-space:nowrap}.lean b{font-family:var(--mono);font-weight:600}
+.vn{font-size:12.5px;color:var(--muted)}.vn .y{color:var(--ok)}.vn .n{color:var(--crit)}
+.mp-side .panel{margin:0 0 12px}.mp-side h2{font-family:var(--display);font-size:16px;letter-spacing:.08em;text-transform:uppercase;margin:0 0 6px}.mp-side ul{list-style:none;margin:0;padding:0}.mp-side li{font-size:13.5px;padding:5px 0;border-top:1px solid var(--line)}.mp-side li:first-child{border-top:0}.mp-side a{color:var(--cyan)}
+.mp-steps{margin:0;padding-left:18px;font-size:13.5px}.mp-steps li{border:0!important;padding:3px 0!important}
+@media (max-width:860px){.mp-g{grid-template-columns:minmax(0,1fr)}}
+@media print{.bar,.foot,.mp-acts,.row,#ask,.mp-side .noprint{display:none!important}.mp-it{break-inside:avoid;border-color:#999}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="brand"><span class="dot" id="live-dot"></span><b>Corridor Pulse</b><span class="sub" data-t="sub">Meeting prep</span></div>
+  <nav class="nav" aria-label="Site"></nav>
+</header>
+<main class="mp" data-gloss>
+  <h1 id="mp-h">Get ready for the meeting</h1>
+  <p class="lede" id="mp-lede">Each item on the agenda in plain words, with how the council voted on similar things before, related requests to city departments, and how to take part.</p>
+  <div id="mp-top"><p class="muted">Loading…</p></div>
+  <div class="mp-g"><ol class="mp-items" id="mp-items"></ol><aside class="mp-side" id="mp-side"></aside></div>
+  <section class="panel" id="ask" style="margin-top:12px"></section>
+</main>
+<footer class="foot"></footer>
+<script src="nav.js"></script>
+<script src="meeting.js"></script>
+<script src="ask.js"></script>
+<script src="glossary.js"></script>
+</body>
+</html>

@@ -35,11 +35,20 @@ Netlify bills in credits. As of November 2026: the Free plan has 300 a month and
 
 - **My street** (`/street.html`, in the menu under Chelsea). Search an address, click the map or use your location. It shows the ward and precinct (with the councillor for that district), the FEMA flood zone, EPA facilities and air sensors nearby, zoning items, street work and agenda lines that name the street, and the next meeting. `?at=lat,lon` links to a spot. `/api/place?lat=&lon=` gives the ward, precinct and flood zone for a point. Addresses are looked up with OpenStreetMap's Nominatim from the browser and cached there.
 - **Ask Corridor Pulse.** A question box on My Pulse and Chelsea Civic. `/api/ask` picks the parts of the collected data that match the question, has Claude answer only from them with numbered sources, and shows only the sources it cites. It uses `ANTHROPIC_API_KEY` (already set for the brief) and `BRIEF_MODEL` if set. Each visitor gets 15 questions a day and the whole site 400, so the cost stays at a few dollars a month at most.
-- **Housing pulse and Environment watch** (Chelsea Civic). `neighborhood-collect` runs weekly (Mondays). It reads Zillow's rent index for Chelsea and nearby ZIP codes and EPA ECHO's compliance records for Chelsea facilities. `/api/neighborhood` serves both. The housing card also lists lottery and affordable-unit lines from city pages, and tenant-rights links.
+- **Housing pulse and Environment watch** (Chelsea Civic). `neighborhood-collect` checks each morning and refreshes once a week, or sooner after a failed run. It reads Zillow's rent index for Chelsea and nearby ZIP codes and EPA ECHO's compliance records for Chelsea facilities. `/api/neighborhood` serves both. The housing card also lists lottery and affordable-unit lines from city pages, and tenant-rights links.
 - **The weekly sheet** (`/weekly.html`). One printable page for a laundromat, library or church board: meetings in the next nine days, what the council last decided, the weather, snow status, rents and where to get help, with a QR code back to the site. `?lang=es` prints it in Spanish; the default prints both side by side.
 - **Commute reliability** (My Pulse). For each weekday hour: the typical trip, a bad day and how often the trip comes within five minutes of typical, from the last 28 days of samples.
 - **Council orders** (`/council.html#orders`). Each request a councillor sends to a department, and whether a later agenda or minutes shows a report or response.
 - **Before you vote** (`/council.html#elections`). Each councillor's attendance, votes with the majority, items brought forward and campaign money side by side, with links to register, find a polling place and read campaign reports. It states no election dates; those come from the City Clerk and the state.
+
+## Meeting prep, glossary, listen, widgets and trends
+
+- **Meeting prep** (`/meeting.html`; `?u=<agenda PDF>` or `?d=YYYY-MM-DD`, default the next council agenda). Each agenda item with earlier roll calls on the same thing, or each councillor's yes votes on its topic so far, plus related orders and city-page lines. It has follow, ask and listen buttons and how to take part, and prints cleanly. Chelsea Civic links each agenda to it.
+- **Civic glossary** (`glossary.js`, `/glossary.html`). About 35 terms in English and Spanish (orders, readings, home-rule petitions, free cash, the levy limit, variances and more). On Chelsea Civic, the council pages, My street and meeting prep, the first use of each term gets a dotted underline that opens its meaning. People can turn the underlines off on the glossary page.
+- **Listen.** 🔊 buttons read agendas, meeting prep, Ask answers, glossary entries and the weekly sheet aloud in English or Spanish, using the device's own voices (`window.cpSpeak` in `nav.js`).
+- **Ask about this.** Buttons on meeting-prep items send that item to Ask Corridor Pulse. `?ask=` on a page with the Ask box fills it in without asking.
+- **Widgets for other sites** (`/embed.html?w=meetings|votes|orders|rent&lang=es&theme=light&n=5`). Small cards to put in an iframe. Methods → "Put it on your site" builds the code with a preview.
+- **Month by month** on each councillor's page: attendance and votes with the majority by month.
 
 ## Three parts, three front doors
 

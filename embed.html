@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Corridor Pulse widget</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#0f161f;--text:#e6edf3;--muted:#8fa1b3;--line:#24313f;--accent:#5fd3e6;--amber:#f2b33d;--ok:#4fc38a;--crit:#ef6b5b;--body:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+:root[data-theme="light"]{--bg:#ffffff;--text:#1a232c;--muted:#5d6b78;--line:#e1e5ea;--accent:#0b7285;--amber:#b7791f;--ok:#2f855a;--crit:#c53030}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#ffffff;--text:#1a232c;--muted:#5d6b78;--line:#e1e5ea;--accent:#0b7285;--amber:#b7791f;--ok:#2f855a;--crit:#c53030}}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 var(--body)}
+.w{padding:12px 14px 10px;border:1px solid var(--line);border-radius:10px;min-height:100vh;display:flex;flex-direction:column}
+h1{font:600 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+ul{list-style:none;margin:0;padding:0;flex:1}li{padding:7px 0;border-top:1px solid var(--line)}li:first-child{border-top:0}
+li .m{display:block;font-size:12.5px;color:var(--muted)}a{color:var(--accent)}li b{font-weight:600}
+.tag{font:600 10px var(--mono);text-transform:uppercase;letter-spacing:.05em;border:1px solid currentColor;border-radius:3px;padding:0 4px;margin-right:5px}.tag.passed,.tag.back{color:var(--ok)}.tag.failed{color:var(--crit)}.tag.waiting,.tag.referred,.tag.tabled{color:var(--muted)}
+.big{font:600 32px var(--mono);margin:2px 0}.big small{font-size:14px;color:var(--muted);margin-left:6px}
+svg{display:block;width:100%;height:60px;margin:6px 0}
+.ft{margin-top:8px;font-size:11.5px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}.ft a{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="w" id="w"><p style="color:var(--muted)">Loading…</p></div>
+<script>
+/* Small cards other sites can put in an iframe: ?w=meetings|votes|rent|orders &lang=en|es &theme=light|dark &n=5 */
+(() => {
+  "use strict";
+  const q = new URLSearchParams(location.search), W = q.get("w") || "meetings", ES = q.get("lang") === "es", N = Math.max(1, Math.min(10, +q.get("n") || 5));
+  if (q.get("theme") === "light" || q.get("theme") === "dark") document.documentElement.dataset.theme = q.get("theme");
+  document.documentElement.lang = ES ? "es" : "en";
+  const L = (en, es) => (ES ? es : en), LOC = ES ? "es-US" : "en-US", el = document.getElementById("w");
+  const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const safe = (u) => (/^https?:\/\//i.test(u || "") ? u : "#"), site = location.origin;
+  const day = (d) => new Date(d + "T12:00:00").toLocaleDateString(LOC, { month: "short", day: "numeric" });
+  const local = (t) => { const x = new Date(t); return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"); };
+  const RES = { passed: L("passed", "aprobado"), failed: L("failed", "rechazado"), referred: L("referred", "remitido"), tabled: L("tabled", "aplazado") };
+  const foot = (path, t) => `<div class="ft"><a href="${site}${path}" target="_blank" rel="noopener">${L("More on Corridor Pulse", "Más en Corridor Pulse")} →</a><span>${t ? L("updated ", "actualizado ") + new Date(t).toLocaleDateString(LOC, { month: "short", day: "numeric" }) : ""}</span></div>`;
+  const lang = ES ? "?lang=es" : "";
+  const get = (u) => fetch(u).then((r) => r.json());
+  const draw = {
+    async meetings() {
+      const j = await get("/api/civic"), C = j.civic || j, now = Date.now(), AG = C.agendas || [];
+      const M = (C.meetings || []).filter((m) => m.t > now - 3 * 36e5).slice(0, N);
+      el.innerHTML = `<h1>${L("Chelsea meetings coming up", "Próximas reuniones en Chelsea")}</h1><ul>${M.map((m) => { const a = AG.find((x) => x.d === local(m.t)), S = a && a.sum ? (ES && a.sum.es && a.sum.es.length ? a.sum.es : a.sum.en) : null;
+        return `<li><b>${esc(m.title)}</b><span class="m">${esc(new Date(m.t).toLocaleString(LOC, m.timed ? { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" } : { weekday: "short", month: "short", day: "numeric" }))}${a ? ` · <a href="${site}/meeting.html?u=${encodeURIComponent(a.url)}${ES ? "&lang=es" : ""}" target="_blank" rel="noopener">${L("agenda", "agenda")}</a>` : ""}</span>${S && S.length ? `<span class="m">${esc(S.slice(0, 2).join(" · "))}</span>` : ""}</li>`; }).join("") || `<li class="m">${L("No meetings posted yet.", "Aún no hay reuniones publicadas.")}</li>`}</ul>${foot("/civic.html" + lang, C.t)}`;
+    },
+    async votes() {
+      const j = await get("/api/council"), V = new Map();
+      for (const m of j.members || []) for (const v of m.votes || []) { const k = v.d + "|" + v.item; if (!V.has(k)) V.set(k, { ...v, y: 0, n: 0 }); if (v.vote === "yes") V.get(k).y++; if (v.vote === "no") V.get(k).n++; }
+      const L2 = [...V.values()].sort((a, b) => String(b.d).localeCompare(String(a.d))).slice(0, N);
+      el.innerHTML = `<h1>${L("How Chelsea's council voted", "Cómo votó el concejo de Chelsea")}</h1><ul>${L2.map((v) => `<li><span class="tag ${esc(v.result)}">${esc(RES[v.result] || v.result)}</span>${esc(v.item)}<span class="m">${esc(day(v.d))} · ${v.y}–${v.n} · <a href="${esc(safe(v.url))}" target="_blank" rel="noopener">${L("minutes", "acta")}</a></span></li>`).join("") || `<li class="m">${L("No roll calls read yet.", "Aún no hay votaciones leídas.")}</li>`}</ul>${foot("/council.html" + lang, j.t)}`;
+    },
+    async rent() {
+      const j = await get("/api/neighborhood"), H = j.housing, S = H && H.summary && H.summary["02150"], s = H && H.zips && H.zips["02150"];
+      if (!S) { el.innerHTML = `<h1>${L("Rent in Chelsea", "Alquiler en Chelsea")}</h1><p class="m">${L("Not available yet.", "Todavía no está disponible.")}</p>${foot("/civic.html" + lang + "#housing-card")}`; return; }
+      const P = s.slice(-36), mn = Math.min(...P.map((p) => p[1])), mx = Math.max(...P.map((p) => p[1])), w = 300, h = 60;
+      const d = P.map((p, i) => (i ? "L" : "M") + ((i * w) / (P.length - 1)).toFixed(1) + " " + (h - 4 - ((p[1] - mn) * (h - 8)) / Math.max(1, mx - mn)).toFixed(1)).join(" ");
+      el.innerHTML = `<h1>${L("Typical asking rent, Chelsea", "Alquiler típico pedido, Chelsea")}</h1><div class="big">$${S.rent.toLocaleString("en-US")}<small>${S.yoy >= 0 ? "+" : ""}${S.yoy}% ${L("in a year", "en un año")}</small></div><svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="${L("Three years of rents", "Tres años de alquileres")}"><path d="${d}" fill="none" stroke="var(--amber)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
+        <p class="m" style="margin:0;font-size:12.5px;color:var(--muted)">${L("Zillow Observed Rent Index, ZIP 02150, last three years. Asking rents for listed homes, not what current tenants pay.", "Índice de alquileres de Zillow, código 02150, últimos tres años. Alquileres pedidos en anuncios, no lo que pagan los inquilinos actuales.")}</p>${foot("/civic.html" + lang + "#housing-card", H.t)}`;
+    },
+    async orders() {
+      const j = await get("/api/council"), O = (j.orders || []).slice(0, N);
+      el.innerHTML = `<h1>${L("Council requests to the city: answered yet?", "Pedidos del concejo a la ciudad: ¿respondidos?")}</h1><ul>${O.map((o) => `<li><span class="tag ${o.status}">${o.status === "back" ? L("came back", "respondida") : L("waiting", "pendiente")}</span>${esc(o.item)}<span class="m">${esc(o.by.join(", "))}${o.to ? " → " + esc(o.to) : ""} · ${esc(day(o.d))}</span></li>`).join("") || `<li class="m">${L("None read yet.", "Ninguno leído aún.")}</li>`}</ul>${foot("/council.html" + lang + "#orders", j.t)}`;
+    }
+  };
+  (draw[W] || draw.meetings)().catch(() => { el.innerHTML = `<p style="color:var(--muted)">${L("Couldn't load right now.", "No se pudo cargar ahora.")} <a href="${site}/civic.html" target="_blank" rel="noopener">Corridor Pulse</a></p>`; });
+})();
+</script>
+</body>
+</html>

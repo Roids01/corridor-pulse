@@ -73,8 +73,14 @@
   <h3>A starter notebook</h3>
   <p>A Python notebook that loads the downloads with pandas, reads the dictionaries, and makes three first looks (the risk score by component, 120 days of risk, risk against World Bank indicators): <a href="https://github.com/Roids01/corridor-pulse/blob/main/notebooks/corridor_pulse_starter.ipynb">corridor_pulse_starter.ipynb</a>.</p>
   <h3>Live JSON endpoints</h3>
-  <p style="font-family:var(--mono);font-size:13px">/api/world · /api/countries · /api/countries?iso=SDN · /api/riskhist · /api/changes · /api/civic · /api/local · /api/shipping · /api/home · /api/now · /api/status · /api/neighborhood · /api/place?lat=42.39&amp;lon=-71.03</p>
+  <p style="font-family:var(--mono);font-size:13px">/api/world · /api/countries · /api/countries?iso=SDN · /api/riskhist · /api/changes · /api/civic · /api/local · /api/shipping · /api/home · /api/now · /api/status · /api/neighborhood · /api/place?lat=42.39&amp;lon=-71.03 · /embed.html?w=meetings|votes|orders|rent</p>
   <p class="muted" style="font-size:13.5px">These are for reading, not heavy scraping; responses are cached for one to sixty minutes. For long series, download the CSV and keep your own copy.</p>
+
+  <h2 id="embed">Put it on your site</h2>
+  <p>Neighborhood groups, newsletters, schools and newsrooms can show a live card from this site on their own pages. Pick one, copy the code and paste it where the card should go. It updates by itself.</p>
+  <div class="emb"><div class="emb-f"><label>Card <select id="e-w"><option value="meetings">Meetings coming up</option><option value="votes">How the council voted</option><option value="orders">Council requests: answered yet?</option><option value="rent">Rent in Chelsea</option></select></label><label>Language <select id="e-l"><option value="en">English</option><option value="es">Español</option></select></label><label>Look <select id="e-t"><option value="">Match the reader</option><option value="light">Light</option><option value="dark">Dark</option></select></label><label>Items <select id="e-n"><option>3</option><option selected>5</option><option>8</option></select></label></div>
+    <textarea id="e-code" readonly rows="3" aria-label="Code to paste"></textarea><button type="button" id="e-copy">Copy code</button>
+    <iframe id="e-prev" title="Preview" loading="lazy"></iframe></div>
 
   <h2 id="home">My Pulse methods</h2><div class="meth" data-pg="home"></div>
   <h2 id="gw">Global Watch methods</h2><div class="meth" data-pg="gw"></div>
@@ -98,6 +104,7 @@ disaster = 20 (GDACS red) · 10 (orange) · 0</div>
   <p><b>Housing pulse</b> uses the Zillow Observed Rent Index (ZORI) for Chelsea and nearby ZIP codes and the Boston metro: a smoothed typical asking rent for listed homes, which runs above what long-time tenants pay. <b>Environment watch</b> lists facilities in Chelsea from EPA's ECHO database with their compliance status, quarters out of compliance in the last three years, inspections, formal actions and penalties. Both are refreshed weekly.</p>
   <p><b>My street</b> looks up a point on the map: the ward and precinct from the state's 2022 Wards and Precincts layer, the FEMA flood zone from the National Flood Hazard Layer, nearby EPA facilities and air sensors, and agenda, zoning and street-work lines that name the street. Addresses are found with OpenStreetMap's Nominatim from your browser. Chelsea's council districts follow ward lines, so the district shown is the ward number; confirm on the city's map. FEMA's map shows coastal and river flooding, not flooding from heavy rain or future sea level.</p>
   <p><b>Commute reliability</b> uses the commute timer's own samples: for each weekday hour with at least four samples over the last 28 days, the median trip, a bad day (the 90th percentile) and the share of trips within five minutes of the median.</p>
+  <p><b>Meeting prep</b> lays out one agenda item by item. For each item it looks for earlier roll calls on the same thing (most of the item's meaningful words appear in the vote), and if there are none, it guesses the item's topic from its words and shows each councillor's yes votes on that topic so far. Related orders and city-page lines are matched the same way. The topic guess is a keyword rule, not Claude, so it can be wrong. <b>Month by month</b> on a councillor's page shows the share of that month's meetings attended and of roll-call votes cast with the majority. <b>The glossary</b> is written by hand from Massachusetts law and Chelsea's charter in general terms; it isn't legal advice. <b>Listen</b> buttons use your device's own speech voices, so nothing is sent anywhere. <b>Widgets</b> (<code>/embed.html</code>) read the same public endpoints as the site.</p>
   <p><b>Ask Corridor Pulse</b> sends your question and the parts of the site's collected data that match it (up to about 14,000 characters) to Claude (claude-haiku-5-5), which is told to answer only from that data, to cite it, and to take no side on political questions. Only the sources it cites are shown. Questions are not stored; each visitor gets 15 a day and the site 400 a day.</p>
 
   <h2 id="sim">The simulator</h2>
@@ -118,9 +125,18 @@ disaster = 20 (GDACS red) · 10 (orange) · 0</div>
   <div class="cite" id="bib"></div>
   <p class="muted" style="font-size:13.5px">World Bank data is CC BY 4.0. GDELT is free to use with attribution. U.S. government data (NWS, NOAA, USGS, State Department, EIA, CISA) is in the public domain. MBTA data is used under the MBTA developer terms. City of Chelsea pages are public records.</p>
 </main>
+<style>.emb{display:grid;gap:10px;margin:8px 0 18px}.emb-f{display:flex;flex-wrap:wrap;gap:10px}.emb-f label{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:3px}.emb select,.emb textarea{font:13px var(--mono);background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:5px;padding:6px 8px}.emb textarea{width:100%;resize:vertical}#e-copy{justify-self:start;font:600 13px var(--body);color:var(--cyan);background:transparent;border:1px solid var(--line);border-radius:5px;padding:6px 12px;cursor:pointer}#e-prev{width:100%;max-width:380px;height:360px;border:0;border-radius:10px;background:transparent}</style>
 <footer class="foot"></footer>
 <script src="nav.js"></script>
 <script src="meta.js"></script>
+<script>
+(() => { const $ = (q) => document.getElementById(q), H = { meetings: 360, votes: 380, orders: 380, rent: 220 };
+  const upd = () => { const w = $("e-w").value, n = +$("e-n").value, src = location.origin + "/embed.html?w=" + w + ($("e-l").value === "es" ? "&lang=es" : "") + ($("e-t").value ? "&theme=" + $("e-t").value : "") + (w === "rent" ? "" : "&n=" + n), h = w === "rent" ? H.rent : H[w] + (n - 5) * 48;
+    $("e-code").value = `<iframe src="${src}" title="Corridor Pulse: Chelsea" width="380" height="${h}" style="border:0;max-width:100%" loading="lazy"></iframe>`; $("e-prev").src = src; $("e-prev").style.height = h + "px"; };
+  ["e-w", "e-l", "e-t", "e-n"].forEach((k) => $(k).addEventListener("change", upd)); upd();
+  $("e-copy").addEventListener("click", async () => { try { await navigator.clipboard.writeText($("e-code").value); $("e-copy").textContent = "Copied"; } catch (e) { $("e-code").select(); } });
+})();
+</script>
 <script>
 (() => {
   const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
