@@ -93,6 +93,13 @@
     <div class="acts"><button class="btn pri" id="al-on" data-t="alOn">Turn on alerts</button><button class="btn" id="al-test" hidden data-t="alTest">Send me a test</button><button class="btn" id="al-off" hidden data-t="alOff">Turn off</button><span class="hint" id="al-msg" aria-live="polite"></span></div>
   </section>
 
+  <section class="panel" id="s-follow">
+    <h2 data-t="follows">Items I follow at City Hall</h2>
+    <p class="hint" data-t="followsHint">Issues to track across agendas, minutes and votes. They show on Chelsea Civic and Today, and in phone alerts if “Items I follow” is on.</p>
+    <div class="chips" id="follow-list"></div>
+    <div class="acts"><input type="text" id="follow-new" placeholder="rent stabilization" style="max-width:320px" aria-label="Phrase to follow"><button class="btn" id="follow-add" data-t="followAdd">Follow</button></div>
+  </section>
+
   <section class="panel" id="s-countries">
     <h2 data-t="countries">Countries I watch</h2>
     <p class="hint"><span data-t="countriesHint">Star countries on the</span> <a href="/countries.html" data-t="countriesLink">Countries page</a>.</p>

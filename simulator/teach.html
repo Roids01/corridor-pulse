@@ -33,7 +33,9 @@ h1{font:400 clamp(36px,6vw,56px)/1.05 "Instrument Serif",Georgia,serif;margin:8p
 .tal{display:grid;gap:10px;margin-top:12px}.tal .row{display:grid;grid-template-columns:minmax(0,220px) 1fr auto;gap:12px;align-items:center;font-size:14.5px}
 .tal .bars{display:flex;height:24px;border-radius:5px;overflow:hidden;background:var(--bg);border:1px solid var(--line)}.tal .bars i{display:flex;align-items:center;justify-content:center;font:600 12px "IBM Plex Mono",monospace;color:#fff;min-width:0}
 .tal .up{background:#b5432f}.tal .same{background:#8a7d63}.tal .down{background:#1f6b52}.tal .n{font-family:"IBM Plex Mono",monospace;font-size:13px;color:var(--muted)}
-.tal .key{font-size:12.5px;color:var(--muted)}.tal a{color:var(--accent)}
+.tal .key{font-size:12.5px;color:var(--muted)}.cls-acts{margin-top:10px}
+.rep{margin-top:12px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px 14px}.rep h3{font:400 24px "Instrument Serif",serif;margin:0}.rep table{width:100%;border-collapse:collapse;font-size:14px}.rep th,.rep td{text-align:left;border-bottom:1px solid var(--line);padding:6px 8px 6px 0;vertical-align:top}.rep th{font:600 11px "IBM Plex Mono",monospace;text-transform:uppercase;color:var(--muted)}
+@media print{.cls h2,.cls>p,#cls-box,.tal,.key,.cls-acts,.les,.how,h1,.lede,.k,.top{display:none}.rep{border:0}}.tal a{color:var(--accent)}
 @media (max-width:700px){.tal .row{grid-template-columns:1fr}}
 .top a{color:var(--accent)}
 @media (max-width:700px){.how{grid-template-columns:1fr 1fr}.cols{grid-template-columns:1fr}}
@@ -136,10 +138,27 @@ h1{font:400 clamp(36px,6vw,56px)/1.05 "Instrument Serif",Georgia,serif;margin:8p
     $("#cls-live").innerHTML = '<div class="code" aria-label="Class code">' + code + '</div><p class="join">Students open <code>' + esc(base.replace(/^https?:[/][/]/, "")) + "</code>, open a lesson, choose “In a class? Enter its code” and type this code, or follow a lesson link below. Expires " + new Date(j.expires).toLocaleDateString("en-US", { month: "long", day: "numeric" }) + '.</p><div class="tal">' +
       L.map(([k, t]) => { const x = T[k] || { up: 0, same: 0, down: 0, n: 0 }, w = (v) => (x.n ? (100 * v) / x.n : 0);
         return '<div class="row"><a href="./#lesson=' + k + "&class=" + code + '">' + esc(t) + '</a><div class="bars" role="img" aria-label="' + x.up + " up, " + x.same + " same, " + x.down + ' down">' + (x.n ? '<i class="up" style="width:' + w(x.up) + '%">' + (x.up || "") + '</i><i class="same" style="width:' + w(x.same) + '%">' + (x.same || "") + '</i><i class="down" style="width:' + w(x.down) + '%">' + (x.down || "") + "</i>" : "") + '</div><span class="n">' + x.n + (teacher && x.n ? ' · <a href="#" data-clear="' + k + '">reset</a>' : "") + "</span></div>"; }).join("") +
-      '</div><p class="key"><span style="color:#b5432f">■</span> go up · <span style="color:#8a7d63">■</span> about the same · <span style="color:#1f6b52">■</span> go down. Updates every few seconds.</p>';
+      '</div><div class="cls-acts"><button class="btn ghost" type="button" id="cls-report">Class report</button></div><div id="cls-rep"></div><p class="key"><span style="color:#b5432f">■</span> go up · <span style="color:#8a7d63">■</span> about the same · <span style="color:#1f6b52">■</span> go down. Updates every few seconds.</p>';
     for (const a of document.querySelectorAll(".go a[data-lesson]")) a.href = "./#lesson=" + a.dataset.lesson + "&class=" + code;
   }
-  const poll = () => call().then(draw).catch(() => draw(null));
+  let last = null;
+  const poll = () => call().then((j) => { last = j; draw(j); if (repOpen) report(); }).catch(() => draw(null));
+  let repOpen = false;
+  const DIR = { up: "go up", same: "stay about the same", down: "go down" };
+  const top = (o) => (o && o.n ? ["up", "same", "down"].sort((a, b) => o[b] - o[a])[0] : null);
+  function report() {
+    const T = (last && last.lessons) || {}, rows = L.filter(([k]) => T[k] && T[k].n);
+    const el = document.getElementById("cls-rep"); if (!el) return;
+    if (!rows.length) { el.innerHTML = '<p class="note">No predictions yet.</p>'; return; }
+    el.innerHTML = '<div class="rep"><h3>Class ' + code + ' · report</h3><p class="note">' + new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) + '</p><table><thead><tr><th>Lesson</th><th>Predictions</th><th>Class said</th><th>Model showed</th><th>Matched</th></tr></thead><tbody>' +
+      rows.map(([k, t]) => { const x = T[k], m = x.model, said = top(x), saw = top(m);
+        return "<tr><td>" + esc(t) + "</td><td>" + x.n + " (" + x.up + " up, " + x.same + " same, " + x.down + " down)</td><td>" + (said ? DIR[said] : "—") + "</td><td>" + (saw ? DIR[saw] + (m.n > 1 ? " (" + m[saw] + " of " + m.n + " runs)" : "") : "not run yet") + "</td><td>" + (m && m.n ? Math.round((100 * (x.matched || 0)) / x.n) + "%" : "—") + "</td></tr>"; }).join("") +
+      '</tbody></table><p class="note">Matched: students whose prediction was what their own run of the model showed. The same comparison can differ a little from run to run; that spread is worth discussing too.</p><p><button class="btn ghost" type="button" id="rep-csv">Download (CSV)</button> <button class="btn ghost" type="button" onclick="print()">Print</button></p></div>';
+    document.getElementById("rep-csv").onclick = () => { const c = (v) => (/[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v));
+      const csv = "\ufefflesson,predictions,up,same,down,class_said,model_up,model_same,model_down,model_showed,matched\r\n" + rows.map(([k, t]) => { const x = T[k], m = x.model || { up: 0, same: 0, down: 0, n: 0 }; return [t, x.n, x.up, x.same, x.down, top(x) || "", m.up, m.same, m.down, top(m) || "", x.matched || 0].map(c).join(","); }).join("\r\n");
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "class-" + code + "-report.csv"; a.click(); };
+  }
+  document.addEventListener("click", (e) => { if (e.target.id === "cls-report") { repOpen = !repOpen; if (repOpen) report(); else document.getElementById("cls-rep").innerHTML = ""; } });
   function open(c) { code = c; try { history.replaceState(null, "", "#class=" + c); } catch (e) {} poll(); clearInterval(timer); timer = setInterval(() => { if (!document.hidden) poll(); }, 4000); }
   $("#cls-start").addEventListener("click", () => call({ start: true }).then((j) => { if (j.code) { try { localStorage.setItem("ath-class-key-" + j.code, j.key); } catch (e) {} open(j.code); } else draw(j); }).catch(() => draw(null)));
   $("#cls-open").addEventListener("click", () => { const c = $("#cls-code").value.trim().toUpperCase(); if (/^[A-HJKMNP-Z2-9]{6}$/.test(c)) open(c); });

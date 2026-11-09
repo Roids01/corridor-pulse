@@ -40,6 +40,13 @@
       const fresh = (CV.mentions || []).filter((m) => now - Date.parse(m.first) < 2 * 864e5)[0];
       if (fresh) add(2, "🔎", L(`<b>City pages mention “${esc(fresh.kw[0])}”:</b> ${esc(fresh.text.slice(0, 100))}`, `<b>Las páginas de la ciudad mencionan “${esc(fresh.kw[0])}”:</b> ${esc(fresh.text.slice(0, 100))}`), "/civic.html#mentions-card");
     }
+    // items you follow: on an upcoming agenda, or in minutes from the last ten days
+    if (CV && window.cpFollow && window.cpFollowMatch) for (const f of window.cpFollow.get().slice(0, 10)) {
+      const ag = (CV.agendas || []).find((a) => a.d && Date.parse(a.d) > now - 864e5 && Date.parse(a.d) < now + 14 * 864e5 && ((a.sum && a.sum.en) || []).some((x) => window.cpFollowMatch(f, x)));
+      const mi = (CV.minutes || []).find((m) => m.d && now - Date.parse(m.d) < 10 * 864e5 && [...((m.sum && m.sum.en) || []), ...((m.sum && m.sum.votes) || []).map((v) => v.item)].some((x) => window.cpFollowMatch(f, x)));
+      if (ag) add(3.5, "★", L(`<b>${esc(f)}</b> is on the agenda for ${day(Date.parse(ag.d + "T12:00:00"))}.`, `<b>${esc(f)}</b> está en la agenda del ${day(Date.parse(ag.d + "T12:00:00"))}.`), "/civic.html#follow-card");
+      else if (mi) add(3, "★", L(`<b>${esc(f)}</b> came up at the council; see what happened.`, `<b>${esc(f)}</b> se trató en el concejo; mira qué pasó.`), "/civic.html#follow-card");
+    }
     if (D.mine && D.mine.length) add(4, "🔎", L(`<b>Your words on city pages:</b> “${esc(D.mine[0].kw[0])}” on ${esc(D.mine[0].page)}${D.mine.length > 1 ? `, and ${D.mine.length - 1} more` : ""}.`, `<b>Tus palabras en las páginas de la ciudad:</b> “${esc(D.mine[0].kw[0])}” en ${esc(D.mine[0].page)}${D.mine.length > 1 ? `, y ${D.mine.length - 1} más` : ""}.`), "/civic.html#mine");
     // the world you watch
     const W = window.cpWatch ? window.cpWatch.get() : [], R = (D.world && D.world.risk) || [];

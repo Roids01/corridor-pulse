@@ -1,12 +1,13 @@
 // /api/class: class codes for the simulator lessons.
 //   POST {start: true}                         -> { code, key }   (the key stays with the teacher)
 //   POST {code, lesson, pred, dev}             -> a student's prediction
+//   POST {code, lesson, result, dev}           -> what the model showed that student (up, same or down)
 //   POST {code, key, clear: lesson}            -> the teacher resets one lesson's tally
 //   GET  ?code=ABC234                          -> live tallies
 // Bodies may be sent as text/plain so the game site can post without a preflight.
 import { getStore } from "@netlify/blobs";
 import { cors } from "../lib/cors.mjs";
-import { CODE_RE, LESSON_RE, newCode, newClass, addPred, publicView, expired, isTeacher } from "../lib/classroom.mjs";
+import { CODE_RE, LESSON_RE, newCode, newClass, addPred, addResult, publicView, expired, isTeacher } from "../lib/classroom.mjs";
 
 const j = (req, body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...cors(req) } });
 export default async (req) => {
@@ -26,7 +27,7 @@ export default async (req) => {
   const code = String(b.code || "").toUpperCase(); if (!CODE_RE.test(code)) return j(req, { error: "That isn't a class code." }, 400);
   const d = await store.get(code, { type: "json" }); if (expired(d)) return j(req, { error: "No class with that code (codes last 14 days)." }, 404);
   if (b.clear) { if (!isTeacher(d, b.key) || !LESSON_RE.test(b.clear)) return j(req, { error: "not allowed" }, 403); delete d.lessons[b.clear]; await store.setJSON(code, d); return j(req, { code, ...publicView(d) }); }
-  const next = addPred(d, String(b.lesson || ""), String(b.pred || ""), String(b.dev || "")); if (!next) return j(req, { error: "That prediction wasn't recorded." }, 400);
+  const next = b.result ? addResult(d, String(b.lesson || ""), String(b.result || ""), String(b.dev || "")) : addPred(d, String(b.lesson || ""), String(b.pred || ""), String(b.dev || "")); if (!next) return j(req, { error: "That prediction wasn't recorded." }, 400);
   await store.setJSON(code, next);
   return j(req, { code, ...publicView(next) });
 };

@@ -83,6 +83,18 @@ html[data-lang="es"] [data-only="en"],html:not([data-lang="es"]) [data-only="es"
 .ag-sum{margin:6px 0 0;padding-left:0}.cg .ag-sum li{font-size:14.5px;margin:4px 0}
 .vt{width:100%;border-collapse:collapse;font-size:13.5px}.vt th,.vt td{text-align:left;padding:5px 6px 5px 0;border-bottom:1px solid var(--line);vertical-align:top}.vt thead th{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:500}.vt td.n{text-align:right;font-family:var(--mono)}.vt tr.me td{color:var(--amber)}
 .vt .vbar{display:inline-block;width:46px;height:6px;background:var(--panel-2);border-radius:3px;vertical-align:middle;margin-left:4px;overflow:hidden}.vt .vbar i{display:block;height:100%;background:var(--cyan)}
+.fl{border-top:1px solid var(--line);padding:8px 0}.fl:first-child{border-top:0}.fl-h{display:flex;align-items:center;gap:6px}.fl-h b{font-size:15.5px}
+.fl-t{list-style:none;margin:6px 0 0;padding:0}.cg .fl-t li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px;font-size:13.5px;margin:4px 0;padding:0}.cg .fl-t li::before{display:none}.fl-t .d{font-family:var(--mono);font-size:11.5px;color:var(--amber)}.fl-t .k{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;color:var(--muted)}.fl-t a{color:var(--cyan);text-decoration:none}
+.write-btn{font:600 11px var(--mono);background:transparent;color:var(--cyan);border:1px solid var(--line);border-radius:10px;padding:1px 7px;cursor:pointer;margin-left:4px;vertical-align:1px}.write-btn:hover{border-color:var(--cyan)}
+.wdlg{max-width:620px;width:calc(100% - 24px);background:var(--panel);color:var(--ink);border:1px solid var(--cyan);border-radius:10px;padding:0}.wdlg::backdrop{background:rgba(0,0,0,.55)}
+.wf{display:grid;gap:10px;padding:16px 18px}.wf h2{margin:0;font-size:22px}.wf label{display:grid;gap:4px;font-size:13px;color:var(--muted)}.wf textarea,.wf input,.wf select{font:inherit;font-size:14.5px;background:var(--panel-2);color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:7px 9px}
+.seg3{display:flex;flex-wrap:wrap;gap:6px}.seg3 label{display:flex;gap:6px;align-items:center;color:var(--ink);font-size:14px;border:1px solid var(--line);border-radius:5px;padding:6px 10px}.wrow{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.wrow label{flex:1;min-width:160px}
+.btn2{font:600 13.5px var(--body);background:transparent;color:var(--cyan);border:1px solid var(--cyan);border-radius:5px;padding:7px 14px;cursor:pointer;text-decoration:none}
+.bx-facts,.bx-top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:6px 0}.bx-top{grid-template-columns:1fr auto;align-items:end}.bx-top a{color:var(--cyan);font-size:13px}
+.bx-facts>div,.bx-top>div{display:grid;gap:2px}.bx-facts .k,.bx-top .k{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.bx-facts .v,.bx-top .v{font-family:var(--mono);font-size:24px;font-weight:600}.bx-facts .s,.bx-top .s{font-size:12.5px;color:var(--muted)}
+.bx-lines{list-style:none;margin:8px 0;padding:0}.cg .bx-lines li{display:grid;grid-template-columns:minmax(0,200px) 1fr 64px 48px;gap:8px;align-items:center;font-size:13.5px;margin:3px 0;padding:0}.cg .bx-lines li::before{display:none}
+.bx-lines .bxbar{height:9px;background:var(--panel-2);border-radius:4px;overflow:hidden;display:block}.bx-lines .bxbar i{display:block;height:100%;background:var(--amber)}.bx-lines .a{font-family:var(--mono);text-align:right}.bx-lines .c{font-family:var(--mono);font-size:12px;text-align:right;color:var(--muted)}.bx-lines .c.up{color:var(--warn)}.bx-lines .c.dn{color:var(--ok)}
+@media (max-width:640px){.bx-facts{grid-template-columns:minmax(0,1fr)}.cg .bx-lines li{grid-template-columns:minmax(0,1fr) 60px 44px}.bx-lines .bxbar{display:none}}
 .vt a{color:var(--ink);text-decoration:none}.vt a:hover b{color:var(--cyan);text-decoration:underline}.vt .al2{font-size:12px;color:var(--muted)}.tblx{overflow-x:auto}
 .mxwrap{overflow-x:auto;max-width:100%;padding-right:70px}.cg table.mx,.mx{width:auto;border-collapse:separate;border-spacing:2px;font-family:var(--mono);font-size:12px;table-layout:fixed}.mx th[scope=row]{position:sticky;left:0;background:var(--panel);z-index:1}
 .mx th{font-weight:500;color:var(--muted);text-align:right;padding:2px 6px;white-space:nowrap}.mx th a{color:var(--ink);text-decoration:none;font-family:var(--body);font-size:13px}.mx th a:hover{color:var(--cyan)}
@@ -208,6 +220,10 @@ html[data-lang="es"] [data-only="en"],html:not([data-lang="es"]) [data-only="es"
     <h2 class="lv-h"><span data-t="votes">How the council voted</span> <span class="lv-src" id="vo-src"></span></h2>
     <div id="votes"><p class="muted" data-t="loading">Loading…</p></div>
   </div>
+  <div class="lv-card lv-wide" id="follow-card">
+    <h2 class="lv-h"><span data-t="follow">Items you follow</span> <span class="lv-src"><a href="/settings.html#s-alerts" data-t="followAlerts">alerts</a></span></h2>
+    <div id="follow"></div>
+  </div>
   <div class="lv-card lv-wide" id="align-card">
     <h2 class="lv-h"><span data-t="align">Who votes with whom</span> <span class="lv-src"><a href="/council.html">council reports</a></span></h2>
     <div id="align"><p class="muted" data-t="loading">Loading…</p></div>
@@ -236,6 +252,10 @@ html[data-lang="es"] [data-only="en"],html:not([data-lang="es"]) [data-only="es"
     <h2 class="lv-h"><span data-t="mentions">Mentions on city pages</span> <span class="lv-src" id="mn-src"></span></h2>
     <div class="kwchips" id="kwchips" role="group" aria-label="Show mentions of"></div>
     <ul class="zn" id="mentions"><li class="muted" data-t="loading">Loading…</li></ul>
+  </div>
+  <div class="lv-card lv-wide" id="budget-card">
+    <h2 class="lv-h"><span data-t="budgetx">Chelsea's budget</span> <span class="lv-src"><a href="#budget" data-t="howBudget">how the budget works</a></span></h2>
+    <div id="budget-x"><p class="muted" data-t="loading">Loading…</p></div>
   </div>
   <div class="lv-card lv-wide" data-tier="more">
     <h2 class="lv-h"><span data-t="permits">Building permits near Brigham Circle</span> <span class="lv-src" id="pm-src">data.boston.gov</span></h2>

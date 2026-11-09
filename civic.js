@@ -9,7 +9,7 @@
   const ES = (document.documentElement.dataset.lang || window.cpLang) === "es", L = (en, es) => (ES ? es : en), LOC = ES ? "es-US" : "en-US";
   const tz = { timeZone: "America/New_York" };
   const ago = (t) => { const m = Math.round((Date.now() - Date.parse(t)) / 6e4); return ES ? (m < 60 ? "hace " + m + " min" : m < 2880 ? "hace " + Math.round(m / 60) + " h" : "hace " + Math.round(m / 1440) + " días") : (m < 60 ? m + " min ago" : m < 2880 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " days ago"); };
-  const T = { brand: "Chelsea Cívico", comingUp: "Próximamente", agendas: "Agendas en palabras sencillas", minutes: "Qué pasó", votes: "Cómo votó el concejo", align: "Quién vota con quién", district: "Quién te representa", setDistrict: "elige tu distrito", legis: "Tus legisladores estatales", zoning: "Zonificación y planificación en Chelsea", report: "Reporta un problema", mine: "Tus palabras en las páginas de la ciudad", editWords: "edita tus palabras", mentions: "Menciones en las páginas de la ciudad", permits: "Permisos de construcción cerca de Brigham Circle", loading: "Cargando…" };
+  const T = { brand: "Chelsea Cívico", comingUp: "Próximamente", agendas: "Agendas en palabras sencillas", minutes: "Qué pasó", votes: "Cómo votó el concejo", align: "Quién vota con quién", follow: "Asuntos que sigues", followAlerts: "alertas", budgetx: "El presupuesto de Chelsea", howBudget: "cómo funciona", district: "Quién te representa", setDistrict: "elige tu distrito", legis: "Tus legisladores estatales", zoning: "Zonificación y planificación en Chelsea", report: "Reporta un problema", mine: "Tus palabras en las páginas de la ciudad", editWords: "edita tus palabras", mentions: "Menciones en las páginas de la ciudad", permits: "Permisos de construcción cerca de Brigham Circle", loading: "Cargando…" };
   if (ES) document.querySelectorAll("[data-t]").forEach((e) => { const v = T[e.dataset.t]; if (v) e.textContent = v; });
   const P = window.cpPrefs ? window.cpPrefs.get() : { streets: [], words: [], district: "" };
   const myStreets = P.streets.map((s) => s.toLowerCase().replace(/\s+(street|st|avenue|ave|road|rd)\.?$/, "")).filter(Boolean);
@@ -18,6 +18,9 @@
   // a city-page topic and the simulator comparison that shows what such a policy would do
   const TRY = [[/\brent\b|rent stabili[sz]ation|rent control|alquiler/i, "rentcap", "Cap rent increases", "Limitar alzas de alquiler"], [/evict|desalojo/i, "counsel", "Eviction protections", "Protección contra desalojos"], [/voucher|affordable housing|vales? de alquiler|vivienda asequible/i, "vouchers", "More rental vouchers", "Más vales de alquiler"], [/minimum wage|salario mínimo/i, "minWage", "A higher minimum wage", "Un salario mínimo más alto"], [/child ?care|cuidado infantil/i, "childcare", "Affordable childcare", "Cuidado infantil asequible"], [/\bfares?\b|fare-free|free bus|tarifa|pasaje/i, "freeFares", "Fare-free transit", "Transporte gratis"], [/job training|workforce|capacitación laboral/i, "training", "Job training", "Capacitación laboral"], [/tax rate|property tax|impuesto/i, "tax", "Higher taxes", "Impuestos más altos"]];
   const tryFor = (txt) => { const t = TRY.find(([re]) => re.test(txt)); return t ? `<a class="try" href="/simulator/#try=${t[1]}" title="${esc(L("What would “" + t[2].toLowerCase() + "” do to Chelsea? Run it in A Thousand Households", "¿Qué haría “" + t[3].toLowerCase() + "” en Chelsea? Pruébalo en Mil Hogares"))}">${L("What would it do?", "¿Qué haría?")} →</a>` : ""; };
+  const fkey = (t) => (window.cpFollowKey ? window.cpFollowKey(t) : String(t).slice(0, 60));
+  const fol = (t) => `<button type="button" data-follow="${esc(fkey(t))}"></button>`;
+  const wr = (t, d) => `<button type="button" class="write-btn" data-write="${esc(String(t).slice(0, 300))}" data-when="${esc(d || "")}">✉ ${L("Write", "Escribir")}</button>`;
   const mark = (t, ks) => ks.reduce((h, k) => h.replace(new RegExp("\\b(" + k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+") + "s?)\\b", "gi"), "<mark>$1</mark>"), esc(t));
 
   // report a problem: the city's own channels
@@ -35,6 +38,68 @@
   });
   if (mineCard) mineCard.id = "mine-card";
 
+  /* ---------- items you follow: each one's story across agendas, minutes and city pages ---------- */
+  function drawFollows() {
+    const el = $("#follow"); if (!el) return; const C = window.__civic || {}, F = window.cpFollow ? window.cpFollow.get() : [];
+    if (!F.length) { el.innerHTML = `<p class="muted">${L("Tap ☆ Follow next to any agenda item, vote or city-page mention to track it here: when it comes up again, is voted on, or changes. Turn on “Items you follow” in", "Toca ☆ Seguir junto a cualquier asunto, votación o mención para seguirlo aquí: cuándo vuelve a salir, se vota o cambia. Activa “Asuntos que sigues” en")} <a href="/settings.html#s-alerts">${L("phone alerts", "alertas al teléfono")}</a> ${L("to hear about it.", "para enterarte.")}</p>`; return; }
+    const M = window.cpFollowMatch, ev = [];
+    for (const a of C.agendas || []) for (const x of (a.sum && a.sum.en) || []) ev.push({ d: a.d, k: L("On the agenda", "En la agenda"), t: x, u: a.url });
+    for (const m of C.minutes || []) { for (const x of (m.sum && m.sum.en) || []) ev.push({ d: m.d, k: L("Minutes", "Acta"), t: x, u: m.url }); for (const v of (m.sum && m.sum.votes) || []) ev.push({ d: m.d, k: L("Vote", "Votación") + ": " + v.result, t: v.item + (v.yes.length || v.no.length ? ` (${v.yes.length}–${v.no.length})` : ""), u: m.url }); }
+    for (const m of C.mentions || []) ev.push({ d: String(m.first).slice(0, 10), k: m.page, t: m.text, u: m.source });
+    for (const m of C.meetings || []) ev.push({ d: new Date(m.t).toISOString().slice(0, 10), k: L("Meeting", "Reunión"), t: m.title, u: m.source });
+    el.innerHTML = F.map((f) => { const hits = ev.filter((e) => M(f, e.t)).sort((a, b) => String(b.d || "").localeCompare(String(a.d || ""))).slice(0, 6);
+      return `<div class="fl"><div class="fl-h"><b>${esc(f)}</b><button type="button" data-follow="${esc(f)}"></button></div>${hits.length ? `<ol class="fl-t">${hits.map((h) => `<li><span class="d">${esc(h.d ? new Date(h.d + "T12:00:00").toLocaleDateString(LOC, { month: "short", day: "numeric" }) : "")}</span><span><span class="k">${esc(h.k)}</span> ${esc(h.t.slice(0, 220))} <a href="${esc(safe(h.u))}" target="_blank" rel="noopener">↗</a></span></li>`).join("")}</ol>` : `<p class="muted">${L("Nothing on the watched pages yet. You'll see it here when it comes up.", "Nada todavía en las páginas vigiladas. Aparecerá aquí cuando salga.")}</p>`}</div>`; }).join("");
+  }
+  document.addEventListener("follow:change", drawFollows);
+
+  /* ---------- the city budget: what the budget book says, and the state's figures for Chelsea ---------- */
+  const $M = (v) => (v >= 1e6 ? "$" + (v / 1e6).toFixed(1) + "M" : "$" + Math.round(v / 1e3) + "k");
+  function drawBudget(C) {
+    const el = $("#budget-x"); if (!el) return;
+    const HH = 13353, B = (C.budgets || []).find((b) => b.sum && b.sum.total);
+    const state = `<div class="bx-facts">
+      <div><span class="k">${L("Property tax levy, FY2026", "Impuesto predial, AF2026")}</span><span class="v">$87.7M</span><span class="s">${L("up 82% from $48.3M ten years earlier; about", "82% más que $48.3M diez años antes; unos")} $${Math.round(87.717e6 / HH).toLocaleString()} ${L("per household", "por hogar")}</span></div>
+      <div><span class="k">${L("Room under Proposition 2½", "Margen bajo la Proposición 2½")}</span><span class="v">$0.03M</span><span class="s">${L("Chelsea taxes almost to its legal limit (levy limit $87.75M)", "Chelsea cobra casi hasta su límite legal ($87.75M)")}</span></div>
+      <div><span class="k">${L("State school aid (Chapter 70)", "Ayuda escolar estatal (Capítulo 70)")}</span><span class="v">$130.8M</span><span class="s">${L("of a $155.8M foundation budget for 7,029 students; the city's required share is $25.1M", "de un presupuesto base de $155.8M para 7,029 estudiantes; la parte requerida de la ciudad es $25.1M")}</span></div></div>
+      <p class="muted" style="font-size:12px;margin:4px 0 0">${L("State figures: Massachusetts Division of Local Services (levy, FY2026) and DESE (Chapter 70, FY2026).", "Cifras estatales: División de Servicios Locales (FY2026) y DESE (Capítulo 70, FY2026).")}</p>`;
+    if (!B) { el.innerHTML = state + `<p class="muted">${(C.budgets || []).length ? L("The budget book was found; its numbers are being read.", "Se encontró el presupuesto; se están leyendo sus cifras.") : L("When the city posts its budget book on the watched pages, its departments and changes appear here.", "Cuando la ciudad publique su presupuesto en las páginas vigiladas, sus departamentos y cambios aparecerán aquí.")}</p>`; return; }
+    const S = B.sum, mx = Math.max(...S.lines.map((l) => l.amount));
+    el.innerHTML = `<div class="bx-top"><div><span class="k">FY${S.fy || B.fy} ${esc(S.stage || "")}</span><span class="v">${$M(S.total)}</span><span class="s">${S.prior_total ? (S.total >= S.prior_total ? "+" : "−") + Math.abs(Math.round((100 * (S.total - S.prior_total)) / S.prior_total)) + "% " + L("from last year", "respecto al año pasado") + " · " : ""}$${Math.round(S.total / HH).toLocaleString()} ${L("per household", "por hogar")}</span></div><a href="${esc(safe(B.url))}" target="_blank" rel="noopener">${L("Budget book (PDF)", "Presupuesto (PDF)")}</a></div>
+      <ul class="bx-lines">${S.lines.map((l) => { const ch = l.prior ? Math.round((100 * (l.amount - l.prior)) / l.prior) : null; return `<li><span class="n">${esc(l.name)}</span><span class="bxbar"><i style="width:${Math.round((100 * l.amount) / mx)}%"></i></span><span class="a">${$M(l.amount)}</span><span class="c ${ch > 0 ? "up" : ch < 0 ? "dn" : ""}">${ch == null ? "" : (ch > 0 ? "+" : "") + ch + "%"}</span></li>`; }).join("")}</ul>
+      ${(ES ? S.es : S.en) && (ES ? S.es : S.en).length ? `<ul class="ag-sum">${(ES ? S.es : S.en).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+      <p class="muted" style="font-size:12px">${L("Read from the city's budget book by Claude; check the PDF before quoting a figure.", "Leído del presupuesto de la ciudad por Claude; revisa el PDF antes de citar una cifra.")}</p>` + state;
+  }
+
+  /* ---------- write to the council about an item ---------- */
+  function writeDialog(item, when) {
+    let d = $("#write-dlg"); if (!d) { d = document.createElement("dialog"); d.id = "write-dlg"; d.className = "wdlg"; document.body.appendChild(d); }
+    const dist = P.district, meet = when ? new Date(when + "T12:00:00") : null, by = meet ? new Date(meet.getTime() - 864e5) : null;
+    d.innerHTML = `<form method="dialog" class="wf"><h2>${L("Write to the City Council", "Escribe al Concejo Municipal")}</h2><p class="muted">${L("About", "Sobre")}: <b>${esc(item)}</b></p>
+      <div class="seg3" role="radiogroup" aria-label="${L("Your position", "Tu postura")}">${[["support", L("I support it", "Lo apoyo")], ["oppose", L("I oppose it", "Me opongo")], ["question", L("I have questions", "Tengo preguntas")]].map(([k, t], i) => `<label><input type="radio" name="st" value="${k}"${i ? "" : " checked"}> ${t}</label>`).join("")}</div>
+      <label>${L("Why it matters to you (a sentence or two)", "Por qué te importa (una o dos frases)")}<textarea id="w-why" rows="3"></textarea></label>
+      <div class="wrow"><label>${L("Your name", "Tu nombre")}<input id="w-name" type="text" autocomplete="name"></label><label>${L("Street (optional)", "Calle (opcional)")}<input id="w-st" type="text" value="${esc((P.streets || [])[0] || "")}"></label></div>
+      <label>${L("Language of the letter", "Idioma de la carta")} <select id="w-lang"><option value="en"${ES ? "" : " selected"}>English</option><option value="es"${ES ? " selected" : ""}>Español</option></select></label>
+      <textarea id="w-out" rows="9" aria-label="${L("Your letter", "Tu carta")}"></textarea>
+      <p class="muted" style="font-size:12.5px">${meet ? L(`The meeting is ${meet.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}. Send it by ${by.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })} so councillors can read it first; you can also speak during public comment.`, `La reunión es el ${meet.toLocaleDateString("es-US", { weekday: "long", day: "numeric", month: "long" })}. Envíala antes del ${by.toLocaleDateString("es-US", { weekday: "long", day: "numeric", month: "long" })} para que la lean; también puedes hablar en el turno de comentarios.`) : ""} ${L("Councillors' email addresses are on the", "Los correos de los concejales están en la")} <a href="https://www.chelseama.gov/city-council" target="_blank" rel="noopener">${L("City Council page", "página del Concejo")}</a>${dist ? L(`; your district is ${dist}`, `; tu distrito es el ${dist}`) : ""}.</p>
+      <div class="wrow"><button type="button" class="btn2" id="w-copy">${L("Copy", "Copiar")}</button><a class="btn2" id="w-mail" href="#">${L("Open in email", "Abrir en el correo")}</a><button class="btn2" value="cancel">${L("Close", "Cerrar")}</button></div></form>`;
+    const draft = () => { const lg = $("#w-lang").value, st = (d.querySelector("input[name=st]:checked") || {}).value, why = $("#w-why").value.trim(), nm = $("#w-name").value.trim(), str = $("#w-st").value.trim();
+      const E = lg === "es" ? { hi: "Estimados miembros del Concejo Municipal:", support: "Les escribo para apoyar este asunto de su agenda:", oppose: "Les escribo para oponerme a este asunto de su agenda:", question: "Les escribo con preguntas sobre este asunto de su agenda:", re: "", res: "Vivo en Chelsea" + (str ? ", en " + str : "") + (dist ? " (Distrito " + dist + ")" : "") + ".", ask: { support: "Les pido que voten a favor.", oppose: "Les pido que voten en contra.", question: "Les pido que respondan estas preguntas antes de votar." }, bye: "Atentamente," }
+        : { hi: "Dear members of the Chelsea City Council,", support: "I am writing in support of this item on your agenda:", oppose: "I am writing to oppose this item on your agenda:", question: "I am writing with questions about this item on your agenda:", res: "I live in Chelsea" + (str ? " on " + str : "") + (dist ? " (District " + dist + ")" : "") + ".", ask: { support: "I ask you to vote yes.", oppose: "I ask you to vote no.", question: "I ask that these questions be answered before a vote." }, bye: "Sincerely," };
+      $("#w-out").value = `${E.hi}
+
+${E[st]}\n“${item.replace(/\.$/, "")}”\n\n${E.res}${why ? " " + why : ""}
+
+${E.ask[st]}
+
+${E.bye}
+${nm || (lg === "es" ? "[Tu nombre]" : "[Your name]")}`;
+      $("#w-mail").href = "mailto:?subject=" + encodeURIComponent((lg === "es" ? "Comentario público: " : "Public comment: ") + item.slice(0, 80)) + "&body=" + encodeURIComponent($("#w-out").value); };
+    d.addEventListener("input", draft); d.addEventListener("change", draft); draft();
+    $("#w-copy").onclick = async () => { try { await navigator.clipboard.writeText($("#w-out").value); $("#w-copy").textContent = L("Copied", "Copiado"); } catch (e) { $("#w-out").select(); } };
+    d.showModal ? d.showModal() : d.setAttribute("open", "");
+  }
+  document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("[data-write]"); if (b) { e.preventDefault(); writeDialog(b.dataset.write, b.dataset.when); } });
+
   fetch("/api/civic").then((r) => (r.ok ? r.json() : null)).catch(() => null).then((j) => {
     const C = j && j.civic;
     if (!C) { for (const id of ["meetings", "zoning", "mentions", "agendas", "permits"]) $("#" + id).innerHTML = `<li class="muted">${L("Not available yet.", "Todavía no está disponible.")}</li>`; $("#legis").innerHTML = $("#district").innerHTML = `<p class="muted">${L("Not available yet.", "Todavía no está disponible.")}</p>`; return; }
@@ -43,12 +108,13 @@
     $("#meetings").innerHTML = M.length ? M.map((m) => { const d = new Date(m.t);
       return `<li><span class="dt">${d.toLocaleDateString(LOC, { ...tz, month: "short" })}<b>${d.toLocaleDateString(LOC, { ...tz, day: "numeric" })}</b></span><span class="ti">${esc(m.title)}<span>${d.toLocaleDateString(LOC, { ...tz, weekday: "long" })}${m.timed ? " · " + d.toLocaleTimeString(LOC, { ...tz, hour: "numeric", minute: "2-digit" }) : ""} · <a href="${esc(safe(m.source))}">${L("city page", "página de la ciudad")}</a></span></span></li>`; }).join("")
       : `<li class="muted">${L("No upcoming dates found on the city’s pages. The council usually meets two Mondays a month, except in July and August.", "No hay fechas próximas en las páginas de la ciudad. El concejo suele reunirse dos lunes al mes, excepto en julio y agosto.")}</li>`;
-    $("#mt-src").textContent = "chelseama.gov · " + ago(C.t);
+    $("#mt-src").innerHTML = `<a href="webcal://${location.host}/api/calendar.ics" title="${L("Subscribe in your calendar app", "Suscríbete en tu calendario")}">📅 ${L("Add to calendar", "Añadir al calendario")}</a> · <a href="https://calendar.google.com/calendar/r?cid=${encodeURIComponent("webcal://" + location.host + "/api/calendar.ics")}" target="_blank" rel="noopener">Google</a>`;
+    window.__civic = C; drawFollows(); drawBudget(C);
     // agendas, summarized by Claude in both languages
     const AG = (C.agendas || []).slice(0, 5);
     $("#agendas").innerHTML = AG.length ? AG.map((a, i) => { const S = a.sum && (ES ? a.sum.es && a.sum.es.length ? a.sum.es : a.sum.en : a.sum.en);
       return `<li><a class="ad" href="${esc(safe(a.url))}" target="_blank" rel="noopener">${esc(a.title)}</a>${a.d ? ` <span class="meta" style="display:inline">${esc(new Date(a.d + "T12:00:00").toLocaleDateString(LOC, { month: "short", day: "numeric" }))}</span>` : ""}
-        ${S && S.length ? `<ul class="ag-sum">${S.slice(0, i ? 3 : 6).map((x) => `<li>${esc(x)} ${tryFor(x)}</li>`).join("")}</ul>` : `<span class="meta">${L("PDF · summary coming", "PDF · resumen en camino")}</span>`}</li>`; }).join("")
+        ${S && S.length ? `<ul class="ag-sum">${S.slice(0, i ? 3 : 6).map((x, j) => `<li>${esc(x)} ${tryFor(x)}${fol((a.sum.en || [])[j] || x)}${a.d && Date.parse(a.d) > Date.now() - 864e5 ? wr(x, a.d) : ""}</li>`).join("")}</ul>` : `<span class="meta">${L("PDF · summary coming", "PDF · resumen en camino")}</span>`}</li>`; }).join("")
       : `<li class="muted">${L("No agendas found on the watched pages yet. Agendas are posted on the", "Aún no hay agendas en las páginas vigiladas. Se publican en el")} <a href="https://www.chelseama.gov/calendar.php">${L("city calendar", "calendario de la ciudad")}</a>.</li>`;
     $("#ag-src").textContent = AG.some((a) => a.sum) ? L("summaries by Claude · check the PDF", "resúmenes de Claude · revisa el PDF") : "";
     // what happened: minutes in plain words, with the votes taken
@@ -56,8 +122,8 @@
     const RES = { passed: L("passed", "aprobado"), failed: L("failed", "rechazado"), referred: L("referred", "remitido"), tabled: L("tabled", "aplazado"), other: L("vote", "votación") };
     $("#minutes").innerHTML = MI.length ? MI.map((m, i) => { const S = ES && m.sum.es && m.sum.es.length ? m.sum.es : m.sum.en, V = m.sum.votes || [];
       return `<li><a class="ad" href="${esc(safe(m.url))}" target="_blank" rel="noopener">${esc(m.sum.body || m.title)}</a>${m.d ? ` <span class="meta" style="display:inline">${esc(new Date(m.d + "T12:00:00").toLocaleDateString(LOC, { month: "short", day: "numeric", year: "numeric" }))}</span>` : ""}
-        <ul class="ag-sum">${S.slice(0, i ? 3 : 6).map((x) => `<li>${esc(x)} ${tryFor(x)}</li>`).join("")}</ul>
-        ${V.length ? `<details${i ? "" : " open"}><summary>${V.length} ${L(V.length === 1 ? "vote" : "votes", V.length === 1 ? "votación" : "votaciones")}</summary><ul class="vlist">${V.slice(0, 12).map((v) => `<li><span class="res ${esc(v.result)}">${esc(RES[v.result] || v.result)}</span>${esc(v.item)}${v.yes.length || v.no.length ? ` <span class="muted">(${v.yes.length}–${v.no.length}${v.no.length ? "; " + L("no", "no") + ": " + esc(v.no.join(", ")) : ""})</span>` : v.note ? ` <span class="muted">(${esc(v.note)})</span>` : ""}</li>`).join("")}</ul></details>` : ""}</li>`; }).join("")
+        <ul class="ag-sum">${S.slice(0, i ? 3 : 6).map((x, j) => `<li>${esc(x)} ${tryFor(x)}${fol((m.sum.en || [])[j] || x)}</li>`).join("")}</ul>
+        ${V.length ? `<details${i ? "" : " open"}><summary>${V.length} ${L(V.length === 1 ? "vote" : "votes", V.length === 1 ? "votación" : "votaciones")}</summary><ul class="vlist">${V.slice(0, 12).map((v) => `<li><span class="res ${esc(v.result)}">${esc(RES[v.result] || v.result)}</span>${esc(v.item)}${fol(v.item)}${v.yes.length || v.no.length ? ` <span class="muted">(${v.yes.length}–${v.no.length}${v.no.length ? "; " + L("no", "no") + ": " + esc(v.no.join(", ")) : ""})</span>` : v.note ? ` <span class="muted">(${esc(v.note)})</span>` : ""}</li>`).join("")}</ul></details>` : ""}</li>`; }).join("")
       : `<li class="muted">${MIall.length ? L("Minutes found; plain-language summaries are being written.", "Hay actas; los resúmenes se están escribiendo.") : L("No minutes found on the watched pages yet. Minutes are usually posted a few weeks after a meeting, once approved.", "Aún no hay actas en las páginas vigiladas. Suelen publicarse unas semanas después de la reunión, una vez aprobadas.")}</li>`;
     $("#mi-src").textContent = MI.length ? L("summaries by Claude · check the minutes", "resúmenes de Claude · revisa el acta") : "";
     // how the council voted: each member's record across the roll calls summarized so far
@@ -110,7 +176,7 @@
     let kwSel = "";
     const draw = () => {
       const LS = MN.filter((m) => !kwSel || m.kw.includes(kwSel)).sort((a, b) => b.near - a.near);
-      $("#mentions").innerHTML = LS.length ? LS.slice(0, 12).map((m) => `<li><span class="kw">${esc(m.kw.join(" · "))}</span>${m.near ? ` <span class="pill warn">${L("near you", "cerca de ti")}</span>` : ""} <span class="meta" style="display:inline">${esc(m.page)} · ${L("first seen", "visto")} ${esc(ago(m.first))}</span><br>${mark(m.text, m.kw)} ${tryFor(m.text)} <a href="${esc(safe(m.source))}">${L("page", "página")}</a></li>`).join("")
+      $("#mentions").innerHTML = LS.length ? LS.slice(0, 12).map((m) => `<li><span class="kw">${esc(m.kw.join(" · "))}</span>${m.near ? ` <span class="pill warn">${L("near you", "cerca de ti")}</span>` : ""} <span class="meta" style="display:inline">${esc(m.page)} · ${L("first seen", "visto")} ${esc(ago(m.first))}</span><br>${mark(m.text, m.kw)} ${tryFor(m.text)} <a href="${esc(safe(m.source))}">${L("page", "página")}</a>${fol(m.text)}</li>`).join("")
         : `<li class="muted">${MN.length ? L("No mentions of that one right now.", "Ninguna mención de esa ahora.") : L("None of the watched words are on the city pages right now.", "Ninguna de las palabras vigiladas aparece ahora.")}</li>`;
       $("#kwchips").innerHTML = KW.map((k) => `<button type="button" data-kw="${esc(k)}" aria-pressed="${kwSel === k}">${esc(k)}<b>${MN.filter((m) => m.kw.includes(k)).length}</b></button>`).join("");
     };

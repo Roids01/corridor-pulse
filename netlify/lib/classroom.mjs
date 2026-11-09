@@ -23,5 +23,17 @@ export function addPred(doc, lesson, pred, dev) {
   L[pred]++; L.by[k] = pred;
   return doc;
 }
+// what the model showed each student (the same comparison can differ a little run to run): one per device
+export function addResult(doc, lesson, result, dev) {
+  if (!LESSON_RE.test(lesson || "") || !PREDS.includes(result) || !/^[a-z0-9]{8,40}$/i.test(dev || "")) return null;
+  const L = doc.lessons[lesson] || (doc.lessons[lesson] = { up: 0, same: 0, down: 0, by: {} });
+  const M = L.model || (L.model = { up: 0, same: 0, down: 0, by: {} }), k = h(dev), was = M.by[k];
+  if (!was && Object.keys(M.by).length >= 300) return null;
+  if (was === result) return doc; if (was) M[was] = Math.max(0, M[was] - 1);
+  M[result]++; M.by[k] = result;
+  // how many students' predictions matched what their own run showed
+  L.hits = Object.entries(M.by).filter(([d, r]) => L.by[d] === r).length;
+  return doc;
+}
 export const isTeacher = (doc, key) => !!doc && !!key && h(key) === doc.keyHash;
-export function publicView(doc) { const out = {}; for (const [k, L] of Object.entries(doc.lessons || {})) out[k] = { up: L.up, same: L.same, down: L.down, n: L.up + L.same + L.down }; return { t: doc.t, expires: new Date(Date.parse(doc.t) + DAYS * 864e5).toISOString(), lessons: out }; }
+export function publicView(doc) { const out = {}; for (const [k, L] of Object.entries(doc.lessons || {})) out[k] = { up: L.up, same: L.same, down: L.down, n: L.up + L.same + L.down, ...(L.model ? { model: { up: L.model.up, same: L.model.same, down: L.model.down, n: L.model.up + L.model.same + L.model.down }, matched: L.hits || 0 } : {}) }; return { t: doc.t, expires: new Date(Date.parse(doc.t) + DAYS * 864e5).toISOString(), lessons: out }; }
