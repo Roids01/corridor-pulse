@@ -7,7 +7,8 @@ export const DATASETS = {
   riskhist: { title: "Country risk score, daily maximum, last 120 days", source: "Corridor Pulse composite (see risk)", freq: "daily" },
   changes: { title: "What changed: notable events from every collector, last week", source: "NWS, MBTA, NOAA, USGS, GDACS, NGA, EIA, City of Chelsea and others, as labeled", freq: "every 10 to 60 minutes" },
   meetings: { title: "Upcoming Chelsea public meetings", source: "City of Chelsea website (chelseama.gov)", freq: "every 3 hours" },
-  mentions: { title: "Watched words on Chelsea city pages", source: "City of Chelsea website (chelseama.gov)", freq: "every 3 hours" }
+  mentions: { title: "Watched words on Chelsea city pages", source: "City of Chelsea website (chelseama.gov)", freq: "every 3 hours" },
+  votes: { title: "Chelsea City Council roll-call votes, one row per member per vote", source: "City of Chelsea council minutes, read by Claude (an AI model); check each against the minutes", freq: "as minutes are posted" }
 };
 const cell = (v) => { if (v == null) return ""; const s = Array.isArray(v) ? v.join("; ") : String(v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
 export function toCSV(rows, cols) {
@@ -26,6 +27,7 @@ export function rowsFor(d, B) {
   if (d === "changes") return (B.changes || []).map((e) => ({ time: e.t, kind: e.kind, severity: e.sev, title: e.title, detail: e.detail || "", link: e.link || "" }));
   if (d === "meetings") return ((B.civic && B.civic.meetings) || []).map((m) => ({ start: new Date(m.t).toISOString(), time_given: !!m.timed, title: m.title, source: m.source }));
   if (d === "mentions") return ((B.civic && B.civic.mentions) || []).map((m) => ({ first_seen: m.first, words: m.kw, page: m.page, text: m.text, source: m.source }));
+  if (d === "votes") return B.votes || [];
   return null;
 }
 
@@ -41,5 +43,6 @@ export const DICTIONARY = {
   riskhist: [col("date", "date", "YYYY-MM-DD (UTC)", "Day"), col("country", "string", "", "Country name as used by the risk score"), col("score", "integer", "points (0–100)", "Highest risk score recorded that day")],
   changes: [col("time", "datetime", "ISO 8601 UTC", "When the change was detected"), col("kind", "string", "", "Category: weather, transit, tide, river, snow, city, shipping, energy, conflict, disaster, advisory, quake, markets and others"), col("severity", "string", "info | ok | warn | crit", "How serious"), col("title", "string", "", "What changed, in a sentence"), col("detail", "string", "", "Detail or source"), col("link", "string", "URL or site path", "Where to read more")],
   meetings: [col("start", "datetime", "ISO 8601 UTC", "Meeting start; midnight Boston time when no time was posted"), col("time_given", "boolean", "", "Whether the city posted a start time"), col("title", "string", "", "Meeting as named on the city page"), col("source", "string", "URL", "City page it was read from")],
+  votes: [col("date", "date", "YYYY-MM-DD", "Meeting date"), col("item", "string", "", "What was voted on, in a few plain words"), col("result", "string", "passed | failed | referred | tabled | other", "Outcome"), col("member", "string", "", "Councillor"), col("seat", "string", "district number or at-large", "Councillor's seat"), col("vote", "string", "yes | no | absent | abstain", "How the member was recorded"), col("with_majority", "boolean", "", "Whether a yes or no vote matched the majority; blank when absent or abstaining"), col("moved_by", "string", "", "Who moved the item, as written in the minutes"), col("minutes", "string", "URL", "The minutes PDF")],
   mentions: [col("first_seen", "datetime", "ISO 8601 UTC", "When the line was first seen on the page"), col("words", "string", "list separated by ; ", "Watched words found in the line"), col("page", "string", "", "City page name"), col("text", "string", "", "The line, or an excerpt around the match"), col("source", "string", "URL", "City page address")]
 };

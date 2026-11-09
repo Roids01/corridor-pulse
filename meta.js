@@ -38,6 +38,8 @@
     "gw:p-incidents": ["NGA Anti-Shipping Activity Messages", "every 6 hours", "Reported incidents with position."],
     "gw:p-weather": ["NHC storms; Panama Canal Authority Gatún Lake level", "hourly", "Active storms and the canal's water level against its draft limits."],
     "cv:agendas-card": ["City of Chelsea website", "every 3 hours", "Meeting dates are read from the city calendar and council pages; agenda summaries are written by Claude from the agenda PDF and should be checked against it.", "meetings"],
+    "cv:votes-card": ["City of Chelsea council minutes, read by Claude", "as minutes are posted", "Each roll call is matched to the council roster by name; a name that can't be placed for certain is left out. With the majority = voted the way most voting members did. Attendance comes from the roll at the start of each meeting, or from who voted.", "votes"],
+    "cv:align-card": ["City of Chelsea council minutes, read by Claude", "as minutes are posted", "For each pair: the share of roll calls where both voted yes or no and voted the same way. Unanimous votes without a roll call aren't counted.", "votes"],
     "cv:mentions-card": ["City of Chelsea website", "every 3 hours", "Lines on the watched pages that contain a watched word, kept 30 days after first seen.", "mentions"]
   };
   const L = (en, es) => (ES ? es : en);

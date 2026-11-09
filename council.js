@@ -1,0 +1,72 @@
+/* Council reports: one page per councillor (?m=Name), from /api/council. English or Spanish. */
+(() => {
+  "use strict";
+  const $ = (q) => document.querySelector(q);
+  const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const safe = (u) => (/^https?:\/\//i.test(u || "") ? u : "#");
+  const ES = (document.documentElement.dataset.lang || window.cpLang) === "es", L = (en, es) => (ES ? es : en), LOC = ES ? "es-US" : "en-US";
+  if (ES) { const T = { sub: "Informes del concejo", h1: "Informes del concejo", lede: "Cómo vota cada concejal de Chelsea, según las propias actas del concejo: asistencia, votaciones nominales, con quién vota, cuándo se aparta de la mayoría y qué propone." }; document.querySelectorAll("[data-t]").forEach((e) => { if (T[e.dataset.t]) e.textContent = T[e.dataset.t]; }); }
+  const P = window.cpPrefs ? window.cpPrefs.get() : { district: "" };
+  const day = (d) => (d ? new Date(d + "T12:00:00").toLocaleDateString(LOC, { month: "short", day: "numeric", year: "numeric" }) : "");
+  const seatL = (s) => (s === "at-large" ? L("At-large (citywide)", "General (toda la ciudad)") : L("District ", "Distrito ") + s);
+  const VOTE = { yes: L("yes", "sí"), no: L("no", "no"), absent: L("absent", "ausente"), abstain: L("abstain", "abstención") };
+  const RES = { passed: L("passed", "aprobado"), failed: L("failed", "rechazado"), referred: L("referred", "remitido"), tabled: L("tabled", "aplazado") };
+  const col = (p) => `hsl(${Math.round((p / 100) * 140)},55%,40%)`;
+  const order = (a, b) => (a.seat === "at-large") - (b.seat === "at-large") || String(a.seat).localeCompare(String(b.seat), undefined, { numeric: true }) || a.name.localeCompare(b.name);
+  let D = null, cur = null, filt = { q: "", v: "" };
+
+  function picker() {
+    const M = D.members.slice().sort(order);
+    $("#picker").innerHTML = `<a href="?"${cur ? "" : ' aria-current="page"'}>${L("Whole council", "Todo el concejo")}</a>` + M.map((m) => `<a href="?m=${encodeURIComponent(m.name)}"${cur && cur.name === m.name ? ' aria-current="page"' : ""}>${esc(m.name)}<small>${m.seat === "at-large" ? L("AL", "G") : "D" + esc(m.seat)}</small></a>`).join("");
+  }
+  const tile = (k, v, s) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s || ""}</div></div>`;
+  const pct = (v) => (v == null ? "—" : v + "%");
+
+  function overview() {
+    const M = D.members.filter((m) => m.cast + m.absent > 0).sort(order);
+    if (!D.rollcalls) { $("#report").innerHTML = `<div class="panel"><p>${L("No roll-call votes have been read from the minutes yet. Reports fill in as the city posts council minutes and the site summarizes them (one set every 20 minutes or so). Minutes usually appear a few weeks after a meeting, once approved.", "Aún no se han leído votaciones nominales de las actas. Los informes se llenan a medida que la ciudad publica las actas del concejo y el sitio las resume. Las actas suelen aparecer unas semanas después de la reunión, una vez aprobadas.")}</p>${minutesList()}</div>`; return; }
+    const top = (k, f) => M.slice().sort((a, b) => (b[k] ?? -1) - (a[k] ?? -1)).slice(0, 3).map(f).join(", ");
+    const closest = []; D.matrix.cells.forEach((r, i) => r.forEach((c, j) => { if (c && i < j && c[1] >= 3) closest.push([c[0], c[1], D.matrix.members[i].name, D.matrix.members[j].name]); }));
+    closest.sort((a, b) => b[0] - a[0] || b[1] - a[1]);
+    $("#report").innerHTML = `<div class="tiles">${tile(L("Meetings read", "Actas leídas"), D.meetings)}${tile(L("Votes recorded", "Votaciones"), D.votes, L("of them by roll call: ", "nominales: ") + D.rollcalls)}${tile(L("Best attendance", "Mejor asistencia"), pct(M.slice().sort((a, b) => (b.attendance ?? -1) - (a.attendance ?? -1))[0].attendance), esc(top("attendance", (m) => m.name.split(" ").pop())))}${tile(L("Most motions", "Más mociones"), M.slice().sort((a, b) => b.moved - a.moved)[0].moved, esc(top("moved", (m) => m.name.split(" ").pop())))}${tile(L("Most often in the minority", "Más veces en minoría"), (100 - (M.slice().sort((a, b) => (a.majority ?? 101) - (b.majority ?? 101))[0].majority ?? 100)) + "%", esc(M.slice().sort((a, b) => (a.majority ?? 101) - (b.majority ?? 101))[0].name))}</div>
+      <div class="two"><section class="panel"><h2>${L("Closest voting pairs", "Parejas que más votan igual")}</h2>${closest.slice(0, 6).map((c) => `<div class="ally"><span>${esc(c[2])} · ${esc(c[3])}</span><span class="b"><i style="width:${c[0]}%;background:${col(c[0])}"></i></span><span class="n">${c[0]}% · ${c[1]}</span></div>`).join("") || `<p class="muted">${L("Needs a few more shared votes.", "Hacen falta más votos en común.")}</p>`}</section>
+      <section class="panel"><h2>${L("Furthest apart", "Más distantes")}</h2>${closest.slice().reverse().slice(0, 6).map((c) => `<div class="ally"><span>${esc(c[2])} · ${esc(c[3])}</span><span class="b"><i style="width:${c[0]}%;background:${col(c[0])}"></i></span><span class="n">${c[0]}% · ${c[1]}</span></div>`).join("") || `<p class="muted">—</p>`}</section></div>
+      <section class="panel"><h2>${L("Every councillor", "Cada concejal")}</h2><div class="tblx" style="overflow-x:auto"><table class="vtab"><thead><tr><th>${L("Councillor", "Concejal")}</th><th>${L("Attendance", "Asistencia")}</th><th>${L("Votes", "Votos")}</th><th>${L("With majority", "Con la mayoría")}</th><th>${L("Motions", "Mociones")}</th><th>${L("Brought forward", "Propuso")}</th><th>${L("Votes most like", "Vota más como")}</th></tr></thead><tbody>${M.map((m) => `<tr><td><a href="?m=${encodeURIComponent(m.name)}">${esc(m.name)}</a><br><span class="muted" style="font-size:12px">${seatL(m.seat)}</span></td><td>${pct(m.attendance)}</td><td>${m.cast}</td><td>${pct(m.majority)}</td><td>${m.moved}</td><td>${m.sponsored.length}</td><td>${m.allies[0] ? esc(m.allies[0].name) + " (" + m.allies[0].pct + "%)" : "—"}</td></tr>`).join("")}</tbody></table></div>
+      <div class="acts3"><a href="/api/export?d=votes&fmt=csv">${L("Download every vote (CSV)", "Descargar todos los votos (CSV)")}</a><a href="/civic.html#align-card">${L("Who votes with whom (grid)", "Quién vota con quién (cuadrícula)")}</a><button type="button" onclick="print()">${L("Print", "Imprimir")}</button></div></section>
+      <section class="panel"><h2>${L("Minutes read", "Actas leídas")}</h2>${minutesList()}</section>`;
+  }
+  function minutesList() { const M = D.minutes || []; return M.length ? `<ul class="lst">${M.map((m) => `<li><a href="${esc(safe(m.url))}" target="_blank" rel="noopener">${esc(m.title)}</a> <span class="m">${day(m.d)} · ${m.summarized ? m.votes + L(" votes read", " votaciones leídas") : L("not summarized yet", "aún sin resumir")}</span></li>`).join("")}</ul>` : `<p class="muted">${L("No council minutes found on the watched city pages yet.", "Aún no hay actas del concejo en las páginas vigiladas.")}</p>`; }
+
+  function report(m) {
+    const brk = m.against, sp = m.sponsored, all = m.withAll || [];
+    const votes = m.votes.filter((v) => (!filt.v || v.vote === filt.v || (filt.v === "against" && brk.some((b) => b.item === v.item && b.d === v.d))) && (!filt.q || v.item.toLowerCase().includes(filt.q)));
+    $("#report").innerHTML = `<div class="who-h"><h2>${esc(m.name)}</h2><span>${seatL(m.seat)}${m.seat === P.district ? " · " + L("your district", "tu distrito") : ""}</span></div>
+      <div class="tiles">${tile(L("Attendance", "Asistencia"), pct(m.attendance), m.meetings ? m.present + L(" of ", " de ") + m.meetings + L(" meetings", " reuniones") : L("no roll calls yet", "sin listas aún"))}${tile(L("Roll-call votes", "Votos nominales"), m.cast, m.yes + " " + VOTE.yes + " · " + m.no + " " + VOTE.no + (m.abstain ? " · " + m.abstain + " " + VOTE.abstain : ""))}${tile(L("With the majority", "Con la mayoría"), pct(m.majority), m.cast ? (m.cast - m.withMaj) + (m.cast - m.withMaj === 1 ? L(" time in the minority", " vez en minoría") : L(" times in the minority", " veces en minoría")) : "")}${tile(L("Motions made", "Mociones"), m.moved, m.seconded + L(" seconded", " secundadas"))}${tile(L("Brought forward", "Propuestas"), sp.length, L("orders and resolutions", "órdenes y resoluciones"))}</div>
+      <div class="two">
+        <section class="panel"><h2>${L("Who they vote with", "Con quién vota")}</h2>${all.length ? all.map((o) => `<div class="ally"><a href="?m=${encodeURIComponent(o.name)}">${esc(o.name)}</a><span class="b" title="${o.agree} ${L("of", "de")} ${o.both}"><i style="width:${o.pct}%;background:${col(o.pct)}"></i></span><span class="n">${o.pct}% · ${o.both}</span></div>`).join("") + `<p class="muted" style="font-size:12px">${L("Share of roll calls where both voted and voted the same way · number of shared votes.", "Porcentaje de votaciones en que ambos votaron igual · número de votos en común.")}</p>` : `<p class="muted">${L("Needs shared roll-call votes.", "Hacen falta votaciones en común.")}</p>`}</section>
+        <section class="panel"><h2>${L("Where they broke from the majority", "Cuándo se apartó de la mayoría")}</h2>${brk.length ? `<ul class="lst">${brk.map((b) => `<li><span class="vtag ${b.vote}">${VOTE[b.vote]}</span>${esc(b.item)}<span class="m">${day(b.d)} · ${esc(RES[b.result] || b.result)} · <a href="${esc(safe(b.url))}" target="_blank" rel="noopener">${L("minutes", "acta")}</a></span></li>`).join("")}</ul>` : `<p class="muted">${m.cast ? L("Voted with the majority every time so far.", "Votó con la mayoría todas las veces hasta ahora.") : "—"}</p>`}</section>
+      </div>
+      <section class="panel"><h2>${L("What they brought forward", "Lo que propuso")}</h2>${sp.length ? `<ul class="lst">${sp.map((x) => `<li>${esc(x.item)}<span class="m">${day(x.d)} · <a href="${esc(safe(x.url))}" target="_blank" rel="noopener">${L("minutes", "acta")}</a></span></li>`).join("")}</ul>` : `<p class="muted">${L("No orders or resolutions credited to them in the minutes read so far.", "No hay órdenes ni resoluciones a su nombre en las actas leídas.")}</p>`}</section>
+      <section class="panel"><h2>${L("Every vote", "Cada voto")}</h2>
+        <div class="vf"><input type="search" id="vq" placeholder="${L("Find an item", "Buscar un asunto")}" value="${esc(filt.q)}"><select id="vv"><option value="">${L("All votes", "Todos")}</option><option value="yes">${VOTE.yes}</option><option value="no">${VOTE.no}</option><option value="against">${L("against the majority", "contra la mayoría")}</option><option value="absent">${VOTE.absent}</option></select><span class="muted" style="font-size:13px">${votes.length}</span></div>
+        ${votes.length ? `<div style="overflow-x:auto"><table class="vtab"><thead><tr><th>${L("Date", "Fecha")}</th><th>${L("Item", "Asunto")}</th><th>${L("Vote", "Voto")}</th><th>${L("Result", "Resultado")}</th></tr></thead><tbody>${votes.map((v) => `<tr class="${brk.some((b) => b.item === v.item && b.d === v.d) ? "brk" : ""}"><td class="d">${day(v.d)}</td><td>${esc(v.item)} <a href="${esc(safe(v.url))}" target="_blank" rel="noopener" aria-label="${L("minutes", "acta")}">↗</a></td><td><span class="vtag ${v.vote}">${VOTE[v.vote]}</span></td><td>${esc(RES[v.result] || v.result)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="muted">${L("No votes match.", "Ningún voto coincide.")}</p>`}
+        <div class="acts3"><button type="button" id="dl">${L("Download these votes (CSV)", "Descargar estos votos (CSV)")}</button><button type="button" onclick="print()">${L("Print this report", "Imprimir este informe")}</button></div></section>`;
+    $("#vv").value = filt.v;
+    $("#vq").addEventListener("input", (e) => { filt.q = e.target.value.toLowerCase(); const pos = e.target.selectionStart; report(m); const q = $("#vq"); q.focus(); q.setSelectionRange(pos, pos); });
+    $("#vv").addEventListener("change", (e) => { filt.v = e.target.value; report(m); });
+    $("#dl").addEventListener("click", () => { const c = (s) => (/[",\n]/.test(String(s)) ? '"' + String(s).replace(/"/g, '""') + '"' : String(s));
+      const csv = "﻿date,item,vote,result,with_majority,minutes\r\n" + votes.map((v) => [v.d || "", v.item, v.vote, v.result, v.vote === "yes" || v.vote === "no" ? !brk.some((b) => b.item === v.item && b.d === v.d) : "", v.url].map(c).join(",")).join("\r\n");
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "chelsea-council-" + m.name.toLowerCase().replace(/[^a-z]+/g, "-") + "-votes.csv"; a.click(); });
+  }
+  function route() {
+    const q = new URLSearchParams(location.search).get("m"); cur = q ? D.members.find((m) => m.name.toLowerCase() === q.toLowerCase()) || null : null;
+    picker(); if (cur) { document.title = cur.name + " · " + L("Council reports", "Informes del concejo"); report(cur); } else overview();
+  }
+  fetch("/api/council").then((r) => (r.ok ? r.json() : null)).catch(() => null).then((j) => {
+    if (!j || !j.members || !j.members.length) { $("#report").innerHTML = `<p class="muted">${L("The council roster and minutes haven't been read yet.", "Aún no se han leído la lista del concejo ni las actas.")}</p>`; return; }
+    D = j; route();
+    $("#method").innerHTML = L(`How this is made: Claude (an AI model) reads each set of council minutes the city posts and lists every vote, who moved it, the roll call, attendance and sponsors. Names are matched to the council roster; a name that can't be matched for certain is left out. Votes recorded only as unanimous count toward attendance but not toward who-votes-with-whom. Always check the linked minutes before quoting a vote. <a href="/data.html#cv">Methods and data</a>.`, `Cómo se hace: Claude (un modelo de IA) lee cada acta que publica la ciudad y anota cada votación, quién la propuso, la votación nominal, la asistencia y los patrocinadores. Los nombres se emparejan con la lista del concejo; si no hay certeza, se dejan fuera. Revisa siempre el acta antes de citar un voto. <a href="/data.html#cv">Métodos y datos</a>.`);
+  });
+  document.addEventListener("click", (e) => { const a = e.target.closest(".picker a, .ally a, .vtab td a[href^='?']"); if (!a || !D) return; e.preventDefault(); history.pushState(null, "", a.getAttribute("href") === "?" ? location.pathname : a.getAttribute("href")); filt = { q: "", v: "" }; route(); window.scrollTo({ top: 0, behavior: "smooth" }); });
+  window.addEventListener("popstate", () => { if (D) route(); });
+})();
