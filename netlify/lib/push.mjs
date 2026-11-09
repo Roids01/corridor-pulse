@@ -28,7 +28,7 @@ export function matches(e, s) {
   const T = new Set(s.topics || []), sev = RANK[e.sev] ?? 0;
   if (T.has("safety") && ["snow", "weather", "tide", "river", "storm"].includes(e.kind) && sev >= 1) return true;
   if (T.has("transit") && e.kind === "transit" && sev >= 1) return true;
-  if (T.has("city") && e.kind === "city" && /^New on the calendar|agenda/i.test(e.title)) return true;
+  if (T.has("city") && e.kind === "city" && /^New on the calendar|agenda|^What happened/i.test(e.title)) return true;
   if (T.has("garden") && e.kind === "garden") return true;
   if (T.has("countries") && WORLD.has(e.kind) && (s.countries || []).some((c) => e.title.toLowerCase().includes(c.toLowerCase()))) return true;
   if (T.has("mine") && e.kind === "city") { const txt = (e.title + " " + (e.detail || "")).toLowerCase(); if ([...(s.words || []), ...(s.streets || [])].some((w) => txt.includes(w.toLowerCase()))) return true; }

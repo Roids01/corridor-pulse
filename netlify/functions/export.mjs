@@ -16,6 +16,7 @@ export default async (req) => {
   if (d === "riskhist") B.riskhist = await get("risk-daily");
   if (d === "changes") B.changes = mergeChanges(...(await Promise.all(["changes-pulse", "changes-shipping", "changes-local", "changes-world", "changes-civic", "changes-home", "changes-harbor"].map(get))));
   if (d === "meetings" || d === "mentions") B.civic = await get("civic");
+  if (d === "votes") { const { loadCivic, councilOf } = await import("../lib/civicload.mjs"); const c = await loadCivic(s); B.votes = c ? councilOf(c).rows : []; }
   if (d === "risk" && !B.world) B.world = { risk: [] };
   const rows = rowsFor(d, B) || [], day = new Date().toISOString().slice(0, 10), name = `corridor-pulse-${d}-${day}`;
   const head = { "Cache-Control": "public, max-age=600", ...cors(req) };

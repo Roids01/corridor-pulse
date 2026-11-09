@@ -83,6 +83,11 @@ html[data-lang="es"] [data-only="en"],html:not([data-lang="es"]) [data-only="es"
 .ag-sum{margin:6px 0 0;padding-left:0}.cg .ag-sum li{font-size:14.5px;margin:4px 0}
 .vt{width:100%;border-collapse:collapse;font-size:13.5px}.vt th,.vt td{text-align:left;padding:5px 6px 5px 0;border-bottom:1px solid var(--line);vertical-align:top}.vt thead th{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:500}.vt td.n{text-align:right;font-family:var(--mono)}.vt tr.me td{color:var(--amber)}
 .vt .vbar{display:inline-block;width:46px;height:6px;background:var(--panel-2);border-radius:3px;vertical-align:middle;margin-left:4px;overflow:hidden}.vt .vbar i{display:block;height:100%;background:var(--cyan)}
+.vt a{color:var(--ink);text-decoration:none}.vt a:hover b{color:var(--cyan);text-decoration:underline}.vt .al2{font-size:12px;color:var(--muted)}.tblx{overflow-x:auto}
+.mxwrap{overflow-x:auto;max-width:100%;padding-right:70px}.cg table.mx,.mx{width:auto;border-collapse:separate;border-spacing:2px;font-family:var(--mono);font-size:12px;table-layout:fixed}.mx th[scope=row]{position:sticky;left:0;background:var(--panel);z-index:1}
+.mx th{font-weight:500;color:var(--muted);text-align:right;padding:2px 6px;white-space:nowrap}.mx th a{color:var(--ink);text-decoration:none;font-family:var(--body);font-size:13px}.mx th a:hover{color:var(--cyan)}
+.mx thead th{width:36px;height:80px;vertical-align:bottom;text-align:left;padding:0}.mx thead th span{display:block;width:0;overflow:visible;transform:rotate(-55deg);transform-origin:left bottom;margin-left:16px;white-space:nowrap}.mx thead th+th{max-width:36px;min-width:36px}
+.mx td{width:36px;max-width:36px;height:30px;min-width:36px;padding:0;text-align:center;color:#fff;border-radius:3px;font-weight:600}.mx td.self{background:var(--panel-2)}.mx td.na{color:var(--muted);background:var(--panel-2)}
 .vt details summary{cursor:pointer;color:var(--muted);font-size:12.5px}.vt details li{font-size:12.5px}
 .vlist{margin:6px 0 0;padding:0;list-style:none}.cg .vlist li{font-size:13px;margin:3px 0;padding-left:0}.cg .vlist li::before{display:none}.vlist .res{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;margin-right:6px}.vlist .res.passed{color:var(--ok)}.vlist .res.failed{color:var(--crit)}
 .dist{display:grid;gap:6px}.dist .me{border:1px solid var(--amber);border-radius:6px;padding:8px 10px}.dist .me b{font-size:17px}.dist .al{font-size:13.5px;color:var(--muted)}
@@ -202,6 +207,10 @@ html[data-lang="es"] [data-only="en"],html:not([data-lang="es"]) [data-only="es"
   <div class="lv-card" id="votes-card">
     <h2 class="lv-h"><span data-t="votes">How the council voted</span> <span class="lv-src" id="vo-src"></span></h2>
     <div id="votes"><p class="muted" data-t="loading">Loading…</p></div>
+  </div>
+  <div class="lv-card lv-wide" id="align-card">
+    <h2 class="lv-h"><span data-t="align">Who votes with whom</span> <span class="lv-src"><a href="/council.html">council reports</a></span></h2>
+    <div id="align"><p class="muted" data-t="loading">Loading…</p></div>
   </div>
   <div class="lv-card" id="district-card">
     <h2 class="lv-h"><span data-t="district">Who represents you</span> <span class="lv-src"><a href="/settings.html#s-place" data-t="setDistrict">set your district</a></span></h2>

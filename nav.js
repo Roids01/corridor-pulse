@@ -8,7 +8,8 @@
       ["/countries.html", "Countries", "Países", /^\/countries(\.html)?$/],
       ["/now.html", "At a glance", "De un vistazo", /^\/now(\.html)?$/]]],
     ["Chelsea", "Chelsea", [
-      ["/civic.html", "Chelsea Civic", "Chelsea Cívico", /^\/(civic(\.html)?|chelsea\/?)$/]]],
+      ["/civic.html", "Chelsea Civic", "Chelsea Cívico", /^\/(civic(\.html)?|chelsea\/?)$/],
+      ["/council.html", "Council votes", "Votos del concejo", /^\/council(\.html)?$/]]],
     ["A Thousand Households", "Mil Hogares", [
       ["/simulator/", "Simulator", "Simulador", /^\/simulator\/(index\.html)?$/],
       ["/simulator/teach.html", "Lessons", "Lecciones", /^\/simulator\/teach(\.html)?$/],

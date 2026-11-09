@@ -1,5 +1,6 @@
 // Chelsea civic data: upcoming public meetings and changes on the city's key pages (from chelseama.gov),
 // and Chelsea's state legislators with their latest bills (Open States, free key).
+import { councilRecord } from "./council.mjs";
 import { getJSON } from "./core.mjs";
 import { ckanRows } from "./ckan.mjs";
 
@@ -168,13 +169,13 @@ export function findDocs(html, base = CITY, kind = "agenda") {
 // A plain-language summary of one agenda, in English and Spanish, from Claude reading the PDF itself.
 export const AGENDA_PROMPT = "This is a public meeting agenda from the City of Chelsea, Massachusetts. For residents who will never read the agenda, list the items that matter most to people who live in Chelsea, in plain words (no jargon, no item numbers), at most 6, most important first. Skip routine items such as approving minutes. Reply with JSON only: {\"en\": [\"...\"], \"es\": [\"...\"]}, where es is the same list in clear Latin American Spanish.";
 // Minutes: what happened, in both languages, and every recorded roll-call vote by name.
-export const MINUTES_PROMPT = "These are the minutes of a public meeting of the City of Chelsea, Massachusetts. 1) In plain words for residents, list at most 6 things that were decided or discussed, most important first. 2) List every vote recorded in the minutes. For each give the item in a few plain words, the result (passed, failed, referred, tabled or other) and, where the minutes record a roll call, the members' last names under yes, no, absent and abstain; leave a list empty when the minutes don't say. If a vote is recorded only as unanimous, put \"unanimous\" in note. Reply with JSON only: {\"date\": \"YYYY-MM-DD\", \"body\": \"the board or council\", \"en\": [\"...\"], \"es\": [\"...\"], \"votes\": [{\"item\": \"...\", \"result\": \"passed\", \"yes\": [], \"no\": [], \"absent\": [], \"abstain\": [], \"note\": \"\"}]}, where es is the en list in clear Latin American Spanish.";
+export const MINUTES_PROMPT = "These are the minutes of a public meeting of the City of Chelsea, Massachusetts. 1) In plain words for residents, list at most 6 things that were decided or discussed, most important first. 2) Who was present and absent at the roll call at the start of the meeting. 3) Every order, resolution, ordinance or communication a member introduced or sponsored, with the sponsors. 4) Every vote recorded in the minutes: the item in a few plain words, the result (passed, failed, referred, tabled or other), who moved and seconded it, and, where the minutes record a roll call, the members under yes, no, absent and abstain; leave a list empty when the minutes don't say. If a vote is recorded only as unanimous, put \"unanimous\" in note. Write members' names as the minutes do, adding the first initial when two members share a last name (\"T. Garcia\"). Reply with JSON only: {\"date\": \"YYYY-MM-DD\", \"body\": \"the board or council\", \"en\": [\"...\"], \"es\": [\"...\"], \"present\": [], \"absent\": [], \"sponsors\": [{\"item\": \"...\", \"by\": []}], \"votes\": [{\"item\": \"...\", \"result\": \"passed\", \"moved\": \"\", \"seconded\": \"\", \"yes\": [], \"no\": [], \"absent\": [], \"abstain\": [], \"note\": \"\"}]}, where es is the en list in clear Latin American Spanish.";
 export async function summarizeDoc(fetchFn, env, doc, kind = "agenda", model = "claude-haiku-5-5", ms = 22000) {
   const t0 = Date.now();
   const r = await fetchFn(doc.url, { signal: AbortSignal.timeout(8000), headers: { "User-Agent": "Mozilla/5.0 corridor-pulse/1.0", Accept: "application/pdf,*/*" } });
   if (!r.ok) throw new Error(kind + " HTTP " + r.status);
   const buf = Buffer.from(await r.arrayBuffer()); if (buf.length > 8e6) throw new Error(kind + " too large"); if (buf.slice(0, 4).toString() !== "%PDF") throw new Error(kind + " is not a PDF");
-  const body = { model: env.BRIEF_MODEL || model, max_tokens: kind === "minutes" ? 2500 : 900, messages: [{ role: "user", content: [{ type: "document", source: { type: "base64", media_type: "application/pdf", data: buf.toString("base64") } }, { type: "text", text: kind === "minutes" ? MINUTES_PROMPT : AGENDA_PROMPT }] }] };
+  const body = { model: env.BRIEF_MODEL || model, max_tokens: kind === "minutes" ? 4000 : 900, messages: [{ role: "user", content: [{ type: "document", source: { type: "base64", media_type: "application/pdf", data: buf.toString("base64") } }, { type: "text", text: kind === "minutes" ? MINUTES_PROMPT : AGENDA_PROMPT }] }] };
   const a = await fetchFn("https://api.anthropic.com/v1/messages", { method: "POST", signal: AbortSignal.timeout(Math.max(5000, ms - (Date.now() - t0))), headers: { "content-type": "application/json", "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" }, body: JSON.stringify(body) });
   if (!a.ok) throw new Error("claude HTTP " + a.status);
   const j = await a.json(), txt = ((j.content || []).find((c) => c.type === "text") || {}).text || "";
@@ -182,22 +183,17 @@ export async function summarizeDoc(fetchFn, env, doc, kind = "agenda", model = "
   const clean = (x, n = 6, len = 300) => (Array.isArray(x) ? x : []).map((v) => String(v).slice(0, len)).filter(Boolean).slice(0, n);
   const out = { en: clean(o.en), es: clean(o.es), model: body.model };
   if (kind === "minutes") { out.date = /^\d{4}-\d{2}-\d{2}$/.test(o.date || "") ? o.date : null; out.body = String(o.body || "").slice(0, 80);
-    out.votes = (Array.isArray(o.votes) ? o.votes : []).slice(0, 60).map((v) => ({ item: String(v.item || "").slice(0, 200), result: String(v.result || "other").toLowerCase().slice(0, 20), yes: clean(v.yes, 15, 40), no: clean(v.no, 15, 40), absent: clean(v.absent, 15, 40), abstain: clean(v.abstain, 15, 40), note: String(v.note || "").slice(0, 80) })); }
+    out.present = clean(o.present, 20, 40); out.absent = clean(o.absent, 20, 40);
+    out.sponsors = (Array.isArray(o.sponsors) ? o.sponsors : []).slice(0, 40).map((x) => ({ item: String(x.item || "").slice(0, 200), by: clean(x.by, 11, 40) })).filter((x) => x.item && x.by.length);
+    out.votes = (Array.isArray(o.votes) ? o.votes : []).slice(0, 80).map((v) => ({ item: String(v.item || "").slice(0, 200), result: String(v.result || "other").toLowerCase().slice(0, 20), moved: String(v.moved || "").slice(0, 40), seconded: String(v.seconded || "").slice(0, 40), yes: clean(v.yes, 15, 40), no: clean(v.no, 15, 40), absent: clean(v.absent, 15, 40), abstain: clean(v.abstain, 15, 40), note: String(v.note || "").slice(0, 80) })); }
   return out;
 }
 // Each councillor's record across the minutes summarized so far: votes cast, with the majority, against it, absent.
 const last = (n) => String(n || "").toLowerCase().replace(/^(councill?or|president|vice president|mr\.?|ms\.?|mrs\.?)\s+/i, "").trim().split(/\s+/).pop().replace(/[^a-záéíóúñü'-]/g, "");
 export function voteRecord(council, minutes) {
-  const R = (council || []).map((c) => ({ name: c.name, seat: c.seat, key: last(c.name), yes: 0, no: 0, absent: 0, abstain: 0, withMaj: 0, cast: 0, against: [] }));
-  const find = (n) => { const k = last(n); return R.find((r) => r.key === k) || null; };
-  let votes = 0, rollcalls = 0;
-  for (const m of minutes || []) for (const v of (m.sum && m.sum.votes) || []) {
-    votes++; if (!v.yes.length && !v.no.length) continue; rollcalls++;
-    const maj = v.yes.length >= v.no.length ? "yes" : "no";
-    for (const side of ["yes", "no", "absent", "abstain"]) for (const n of v[side]) { const r = find(n); if (!r) continue; r[side]++;
-      if (side === "yes" || side === "no") { r.cast++; if (side === maj) r.withMaj++; else if (r.against.length < 5) r.against.push({ item: v.item, d: m.d || (m.sum && m.sum.date), url: m.url, vote: side }); } }
-  }
-  return { votes, rollcalls, meetings: (minutes || []).filter((m) => m.sum).length, members: R.map(({ key, ...r }) => r) };
+  // kept for older callers: the per-councillor summary from the fuller council record
+  const R = councilRecord(council, minutes);
+  return { votes: R.votes, rollcalls: R.rollcalls, meetings: R.meetings, members: R.members.map((m) => ({ name: m.name, seat: m.seat, yes: m.yes, no: m.no, absent: m.absent, abstain: m.abstain, withMaj: m.withMaj, cast: m.cast, against: m.against.slice(0, 5) })) };
 }
 export async function summarizeAgenda(fetchFn, env, ag, model = "claude-haiku-5-5") { return summarizeDoc(fetchFn, env, ag, "agenda", model); }
 // search the stored page text for your own words: matching lines with the page they're on
