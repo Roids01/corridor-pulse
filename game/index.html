@@ -10356,7 +10356,10 @@ function warm(){const pl=PLACES[place],P=Object.assign({},DEFAULTS);
   if(pl.zones){const ZD=pl.zones==='ma'?MA_ZONES:pl.zones==='gb'?GB_ZONES:CORRIDOR;const tot=ZD.reduce((a,z)=>a+z.hh,0);opts.zones=ZD;opts.median=ZD.reduce((a,z)=>a+z.median*z.hh,0)/tot;if(pl.zones==='gb'||pl.zones==='ma'){opts.net=pl.zones;opts.renterSkew=true;}}
   const M=newModel(opts);
   // settle in before the clock starts: longer for the quick, map-less economies so they start from a normal year
-  const warmN=pl.zones==='ma'?16:sizeMult>1?24:pl.zones?36:72;// statewide: 16 months is enough to settle, and phones wait lessfor(let i=0;i<warmN;i++)step(M,P);
+  // how long the economy settles before the clock starts: 18 months gets the map places nearly as settled as 36 (first-year
+  // inflation 2.4% against 2.1%) in half the wait on a phone; statewide, 16; the quick map-less economies, 72
+  const warmN=pl.zones==='ma'?16:sizeMult>1?24:pl.zones?18:72;
+  for(let i=0;i<warmN;i++)step(M,P);
   // the clock restarts at zero: dates stamped during the warm-up shift with it (a job held two years still counts as two years)
   {const T0=M.t;for(const h of M.hh)if(h.hiredT!==undefined)h.hiredT-=T0;for(const mv of M.moves||[])mv.t-=T0;}
   for(const k in M.hist)M.hist[k]=[];M.events=[];M.marks=[];M.pmarks=[];M.recession=[];M.inRec=false;M.t=0;M.filedM=[];// eviction filings count from the start of play, not the settling-in years
