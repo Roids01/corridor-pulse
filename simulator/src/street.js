@@ -54,7 +54,7 @@ function streetSVG(o){const M=o.M,look=streetLook(o.place,o.lookKey!==undefined?
   while(x<SW-60&&have<cap){const i=bl.length;if(park&&i===3){bl.push({park:true,x});x+=96;continue;}const k=look.kinds[Math.floor(stH(i+3,(o.key||'').length+7)*look.kinds.length)],b=BLD[k](x,i+(''+o.key).length);if(x+b.w>SW-(nb?70:6))break;bl.push(Object.assign(b,{x,k}));have+=b.slots.length;x+=b.w+(k==='cape'||k==='farm'||k==='colonial'?16:6);}
   const nSlots=bl.reduce((a,b)=>a+(b.slots?b.slots.length:0),0),slots=streetSlots(M,o.X,o.key,o.pool,nSlots);
   let out='',wins='',props='',si=0,cnt={home:0,late:0,idle:0,empty:0,kids:0,crowd:0};const trucks=[];
-  for(const b of bl){if(b.park){props+=stPark(b.x);continue;}out+=b.d;
+  for(const b of bl){if(b.park){props+=stPark(b.x);continue;}out+=b.d.replace('class="body"','class="body b'+(bl.indexOf(b)*2%3)+'"');/* each house painted one of three shades */
     for(const win of b.slots){const s=slots[si++]||{uid:null,left:-99},h=s.uid!==null?idx.get(s.uid):null;let cls,lbl;
       if(!h){cls='w-empty';cnt.empty++;lbl='Empty apartment';if(M.t-(s.left||-99)<=2)trucks.push(win[0][0]);}
       else{cnt.home++;const late=(h.arr||0)>=1,idle=h.emp===null&&!h.ret;if(late)cnt.late++;else if(idle)cnt.idle++;if(h.kids&&h.kids.length)cnt.kids++;if(h.guests>0)cnt.crowd++;
