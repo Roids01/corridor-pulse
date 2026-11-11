@@ -10,7 +10,10 @@ export const DATASETS = {
   mentions: { title: "Watched words on Chelsea city pages", source: "City of Chelsea website (chelseama.gov)", freq: "every 3 hours" },
   votes: { title: "Chelsea City Council roll-call votes, one row per member per vote", source: "City of Chelsea council minutes, read by Claude (an AI model); check each against the minutes", freq: "as minutes are posted" }
 };
-const cell = (v) => { if (v == null) return ""; const s = Array.isArray(v) ? v.join("; ") : String(v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+// Text taken from headlines, agendas and minutes could start with = + - or @, which a spreadsheet would run as a
+// formula. Such text gets a leading apostrophe; real numbers (a risk change of -2) are left as numbers.
+const plain = (s) => (/^[=+\-@\t\r]/.test(s) && !/^[+-]?\d+(\.\d+)?$/.test(s) ? "'" + s : s);
+const cell = (v) => { if (v == null) return ""; const s = typeof v === "number" ? String(v) : plain(Array.isArray(v) ? v.join("; ") : String(v)); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
 export function toCSV(rows, cols) {
   cols = cols || [...new Set(rows.flatMap((r) => Object.keys(r)))];
   return "﻿" + [cols.join(","), ...rows.map((r) => cols.map((c) => cell(r[c])).join(","))].join("\r\n") + "\r\n";

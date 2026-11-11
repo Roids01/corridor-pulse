@@ -3,7 +3,7 @@
   color-scheme:dark;
   --bg:#0b1016; --panel:#111923; --panel-2:#16212d; --line:#223142;
   --ink:#d9e1ea; --muted:#7f8ea0; --amber:#f2a43a; --cyan:#58c4d8;
-  --crit:#ff5c62; --warn:#f2c14a; --ok:#4cc38a;
+  --crit:#ff5c62; --warn:#f2c14a; --ok:#4cc38a; --hi:#fff;
   --display:"Barlow Condensed",ui-sans-serif,system-ui,sans-serif;
   --body:"IBM Plex Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
   --mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
@@ -193,6 +193,8 @@ button,select{font:inherit;color:inherit}
 .ccard h3 small{font-family:var(--mono);font-size:11px;color:var(--muted);font-weight:400;letter-spacing:0;text-transform:none}
 .ccard .big{font-family:var(--mono);font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
 .ccard .big small{font-size:12px;color:var(--muted);font-weight:400}
+/* bright status colors are for the dark screen; on the light one the number is plain ink with a colored bar beside it */
+html[data-theme="light"] .ccard .big[style]{box-shadow:-4px 0 0 currentColor;padding-left:10px;margin-left:4px}html[data-theme="light"] .ccard .big[style]>*,html[data-theme="light"] .ccard .big[style]{-webkit-text-fill-color:var(--ink)}html[data-theme="light"] .ccard .big[style] small{-webkit-text-fill-color:var(--muted)}
 .ccard p{margin:3px 0 0;font-size:12.5px;color:var(--muted)}
 .ccard .rows{display:grid;gap:2px;margin-top:4px}
 .ccard .rows div{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;border-top:1px solid var(--line);padding-top:2px}
@@ -289,7 +291,7 @@ html.wall .bar{position:static}
 html[data-theme="light"]{color-scheme:light;
   --bg:#f3f0e9; --panel:#fffdf9; --panel-2:#f5f1e8; --line:#dcd4c4;
   --ink:#1b2330; --muted:#5f6876; --amber:#a95600; --cyan:#0b6f86;
-  --crit:#c4283a; --warn:#946a00; --ok:#1b7f4f;
+  --crit:#c4283a; --warn:#805b00; --ok:#17704a; --hi:#1b2330;
   --mil:#5d6b00; --sea:#d9e6ef; --sea-hi:#edf3f7; --land:#faf6ee; --coast:#9c7037; --oil:#0b6f86; --box:#b85e00; --bulk:#3f8a26; --ship-other:#66717f; --storm:#7442c0}
 html[data-theme="light"] .skel{background:linear-gradient(90deg,var(--panel-2) 25%,#e8e1d3 50%,var(--panel-2) 75%);background-size:200% 100%}
 html[data-theme="light"] .dark-tiles{filter:saturate(.7) contrast(.95)}
@@ -298,6 +300,7 @@ html[data-theme="light"] .detail{background:rgba(255,253,249,.96)}
 html[data-theme="light"] .mapbox .rp-tag{background:rgba(255,253,249,.85)}
 @media (min-width:900px){html[data-theme="light"] .bar{background:rgba(243,240,233,.92)}}
 html[data-theme="light"] .nav a[aria-current="page"]{color:#fff}
+html[data-theme="light"] .lvl.red{color:#fff}
 html[data-theme="light"] .panel{box-shadow:0 1px 2px rgba(60,40,10,.06)}
 .theme-btn{font-size:15px;line-height:1;background:transparent;border:1px solid var(--line);border-radius:4px;padding:6px 10px;color:var(--amber);cursor:pointer}
 .theme-btn:hover{border-color:var(--amber)}
@@ -387,7 +390,20 @@ html[data-mode="simple"] .info-btn{display:none}
 .info-pop dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 10px}.info-pop dt{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding-top:2px}.info-pop dd{margin:0}
 .info-pop .ip-dl{margin-top:8px;font-family:var(--mono);font-size:12px}.info-pop a{color:var(--cyan)}.info-pop .ip-more{display:inline-block;margin-top:6px;font-size:12.5px}
 .info-pop .ip-x{position:absolute;top:6px;right:6px;background:transparent;border:0;color:var(--muted);cursor:pointer}
-@media print{.nav,.welcome,.more-bar,.foot-mode,.info-btn,.search-btn{display:none!important}body{background:#fff;color:#000}.panel{break-inside:avoid;border-color:#bbb}}
+/* ---------- arrange this page: hide panels you don't use (arrange.js) ---------- */
+main.grid>section.panel.arr-off{display:none}
+.arr-bar{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;justify-content:center;padding:12px 14px;border:1px dashed var(--line);border-radius:6px;color:var(--muted);font-size:14.5px;margin:6px 0}
+.arr-bar button,.arr-x{font:600 13px var(--body);background:transparent;color:var(--cyan);border:1px solid var(--line);border-radius:4px;padding:5px 10px;cursor:pointer}
+.arr-bar button:hover,.arr-x:hover,.arr-bar button:focus-visible,.arr-x:focus-visible{border-color:var(--cyan)}
+.arr-bar .arr-add{border-radius:999px;color:var(--ink)}
+.arr-bar .arr-done{background:var(--cyan);color:var(--bg);border-color:var(--cyan)}
+.arr-x{margin-left:auto;color:var(--amber);border-color:var(--amber);padding:3px 10px}
+html.arranging main.grid>section.panel{outline:1px dashed color-mix(in srgb,var(--amber) 55%,transparent);outline-offset:2px}
+html.arranging .arr-bar{position:sticky;bottom:10px;z-index:30;background:var(--panel);border-style:solid;border-color:var(--amber);box-shadow:0 6px 24px rgba(0,0,0,.35)}
+.arr-new{animation:arr-new 1.6s ease-out}@keyframes arr-new{from{box-shadow:0 0 0 3px var(--cyan)}to{box-shadow:0 0 0 3px transparent}}
+@media (prefers-reduced-motion:reduce){.arr-new{animation:none}}
+html.wall .arr-bar{display:none}
+@media print{.nav,.welcome,.more-bar,.arr-bar,.foot-mode,.info-btn,.search-btn{display:none!important}body{background:#fff;color:#000}.panel{break-inside:avoid;border-color:#bbb}}
 .src-line{display:none;margin:-2px 0 8px;font-family:var(--mono);font-size:10.5px;color:var(--muted);line-height:1.4}.src-line a{color:var(--cyan)}
 html[data-mode="pro"] .src-line{display:block}
 .follow-btn{font:600 11px var(--mono);letter-spacing:.04em;background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:10px;padding:1px 7px;cursor:pointer;margin-left:6px;white-space:nowrap;vertical-align:1px}
@@ -416,3 +432,5 @@ abbr.gl:focus-visible{outline:2px solid var(--cyan);outline-offset:2px;border-ra
 .ag-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 2px;font-size:13px}.ag-acts a{color:var(--cyan);font-weight:600}
 @media print{.spk,.gl-pop{display:none!important}abbr.gl{text-decoration:none}}
 .trend{display:block;width:100%;height:auto;max-height:220px}.trend .ax{font-family:var(--mono);font-size:10px;fill:var(--muted)}
+/* a map's own layers and credit line stay inside the map, instead of sliding over the sticky header and popovers */
+.leaflet-container{isolation:isolate}

@@ -5,6 +5,7 @@
   const C = window.CONFIG;
   const $ = (s) => document.querySelector(s);
   const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const web = (u) => (/^https?:\/\//i.test(u || "") ? u : "#"); // headline links come from outside feeds
   const store = {
     get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -308,7 +309,7 @@
       qs.sort((a, b) => b.mag - a.mag);
       $("#quakes").innerHTML = qs.length ? qs.slice(0, 8).map((q) => {
         const col = q.mag >= 7 ? "var(--crit)" : q.mag >= 6 ? "var(--warn)" : "var(--ink)";
-        return `<li><div class="row"><span class="mag" style="color:${col}">${q.mag.toFixed(1)}</span><a href="${esc(q.url)}" target="_blank" rel="noopener">${esc(q.place || "Unknown location")}</a></div>
+        return `<li><div class="row"><span class="mag" style="color:${col}">${q.mag.toFixed(1)}</span><a href="${esc(web(q.url))}" target="_blank" rel="noopener">${esc(q.place || "Unknown location")}</a></div>
           <span class="meta">${ago(q.time)}${q.tsunami ? " · tsunami flag" : ""}${q.alert ? " · PAGER " + esc(q.alert) : ""}${q.c[2] != null ? " · depth " + Math.round(q.c[2]) + " km" : ""}</span></li>`;
       }).join("") : `<li class="muted">No M4.5+ earthquakes in the last 24 hours.</li>`;
       if (quakeLayer) {
@@ -378,7 +379,7 @@
       <text x="${L}" y="${H - 3}">${lab(first)}</text><text x="${W - R}" y="${H - 3}" text-anchor="end">${lab(last)} · share of global news coverage</text></svg>`;
   }
   function renderArticles(arts) {
-    $("#conflict").innerHTML = arts.length ? arts.slice(0, 12).map((a) => `<li><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.title)}</a><span class="meta">${esc(a.domain || "")}${a.country ? " · " + esc(a.country) : ""}${a.seen ? " · " + ago(a.seen) : ""}</span></li>`).join("")
+    $("#conflict").innerHTML = arts.length ? arts.slice(0, 12).map((a) => `<li><a href="${esc(web(a.url))}" target="_blank" rel="noopener">${esc(a.title)}</a><span class="meta">${esc(a.domain || "")}${a.country ? " · " + esc(a.country) : ""}${a.seen ? " · " + ago(a.seen) : ""}</span></li>`).join("")
       : `<li class="muted">No matching reports in the last 24 hours.</li>`;
   }
   function conflictStat(ratio, count) {

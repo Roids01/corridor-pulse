@@ -10,6 +10,13 @@ Netlify bills in credits. As of November 2026: the Free plan has 300 a month and
 - **API answers are cached at Netlify's edge** (`Netlify-CDN-Cache-Control: durable`, for as long as each answer's `max-age`). Many visitors, tabs and wall screens polling the same address run the function about once per period instead of once per request. Usage counts go in one beacon per page view.
 - **Rough monthly total:** about 250 for functions, 15 per deploy, plus a little for traffic. That is too much for Free and comfortable on Personal.
 
+## Arrange a page, search for councillors, easier reading
+
+- **Arrange this page** (My Pulse and Global Watch, `arrange.js`). The button at the bottom of the page puts a **Hide** button on every panel. Hidden panels wait in a row at the bottom and come back with one tap. The list is kept with the rest of the settings in the browser, one per page, so "Copy my settings code" carries it to another device. A link or search result that points at a hidden panel shows it for that visit. Wall mode skips hidden panels.
+- **Search** (Ctrl+K or /) now finds each councillor's report, meeting prep, the weekly sheet and the glossary.
+- **Easier reading.** The light theme had white text on a light background in a few places on Chelsea Civic (meeting dates, the bold lead-ins in the guide); those are fixed, and the vote grids, risk pills, status labels and "Red" tags now meet the 4.5:1 contrast guideline in both themes. The head-to-head pickers have labels for screen readers. Map layers no longer slide over the sticky header.
+- **Small fixes.** CSV downloads put an apostrophe in front of text that a spreadsheet would run as a formula. Tapping a phone alert goes to a tab that is already open instead of opening another. `/api/place` keeps a full answer for a day but a failed lookup for only a minute. Wall mode names the Countries page. Headline links from outside feeds must be web addresses.
+
 ## Checks, alerts for everyone, council votes, class codes, citable data
 
 - **Page checks.** `.github/workflows/checks.yml` runs on every pull request and every push to main. It runs the unit tests and the simulator tests, confirms the simulator build is committed, and runs `tools/smoke.mjs`. That script opens every page at desktop and phone size in a real browser, with recorded data from `tests/fixtures/` standing in for the APIs and live feeds cut off. A page fails on a script error, on being wider than the screen, or if its main content never fills in. Screenshots are attached to each run. To run it locally: `npx playwright install chromium && node tools/smoke.mjs`.

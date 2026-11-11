@@ -48,7 +48,7 @@
   <div class="clocks"><div><span class="k">Boston</span><span class="t" id="clock-local">--:--</span></div><div><span class="k">UTC</span><span class="t" id="clock-utc">--:--</span></div></div>
 </header>
 
-<div class="wclocks" id="wclocks" aria-label="World clocks"></div>
+<div class="wclocks" id="wclocks" role="group" aria-label="World clocks" tabindex="0"></div>
 
 <p class="thesis" id="thesis" data-tier="more">Reading the world's sea lanes…</p>
 
@@ -228,6 +228,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<script src="arrange.js"></script>
 <script src="nav.js"></script>
 <script src="meta.js" defer></script>
 <script src="shipping.js"></script>
