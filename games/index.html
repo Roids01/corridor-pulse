@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>try{var t=localStorage.getItem("cp-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+<meta name="description" content="Every game made for Corridor Pulse and A Thousand Households, with a dealer that picks one at random.">
+<meta property="og:title" content="Prattville Arcade">
+<meta property="og:image" content="/og.png">
+<link rel="icon" href="/icon-192.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<title>Prattville Arcade</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+html{padding-top:env(safe-area-inset-top,0px)}body{margin:0}
+/* Layout: a corner-store game shelf. A marquee header with the dealer, filter chips like price tags, then the boxes in a grid, each with a cover drawn for that game. */
+:root{
+  --bg:#efe9df; --shelf:#d9cbb4; --edge:#b49b78; --card:#fbf8f2; --ink:#221d17; --muted:#6b6154;
+  --sign:#c2412d; --sign-ink:#fff7ec; --glow:#f2b33d; --chip:#e6dccb; --focus:#1f6f8b;
+  --f-display:"Bungee","Arial Black",Impact,sans-serif;
+  --f-body:"Instrument Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  --shadow:0 1px 0 rgba(255,255,255,.6) inset,0 6px 16px rgba(60,40,15,.14);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17130f;--shelf:#2a2119;--edge:#4a3a2a;--card:#221b15;--ink:#f1e8da;--muted:#ad9f8b;--sign:#e0583f;--sign-ink:#1a120c;--glow:#f2b33d;--chip:#30261d;--focus:#7cc3dc;--shadow:0 1px 0 rgba(255,255,255,.04) inset,0 8px 20px rgba(0,0,0,.45);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#17130f;--shelf:#2a2119;--edge:#4a3a2a;--card:#221b15;--ink:#f1e8da;--muted:#ad9f8b;--sign:#e0583f;--sign-ink:#1a120c;--glow:#f2b33d;--chip:#30261d;--focus:#7cc3dc;--shadow:0 1px 0 rgba(255,255,255,.04) inset,0 8px 20px rgba(0,0,0,.45);color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--f-body)}
+.wrap{max-width:1180px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:22px}
+a{color:inherit}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+
+/* the way back into Corridor Pulse */
+.cpbar{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14px;font-weight:600;padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));background:var(--ink);color:var(--bg)}
+.cpbar a{color:inherit;text-decoration:none}.cpbar a:hover{text-decoration:underline}.cpbar span{display:flex;gap:14px;flex-wrap:wrap}
+/* marquee */
+.marquee{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 24px;align-items:end;border-bottom:3px solid var(--ink);padding-bottom:16px}
+.marquee h1{font-family:var(--f-display);font-weight:400;font-size:clamp(34px,6.4vw,68px);line-height:.95;margin:0;letter-spacing:.01em;text-wrap:balance}
+.marquee h1 span{color:var(--sign)}
+.marquee p{margin:8px 0 0;color:var(--muted);max-width:56ch}
+.count{font-family:var(--f-mono);font-size:13px;color:var(--muted);text-align:right;line-height:1.6}
+.count b{display:block;font-family:var(--f-display);font-weight:400;font-size:40px;color:var(--ink);line-height:1}
+
+/* dealer */
+.dealer{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:18px;align-items:stretch}
+.controls{display:flex;flex-direction:column;gap:12px;background:var(--shelf);border-radius:10px;padding:16px;border-bottom:6px solid var(--edge)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lbl{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);min-width:52px}
+.chip{border:1.5px solid var(--edge);background:var(--card);border-radius:999px;padding:5px 12px;font-size:14px;font-weight:600}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.deal{font-family:var(--f-display);font-weight:400;font-size:24px;letter-spacing:.02em;background:var(--sign);color:var(--sign-ink);border:0;border-radius:10px;padding:14px 18px;box-shadow:0 4px 0 color-mix(in srgb,var(--sign) 60%,#000);transition:transform .08s}
+.deal:active{transform:translateY(3px);box-shadow:0 1px 0 color-mix(in srgb,var(--sign) 60%,#000)}
+.hint{font-size:13px;color:var(--muted);margin:0}
+.result{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:16px;align-items:center;background:var(--card);border-radius:10px;padding:14px;box-shadow:var(--shadow);min-height:100%}
+.result canvas{width:100%;aspect-ratio:8/5;border-radius:6px;display:block;max-width:100%}
+.result .k{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--sign)}
+.result h2{font-family:var(--f-display);font-weight:400;font-size:clamp(22px,3vw,30px);line-height:1.05;margin:4px 0 6px;text-wrap:balance}
+.result p{margin:0 0 10px;color:var(--muted);font-size:15px}
+.play{display:inline-flex;align-items:center;gap:8px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:700;border-radius:8px;padding:9px 16px}
+.play:hover{background:var(--sign);color:var(--sign-ink)}
+.empty{color:var(--muted);font-size:15px}
+
+/* shelf */
+.shelfhead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.shelfhead h2{font-family:var(--f-display);font-weight:400;font-size:22px;margin:0}
+.sortby{font-size:14px;color:var(--muted)}
+.sortby select{font:inherit;color:var(--ink);background:var(--card);border:1.5px solid var(--edge);border-radius:8px;padding:4px 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px 16px;padding:16px;background:var(--shelf);border-radius:12px;border-bottom:8px solid var(--edge)}
+.box{display:flex;flex-direction:column;background:var(--card);border-radius:8px;overflow:hidden;box-shadow:var(--shadow);position:relative;transition:transform .15s,box-shadow .15s}
+.box:hover{transform:translateY(-3px)}
+.box.dim{opacity:.38}
+.box.lit{box-shadow:0 0 0 3px var(--glow),0 0 28px color-mix(in srgb,var(--glow) 55%,transparent);transform:translateY(-4px)}
+.box canvas{width:100%;aspect-ratio:8/5;display:block}
+.box .in{padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px;flex:1}
+.box h3{margin:0;font-size:18px;line-height:1.2;font-weight:700}
+.box p{margin:0;font-size:14px;color:var(--muted);line-height:1.45}
+.tags{display:flex;flex-wrap:wrap;gap:5px}
+.tag{font-family:var(--f-mono);font-size:11px;letter-spacing:.04em;background:var(--chip);border-radius:4px;padding:2px 6px;color:var(--ink)}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:auto;padding-top:6px}
+.foot a{font-weight:700;font-size:15px;text-decoration:none;border-bottom:2px solid var(--sign)}
+.foot a:hover{color:var(--sign)}
+.last{font-size:12px;color:var(--muted);font-family:var(--f-mono)}
+.star{position:absolute;top:8px;right:8px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(20,14,8,.55);color:#fff;font-size:18px;line-height:1;display:grid;place-items:center}
+.star[aria-pressed="true"]{background:var(--glow);color:#2a1a05}
+.note{font-size:13px;color:var(--muted);max-width:80ch}
+
+@media (max-width:760px){.dealer{grid-template-columns:minmax(0,1fr)}.marquee{grid-template-columns:minmax(0,1fr)}.count{text-align:left}.result{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){.box,.deal{transition:none}.box:hover,.box.lit{transform:none}}
+</style>
+
+</head>
+<body>
+<nav class="cpbar" aria-label="Corridor Pulse"><a href="/">← Corridor Pulse</a><span><a href="/civic.html">Chelsea Civic</a><a href="/simulator/">Simulator</a><a href="/shipping.html">Global Watch</a></span></nav>
+<div class="wrap">
+  <header class="marquee">
+    <div>
+      <h1>Prattville <span>Arcade</span></h1>
+      <p>Every game made for Corridor Pulse and A Thousand Households, on one shelf. Pick one, or let the dealer pick for you.</p>
+    </div>
+    <div class="count"><b id="nGames">15</b>games on the shelf</div>
+  </header>
+
+  <section class="dealer" aria-label="Pick a game">
+    <div class="controls">
+      <div class="row" role="group" aria-label="Mood"><span class="lbl">Mood</span><span id="moods" class="row"></span></div>
+      <div class="row" role="group" aria-label="Time"><span class="lbl">Time</span><span id="times" class="row"></span></div>
+      <div class="row"><span class="lbl">Only</span><button type="button" class="chip" id="favOnly" aria-pressed="false">★ Favorites</button></div>
+      <button type="button" class="deal" id="deal">Deal me a game</button>
+      <p class="hint" id="hint">Skips the three games you opened most recently.</p>
+    </div>
+    <div class="result" id="result" aria-live="polite"></div>
+  </section>
+
+  <section aria-label="All games">
+    <div class="shelfhead">
+      <h2>The shelf</h2>
+      <label class="sortby" for="sort">Sort by <select id="sort"><option value="shelf">Shelf order</option><option value="recent">Recently played</option><option value="quick">Shortest first</option><option value="az">A to Z</option></select></label>
+    </div>
+    <div class="grid" id="grid" style="margin-top:12px"></div>
+  </section>
+
+  <p class="note">Games marked <b>site</b> run right here and open on any device. Games marked <b>claude.ai</b> are hosted on claude.ai and open for their owner when signed in. Favorites and "last played" are kept in this browser only.</p>
+</div>
+
+<script>
+(() => {
+"use strict";
+const ART = "https://claude.ai/artifact/";
+const SITE = "";
+// motif draws the cover; mins is a typical sitting
+const GAMES = [
+  {id:"ath",t:"A Thousand Households",u:"/simulator/",w:"site",mood:["strategy","learning"],mins:25,motif:"city",pal:["#203a4f","#e9c46a","#d9603b"],d:"Run Chelsea, Boston or the whole state while thousands of households live with your budget."},
+  {id:"porch",t:"Porch Light",u:SITE+"/games/porch-light/",w:"site",mood:["chill","strategy"],mins:40,motif:"porch",pal:["#2b2a55","#ffb53b","#7a5ea8"],d:"One life in any Massachusetts town: work, garden, trade goods and argue at town meeting."},
+  {id:"tdh",t:"Triple-Decker Harvest",u:SITE+"/games/harvest/",w:"site",mood:["chill"],mins:10,motif:"farm",pal:["#5f8a3c","#e9883a","#c4593d"],d:"A pixel backyard behind a Chelsea triple-decker. Grow, water, pick and ship before dark."},
+  {id:"pell",t:"Pell Mill Night Shift",u:ART+"Hccai1vBeMxizZykAiZYBK",w:"claude",mood:["scary"],mins:15,motif:"mill",pal:["#060807","#e2a245","#c93a2c"],d:"3D stealth horror in a dark weave shed. Find three fuses while something learns how you hide."},
+  {id:"salt",t:"Saltmarsh Sanatorium",u:ART+"4xQW5FS5jMzE3gUGhSVccF",w:"claude",mood:["scary","action"],mins:30,motif:"horror",pal:["#0d1416","#9fb8a8","#8e2a2a"],d:"Survival horror in an old seaside hospital: a flashlight, scarce ammo, keys and a boss."},
+  {id:"stone",t:"The Last Stone",u:ART+"YbrcvPMEY8bUgtoGjX9qVd",w:"claude",mood:["action"],mins:20,motif:"stones",pal:["#5a1e14","#f1e2c6","#1b1210"],d:"A Fanorona souls-like. Strike by approach and withdrawal, chain hits, parry, beat the Mpanjaka."},
+  {id:"fano",t:"Fanorona",u:ART+"6Gsfftac9gE2CTbqSXbstQ",w:"claude",mood:["strategy"],mins:10,motif:"board",pal:["#c78a4a","#f6efe2","#2a1c12"],d:"The Malagasy board game where you capture by moving toward or away from a line of stones."},
+  {id:"pall",t:"Pallanguzhi",u:ART+"6hqV4hXQe87TMrJEYuzDyu",w:"claude",mood:["strategy","chill"],mins:10,motif:"mancala",pal:["#7a3b1d","#f0c27a","#3a1a0c"],d:"The South Indian mancala: sow seeds around fourteen pits and capture what you land beside."},
+  {id:"ember",t:"Embercrown",u:ART+"6NfMVs72ebB38JnNB4aSzG",w:"claude",mood:["strategy"],mins:30,motif:"ember",pal:["#1d2638","#ff7a2f","#c9d6e6"],d:"Sixty turns of a frozen world. Keep the last hearth burning and your line on the throne."},
+  {id:"hwatch",t:"Harvest Watch",u:ART+"RUpjBCHwBFViZRSJq9w6kp",w:"claude",mood:["strategy","action"],mins:20,motif:"tower",pal:["#3f6b3a","#e2c35a","#7a2e1e"],d:"Farm and cut wood by day, defend the granary by night. Survive fifteen nights."},
+  {id:"rent",t:"Rent Is Due",u:ART+"MPTDN8YHhRWSo8n7UGwpYT",w:"claude",mood:["strategy"],mins:15,motif:"cards",pal:["#1e2230","#ff5f45","#f4e9d8"],d:"A deckbuilder about making rent. Play your shifts, manage stress, last twelve weeks."},
+  {id:"corner",t:"Corner Store Empire",u:ART+"QgXd6ftAGXt2j3JQ2uycsW",w:"claude",mood:["strategy","chill"],mins:15,motif:"store",pal:["#1f5e57","#f2c14a","#e85d3f"],d:"Price, stock and expand a corner store while a discount chain moves in down the block."},
+  {id:"roof",t:"Rooftop Farm Tycoon",u:ART+"ALFLgT4kLS7g4bYkxiPD5j",w:"claude",mood:["chill"],mins:5,motif:"roof",pal:["#7cb6d6","#4f8a3a","#c2593f"],d:"An idle farm on a city roof. Unlock crops, hire a farmhand, come back to a harvest."},
+  {id:"clinic",t:"Harbor Street Clinic",u:ART+"XYkuowZ7vCG9MLmty6moKj",w:"claude",mood:["learning","strategy"],mins:20,motif:"clinic",pal:["#f3efe4","#b33a2e","#2a3a4a"],d:"Run a family practice for eight quarters: coding, HIPAA, denials, staffing and cash."},
+  {id:"cjs",t:"Clinical Judgment Shifts",u:ART+"PF6jko6S1SEAi2peCEFwkt",w:"claude",mood:["learning"],mins:15,motif:"pulse",pal:["#0f3b46","#5fd3c3","#f2f0ea"],d:"NCLEX-style shifts on four units, scored by the steps of clinical judgment."}
+];
+const MOODS = [["any","Any"],["chill","Chill"],["strategy","Strategy"],["action","Action"],["scary","Scary"],["learning","Learning"]];
+const TIMES = [["any","Any"],["quick","10 min"],["mid","Half hour"],["long","Settle in"]];
+const timeOk = (g, t) => t === "any" || (t === "quick" ? g.mins <= 10 : t === "mid" ? g.mins <= 30 : g.mins >= 25);
+
+// ---- this browser's memory: favorites and last played ----
+const KEY = "prattville-arcade-v1";
+let mem = { fav: {}, last: {} };
+try { const m = JSON.parse(localStorage.getItem(KEY) || "null"); if (m && typeof m === "object") mem = { fav: m.fav || {}, last: m.last || {} }; } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} };
+let mood = "any", time = "any", favOnly = false, sort = "shelf", picked = null;
+try { const p = JSON.parse(localStorage.getItem(KEY + "-f") || "null"); if (p) { mood = p.mood || mood; time = p.time || time; favOnly = !!p.favOnly; sort = p.sort || sort; } } catch (e) {}
+const saveF = () => { try { localStorage.setItem(KEY + "-f", JSON.stringify({ mood, time, favOnly, sort })); } catch (e) {} };
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const ago = (t) => { if (!t) return "Not played yet"; const d = (Date.now() - t) / 864e5; return d < 1 / 24 ? "Played just now" : d < 1 ? "Played today" : d < 2 ? "Played yesterday" : "Played " + Math.floor(d) + " days ago"; };
+const matches = (g) => (mood === "any" || g.mood.includes(mood)) && timeOk(g, time) && (!favOnly || mem.fav[g.id]);
+const minsTxt = (m) => (m <= 5 ? "5 min" : m >= 40 ? "40+ min" : "~" + m + " min");
+
+// ---- covers: one small scene per game, drawn from its three colors ----
+function rnd(seed) { let a = 0; for (const c of seed) a = (a * 31 + c.charCodeAt(0)) | 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function cover(cv, g) {
+  const W = 320, H = 200; cv.width = W * 2; cv.height = H * 2; const x = cv.getContext("2d"); x.scale(2, 2);
+  const [a, b, c] = g.pal, r = rnd(g.id), R = (px, py, w, h, col) => { x.fillStyle = col; x.fillRect(px, py, w, h); };
+  const sky = (top, bot) => { const gr = x.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, top); gr.addColorStop(1, bot); x.fillStyle = gr; x.fillRect(0, 0, W, H); };
+  const stars = (n, col) => { for (let i = 0; i < n; i++) R(r() * W, r() * H * 0.5, 1.5, 1.5, col); };
+  const m = g.motif;
+  if (m === "city" || m === "porch") {
+    sky(a, m === "city" ? "#4b6a7f" : "#c56f6b"); stars(30, "#fff6dc");
+    R(196, 26, 22, 22, b); x.globalAlpha = .25; x.beginPath(); x.arc(207, 37, 24, 0, 7); x.fillStyle = b; x.fill(); x.globalAlpha = 1;
+    let px = 6; while (px < W) { const w = 34 + r() * 22, h = 58 + r() * (m === "city" ? 80 : 40); R(px, H - h, w, h, m === "city" ? "#16222c" : "#2a2338");
+      for (let fy = H - h + 10; fy < H - 10; fy += 16) for (let fx = px + 5; fx < px + w - 8; fx += 11) if (r() < .55) R(fx, fy, 6, 8, b);
+      if (m === "porch") { R(px + w - 12, H - h + 8, 12, h - 8, "rgba(255,255,255,.06)"); for (let fy = H - h + 24; fy < H; fy += 26) R(px + w - 12, fy, 12, 2, "#1a1424"); }
+      px += w + 3; }
+    if (m === "city") { R(0, H - 8, W, 8, c); } else { x.globalAlpha = .5; x.beginPath(); x.arc(160, H - 30, 40, 0, 7); x.fillStyle = b; x.fill(); x.globalAlpha = 1; }
+  } else if (m === "farm" || m === "roof") {
+    sky(m === "roof" ? a : "#9cc7d9", "#f2e1b6"); R(26, 24, 26, 26, "#f6d470");
+    if (m === "roof") { R(0, 120, W, 80, "#6e6a64"); R(0, 116, W, 6, "#4b4843"); }
+    else { R(0, 0, 70, 120, "#cfc8b6"); for (let y = 10; y < 120; y += 24) { R(14, y, 14, 14, "#3b4958"); R(40, y, 14, 14, r() < .5 ? "#f6cf7a" : "#3b4958"); } }
+    const top = m === "roof" ? 128 : 120;
+    for (let row = 0; row < 3; row++) { const y = top + row * 24; R(m === "roof" ? 20 : 80, y, W - (m === "roof" ? 40 : 100), 18, "#5a3a22");
+      for (let px = (m === "roof" ? 28 : 88); px < W - 28; px += 16) { R(px, y - 8, 3, 10, b); R(px - 3, y - 6, 3, 3, b); R(px + 3, y - 9, 3, 3, b); if (r() < .3) R(px - 1, y - 12, 4, 4, c); } }
+  } else if (m === "mill" || m === "horror") {
+    sky(a, m === "mill" ? "#191512" : "#14201f");
+    x.fillStyle = m === "mill" ? "#2b2420" : "#1c2a2a"; x.fillRect(0, 0, W, H);
+    for (let y = 0; y < H; y += 14) for (let px = (y / 14) % 2 * 20; px < W; px += 40) R(px + 1, y + 1, 37, 11, m === "mill" ? "#3a2c24" : "#223232");
+    const gr = x.createRadialGradient(170, 110, 4, 170, 110, 120); gr.addColorStop(0, "rgba(255,240,200,.55)"); gr.addColorStop(.5, "rgba(255,220,150,.12)"); gr.addColorStop(1, "rgba(0,0,0,.8)");
+    x.fillStyle = gr; x.fillRect(0, 0, W, H);
+    x.fillStyle = "#050404"; x.beginPath(); x.ellipse(214, 118, 10, 30, 0, 0, 7); x.fill(); x.beginPath(); x.arc(214, 82, 9, 0, 7); x.fill();
+    R(210, 80, 2, 2, b); R(216, 80, 2, 2, b);
+    if (m === "horror") { R(0, H - 16, W, 16, "#0a1010"); x.fillStyle = c; x.globalAlpha = .6; for (let i = 0; i < 9; i++) { x.beginPath(); x.arc(40 + r() * 240, H - 12 + r() * 6, 2 + r() * 4, 0, 7); x.fill(); } x.globalAlpha = 1; }
+    else { R(30, 150, 80, 34, "#1c1e1c"); R(36, 132, 6, 30, "#1c1e1c"); R(100, 132, 6, 30, "#1c1e1c"); R(36, 132, 70, 4, "#1c1e1c"); }
+  } else if (m === "stones" || m === "board") {
+    x.fillStyle = a; x.fillRect(0, 0, W, H); const ox = 40, oy = 30, cw = 30, rows = 5, cols = 9;
+    x.strokeStyle = m === "stones" ? "rgba(241,226,198,.35)" : "rgba(42,28,18,.55)"; x.lineWidth = 1.5;
+    for (let i = 0; i < rows; i++) { x.beginPath(); x.moveTo(ox, oy + i * cw); x.lineTo(ox + (cols - 1) * cw, oy + i * cw); x.stroke(); }
+    for (let j = 0; j < cols; j++) { x.beginPath(); x.moveTo(ox + j * cw, oy); x.lineTo(ox + j * cw, oy + (rows - 1) * cw); x.stroke(); }
+    for (let j = 0; j < cols - 1; j += 2) for (let i = 0; i < rows - 1; i += 2) { x.beginPath(); x.moveTo(ox + j * cw, oy + i * cw); x.lineTo(ox + (j + 2) * cw, oy + (i + 2) * cw); x.moveTo(ox + (j + 2) * cw, oy + i * cw); x.lineTo(ox + j * cw, oy + (i + 2) * cw); x.stroke(); }
+    for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) { const k = r(); if (m === "stones" ? k < .22 : k < .7) { x.beginPath(); x.arc(ox + j * cw, oy + i * cw, 8, 0, 7); x.fillStyle = m === "stones" ? c : (i < 2 || (i === 2 && j % 2) ? c : b); x.fill(); x.strokeStyle = "rgba(0,0,0,.3)"; x.stroke(); } }
+    if (m === "stones") { x.beginPath(); x.arc(ox + 4 * cw, oy + 2 * cw, 10, 0, 7); x.fillStyle = b; x.fill(); x.globalAlpha = .3; x.beginPath(); x.arc(ox + 4 * cw, oy + 2 * cw, 22, 0, 7); x.fill(); x.globalAlpha = 1; }
+  } else if (m === "mancala") {
+    x.fillStyle = "#2a160b"; x.fillRect(0, 0, W, H); x.fillStyle = a; x.beginPath(); x.roundRect(14, 44, W - 28, 112, 30); x.fill();
+    for (let row = 0; row < 2; row++) for (let j = 0; j < 7; j++) { const cx = 46 + j * 38, cy = 76 + row * 48; x.fillStyle = c; x.beginPath(); x.ellipse(cx, cy, 15, 17, 0, 0, 7); x.fill();
+      const n = Math.floor(r() * 6); for (let k = 0; k < n; k++) { x.fillStyle = r() < .5 ? b : "#f7e2b8"; x.beginPath(); x.arc(cx - 7 + r() * 14, cy - 8 + r() * 16, 3, 0, 7); x.fill(); } }
+  } else if (m === "ember") {
+    sky(a, "#3b4660"); for (let i = 0; i < 60; i++) R(r() * W, r() * H, 1.5, 3, c);
+    x.fillStyle = "#cfd9e6"; x.beginPath(); x.moveTo(0, H); x.lineTo(70, 110); x.lineTo(130, 150); x.lineTo(200, 96); x.lineTo(320, 150); x.lineTo(320, H); x.fill();
+    const gr = x.createRadialGradient(160, 150, 2, 160, 150, 70); gr.addColorStop(0, "rgba(255,190,90,.9)"); gr.addColorStop(1, "rgba(255,122,47,0)"); x.fillStyle = gr; x.fillRect(80, 80, 160, 120);
+    x.fillStyle = b; x.beginPath(); x.moveTo(146, 168); x.quadraticCurveTo(150, 132, 160, 118); x.quadraticCurveTo(170, 134, 174, 168); x.fill();
+    x.fillStyle = "#f6d55c"; x.beginPath(); x.moveTo(128, 64); x.lineTo(136, 40); x.lineTo(148, 58); x.lineTo(160, 34); x.lineTo(172, 58); x.lineTo(184, 40); x.lineTo(192, 64); x.closePath(); x.fill();
+  } else if (m === "tower") {
+    sky("#203247", a); stars(24, "#fff6dc"); R(0, 140, W, 60, "#2f4a2a");
+    R(0, 160, W, 14, "#8a6a42"); for (let px = 0; px < W; px += 18) { R(px, 141, 10, 14, b); R(px + 2, 136, 6, 6, b); }
+    R(240, 92, 50, 48, c); R(234, 86, 62, 8, "#4b1d14"); R(258, 120, 14, 20, "#2a0f0a");
+    R(60, 88, 22, 52, "#6a5a48"); R(54, 82, 34, 8, "#4b3d30"); x.strokeStyle = "#f6e3a8"; x.lineWidth = 1.5; x.beginPath(); x.moveTo(82, 96); x.lineTo(170, 150); x.stroke();
+    for (let i = 0; i < 4; i++) { R(150 + i * 22, 146, 8, 12, "#1b1210"); R(151 + i * 22, 140, 6, 6, "#1b1210"); }
+  } else if (m === "cards") {
+    x.fillStyle = a; x.fillRect(0, 0, W, H);
+    for (let i = 0; i < 5; i++) { x.save(); x.translate(160 + (i - 2) * 44, 210); x.rotate((i - 2) * .16); x.fillStyle = c; x.beginPath(); x.roundRect(-34, -150, 68, 100, 6); x.fill(); x.fillStyle = i === 2 ? b : "#d8ccb8"; x.fillRect(-28, -144, 56, 30); x.fillStyle = "#1e2230"; x.fillRect(-26, -106, 40, 4); x.fillRect(-26, -98, 30, 4); x.restore(); }
+    x.save(); x.translate(250, 46); x.rotate(-.18); x.strokeStyle = b; x.lineWidth = 3; x.strokeRect(-46, -16, 92, 32); x.fillStyle = b; x.font = "700 15px 'JetBrains Mono',monospace"; x.textAlign = "center"; x.fillText("DUE FRI", 0, 6); x.restore();
+  } else if (m === "store") {
+    sky("#f4d9a0", "#e9b26a"); R(30, 40, 260, 160, "#e8dcc6"); for (let i = 0; i < 10; i++) R(30 + i * 26, 40, 26, 26, i % 2 ? b : c);
+    x.fillStyle = "#1a3d39"; x.fillRect(30, 66, 260, 4); R(50, 90, 140, 90, "#f8f2e6"); R(50, 90, 140, 90, "rgba(31,94,87,.18)");
+    for (let s = 0; s < 3; s++) { R(56, 104 + s * 26, 128, 3, a); for (let k = 0; k < 9; k++) R(58 + k * 14, 92 + s * 26, 10, 12, ["#e85d3f", "#f2c14a", "#4f8a3a", "#3b6ea8"][(k + s) % 4]); }
+    R(210, 96, 54, 104, a); R(250, 146, 4, 8, b); R(0, 196, W, 4, "#6b4a2a");
+  } else if (m === "clinic") {
+    x.fillStyle = a; x.fillRect(0, 0, W, H); x.strokeStyle = "rgba(179,58,46,.35)"; x.lineWidth = 1;
+    for (let y = 30; y < H; y += 22) { x.beginPath(); x.moveTo(20, y); x.lineTo(W - 20, y); x.stroke(); }
+    x.strokeStyle = b; x.lineWidth = 2; x.strokeRect(20, 20, W - 40, H - 40);
+    R(60, 54, 40, 92, b); R(34, 80, 92, 40, b);
+    x.fillStyle = c; x.font = "700 13px 'JetBrains Mono',monospace"; ["CPT 99213", "DX Z00.00", "PAYER: BCBS", "STATUS: PAID"].forEach((t, i) => x.fillText(t, 150, 62 + i * 22));
+    x.save(); x.translate(236, 150); x.rotate(-.2); x.strokeStyle = b; x.lineWidth = 3; x.strokeRect(-40, -14, 80, 28); x.fillStyle = b; x.font = "700 14px 'JetBrains Mono',monospace"; x.textAlign = "center"; x.fillText("Q1–Q8", 0, 5); x.restore();
+  } else if (m === "pulse") {
+    x.fillStyle = a; x.fillRect(0, 0, W, H); x.strokeStyle = "rgba(95,211,195,.15)"; x.lineWidth = 1;
+    for (let px = 0; px < W; px += 20) { x.beginPath(); x.moveTo(px, 0); x.lineTo(px, H); x.stroke(); } for (let y = 0; y < H; y += 20) { x.beginPath(); x.moveTo(0, y); x.lineTo(W, y); x.stroke(); }
+    x.strokeStyle = b; x.lineWidth = 3; x.beginPath(); let px = 0; x.moveTo(0, 110);
+    while (px < W) { x.lineTo(px + 30, 110); x.lineTo(px + 38, 96); x.lineTo(px + 46, 110); x.lineTo(px + 54, 110); x.lineTo(px + 60, 50); x.lineTo(px + 68, 150); x.lineTo(px + 76, 110); px += 96; } x.stroke();
+    x.fillStyle = c; x.font = "700 14px 'JetBrains Mono',monospace"; x.fillText("HR 88  BP 124/78  SpO2 97%", 18, 182);
+  }
+  // a little vignette and grain so every cover sits on the same shelf
+  const v = x.createRadialGradient(W / 2, H / 2, H * .3, W / 2, H / 2, W * .7); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,.28)"); x.fillStyle = v; x.fillRect(0, 0, W, H);
+}
+
+// ---- rendering ----
+function chips(el, list, cur, on) { el.innerHTML = list.map(([k, l]) => `<button type="button" class="chip" data-k="${k}" aria-pressed="${k === cur}">${l}</button>`).join(""); el.onclick = (e) => { const b = e.target.closest("button"); if (b) on(b.dataset.k); }; }
+function order() {
+  const L = GAMES.slice();
+  if (sort === "recent") L.sort((a, b) => (mem.last[b.id] || 0) - (mem.last[a.id] || 0));
+  else if (sort === "quick") L.sort((a, b) => a.mins - b.mins);
+  else if (sort === "az") L.sort((a, b) => a.t.localeCompare(b.t));
+  return L;
+}
+function renderGrid() {
+  const grid = $("grid"); grid.innerHTML = "";
+  for (const g of order()) {
+    const box = document.createElement("article"); box.className = "box" + (matches(g) ? "" : " dim"); box.dataset.id = g.id;
+    box.innerHTML = `<canvas aria-hidden="true"></canvas><button type="button" class="star" data-fav="${g.id}" aria-pressed="${!!mem.fav[g.id]}" aria-label="${mem.fav[g.id] ? "Remove from favorites" : "Add to favorites"}: ${esc(g.t)}">★</button>
+      <div class="in"><h3>${esc(g.t)}</h3><p>${esc(g.d)}</p>
+      <div class="tags">${g.mood.map((m) => `<span class="tag">${m}</span>`).join("")}<span class="tag">${minsTxt(g.mins)}</span><span class="tag">${g.w === "site" ? "site" : "claude.ai"}</span></div>
+      <div class="foot"><span class="last">${ago(mem.last[g.id])}</span><a href="${g.u}"${g.w === "site" ? "" : ' target="_blank" rel="noopener"'} data-play="${g.id}">Play →</a></div></div>`;
+    cover(box.querySelector("canvas"), g); grid.appendChild(box);
+  }
+}
+function renderControls() {
+  chips($("moods"), MOODS, mood, (k) => { mood = k; changed(); });
+  chips($("times"), TIMES, time, (k) => { time = k; changed(); });
+  $("favOnly").setAttribute("aria-pressed", String(favOnly));
+  $("sort").value = sort;
+  const n = GAMES.filter(matches).length;
+  $("hint").textContent = n ? `${n} game${n === 1 ? "" : "s"} match. The dealer skips the three you opened most recently.` : "Nothing matches. Loosen a filter.";
+  $("deal").disabled = !n;
+}
+function showResult(g) {
+  const el = $("result");
+  if (!g) { el.innerHTML = `<p class="empty">Set a mood and how long you have, then press <b>Deal me a game</b>. Or browse the shelf below.</p>`; return; }
+  el.innerHTML = `<canvas aria-hidden="true"></canvas><div><span class="k">Tonight's pick</span><h2>${esc(g.t)}</h2><p>${esc(g.d)}</p><a class="play" href="${g.u}"${g.w === "site" ? "" : ' target="_blank" rel="noopener"'} data-play="${g.id}">Play ${esc(g.t)} →</a></div>`;
+  cover(el.querySelector("canvas"), g);
+}
+function changed() { saveF(); renderControls(); for (const b of document.querySelectorAll(".box")) b.classList.toggle("dim", !matches(GAMES.find((g) => g.id === b.dataset.id))); }
+
+// ---- the dealer ----
+const CALM = (() => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } })();
+let dealing = false;
+function deal() {
+  if (dealing) return; const pool = GAMES.filter(matches); if (!pool.length) return;
+  const recent = Object.entries(mem.last).sort((a, b) => b[1] - a[1]).slice(0, 3).map((e) => e[0]);
+  let choices = pool.filter((g) => !recent.includes(g.id) && g.id !== (picked && picked.id)); if (!choices.length) choices = pool.filter((g) => g.id !== (picked && picked.id)); if (!choices.length) choices = pool;
+  const win = choices[Math.floor(Math.random() * choices.length)];
+  const lightUp = (id) => { for (const b of document.querySelectorAll(".box")) b.classList.toggle("lit", b.dataset.id === id); };
+  if (CALM || pool.length < 2) { picked = win; lightUp(win.id); showResult(win); return; }
+  dealing = true; let i = 0, steps = 14 + Math.floor(Math.random() * 6), delay = 55;
+  const tick = () => {
+    const g = i < steps ? pool[Math.floor(Math.random() * pool.length)] : win; lightUp(g.id);
+    if (i++ < steps) { delay *= 1.12; setTimeout(tick, delay); }
+    else { dealing = false; picked = win; showResult(win); const b = document.querySelector(`.box[data-id="${win.id}"]`); if (b && innerWidth < 760) b.scrollIntoView({ behavior: "smooth", block: "center" }); }
+  };
+  tick();
+}
+
+// ---- events ----
+$("deal").onclick = deal;
+$("favOnly").onclick = () => { favOnly = !favOnly; changed(); };
+$("sort").onchange = (e) => { sort = e.target.value; saveF(); renderGrid(); };
+document.addEventListener("click", (e) => {
+  const f = e.target.closest("[data-fav]"); if (f) { const id = f.dataset.fav; if (mem.fav[id]) delete mem.fav[id]; else mem.fav[id] = 1; save(); f.setAttribute("aria-pressed", String(!!mem.fav[id])); f.setAttribute("aria-label", (mem.fav[id] ? "Remove from favorites" : "Add to favorites") + ": " + GAMES.find((g) => g.id === id).t); if (favOnly) changed(); return; }
+  const p = e.target.closest("[data-play]"); if (p) { mem.last[p.dataset.play] = Date.now(); save(); setTimeout(() => { if (sort === "recent") renderGrid(); else { const s = document.querySelector(`.box[data-id="${p.dataset.play}"] .last`); if (s) s.textContent = ago(mem.last[p.dataset.play]); } renderControls(); }, 50); }
+});
+
+$("nGames").textContent = GAMES.length;
+renderControls(); renderGrid(); showResult(null);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { for (const b of document.querySelectorAll(".box")) cover(b.querySelector("canvas"), GAMES.find((g) => g.id === b.dataset.id)); if (picked) showResult(picked); });
+})();
+</script>
+
+</body>
+</html>

@@ -5219,7 +5219,7 @@ function renderLaunch(){
         <h3 class="feat-h">Featured places</h3>
         <div class="cities">${FEATURED.map(([id,d])=>{const t=TBY[id];return `<button class="city" data-f="${id}" aria-pressed="${st.townId===id}"><canvas data-thumb="${id}" aria-hidden="true"></canvas><span class="ct"><b>${esc(t.name)}</b><small>${esc(THEME_NAME[themeOf(t)])} · ${fmt(t.rent)} rent</small><em>${esc(d)}</em></span></button>`}).join('')}</div>
       </section>
-      <p class="src">Town figures come from A Thousand Households’ data: Census ACS, state housing and jobs data, and MassGIS. Some smaller towns’ figures are estimates. Streets, people, and shops are generated for the game.</p>
+      <p class="src"><a href="/games/">More games in the Prattville Arcade</a> · <a href="/">Corridor Pulse</a>. Town figures come from A Thousand Households’ data: Census ACS, state housing and jobs data, and MassGIS. Some smaller towns’ figures are estimates. Streets, people, and shops are generated for the game.</p>
     </div></div>`;
   startHero();
   if(S){$('#cont').onclick=()=>{launched=true;stopHero();render();window.scrollTo(0,0)};$('#fresh').onclick=()=>{const c=$('#fresh');if(c.dataset.sure){try{localStorage.removeItem(SAVE);localStorage.removeItem(OLD)}catch(e){}S=null;MAP=null;renderLaunch()}else{c.dataset.sure='1';c.textContent='Tap again to erase your save'}}}
