@@ -703,7 +703,7 @@
       ${factsHTML(c)}
       ${hs.length ? `<h3>Places in the reporting</h3><ul class="clist">${hs.map((h) => `<li><b>${esc(h.name.split(",")[0])}</b><span>${h.n.toLocaleString()} articles</span></li>`).join("")}</ul>` : ""}
       <h3>Today’s headlines</h3>
-      ${!news ? '<p class="muted">Loading…</p>' : news.articles && news.articles.length ? `<ul class="cnews">${news.articles.map((a) => `<li><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.title)}</a><span>${esc(a.domain)}${a.seen ? " · " + esc(ago(new Date(a.seen).toISOString())) : ""}</span></li>`).join("")}</ul><p class="note">From GDELT’s monitoring of English-language news. Headlines are unverified.</p>` : '<p class="muted">No headlines found in the last 24 hours' + (news.error ? " (GDELT didn’t answer)" : "") + ".</p>"}
+      ${!news ? '<p class="muted">Loading…</p>' : news.articles && news.articles.length ? `<ul class="cnews">${news.articles.map((a) => `<li><a href="${esc(safeUrl(a.url))}" target="_blank" rel="noopener">${esc(a.title)}</a><span>${esc(a.domain)}${a.seen ? " · " + esc(ago(new Date(a.seen).toISOString())) : ""}</span></li>`).join("")}</ul><p class="note">From GDELT’s monitoring of English-language news. Headlines are unverified.</p>` : '<p class="muted">No headlines found in the last 24 hours' + (news.error ? " (GDELT didn’t answer)" : "") + ".</p>"}
       <div class="row"><a class="chip act" href="/countries.html#name=${encodeURIComponent(c)}">Full country profile</a><a class="chip act" href="/simulator/#shock=warrisk">Play a wider war in the simulator</a></div>`;
   }
   // a few World Bank facts with where the country ranks

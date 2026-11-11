@@ -3,6 +3,7 @@
 (() => {
   const $ = (s) => document.querySelector(s);
   const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const web = (u) => (/^https?:\/\//i.test(u || "") ? u : "#"); // headline links come from outside feeds
   const get = (u) => fetch(u, { signal: AbortSignal.timeout(15000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const ago = (t) => { const m = Math.round((Date.now() - Date.parse(t)) / 6e4); return m < 60 ? m + " min ago" : m < 2880 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " days ago"; };
   const big = (v) => { const a = Math.abs(v); return a >= 1e12 ? (v / 1e12).toFixed(1) + " T" : a >= 1e9 ? (v / 1e9).toFixed(1) + " B" : a >= 1e6 ? (v / 1e6).toFixed(1) + " M" : a >= 1e4 ? Math.round(v / 1e3) + " k" : Math.round(v).toLocaleString("en-US"); };
@@ -98,7 +99,7 @@
       ${groups.map((g) => `<h3>${esc(g)}</h3><div class="cp-grid">${IND.filter((i) => i.group === g).map((i) => { const v = c.v[i.k], rk = c.rank && c.rank[i.k], h = c.h && c.h[i.k];
         return `<div class="cp-m${v ? "" : " none"}"><span class="l">${esc(i.label)}</span><b>${v ? fmt(i, v[0]) : "—"}${v && !/%|\$/.test(i.unit) && i.unit !== "years" && i.unit !== "people" ? ` <small>${esc(i.unit)}</small>` : ""}</b>${v ? `<span class="y">${v[1]}${rk ? ` · #${rk[0]} of ${rk[1]}` : ""}</span>${rk ? `<i class="pct"><i style="width:${pct(rk)}%"></i></i>` : ""}` : '<span class="y">no recent data</span>'}${h ? spark(h, i.unit) : ""}</div>`; }).join("")}</div>`).join("")}
       <h3>Today’s headlines</h3>
-      ${!loaded ? '<p class="muted">Loading…</p>' : news && news.articles && news.articles.length ? `<ul class="cp-news">${news.articles.slice(0, 8).map((a) => `<li><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.title)}</a><span>${esc(a.domain)}${a.seen ? " · " + ago(new Date(a.seen).toISOString()) : ""}</span></li>`).join("")}</ul>` : '<p class="muted">No headlines found in the last 24 hours.</p>'}
+      ${!loaded ? '<p class="muted">Loading…</p>' : news && news.articles && news.articles.length ? `<ul class="cp-news">${news.articles.slice(0, 8).map((a) => `<li><a href="${esc(web(a.url))}" target="_blank" rel="noopener">${esc(a.title)}</a><span>${esc(a.domain)}${a.seen ? " · " + ago(new Date(a.seen).toISOString()) : ""}</span></li>`).join("")}</ul>` : '<p class="muted">No headlines found in the last 24 hours.</p>'}
       <div class="cp-go"><a class="chip act" href="/shipping.html#country=${encodeURIComponent(c.risk)}">Show on the world map</a><a class="chip act" href="/simulator/#shock=warrisk">Play a wider war in the simulator</a></div>
       <p class="note">Rank 1 is the highest value. The bar shows where the country sits among all countries with data. World Bank, latest year for each figure; headlines from GDELT, unverified.</p>`;
   }

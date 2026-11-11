@@ -4,10 +4,10 @@ if(typeof document!=='undefined'&&!document.documentElement.lang)document.docume
 let MODE=null,LOBBY=true;// MODE: 'city' | 'gov' | 'rep' | 'explore'; LOBBY: the picker is open
 const ROLES=[
   {k:'city',go:'boston',title:'Run Boston',who:'Mayor',art:'boston',txt:'A $4.9 billion budget, a council that can rewrite it, and the voters in four years.',time:'About 25 minutes',lv:'local',diff:'Normal'},
-  {k:'city',go:'school',title:'Chair the School Committee',who:'Chelsea schools',art:'city',txt:'Split the schools’ budget, settle the teachers’ contract, and find five votes.',time:'About 15 minutes',lv:'local',diff:'Easier'},
+  {k:'city',go:'school',title:'Chair the School Committee',who:'Chelsea schools',art:'school',txt:'Split the schools’ budget, settle the teachers’ contract, and find five votes.',time:'About 15 minutes',lv:'local',diff:'Easier'},
   {k:'gov',title:'Govern Massachusetts',who:'Governor',art:'gov',txt:'File a $61 billion budget and watch the House and Senate rewrite it.',time:'About 30 minutes',lv:'state',diff:'Depends on your party'},
   {k:'rep',title:'Serve in the Legislature',who:'Representative or senator',art:'rep',txt:'One vote in 160, a real district, and leaders who decide your bills’ fate.',time:'About 15 minutes',lv:'state',diff:'Depends on your party'},
-  {k:'explore',title:'Explore the economy',who:'Economist',art:'',txt:'No job: take on challenges, pull the policy levers, and see what happens.',time:'As long as you like',lv:'none',diff:'Sandbox'}];
+  {k:'explore',title:'Explore the economy',who:'Economist',art:'econ',txt:'No job: take on challenges, pull the policy levers, and see what happens.',time:'As long as you like',lv:'none',diff:'Sandbox'}];
 const tag=(t,cls)=>'<span class="lt-tag'+(cls?' '+cls:'')+'">'+esc(t)+'</span>';
 let LOBBY_ABOUT=false;
 if(typeof document!=='undefined')document.addEventListener('toggle',e=>{if(e.target&&e.target.classList&&e.target.classList.contains('lobby-about'))LOBBY_ABOUT=e.target.open;},true);

@@ -63,7 +63,7 @@ function rcChart(M,r,s,mh){const pts=rcPts(mh,s);if(pts.length<2)return'';
     '<div class="rc-s"><span>'+esc(rcDate(M,r,cur.t))+'</span>'+(foc===null?'<span class="rc-d '+cls+'">'+esc(dtx)+'</span>':'<span>'+esc((cmpTxt+evTxt).replace(/^ · /,''))+'</span>')+'</div>'+
     '<svg viewBox="0 0 '+W+' '+Hh+'" preserveAspectRatio="none" role="img" aria-label="'+esc(s.t)+' over your time in office">'+
     '<path class="rc-base" d="M'+pl+' '+(Hh-pb)+'H'+(W-pr)+'"/>'+(s.ref!==undefined?'<path class="rc-ref" d="M'+pl+' '+y(s.ref).toFixed(1)+'H'+(W-pr)+'"/>':'')+evs+
-    (s.cmp?'<path class="rc-cmp" d="'+line(s.cmp)+'"/>':'')+'<path class="rc-line" d="'+line(s.k)+'"/>'+jumps+cross+'</svg>'+
+    '<path class="rc-area '+cls+'" d="'+line(s.k)+'V'+(Hh-pb)+'H'+pl+'Z"/>'+(s.cmp?'<path class="rc-cmp" d="'+line(s.cmp)+'"/>':'')+'<path class="rc-line" d="'+line(s.k)+'"/>'+jumps+cross+'</svg>'+
     (s.cmp||s.ref!==undefined?'<div class="rc-k">'+(s.cmp?'<span><i class="l"></i>yours</span><span><i class="c"></i>'+esc(s.cmpL)+'</span>':'')+(s.ref!==undefined?'<span><i class="r"></i>'+esc(s.refL)+'</span>':'')+'</div>':'')+'</div>';}
 // ---- why did this move? ----
 // compares the chosen month with three months earlier: what residents felt about each part of city life (for approval),

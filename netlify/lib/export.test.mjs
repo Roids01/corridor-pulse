@@ -7,6 +7,11 @@ test("CSV quotes commas, quotes and lists, and starts with a BOM for Excel", () 
   assert.ok(c.startsWith("﻿a,b,c\r\n"));
   assert.ok(c.includes('"He said ""hi"", twice",x; y,'));
 });
+test("text that looks like a spreadsheet formula is defused; numbers stay numbers", () => {
+  const c = toCSV([{ title: '=HYPERLINK("http://x","Order")', note: "@here", change: -2, level: "-3", plus: "+1 (617) 555-0100" }]);
+  assert.ok(c.includes(`"'=HYPERLINK(""http://x"",""Order"")"`));
+  assert.ok(c.includes(",'@here,-2,-3,'+1 (617) 555-0100"));
+});
 test("datasets come out as one row per observation", () => {
   const B = { countries: { indicators: [{ k: "pop" }], countries: [{ iso3: "SDN", iso2: "SD", name: "Sudan", region: "Africa", risk: "Sudan", v: { pop: [5e7, 2024] } }] }, world: { t: "x", risk: [{ country: "Sudan", score: 77, d24: 2, level: 4, conflict: 40, advisory: 25, outage: 8, disaster: 0, articles: 900, outageScore: 2000, signals: ["conflict"] }] }, riskhist: { d: { "2026-11-01": { Sudan: 70, Haiti: 40 }, "2026-11-02": { Sudan: 72 } } } };
   const c = rowsFor("countries", B)[0];

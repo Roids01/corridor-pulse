@@ -1,8 +1,8 @@
 // Corridor Pulse offline support. Everything is fetched fresh when there's a connection; the last good copy
 // of each page, script and data answer is kept for when there isn't.
 // Bump VERSION when the list of pages changes.
-const VERSION = "cp-v11";
-const SHELL = ["/", "/index.html", "/now.html", "/shipping.html", "/civic.html", "/status.html", "/countries.html", "/countries.js", "/countries.css", "/styles.css", "/shipping.css", "/nav.js", "/config.js", "/app.js", "/corridor.js", "/home.js", "/sky.js", "/today.js", "/civic.js", "/settings.html", "/settings.js", "/meta.js", "/data.html", "/council.html", "/council.js", "/shipping.js", "/street.html", "/street.js", "/weekly.html", "/weekly.js", "/ask.js", "/meeting.html", "/meeting.js", "/glossary.html", "/glossary.js", "/glossary-page.js", "/manifest.webmanifest", "/icon-192.png", "/data/countries-110m.json"];
+const VERSION = "cp-v12";
+const SHELL = ["/", "/index.html", "/now.html", "/shipping.html", "/civic.html", "/status.html", "/countries.html", "/countries.js", "/countries.css", "/styles.css", "/shipping.css", "/nav.js", "/arrange.js", "/config.js", "/app.js", "/corridor.js", "/home.js", "/sky.js", "/today.js", "/civic.js", "/settings.html", "/settings.js", "/meta.js", "/data.html", "/council.html", "/council.js", "/shipping.js", "/street.html", "/street.js", "/weekly.html", "/weekly.js", "/ask.js", "/meeting.html", "/meeting.js", "/glossary.html", "/glossary.js", "/glossary-page.js", "/manifest.webmanifest", "/icon-192.png", "/data/countries-110m.json"];
 const NO_CACHE = ["/api/ingest", "/api/telegram", "/api/acled", "/api/hit", "/api/export", "/api/ask", "/api/place"];
 
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).catch(() => {})); self.skipWaiting(); });
@@ -28,6 +28,6 @@ self.addEventListener("push", (e) => {
 });
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
-  const url = (e.notification.data && e.notification.data.url) || "/";
+  const url = new URL((e.notification.data && e.notification.data.url) || "/", self.location.origin).href;
   e.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then((ws) => { for (const w of ws) if (w.url === url && "focus" in w) return w.focus(); return clients.openWindow(url); }));
 });

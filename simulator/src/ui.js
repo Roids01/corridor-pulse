@@ -90,6 +90,8 @@ function drawChart({c,cv}){const dpr=Math.min(2,window.devicePixelRatio||1),r=cv
   ctx.strokeStyle=TOK['--mark'];ctx.setLineDash([3,3]);for(const m of A.M.marks){const i=m.t-1-v.start;if(i<0)continue;ctx.beginPath();ctx.moveTo(x(i),6);ctx.lineTo(x(i),H-20);ctx.stroke();}ctx.setLineDash([]);
   if(B){const i=forkT-1-v.start;if(i>=0){ctx.strokeStyle=TOK['--muted'];ctx.globalAlpha=.6;ctx.beginPath();ctx.moveTo(x(i),6);ctx.lineTo(x(i),H-20);ctx.stroke();ctx.globalAlpha=1;}}
   const line=(S,from,col)=>{ctx.strokeStyle=col;ctx.lineWidth=2.6;ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();let started=false;for(let i=Math.max(0,from);i<S.length;i++){started?ctx.lineTo(x(i),y(S[i])):ctx.moveTo(x(i),y(S[i]));started=true;}ctx.stroke();const li=S.length-1;ctx.fillStyle=col;ctx.beginPath();ctx.arc(x(li),y(S[li]),3.5,0,7);ctx.fill();};
+  // one economy on the chart: a soft wash under its line, fading toward the axis (two economies keep clean lines)
+  if(!B&&SA.length>1){const m=/^#([0-9a-f]{6})$/i.exec(String(TOK['--accent']||'').trim());if(m){const n=parseInt(m[1],16),rgb=(n>>16)+','+((n>>8)&255)+','+(n&255),g=ctx.createLinearGradient(0,6,0,H-20);g.addColorStop(0,'rgba('+rgb+',.20)');g.addColorStop(1,'rgba('+rgb+',.02)');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(x(0),H-20);for(let i=0;i<SA.length;i++)ctx.lineTo(x(i),y(SA[i]));ctx.lineTo(x(SA.length-1),H-20);ctx.closePath();ctx.fill();}}
   line(SA,0,B?TOK['--serA']:TOK['--accent']);
   if(SB){line(SB,forkT-1-v.start,TOK['--serB']);ctx.font='600 11px "IBM Plex Sans", sans-serif';ctx.fillStyle=TOK['--ink'];ctx.textAlign='left';ctx.textBaseline='middle';
     let ya=y(SA.at(-1)),yb=y(SB.at(-1));if(Math.abs(ya-yb)<11){const m=(ya+yb)/2;if(ya<=yb){ya=m-6;yb=m+6;}else{ya=m+6;yb=m-6;}}ctx.fillText('A',x(SA.length-1)+5,ya);ctx.fillText('B',x(SB.length-1)+5,yb);}
@@ -117,7 +119,7 @@ function kpiData(M){const H=M.hist,last=k=>H[k]&&H[k].length?H[k].at(-1):null,ag
 function kpiSpark(k){const S=(k.s||[]).slice(-24);if(S.length<3)return'';let lo=Math.min(...S),hi=Math.max(...S);if(k.ref!==undefined){lo=Math.min(lo,k.ref);hi=Math.max(hi,k.ref);}if(hi-lo<1e-9){hi+=1;lo-=1;}
   const X=i=>(i/(S.length-1)*96+2).toFixed(1),Y=v=>(20-(v-lo)/(hi-lo)*16).toFixed(1),pts=S.map((v,i)=>X(i)+','+Y(v)).join(' ');
   const d=S.at(-1)-S[Math.max(0,S.length-13)],tone=k.good===0?(k.ref!==undefined?(Math.abs(S.at(-1)-k.ref)<Math.abs(S[Math.max(0,S.length-13)]-k.ref)?'g':'b'):'n'):Math.abs(d)<1e-9?'n':(d*k.good>0?'g':'b');
-  return'<svg class="kspark k'+tone+'" viewBox="0 0 100 22" preserveAspectRatio="none" aria-hidden="true">'+(k.ref!==undefined?'<line x1="2" x2="98" y1="'+Y(k.ref)+'" y2="'+Y(k.ref)+'" class="kref"/>':'')+'<polyline points="'+pts+'"/><circle cx="'+X(S.length-1)+'" cy="'+Y(S.at(-1))+'" r="1.8"/></svg>';}
+  return'<svg class="kspark k'+tone+'" viewBox="0 0 100 22" preserveAspectRatio="none" aria-hidden="true">'+(k.ref!==undefined?'<line x1="2" x2="98" y1="'+Y(k.ref)+'" y2="'+Y(k.ref)+'" class="kref"/>':'')+'<polygon class="kfill" points="2,22 '+pts+' 98,22"/><polyline points="'+pts+'"/><circle cx="'+X(S.length-1)+'" cy="'+Y(S.at(-1))+'" r="1.8"/></svg>';}
 function kpiTone(k){const S=k.s||[];if(S.length<2||!k.good)return'';const d=S.at(-1)-S[Math.max(0,S.length-13)];return Math.abs(d)<1e-9?'':d*k.good>0?' kgood':' kbad';}
 function renderKPI(){const el=$('kpis');if(!el)return;const d=kpiData(A.M);const html=d.map(k=>'<div class="kpi'+(k.bad?' bad':'')+kpiTone(k)+'"><div class="kt">'+esc(k.t)+'</div><div class="kv">'+esc(k.v)+'</div>'+kpiSpark(k)+'<div class="kd">'+esc(k.d)+'</div></div>').join('');if(el.innerHTML!==html)el.innerHTML=html;}
 function renderValues(){renderKPI();for(const c of CH){const S=series(c,A.M);const box=$('ch-'+c.k);if(box)box.hidden=!S.length||(c.zones&&!A.M.zones);if(!S.length)continue;const v=S.at(-1);const el=$('v-'+c.k);
@@ -321,7 +323,9 @@ function frame(now){const dt=Math.min(0.25,(now-last)/1000);last=now;
   requestAnimationFrame(frame);}
 if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',readTok);
 new MutationObserver(readTok).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
-window.addEventListener('resize',()=>{dirty=true;});
+// (switching views also sends a resize: a chart drawn while its card was hidden has no size, so the family's chart is drawn again right away
+// instead of waiting for the slow redraw, which never comes while the economy is paused)
+window.addEventListener('resize',()=>{dirty=true;requestAnimationFrame(()=>{try{drawSpark();}catch(e){}});});
 // policy sections fold away; which ones are folded is remembered in this browser
 (()=>{let shut={};try{shut=JSON.parse(localStorage.getItem('ath-folds')||'{}');}catch(e){}
   document.querySelectorAll('aside .ctl>.lbl:first-child').forEach(l=>{const c=l.parentElement,name=l.textContent.trim();if(c.children.length<2)return;

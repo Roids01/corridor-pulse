@@ -11,7 +11,7 @@
   const seatL = (s) => (s === "at-large" ? L("At-large (citywide)", "General (toda la ciudad)") : s === "member" ? L("Member", "Miembro") : L("District ", "Distrito ") + s);
   const VOTE = { yes: L("yes", "sí"), no: L("no", "no"), absent: L("absent", "ausente"), abstain: L("abstain", "abstención") };
   const RES = { passed: L("passed", "aprobado"), failed: L("failed", "rechazado"), referred: L("referred", "remitido"), tabled: L("tabled", "aplazado") };
-  const col = (p) => `hsl(${Math.round((p / 100) * 140)},55%,40%)`;
+  const col = (p) => `hsl(${Math.round((p / 100) * 140)},55%,${p < 30 ? 62 : 50}%)`;
   const order = (a, b) => (a.seat === "at-large") - (b.seat === "at-large") || String(a.seat).localeCompare(String(b.seat), undefined, { numeric: true }) || a.name.localeCompare(b.name);
   let D = null, CO = null, cur = null, filt = { q: "", v: "" }, board = "";
   const TOPIC = { housing: L("Housing", "Vivienda"), "budget and taxes": L("Budget and taxes", "Presupuesto e impuestos"), "transportation and parking": L("Transportation and parking", "Transporte y estacionamiento"), "public safety": L("Public safety", "Seguridad pública"), "schools and youth": L("Schools and youth", "Escuelas y juventud"), "environment and parks": L("Environment and parks", "Medio ambiente y parques"), "development and zoning": L("Development and zoning", "Desarrollo y zonificación"), "city services": L("City services", "Servicios de la ciudad"), "appointments and licenses": L("Appointments and licenses", "Nombramientos y licencias"), other: L("Other", "Otro") };
@@ -47,7 +47,7 @@
       ${board ? "" : ordersHTML()}
       ${board ? "" : electionHTML(M)}
       ${months().length ? `<section class="panel"><h2>${L("Monthly report cards", "Boletines mensuales")}</h2><div class="picker">${months().map((ym) => `<a href="?${board ? "body=" + board + "&" : ""}month=${ym}">${esc(monthName(ym))}</a>`).join("")}</div><p class="muted" style="font-size:13px">${L("One page per month: attendance, votes, breaks with the majority and what each member brought forward. Print it or save it as a PDF.", "Una página por mes: asistencia, votos, desacuerdos con la mayoría y lo que propuso cada miembro. Imprímela o guárdala en PDF.")}</p></section>` : ""}
-      <section class="panel"><h2>${L("Head to head", "Frente a frente")}</h2><div class="vf"><select id="h2a">${M.map((m, i) => `<option${i ? "" : " selected"}>${esc(m.name)}</option>`).join("")}</select> <span class="muted">${L("and", "y")}</span> <select id="h2b">${M.map((m, i) => `<option${i === 1 ? " selected" : ""}>${esc(m.name)}</option>`).join("")}</select><button type="button" class="btn3" id="h2go">${L("Compare", "Comparar")}</button></div></section>
+      <section class="panel"><h2>${L("Head to head", "Frente a frente")}</h2><div class="vf"><select id="h2a" aria-label="${L("First member", "Primer miembro")}">${M.map((m, i) => `<option${i ? "" : " selected"}>${esc(m.name)}</option>`).join("")}</select> <span class="muted">${L("and", "y")}</span> <select id="h2b" aria-label="${L("Second member", "Segundo miembro")}">${M.map((m, i) => `<option${i === 1 ? " selected" : ""}>${esc(m.name)}</option>`).join("")}</select><button type="button" class="btn3" id="h2go">${L("Compare", "Comparar")}</button></div></section>
       <section class="panel"><h2>${L("Minutes read", "Actas leídas")}</h2>${minutesList()}</section>`;
     $("#h2go").addEventListener("click", () => go(`?${board ? "body=" + board + "&" : ""}a=${encodeURIComponent($("#h2a").value)}&b=${encodeURIComponent($("#h2b").value)}`));
   }
@@ -139,7 +139,7 @@
     $("#cmpgo") && $("#cmpgo").addEventListener("click", () => go(`?${board ? "body=" + board + "&" : ""}a=${encodeURIComponent(m.name)}&b=${encodeURIComponent($("#cmpw").value)}`));
     $("#vq").addEventListener("input", (e) => { filt.q = e.target.value.toLowerCase(); const pos = e.target.selectionStart; report(m); const q = $("#vq"); q.focus(); q.setSelectionRange(pos, pos); });
     $("#vv").addEventListener("change", (e) => { filt.v = e.target.value; report(m); });
-    $("#dl").addEventListener("click", () => { const c = (s) => (/[",\n]/.test(String(s)) ? '"' + String(s).replace(/"/g, '""') + '"' : String(s));
+    $("#dl").addEventListener("click", () => { const c = (v) => { let s = String(v); if (/^[=+\-@\t\r]/.test(s) && !/^[+-]?\d+(\.\d+)?$/.test(s)) s = "'" + s; return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }; // no spreadsheet formulas from agenda text
       const csv = "﻿date,item,vote,result,with_majority,minutes\r\n" + votes.map((v) => [v.d || "", v.item, v.vote, v.result, v.vote === "yes" || v.vote === "no" ? !brk.some((b) => b.item === v.item && b.d === v.d) : "", v.url].map(c).join(",")).join("\r\n");
       const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "chelsea-council-" + m.name.toLowerCase().replace(/[^a-z]+/g, "-") + "-votes.csv"; a.click(); });
   }
