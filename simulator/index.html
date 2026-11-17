@@ -2360,11 +2360,16 @@ function hallMood(M,H){const zi=H.z;let w=0,yes=0;const hh=M.hh.filter(h=>h.zone
   H.conf=H.board.reduce((a,b)=>a+b.trust,0)/Math.max(1,H.board.length);}
 
 // ---- the budget ----
-function hallBase(H){// a starting proposal: keep every department where it is, raise the levy as far as the limit allows
+function hallBase(H){// a starting proposal: keep every department where it is; raise the levy 2.5% plus new growth, never past the limit
+  // (a town with unused taxing room keeps it: most do, on purpose; spending it is the player's choice)
   const lim=hallLimitNext(H),d={};for(const x of DEPTS)d[x.k]=+(x.g*100).toFixed(1);// each department keeps up with its costs
-  return{levy:+clampv((lim/H.rev.levy-1)*100,0,10).toFixed(2),d,draw:0,upzone:!!H.upzone,lanes:!!H.lanes,grants:Object.assign({},H.grants||{}),deals:[],shift:H.cls?H.cls.shift:undefined,resex:H.opt?!!H.opt.resex:undefined,rentfund:!!(H.opt&&H.opt.rentfund)};}
+  const target=lim===Infinity?H.rev.levy*1.1:Math.min(lim,H.rev.levy*1.025+(H.newGrowth||0));// before Proposition 2½ there is no limit: the old default of 10% stands
+  return{levy:Math.floor(clampv((target/H.rev.levy-1)*100,0,10)*100)/100,d,draw:0,upzone:!!H.upzone,lanes:!!H.lanes,grants:Object.assign({},H.grants||{}),deals:[],shift:H.cls?H.cls.shift:undefined,resex:H.opt?!!H.opt.resex:undefined,rentfund:!!(H.opt&&H.opt.rentfund)};}
 // level services if the money is there; otherwise reserves, then equal cuts: what happens when no one decides
-function hallAuto(M,H){const p=hallBase(H);let pr=hallProject(M,H,p);if(pr.gap>0&&!H.overseer)p.draw=+Math.min(pr.gap+0.001,H.reserves*0.5).toFixed(3);cutToFit(M,H,p,null);return p;}
+function hallAuto(M,H){const p=hallBase(H);let pr=hallProject(M,H,p);
+  // a scene can leave schools under the state's floor (a school merger, say): top them up first, as the finance director's plans do
+  let f=0;while(pr.belowFloor&&f<60){p.d.schools=+(p.d.schools+0.25).toFixed(2);pr=hallProject(M,H,p);f++;}
+  if(pr.gap>0&&!H.overseer)p.draw=+Math.min(pr.gap+0.001,H.reserves*0.5).toFixed(3);cutToFit(M,H,p,null);return p;}
 function hallLimitNext(H){return H.noLimit?Infinity:Math.min(H.limit*1.025+(H.newGrowth||0),H.ceiling||Infinity);}
 // savings and new revenue: real tools Massachusetts cities use, each once; they lower what it costs to hold services, or add money
 const EFFS=[
@@ -2394,7 +2399,8 @@ function effAvail(H){const used=H.effUsed||[];return EFFS.filter(e=>!used.includ
 function hallProject(M,H,p){const effs=effActive(H,p);const g=DEPTS.reduce((o,d)=>{let n=H.need[d.k]*(1+d.g);for(const e of effs)if(e.need&&e.need[d.k])n*=1+e.need[d.k];o[d.k]=n;return o;},{});let fixed=H.spend.fixed*(1+fixedG(H));for(const e of effs)if(e.fixed)fixed*=1+e.fixed;
   const spend={};let tot=fixed;for(const d of DEPTS){spend[d.k]=H.spend[d.k]*(1+(p.d[d.k]||0)/100)+(p.deals||[]).filter(x=>x.k===d.k).reduce((s,x)=>s+x.amt,0)+effs.reduce((s,e)=>s+(e.add&&e.add[d.k]&&typeof S$==='function'?S$(H,e.add[d.k]):0),0);tot+=spend[d.k];}
   const grants=typeof grantCost==='function'?grantCost(H,p):0;tot+=grants+(H.carry||0);
-  const levy=H.rev.levy*(1+p.levy/100),lim=hallLimitNext(H),over=Math.max(0,levy-lim);
+  let levy=H.rev.levy*(1+p.levy/100);const lim=hallLimitNext(H);if(levy>lim&&levy-lim<Math.max(0.001,0.0001*lim))levy=lim;// rounding, not an override
+  const over=Math.max(0,levy-lim);
   const aidG=H.aidG===undefined?(M.gov2?M.gov2.aidG:H.aidGuess===undefined?0.035:H.aidGuess):H.aidG;
   const aid=H.rev.aid*(1+aidG),local=H.rev.local*1.025+(p.meals&&H.opt.meals===false?0.003*H.rev.levy*10:0)+effs.reduce((s,e)=>s+(e.local?S$(H,e.local):0),0);const relief=p.rentfund?S$(H,0.35):0;// the rent fund comes out of local receipts
   const rev=levy+aid+local-relief+(H.grant||0);
@@ -2509,9 +2515,13 @@ function hallPlans(M,H){const base=()=>{const p=hallBase(H);p.eff=[];return p;},
 // why level services don't balance, in one sentence
 function hallGapStory(M,H){const p=hallBase(H);p.draw=0;p.eff=[];const pr=hallProject(M,H,p);const cur=DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend.fixed),rev0=H.rev.levy+H.rev.aid+H.rev.local;
   const dFixed=pr.fixed-H.spend.fixed,dSch=pr.spend.schools-H.spend.schools,dRest=pr.tot-cur-dFixed-dSch,dLevy=pr.levy-H.rev.levy,dAid=pr.aid-H.rev.aid,dLoc=pr.local-H.rev.local;
-  return{gap:pr.gap,txt:'To hold every service next year, spending rises '+fmtM(pr.tot-cur)+': fixed costs '+fmtM(dFixed)+', schools '+fmtM(dSch)+', everything else '+fmtM(dRest)+'. Revenue rises '+fmtM(pr.rev-rev0)+': property tax '+fmtM(dLevy)+', state aid '+fmtM(dAid)+', local fees '+fmtM(dLoc)+'. '+(pr.gap>0.0005?'That leaves a gap of '+fmtM(pr.gap)+'.':'That balances, with '+fmtM(-pr.gap)+' to spare.')};}
-function cutToFit(M,H,p,log){let pr=hallProject(M,H,p);let n=0;while(pr.gap>0.0005&&n<40){for(const d of DEPTS)p.d[d.k]=(p.d[d.k]||0)-0.5;pr=hallProject(M,H,p);n++;}
-  if(n&&log)log.push('Every department was cut '+(n*0.5).toFixed(1)+'% to fit the limit.');}
+  return{gap:pr.gap,txt:'To hold every service next year, spending rises '+fmtM(pr.tot-cur)+': fixed costs '+fmtM(dFixed)+', schools '+fmtM(dSch)+', everything else '+fmtM(dRest)+'. Revenue rises '+fmtM(pr.rev-rev0)+': property tax '+fmtM(dLevy)+', state aid '+fmtM(dAid)+', local fees '+fmtM(dLoc)+'. '+(pr.gap>0.0005?'That leaves a gap of '+fmtM(pr.gap)+'.':'That balances, with '+fmtM(-pr.gap)+' to spare.')+(pr.lim<Infinity&&pr.lim-pr.levy>0.0005?' The town also holds '+fmtM(pr.lim-pr.levy)+' of taxing room unused; raising the levy into it needs no override, but it is still a tax increase.':''),room:pr.lim<Infinity?Math.max(0,pr.lim-pr.levy):0};}
+function cutToFit(M,H,p,log){let pr=hallProject(M,H,p);let n=0,held=false;
+  // schools can't go below required net school spending: once they reach it, the other departments carry the cuts
+  const floorPct=pr=>{const extra=pr.spend.schools-H.spend.schools*(1+(p.d.schools||0)/100);return Math.ceil(((pr.floor-extra)/H.spend.schools-1)*10000)/100+0.01;};
+  while(pr.gap>0.0005&&n<40){for(const d of DEPTS){if(d.k==='schools'&&held)continue;p.d[d.k]=(p.d[d.k]||0)-0.5;}pr=hallProject(M,H,p);
+    if(pr.belowFloor){p.d.schools=Math.max(p.d.schools,floorPct(pr));pr=hallProject(M,H,p);held=true;}n++;}
+  if(n&&log)log.push(held?'Departments were cut up to '+(n*0.5).toFixed(1)+'% to fit the limit; schools were held at the state’s required spending.':'Every department was cut '+(n*0.5).toFixed(1)+'% to fit the limit.');}
 const fmtM=v=>Math.abs(v)<0.0005?'$0':Math.abs(v)>=1000?'$'+(v/1000).toFixed(2)+' billion':Math.abs(v)>=1?'$'+v.toFixed(1)+' million':'$'+Math.round(v*1000).toLocaleString('en-US')+',000';
 
 // ---- requests to the state, the MBTA and the Legislature: you can ask; they decide ----
@@ -4492,7 +4502,7 @@ function rApp(R,d){R.repu=clampv((R.repu||0)+d,-0.35,0.35);}
 
 // how the district feels about you: the economy they live in, what you brought home, who you helped, how you voted
 function repMood(M,R){const hh=repHH(M,R);let w=0,yes=0;const W=hallWage(M);const part=R.party&&typeof polPartisan==='function'?polPartisan(R):0;
-  for(const h of hh){let s=(h.emp===null&&!h.ret?-0.3:0)+((M.stateAid||1)-1)*0.6+(R.boost||0)+(R.helpedSet&&R.helpedSet.includes(h.uid)?0.4:0)+(R.alignBuzz||0)+part;
+  for(const h of hh){let s=(h.emp===null&&!h.ret?-0.3:0)+((M.stateAid||1)-1)*0.6+(R.boost||0)+(R.boostZ&&R.boostZ[h.zone]||0)+(R.helpedSet&&R.helpedSet.includes(h.uid)?0.4:0)+(R.alignBuzz||0)+part;
     const z=M.zones[h.zone];s+=((z.svc||1)-1)*0.2;const m=lean(h)+0.12+squash(s+(R.repu||0));w++;yes+=approve(m);}
   R.approval=w?yes/w:0.5;R.nhh=hh.length;}
 
@@ -4516,7 +4526,7 @@ function repHelp(M,R,id){const c=R.cases.find(x=>x.id===id);if(!c||c.done)return
 // ---- the session calendar ----
 // January of an odd year: the vote for Speaker/Senate President and committee assignments; spring: bills and the budget; July 31 of even years: formal sessions end
 function repMonth(M,P,t){const R=M.rep;if(!R||R.over)return;if(typeof repNeighborsMonth==='function')repNeighborsMonth(M,R,t);if(typeof ledgerMonth==='function')ledgerMonth(M,R,'rep',t);const mo=(t-1)%12,yr=Math.floor((t-R.t0)/12);
-  R.alignBuzz=(R.alignBuzz||0)*0.95;R.boost=(R.boost||0)*0.97;for(const z of M.zones)if(z.boost)z.boost*=0.97;
+  R.alignBuzz=(R.alignBuzz||0)*0.95;R.boost=(R.boost||0)*0.97;if(R.boostZ)for(const k in R.boostZ)R.boostZ[k]*=0.97;for(const z of M.zones)if(z.boost)z.boost*=0.97;
   repCases(M,R,t);repMood(M,R);if(typeof polRepMonth==='function')polRepMonth(M,R);
   for(const b of R.bills)if(b.status==='committee'&&t>=b.due)repBillFate(M,R,b);
   if(R.pending&&R.pending.kind==='intro'&&t-R.pending.t>=1)R.pending=null;
@@ -4605,9 +4615,13 @@ function repBudget(M,R,picks,voteYes){const yr=Math.floor((M.t-R.t0)/12);const o
   const vote=R.chamber==='House'?(voteYes?'157':'156')+' to '+(voteYes?'3':'4'):(voteYes?'39':'38')+' to '+(voteYes?'1':'2');
   repNote(R,M.t,'The '+R.chamber+' passed the budget '+vote+'; you voted '+(voteYes?'yes':'no')+'. '+log.join(' '),got?'good':'warn');rpaper(R,M.t,R.chamber+' passes budget '+vote,got+' of your amendments made it in');R.pending=null;}
 // July: the governor's line-item vetoes hit some earmarks; leadership decides which overrides happen
+// an earmark's effect on a town's services: its share of the town's budget (a $250,000 roof in a $270 million city is 0.1%)
+function townBudgetM(M,z){const L=typeof MA_LEVY!=='undefined'?MA_LEVY[z.id]:null,F=typeof MA_FIN!=='undefined'?MA_FIN[z.id]:null;
+  if(L)return L.levy*1.19+(F?F.ch70:0.08*L.levy);return Math.max(5,(z.hhReal||z.n0*450)*13000/1e6);}
+function earmarkLand(M,R,zi,amt){const z=M.zones[zi];z.boost=(z.boost||0)+amt/townBudgetM(M,z);R.boostZ=R.boostZ||{};R.boostZ[zi]=(R.boostZ[zi]||0)+0.03;R.boost=(R.boost||0)+0.01;}
 function repVetoes(M,R,t){const yr=Math.floor((t-R.t0)/12);const mine=R.amend.filter(a=>a.yr===yr&&a.in);const log=[];
   for(const a of mine){if(rRnd(R)<0.3){const over=rRnd(R)<0.3+R.trust*0.6;if(over)log.push('The governor vetoed '+a.txt+'; the '+R.chamber+' overrode it.');else{a.in=false;log.push('The governor vetoed '+a.txt+' and leadership didn’t schedule an override.');}}}
-  for(const a of mine.filter(a=>a.in)){R.delivered+=a.amt;const z=M.zones[a.zi];z.boost=(z.boost||0)+a.boost;R.boost=(R.boost||0)+0.04;}
+  for(const a of mine.filter(a=>a.in)){R.delivered+=a.amt;earmarkLand(M,R,a.zi,a.amt);}
   repNote(R,t,(log.length?log.join(' ')+' ':'')+(mine.filter(a=>a.in).length?'Money is on its way: '+mine.filter(a=>a.in).map(a=>a.txt.replace(/^\$[\d,]+ for /,'')).join('; ')+'.':''),log.length?'warn':'good');}
 // big votes: bills leadership brings to the floor (and the ones it keeps off it)
 function repPickVote(M,R){const ids=Object.keys(LEAD_POS[R.chamber]).filter(id=>!R.votes.some(v=>v.id===id));if(!ids.length)return null;const id=ids[Math.floor(rRnd(R)*ids.length)];
@@ -5898,7 +5912,7 @@ function schoolMoodUnits(M,SC){const H=M.hall;if(!H||!H.nd)return null;const c=S
     return{k:String(i+1),name:distWhere(H,{seat:'District '+(i+1)})||'District '+(i+1),sub:b?'Member '+b.name:'',v:vals[i],d:SC.dAp.prev?vals[i]-SC.dAp.prev[i]:null,worry:L[wk]};});
   SC._moodC={t:M.t,u};return u;}
 function repMoodUnits(M,R){const c=R._moodC;if(c&&c.t===M.t)return c.u;const part=R.party&&typeof polPartisan==='function'?polPartisan(R):0,T={};
-  for(const h of repHH(M,R)){let s=(h.emp===null&&!h.ret?-0.3:0)+((M.stateAid||1)-1)*0.6+(R.boost||0)+(R.helpedSet&&R.helpedSet.includes(h.uid)?0.4:0)+(R.alignBuzz||0)+part;const z=M.zones[h.zone];s+=((z.svc||1)-1)*0.2;
+  for(const h of repHH(M,R)){let s=(h.emp===null&&!h.ret?-0.3:0)+((M.stateAid||1)-1)*0.6+(R.boost||0)+(R.boostZ&&R.boostZ[h.zone]||0)+(R.helpedSet&&R.helpedSet.includes(h.uid)?0.4:0)+(R.alignBuzz||0)+part;const z=M.zones[h.zone];s+=((z.svc||1)-1)*0.2;
     const a=T[h.zone]||(T[h.zone]={n:0,y:0,jobs:0,rent:0,svc:0});a.n++;a.y+=approve(lean(h)+0.12+squash(s+(R.repu||0)));if(h.emp===null&&!h.ret)a.jobs++;if(h.renter&&(h.burden||0)>0.4)a.rent++;a.svc+=(z.svc||1)<0.98?1:0;}
   R.dAp=R.dAp||{};const mo=(M.t-1)%12;const cur={};for(const k in T)cur[k]=T[k].y/T[k].n;if(!R.dAp.t0||M.t-R.dAp.t0>=6&&mo%6===0){R.dAp.prev=R.dAp.cur;R.dAp.cur=cur;R.dAp.t0=M.t;}
   const u=R.parts.filter(p=>T[p.zi]).map(p=>{const a=T[p.zi],z=M.zones[p.zi],w=[['jobs',a.jobs/a.n*3],['rents',a.rent/a.n],['local services',a.svc/a.n*0.8],['state aid',(M.stateAid||1)<0.99?0.3:0]].sort((x,y)=>y[1]-x[1])[0][0];

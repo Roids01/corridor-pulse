@@ -46,7 +46,7 @@ function rApp(R,d){R.repu=clampv((R.repu||0)+d,-0.35,0.35);}
 
 // how the district feels about you: the economy they live in, what you brought home, who you helped, how you voted
 function repMood(M,R){const hh=repHH(M,R);let w=0,yes=0;const W=hallWage(M);const part=R.party&&typeof polPartisan==='function'?polPartisan(R):0;
-  for(const h of hh){let s=(h.emp===null&&!h.ret?-0.3:0)+((M.stateAid||1)-1)*0.6+(R.boost||0)+(R.helpedSet&&R.helpedSet.includes(h.uid)?0.4:0)+(R.alignBuzz||0)+part;
+  for(const h of hh){let s=(h.emp===null&&!h.ret?-0.3:0)+((M.stateAid||1)-1)*0.6+(R.boost||0)+(R.boostZ&&R.boostZ[h.zone]||0)+(R.helpedSet&&R.helpedSet.includes(h.uid)?0.4:0)+(R.alignBuzz||0)+part;
     const z=M.zones[h.zone];s+=((z.svc||1)-1)*0.2;const m=lean(h)+0.12+squash(s+(R.repu||0));w++;yes+=approve(m);}
   R.approval=w?yes/w:0.5;R.nhh=hh.length;}
 
@@ -70,7 +70,7 @@ function repHelp(M,R,id){const c=R.cases.find(x=>x.id===id);if(!c||c.done)return
 // ---- the session calendar ----
 // January of an odd year: the vote for Speaker/Senate President and committee assignments; spring: bills and the budget; July 31 of even years: formal sessions end
 function repMonth(M,P,t){const R=M.rep;if(!R||R.over)return;if(typeof repNeighborsMonth==='function')repNeighborsMonth(M,R,t);if(typeof ledgerMonth==='function')ledgerMonth(M,R,'rep',t);const mo=(t-1)%12,yr=Math.floor((t-R.t0)/12);
-  R.alignBuzz=(R.alignBuzz||0)*0.95;R.boost=(R.boost||0)*0.97;for(const z of M.zones)if(z.boost)z.boost*=0.97;
+  R.alignBuzz=(R.alignBuzz||0)*0.95;R.boost=(R.boost||0)*0.97;if(R.boostZ)for(const k in R.boostZ)R.boostZ[k]*=0.97;for(const z of M.zones)if(z.boost)z.boost*=0.97;
   repCases(M,R,t);repMood(M,R);if(typeof polRepMonth==='function')polRepMonth(M,R);
   for(const b of R.bills)if(b.status==='committee'&&t>=b.due)repBillFate(M,R,b);
   if(R.pending&&R.pending.kind==='intro'&&t-R.pending.t>=1)R.pending=null;
@@ -159,9 +159,13 @@ function repBudget(M,R,picks,voteYes){const yr=Math.floor((M.t-R.t0)/12);const o
   const vote=R.chamber==='House'?(voteYes?'157':'156')+' to '+(voteYes?'3':'4'):(voteYes?'39':'38')+' to '+(voteYes?'1':'2');
   repNote(R,M.t,'The '+R.chamber+' passed the budget '+vote+'; you voted '+(voteYes?'yes':'no')+'. '+log.join(' '),got?'good':'warn');rpaper(R,M.t,R.chamber+' passes budget '+vote,got+' of your amendments made it in');R.pending=null;}
 // July: the governor's line-item vetoes hit some earmarks; leadership decides which overrides happen
+// an earmark's effect on a town's services: its share of the town's budget (a $250,000 roof in a $270 million city is 0.1%)
+function townBudgetM(M,z){const L=typeof MA_LEVY!=='undefined'?MA_LEVY[z.id]:null,F=typeof MA_FIN!=='undefined'?MA_FIN[z.id]:null;
+  if(L)return L.levy*1.19+(F?F.ch70:0.08*L.levy);return Math.max(5,(z.hhReal||z.n0*450)*13000/1e6);}
+function earmarkLand(M,R,zi,amt){const z=M.zones[zi];z.boost=(z.boost||0)+amt/townBudgetM(M,z);R.boostZ=R.boostZ||{};R.boostZ[zi]=(R.boostZ[zi]||0)+0.03;R.boost=(R.boost||0)+0.01;}
 function repVetoes(M,R,t){const yr=Math.floor((t-R.t0)/12);const mine=R.amend.filter(a=>a.yr===yr&&a.in);const log=[];
   for(const a of mine){if(rRnd(R)<0.3){const over=rRnd(R)<0.3+R.trust*0.6;if(over)log.push('The governor vetoed '+a.txt+'; the '+R.chamber+' overrode it.');else{a.in=false;log.push('The governor vetoed '+a.txt+' and leadership didn’t schedule an override.');}}}
-  for(const a of mine.filter(a=>a.in)){R.delivered+=a.amt;const z=M.zones[a.zi];z.boost=(z.boost||0)+a.boost;R.boost=(R.boost||0)+0.04;}
+  for(const a of mine.filter(a=>a.in)){R.delivered+=a.amt;earmarkLand(M,R,a.zi,a.amt);}
   repNote(R,t,(log.length?log.join(' ')+' ':'')+(mine.filter(a=>a.in).length?'Money is on its way: '+mine.filter(a=>a.in).map(a=>a.txt.replace(/^\$[\d,]+ for /,'')).join('; ')+'.':''),log.length?'warn':'good');}
 // big votes: bills leadership brings to the floor (and the ones it keeps off it)
 function repPickVote(M,R){const ids=Object.keys(LEAD_POS[R.chamber]).filter(id=>!R.votes.some(v=>v.id===id));if(!ids.length)return null;const id=ids[Math.floor(rRnd(R)*ids.length)];
