@@ -14,7 +14,12 @@
     ["A Thousand Households", "Mil Hogares", [
       ["/simulator/", "Simulator", "Simulador", /^\/simulator\/(index\.html)?$/],
       ["/simulator/teach.html", "Lessons", "Lecciones", /^\/simulator\/teach(\.html)?$/],
-      ["https://athousandhouseholds.com", "Play", "Jugar", null]]]
+      ["https://athousandhouseholds.com", "Play", "Jugar", null]]],
+    // every game on one shelf, and the two that live on this site
+    ["Games", "Juegos", [
+      ["/games/", "Arcade", "Arcade", /^\/games\/?(index\.html)?$/],
+      ["/games/porch-light/", "Porch Light", "Porch Light", /^\/games\/porch-light\/?/],
+      ["/games/harvest/", "Harvest", "Harvest", /^\/games\/harvest\/?/]]]
   ];
   // Language: English or Spanish, remembered per browser (?lang=es or the EN/ES button switches it)
   { const m = /[?&]lang=(en|es)\b/.exec(location.search); if (m) { try { localStorage.setItem("cp-lang", m[1]); } catch (e) {} } }
