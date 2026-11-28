@@ -312,7 +312,22 @@ function polFlag(br){if(!br)return;const key=JSON.stringify(br.P);if(br.pkLast!=
     for(const k in LABEL)if(P[k]!==was[k])ch.push(LABEL[k]+' '+was[k]+'% → '+P[k]+'%');for(const[k,n]of POL_BOOL)if(!!P[k]!==!!was[k])ch.push(n+(P[k]?' on':' off'));
     if((P.arrivals??1)!==(was.arrivals??1))ch.push('newcomers '+['few','typical','many'][P.arrivals??1]);if(P.auto!==was.auto||(!P.auto&&P.rate!==was.rate))ch.push('interest rate '+(P.auto?'automatic':P.rate+'%'));
     if(ch.length)(br.M.pmarks=br.M.pmarks||[]).push({t:br.M.t+1,txt:ch.join('; ')});}br.pkLast=key;}
-function advance(){if(replaying)return;polFlag(A);polFlag(B);logBranch(A);logBranch(B);step(A.M,A.P);if(B)step(B.M,B.P);famRecord();stepShadow();chalTick();hallTick();govTick();repTick();if(typeof msRecord==='function')msRecord(A.M);{const M=A.M,pd=(M.school&&M.school.pending)||(M.hall&&!M.school&&M.hall.pending)||(M.gov2&&!M.gov2.ai&&M.gov2.pending)||(M.rep&&M.rep.pending);if(pd)autoSave(true);}if(ghost||B)renderReportBar();if(A.M.t%12===0)checkpoint();dirty=true;}
+// ---- cards in a hidden tab or a folded section skip the slow refresh; they catch up the moment they show
+var UI_STALE;function uiStale(){return UI_STALE||(UI_STALE=new Set());}// var + lazy: renderEcon can run before this line does
+function uiOff(id){const el=$(id);return!!(el&&el.closest&&el.closest('.etab-off,.folded'));}
+var UI_CARDS=[['ind','ind-card',()=>renderInd()],['col','col-card',()=>renderColleges()],['hh','hh-card',()=>renderHH()],['firm','firm-card',()=>renderFirm()],['place','place-card',()=>renderPlace()],['zone','zone-card',()=>renderZoneCard()],['hall','hall-card',()=>renderHall()],['gov','gov-card',()=>renderGov()],['rep','rep-card',()=>renderRep()],['rc','role-charts',()=>{if(typeof renderRoleCharts==='function')renderRoleCharts();}]];
+function uiCards(){const S=uiStale();for(const[k,id,fn]of UI_CARDS){if(uiOff(id))S.add(k);else{S.delete(k);fn();}}}
+function uiCatchUp(){const S=uiStale();if(!S.size||!UI_CARDS||!A||!A.M)return;for(const[k,id,fn]of UI_CARDS)if(S.has(k)&&!uiOff(id)){S.delete(k);try{fn();}catch(e){console.error(e);}}
+  if(S.has('econ')&&!(uiOff('real-card')&&uiOff('win-card')&&uiOff('flow-card'))){S.delete('econ');try{renderEcon();}catch(e){console.error(e);}}}
+// ---- the map redraws only when something changed, or while something on it is moving
+var mapDirty=true,mapHot=0,mapSigLast='',mapSigM=null;// var: advance() may run before this line
+function mapPoke(){mapDirty=true;mapHot=performance.now()+600;}
+['pointerdown','pointermove','pointerup','wheel','touchmove','keydown','click','input','change'].forEach(t=>document.addEventListener(t,mapPoke,{capture:true,passive:true}));
+window.addEventListener('resize',mapPoke);
+function mapSig(){const M=A.M,c=$('mapcard');let k=(c&&c.hidden?'h':'v')+M.t+'|'+M.moves.length+'|'+MAPM.metric+'|'+MAPM.sel+'|'+MAPM.hover+'|'+VIEW.k+','+VIEW.x+','+VIEW.y+'|'+MS.feel+MS.focus+'|'+(MS.ba?MS.ba.x+MS.ba.metric:'')+'|'+(MS.replay?MS.replay.i+MS.replay.metric:'')+'|'+ECON.diff+ECON.dm+'|'+(B?B.M.t:'')+'|'+MAPM.baseKey;
+  if(MAPM.leaf){try{const z=MAPM.leaf.getCenter();k+='|'+MAPM.leaf.getZoom()+','+z.lat+','+z.lng;}catch(e){}}return k;}
+function mapAnimating(now){return(CITY.on)||MAPM.trails.length>0||!!(MS.replay&&MS.replay.playing)||(MS.flash>=0&&now-MS.flashT0<2400)||(MS.ev&&MS.ev.length>0&&now-MS.evT0<6000)||now<mapHot;}
+function advance(){mapDirty=true;if(replaying)return;polFlag(A);polFlag(B);logBranch(A);logBranch(B);step(A.M,A.P);if(B)step(B.M,B.P);famRecord();stepShadow();chalTick();hallTick();govTick();repTick();if(typeof msRecord==='function')msRecord(A.M);{const M=A.M,pd=(M.school&&M.school.pending)||(M.hall&&!M.school&&M.hall.pending)||(M.gov2&&!M.gov2.ai&&M.gov2.pending)||(M.rep&&M.rep.pending);if(pd)autoSave(true);}if(ghost||B)renderReportBar();if(A.M.t%12===0)checkpoint();dirty=true;}
 let last=performance.now(),uiAcc=0,slow=0,restUntil=0;
 function frame(now){const dt=Math.min(0.25,(now-last)/1000);last=now;
   if(CITY.on&&A.M.zones)cityTick(dt,playing);
@@ -321,11 +336,13 @@ function frame(now){const dt=Math.min(0.25,(now-last)/1000);last=now;
     while(acc>=1&&n<10){advance();acc-=1;n++;if(performance.now()-t0>40){acc=Math.min(acc,1);restUntil=performance.now()+(performance.now()-t0);break;}}}
   uiAcc+=dt;if(dirty&&uiAcc>0.12){uiAcc=0;dirty=false;renderValues();drawCharts();renderLog();const br=cur();if(br.P.auto){$('o-rate').textContent=(br.M.r*100).toFixed(2)+'%';$('c-rate').value=br.M.r*100;}
     if(typeof polPanelRender==='function')polPanelRender();
-    slow+=1;if(slow%8===0){if(typeof renderEcon==='function')renderEcon();renderInd();renderColleges();renderReportBar();if(fam&&fam.events.length!==fam.shown){fam.shown=fam.events.length;renderFam(fam.expanded);}else{drawSpark();famMonth();}renderHH();renderFirm();renderTable();renderPlace();renderZoneCard();renderHall();renderGov();renderRep();renderOfficeBar();if(typeof renderRoleCharts==="function")renderRoleCharts();if(!B)renderRewind();}}
-  if(A.M.zones)drawMap(now);
+    slow+=1;if(slow%8===0){if(typeof renderEcon==='function')renderEcon();renderReportBar();if(fam&&fam.events.length!==fam.shown){fam.shown=fam.events.length;renderFam(fam.expanded);}else{drawSpark();famMonth();}renderTable();if(typeof ldFinalize==='function')ldFinalize();uiCards();renderOfficeBar();if(!B)renderRewind();}}
+  if(A.M.zones){if(mapSigM!==A.M){mapSigM=A.M;mapDirty=true;}const sg=mapSig();if(sg!==mapSigLast){mapSigLast=sg;mapDirty=true;}
+    if(mapDirty||mapAnimating(now)){mapDirty=false;drawMap(now);}}
   requestAnimationFrame(frame);}
 if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',readTok);
 new MutationObserver(readTok).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+new MutationObserver(()=>mapPoke()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>mapPoke());
 // (switching views also sends a resize: a chart drawn while its card was hidden has no size, so the family's chart is drawn again right away
 // instead of waiting for the slow redraw, which never comes while the economy is paused)
 window.addEventListener('resize',()=>{dirty=true;requestAnimationFrame(()=>{try{drawSpark();}catch(e){}});});
@@ -336,7 +353,7 @@ window.addEventListener('resize',()=>{dirty=true;requestAnimationFrame(()=>{try{
     // a one-line preview of what's inside, shown while the section is folded
     {const names=[...c.querySelectorAll('label')].map(x=>x.textContent.replace(/\(.*?\)/g,'').replace(/\s+/g,' ').trim()).filter(x=>x&&x.length<60);if(names.length){const pv=document.createElement('small');pv.className='fold-pre';pv.textContent=names.slice(0,4).join(' · ')+(names.length>4?' · and '+(names.length-4)+' more':'');b.insertAdjacentElement('afterend',pv);}}
     const set=on=>{c.classList.toggle('folded',on);b.setAttribute('aria-expanded',String(!on));};set(shut[name]!==undefined?!!shut[name]:name!=='Central bank');
-    b.onclick=()=>{const on=!c.classList.contains('folded');set(on);shut[name]=on;try{localStorage.setItem('ath-folds',JSON.stringify(shut));}catch(e){}};});})();
+    b.onclick=()=>{const on=!c.classList.contains('folded');set(on);shut[name]=on;try{localStorage.setItem('ath-folds',JSON.stringify(shut));}catch(e){}uiCatchUp();};});})();
 $('s-place').addEventListener('change',()=>{if(CHAL&&!CHAL.done){CHAL=null;renderChal();}});
 $('s-size').addEventListener('change',e=>{sizeMult=+e.target.value;if(sizeMult>1)say('Building a larger economy: this takes a few seconds…');setTimeout(reset,40);});
 $('s-start').addEventListener('change',e=>{startMode=e.target.value;reset();});

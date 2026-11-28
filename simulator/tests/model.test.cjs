@@ -698,7 +698,8 @@ test("help for low-income families: a bigger earned income credit, SNAP outreach
   const low = (M) => mean(M.hh.filter((h) => h.emp !== null && h.kids.length && h.wage * M.money * 12 < 40000).map((h) => h.gross));
   const plain = go({}), eitc = go({ eitc: true }), snap = go({ snap: true }), vch = go({ vouchers: true });
   assert.ok(low(eitc) > low(plain), "the bigger credit raises low-paid parents' income");
-  assert.ok(mean(snap.hh.map((h) => h.gross)) > mean(plain.hh.map((h) => h.gross)), "food aid reaches eligible households");
+  // measured on low-paid parents, where SNAP lands: the whole-population mean moves by well under 1%, inside run-to-run noise
+  assert.ok(low(snap) > low(plain), "food aid reaches eligible households");
   assert.ok(vch.hh.some((h) => h.vch) && vch.hh.filter((h) => h.vch).every((h) => h.sub), "vouchers go out and cap rent at 30% of income");
   assert.ok(S.BILLS.some((b) => b.id === "eitc") && S.BILLS.some((b) => b.id === "vouchers"), "the governor can file them");
   assert.ok(base.hh.some((h) => h.sp > 0), "some two-adult households on the low-income tail have a second income");

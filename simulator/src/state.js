@@ -242,7 +242,7 @@ function govEpilogue(M,G){const f=G.flags||{},L=[];
   if(f.healthCut==='dental')L.push('Adult dental coverage ended to hold MassHealth to the forecast.');if(f.healthCut==='redet')L.push('Annual eligibility checks cut MassHealth’s rolls, and some people with them.');
   if(f.rev2==='transit')L.push('You asked the Legislature for a transit payroll tax.');if(f.rev2==='corp')L.push('You closed corporate loopholes instead of raising rates.');
   if(f.aidCheck==='kept')L.push('Local aid grew with revenue, as you promised the Speaker.');if(f.aidCheck==='broken')L.push('Local aid fell short of your promise, and the House remembered.');if(f.aidCheck==='repaired')L.push('You broke your local-aid promise and then repaired it.');
-  if(f.housing2==='filed'||(G.bills||[]).some(b=>b.id==='housing'))L.push('You filed the housing production bill'+((G.bills||[]).some(b=>b.id==='housing'&&b.status==='law')?', and it became law.':'.'));else if(f.housingPromise)L.push('The housing bill you promised the Senate never came.');
+  if(f.housing2==='filed'||(G.bills||[]).some(b=>b.id==='housing'))L.push('You filed the housing production bill'+((G.bills||[]).some(b=>b.id==='housing'&&(b.status==='passed'||b.status==='law'))?', and it became law.':'.'));else if(f.housingPromise)L.push('The housing bill you promised the Senate never came.');
   if(f.gateway==='formula')L.push('Gateway-city aid became part of the Chapter 70 formula.');
   if(f.rep1===4)L.push('Your feud with the Speaker slowed everything you filed.');
   if(typeof polGovEpilogue==='function')L.push(...polGovEpilogue(M,G));

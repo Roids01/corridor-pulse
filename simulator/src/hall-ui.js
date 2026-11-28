@@ -34,9 +34,15 @@ function hallRun(zi,opts){const M=A.M;if(!hallCanRun(M,zi))return;opts=Object.as
   logEv(M,'You took office as '+H.role.title+' of '+H.name,'good');MODE='city';dirty=true;renderHall();applyMode();renderZoneCard();$('hall-card').scrollIntoView({behavior:'smooth',block:'start'});}
 // how many households this device can simulate at a comfortable pace: Chelsea's map at full size needs a quick processor;
 // slower phones get a smaller sample (each household stands for more real ones), so a term plays at a similar speed
-let DEV_SIZE=null;
-function deviceSize(){if(DEV_SIZE)return DEV_SIZE;let ms=10;try{const run=()=>{const t=performance.now();let x=0;const a=new Float64Array(4096);for(let k=0;k<1200;k++)for(let i=0;i<4096;i++){a[i]=Math.sqrt(i*k+x)+a[(i*7)&4095]*0.5;x+=a[i]>50?1:0;}return performance.now()-t;};run();const r=[run(),run(),run()].sort((a,b)=>a-b);ms=r[1];}catch(e){}
-  DEV_SIZE=ms<=14?6:ms<=24?4:ms<=55?2.5:1.5;return DEV_SIZE;}// a fast computer gets Chelsea at about 1 simulated household per 13 real ones; a phone about 1 per 30 to 50
+let DEV_SIZE=null,DEV_MS=null;
+function deviceSize(){if(DEV_SIZE)return DEV_SIZE;
+  // remembered per browser, so the benchmark runs once per device, not on every start
+  try{const c=+localStorage.getItem('ath-devsize');if(c>0)return DEV_SIZE=c;}catch(e){}
+  // devices reporting 1 GB or less skip the benchmark (core count alone is not used: a 2-core laptop can still be fast)
+  try{const dm=navigator.deviceMemory||0;if(dm&&dm<=1){DEV_SIZE=1.5;try{localStorage.setItem('ath-devsize','1.5');}catch(e){}return DEV_SIZE;}}catch(e){}
+  // an eighth of the old 19.6M-op loop (about 2.5M ops), scaled back up so the thresholds below are unchanged
+  let ms=10;try{const run=()=>{const t=performance.now();let x=0;const a=new Float64Array(4096);for(let k=0;k<150;k++)for(let i=0;i<4096;i++){a[i]=Math.sqrt(i*k*8+x)+a[(i*7)&4095]*0.5;x+=a[i]>50?1:0;}return(performance.now()-t)*8;};run();const r=[run(),run(),run()].sort((a,b)=>a-b);ms=r[1];}catch(e){}DEV_MS=ms;
+  DEV_SIZE=ms<=14?6:ms<=24?4:ms<=55?2.5:1.5;try{localStorage.setItem('ath-devsize',String(DEV_SIZE));}catch(e){}return DEV_SIZE;}// a fast computer gets Chelsea at about 1 simulated household per 13 real ones; a phone about 1 per 30 to 50
 // the shortcut: Chelsea, in the corridor economy (Chelsea and its Boston neighbors, with every bus and train)
 // as many households as the device can run smoothly: Chelsea gets 300 to 1,100 simulated households
 function hallRunChelsea(opts){opts=Object.assign({diff:($('hall-diff')||{}).value||'easy'},opts||{});if(CHAL){CHAL=null;renderChal();}if(CITY&&CITY.on)setCity(false);place='corridor';$('s-place').value=place;sizeMult=deviceSize();$('s-size').value=String(sizeMult);

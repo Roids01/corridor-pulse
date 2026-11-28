@@ -49,7 +49,7 @@ function tryOpen(policy,lesson){let tries=0;const go=()=>{
       if(typeof setMode==='function')setMode('explore');}catch(e){}
     const av=duelAvail(A.M);if(!av.some(p=>p.k===policy)){if(typeof say==='function')say('That policy needs a place with neighborhoods. Pick Chelsea and Boston under Place, then try again.');return;}
     DUEL.k=DUEL.pref=policy;DUEL.years=lesson?lesson.years:5;DUEL.res=null;DUEL.run=null;
-    if(typeof etabGo==='function')etabGo('duel');renderDuel();LES.cur=lesson||null;LES.pred=null;LES.shown=null;LES.tally=null;renderLesson();if(CLASS)classPull();
+    if(typeof etabGo==='function')etabGo('duel');renderDuel();LES.cur=lesson||null;LES.pred=null;LES.shown=null;LES.tally=null;renderLesson();lesWatch();if(CLASS)classPull();
     const card=$('duel-card');if(card)setTimeout(()=>card.scrollIntoView({behavior:'smooth',block:'start'}),300);
     if(!lesson){const go2=$('duel-go');if(go2&&!DUEL.run)go2.click();const pr=DUEL_PRESETS.find(p=>p.k===policy);if(typeof say==='function'&&pr)say('Running Chelsea five years ahead, without and with '+pr.l.toLowerCase()+'. Same people, same luck: the gap is the policy.');}
     try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}};
@@ -78,7 +78,8 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
   if(t.dataset.lesNext!==undefined){const n=LESSONS[LESSONS.indexOf(LES.cur)+1];if(n){const r=$('duel-res');if(r){r.innerHTML='';delete r.dataset.shown;delete r.dataset.rid;}tryOpen(n.policy,n);}}});
 // keep the lesson box in step with the comparison as it runs
 setInterval(()=>{if(CLASS&&LES.cur&&!document.hidden)classPull();},8000);
-setInterval(()=>{if(!LES.cur)return;const sig=(DUEL.run?'r'+DUEL.run.pair:'')+(DUEL.res?(DUEL.res.id||'')+(DUEL.res.both?'b':''):'');if(sig!==LES.shown){LES.shown=sig;renderLesson();}},700);
+// watches the duel for a lesson only while one is open; stops itself when the lesson closes
+function lesWatch(){if(LES.tm||!LES.cur)return;LES.tm=setInterval(()=>{if(!LES.cur){clearInterval(LES.tm);LES.tm=null;return;}const sig=(DUEL.run?'r'+DUEL.run.pair:'')+(DUEL.res?(DUEL.res.id||'')+(DUEL.res.both?'b':''):'');if(sig!==LES.shown){LES.shown=sig;renderLesson();}},700);}
 {let h='';try{h=decodeURIComponent(location.hash||'');}catch(e){}
   const m=/^#try=([A-Za-z0-9]+)$/.exec(h),l=/^#lesson=([a-z]+)(?:&class=[A-Za-z0-9]{6})?$/.exec(h);
   if(m&&DUEL_PRESETS.some(p=>p.k===m[1]))tryOpen(m[1],null);

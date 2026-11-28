@@ -100,7 +100,9 @@ function ecFlowCard(){const el=$('flow-card');if(!el)return;const M=A.M,F=M.flow
   ECON.flowW=W1;requestAnimationFrame(()=>requestAnimationFrame(()=>{for(const b of el.querySelectorAll('.ecm-bar'))b.style.width=b.dataset.w+'%';for(const i of el.querySelectorAll('.ecm-bar i'))i.style.flexGrow=i.dataset.f;}));}
 
 // ---- where A and B part ways, on the map ----
-function ecDiffVals(metric){const a=zoneStats0(A.M),b=zoneStats0(B.M);return a.map((s,i)=>{const t=b[i]||s;if(metric==='unemp')return t.unemp-s.unemp;if(metric==='rent')return(B.M.zones[i].rentU/A.M.zones[i].rentU-1)*100;if(metric==='pop')return(t.n/Math.max(1,s.n)-1)*100;return 0;});}
+// memoized: econOver asks for this every frame, but it only changes when either economy advances
+function ecDiffVals(metric){const k=A.M.t+'|'+B.M.t+'|'+metric+'|'+A.M.moves.length+'|'+B.M.moves.length,c=ECON.dvc;if(c&&c.k===k&&c.A===A.M&&c.B===B.M)return c.v;const v=ecDiffVals0(metric);ECON.dvc={k,A:A.M,B:B.M,v};return v;}
+function ecDiffVals0(metric){const a=zoneStats0(A.M),b=zoneStats0(B.M);return a.map((s,i)=>{const t=b[i]||s;if(metric==='unemp')return t.unemp-s.unemp;if(metric==='rent')return(B.M.zones[i].rentU/A.M.zones[i].rentU-1)*100;if(metric==='pop')return(t.n/Math.max(1,s.n)-1)*100;return 0;});}
 function econOver(ctx,M,now){if(!B||!ECON.diff||!M.zones||!MAPM.paths)return;const d=ecDiffVals(ECON.dm),mx=Math.max(0.5,...d.map(Math.abs));
   GEOS().forEach((g,gi)=>{const zi=zoneIndexOfGeo(gi);if(zi<0)return;const v=d[zi]||0,t=ECON.dm==='unemp'?-v/mx:v/mx*(ECON.dm==='rent'?-1:1);ctx.fillStyle=divCol(clampv(t,-1,1));ctx.globalAlpha=0.9;ctx.fill(MAPM.paths[gi]);ctx.globalAlpha=1;ctx.strokeStyle=TOK['--surface'];ctx.lineWidth=1;ctx.stroke(MAPM.paths[gi]);});
   if(LAYERS.labels)drawLabels(ctx,M);}
@@ -120,7 +122,7 @@ function renderEcon(){const M=A&&A.M;if(!M)return;if(typeof etabsApply==='functi
   else if(pk!==ECON.pKey){ECON.pKey=pk;ecRebase('your last policy change');}
   else if(mk!==ECON.marks){ECON.marks=mk;ecRebase('the last shock');}
   if(MODE&&MODE!=='explore'&&!document.body.classList.contains('show-econ'))return;
-  try{ecRealCard(M);ecWinCard();ecFlowCard();ecDiffStrip();}catch(e){console.error(e);}}
+  try{if(!uiOff('real-card'))ecRealCard(M);else uiStale().add('econ');if(!uiOff('win-card'))ecWinCard();else uiStale().add('econ');if(!uiOff('flow-card'))ecFlowCard();else uiStale().add('econ');ecDiffStrip();}catch(e){console.error(e);}}
 if(typeof document!=='undefined'){
   document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-ec-grp],[data-ec-rebase],[data-ec-diff],[data-ec-dm]');if(!t)return;
     if(t.dataset.ecGrp)ECON.grp=t.dataset.ecGrp;else if(t.dataset.ecRebase!==undefined)ecRebase('the month you chose');else if(t.dataset.ecDiff!==undefined){ECON.diff=!ECON.diff;MAPM.baseKey=null;}else if(t.dataset.ecDm)ECON.dm=t.dataset.ecDm;

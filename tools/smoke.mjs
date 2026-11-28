@@ -15,11 +15,15 @@ const PAGES = [["/", "#today .td-list li"], ["/shipping.html", "#risklist .rk"],
 const CDN = /^https:\/\/(cdnjs\.cloudflare\.com|unpkg\.com|cdn\.jsdelivr\.net|fonts\.(googleapis|gstatic)\.com)\//;
 const TYPES = { ".html": "text/html", ".js": "application/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json" };
 const LOCAL_LIBS = process.env.SMOKE_LIBS; // optional folder with d3/topojson/leaflet when offline
+// the recorded data is from early November 2026: pages start the clock there (and it runs normally from then on),
+// so date-filtered views such as upcoming meetings don't empty out as the real date moves past the recording
+const RECORDED_AT = new Date(process.env.SMOKE_TIME || "2026-11-06T15:00:00Z");
 
 const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME, args: ["--no-sandbox"] } : {});
 let failed = 0;
 for (const [path, must] of PAGES) for (const [name, vp] of [["desk", { width: 1360, height: 900 }], ["phone", { width: 390, height: 844 }]]) {
   const ctx = await b.newContext({ viewport: vp, serviceWorkers: "block" }), pg = await ctx.newPage(), errs = [];
+  await pg.clock.install({ time: RECORDED_AT });
   await ctx.addInitScript(() => { try { localStorage.setItem("cp-welcomed", "1"); localStorage.setItem("cp-nocount", "1"); } catch (e) {} });
   pg.on("pageerror", (e) => errs.push(e.message));
   await pg.route("**/*", async (r) => {

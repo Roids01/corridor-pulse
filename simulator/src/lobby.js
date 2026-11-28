@@ -49,7 +49,7 @@ function applyMode(){const M=A.M;const role=M.hall?'city':M.gov2&&!M.gov2.ai?'go
   const show={hall:!MODE||MODE==='city'||!!M.hall,gov:!MODE||MODE==='gov'||!!(M.gov2&&!M.gov2.ai),rep:!MODE||MODE==='rep'||!!M.rep};
   if(MODE==='explore'){show.hall=!!M.hall;show.gov=!!(M.gov2&&!M.gov2.ai);show.rep=!!M.rep;}
   for(const[id,on]of[['hall-card',show.hall],['gov-card',show.gov],['rep-card',show.rep]]){const el=$(id);if(el)el.classList.toggle('folded',!on);}
-  const chal=$('chal-card');if(chal)chal.classList.toggle('folded',!!(MODE&&MODE!=='explore'));
+  const chal=$('chal-card');if(chal)chal.classList.toggle('folded',!!(MODE&&MODE!=='explore'));if(typeof uiCatchUp==='function')setTimeout(uiCatchUp,0);
   // the office comes first on the page; the economy's own cards follow it
   const main=document.querySelector('main');if(main){const first=MODE==='gov'?'gov-card':MODE==='rep'?'rep-card':MODE==='city'?'hall-card':null;if(first){const el=$(first),anchor=$('kpis');if(el&&anchor&&el.nextElementSibling!==anchor)anchor.insertAdjacentElement('beforebegin',el);}}
   const office=MODE&&MODE!=='explore';document.body.classList.toggle('mode-lobby',!MODE);document.body.classList.toggle('mode-office',!!office);for(const k of ['city','gov','rep','explore'])document.body.classList.toggle('mode-'+k,MODE===k);
