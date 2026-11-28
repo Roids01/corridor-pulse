@@ -48,14 +48,16 @@ function projector(W,H){const pts=[];for(const z of GEOS())for(const p of z.poly
   const pad=18,s=Math.min((W-2*pad)/(x1-x0),(H-2*pad)/(y1-y0)),ox=(W-(x1-x0)*s)/2,oy=(H-(y1-y0)*s)/2;
   return([lo,la])=>[ox+(lo*k0-x0)*s,oy+(-la-y0)*s];}
 function inPoly(x,y,poly){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const[xi,yi]=poly[i],[xj,yj]=poly[j];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))c=!c;}return c;}
-function zoneIndexOfGeo(gi){return A.M.zones?A.M.zones.findIndex(z=>z.id===GEOS()[gi].id):-1;}
+// geo index -> zone index, built once per economy and map instead of a findIndex on every call
+function buildGeoToZone(){const Z=A&&A.M&&A.M.zones,G=GEOS();if(!Z){MAPM.geoToZone=null;return null;}const ix=new Map();Z.forEach((z,i)=>{if(!ix.has(z.id))ix.set(z.id,i);});const a=new Int32Array(G.length);for(let gi=0;gi<G.length;gi++){const v=ix.get(G[gi].id);a[gi]=v===undefined?-1:v;}a.Z=Z;a.G=G;MAPM.geoToZone=a;return a;}
+function zoneIndexOfGeo(gi){if(!A.M.zones)return-1;let a=MAPM.geoToZone;if(!a||a.Z!==A.M.zones||a.G!==GEOS())a=buildGeoToZone();const v=a[gi];return v===undefined?-1:v;}
 function randomIn(zi,seed){const g=GEOS().find(x=>x.id===A.M.zones[zi].id);if(!g)return[0,0];const polys=g.polys;
   let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const p of polys)for(const[x,y]of p){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
   let s=seed>>>0||1;const r=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};
   for(let k=0;k<400;k++){const x=x0+r()*(x1-x0),y=y0+r()*(y1-y0);if(polys.some(p=>inPoly(x,y,p)))return[x,y];}return[(x0+x1)/2,(y0+y1)/2];}
 function layoutMap(){const cv=$('map');const r=cv.getBoundingClientRect();if(!r.width)return false;
   let key=r.width+'x'+r.height+':'+VIEW.k.toFixed(3)+','+VIEW.x.toFixed(1)+','+VIEW.y.toFixed(1)+':'+GEOS().length;if(MAPM.leaf){const c=MAPM.leaf.getCenter();key+=':'+MAPM.leaf.getZoom()+':'+c.lat.toFixed(6)+','+c.lng.toFixed(6);}
-  if(key===MAPM.viewKey&&MAPM.paths)return true;MAPM.viewKey=key;
+  if(key===MAPM.viewKey&&MAPM.paths)return true;MAPM.viewKey=key;buildGeoToZone();
   MAPM.w=r.width;MAPM.h=r.height;
   if(MAPM.leaf){const L0=MAPM.leaf;MAPM.proj=([lo,la])=>{const p=L0.latLngToContainerPoint([la,lo]);return[p.x,p.y];};}else{const base=projector(r.width,r.height);MAPM.proj=q=>{const p=base(q);return[p[0]*VIEW.k+VIEW.x,p[1]*VIEW.k+VIEW.y];};}
   MAPM.paths=GEOS().map(z=>{const p=new Path2D();for(const poly of z.polys){poly.forEach((q,i)=>{const[x,y]=MAPM.proj(q);i?p.lineTo(x,y):p.moveTo(x,y);});p.closePath();}return p;});
@@ -322,6 +324,6 @@ function setupZoom(){if(typeof L!=='undefined')return;const cv=$('map');const bo
   cv.addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();const r=cv.getBoundingClientRect();zoomAt(e.deltaY<0?1.25:0.8,e.clientX-r.left,e.clientY-r.top);},{passive:false});
   cv.addEventListener('dblclick',e=>{const r=cv.getBoundingClientRect();zoomAt(2,e.clientX-r.left,e.clientY-r.top);});
   MAPM.zoomBox=box;MAPM.zoomCtl=zc;}
-function syncMapPlace(){const gb=A.M.net==='gb'||A.M.net==='ma';$('map-title').textContent=A.M.net==='ma'?'Massachusetts':gb?'Greater Boston':'Chelsea and its neighbors';const pl=PLACES[place];if(pl&&pl.realHH){const v=pl.realHH/A.M.nh;document.querySelectorAll('.dotscale').forEach(e=>e.textContent=String(Math.round(v/10)*10));}document.querySelectorAll('.zoomhint').forEach(e=>e.hidden=!MAPM.zoomBox);
+function syncMapPlace(){buildGeoToZone();const gb=A.M.net==='gb'||A.M.net==='ma';$('map-title').textContent=A.M.net==='ma'?'Massachusetts':gb?'Greater Boston':'Chelsea and its neighbors';const pl=PLACES[place];if(pl&&pl.realHH){const v=pl.realHH/A.M.nh;document.querySelectorAll('.dotscale').forEach(e=>e.textContent=String(Math.round(v/10)*10));}document.querySelectorAll('.zoomhint').forEach(e=>e.hidden=!MAPM.zoomBox);
   if(MAPM.zoomBox){MAPM.zoomBox.classList.toggle('gb',gb);MAPM.zoomBox.classList.toggle('ma',A.M.net==='ma');MAPM.zoomCtl.hidden=false;}
   if(MAPM.lastNet!==A.M.net){MAPM.lastNet=A.M.net;VIEW.k=1;VIEW.x=0;VIEW.y=0;MAPM.viewKey=null;MAPM.sel=-1;}}

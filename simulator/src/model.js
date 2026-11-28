@@ -670,7 +670,7 @@ if(M.zones&&!M.traits)assignTraits(M);if(typeof econCycle==='function')econCycle
   if(govInt>0){let tot=0;for(const h of M.hh)tot+=Math.max(0,h.savings);for(const h of M.hh)if(h.savings>0)h.div=(h.div||0)+govInt*h.savings/tot;}
   const surplus=taxes+corp-(gSpent+transfers+govInt);M.gov.debt-=surplus;
   // the month's money, for the flows picture (per simulated household; rent is added when it's paid)
-  {let w=0;for(const h of M.hh)if(h.emp!==null)w+=h.wage;M.flow={t,wages:w,spend:spentAll,imports,taxes,corp,transfers,gov:gSpent,govInt,bank:bankIncome,mort:M.mortPaid||0,rent:M.rentPool||0};}
+  {let w=0;for(const h of M.hh)if(h.emp!==null)w+=h.wage;M.flow={t,wages:w,spend:spentAll,imports,taxes,corp,transfers:transfers+(M.zones?(M.vchCost||0)+(M.raftMonth||0):0),gov:gSpent,govInt,bank:bankIncome,mort:M.mortPaid||0,rent:M.rentPool||0};}
   {const ng=M.hist.ngdp.length?M.hist.ngdp.slice(-12).reduce((a,b)=>a+b,0)*12/Math.min(12,M.hist.ngdp.length):1;M.carry=(surplus>0&&M.gov.debt/ng<0.6)?surplus*0.8:0;}
   // ---- statistics ----
   let rev=0,q=0;for(const f of M.firms){rev+=f.rev;q+=f.sold;}
@@ -680,7 +680,7 @@ if(M.zones&&!M.traits)assignTraits(M);if(typeof econCycle==='function')econCycle
   const inflNow=(M.cpi/c12-1)*(M.cpiHist.length>12?1:12/Math.max(1,M.cpiHist.length-1));
   const unempNow=M.hh.filter(h=>h.emp===null&&!h.ret).length/laborForce(M);M.nh=M.hh.length;
   M.lastNGDP=rev;M.ngdpTrend=M.ngdpTrend*0.92+rev*0.08;
-  const H=M.hist;H.gdp.push(q/M.A*0+q);H.ngdp.push(rev);H.infl.push(inflNow*100);H.unemp.push(unempNow*100);H.rate.push(M.r*100);
+  const H=M.hist;H.gdp.push(q);H.ngdp.push(rev);H.infl.push(inflNow*100);H.unemp.push(unempNow*100);H.rate.push(M.r*100);
   H.gini.push(gini(wealthAll(M)));const ng12=H.ngdp.slice(-12).reduce((a,b)=>a+b,0)*(12/Math.min(12,H.ngdp.length));
   {const sj=SECTORS.map(()=>0);for(const f of M.firms)sj[f.sec||0]+=f.workers.length;SECTORS.forEach((x,k)=>{const key='s_'+x.id;(H[key]=H[key]||[]).push(sj[k]);});}
   if(M.zones){const un=M.zones.map(()=>0),nn=M.zones.map(()=>0);const lfz=M.zones.map(()=>0);for(const h of M.hh){nn[h.zone]++;if(!h.ret){lfz[h.zone]++;if(h.emp===null)un[h.zone]++;}}M.zones.forEach((z,i)=>{z.lE=z.lE===undefined?lfz[i]:0.8*z.lE+0.2*lfz[i];z.uE=z.uE===undefined?un[i]:0.8*z.uE+0.2*un[i];z.nE=z.nE===undefined?nn[i]:0.8*z.nE+0.2*nn[i];});}
@@ -751,7 +751,7 @@ function regionMonth(M){const Z=M.zones;if(!Z||M.net!=='corridor')return;const R
 // a cheaper town in the region for someone priced out of zone z, weighted by how many people live there (real rents, scaled by the regional index)
 function regionDest(M,z,h){const T=regionTowns(M);if(!T.length)return null;const R=M.region||{idx:1};const now$=z.rent$*(z.rent0>0?z.rentU/z.rent0:1);
   const ok=T.filter(x=>x.rent*R.idx<now$*0.92);if(!ok.length)return null;const w=ok.map(x=>x.hh*Math.exp(-x.km/14)*(x.cat==='rapid'?1.6:x.cat==='rail'?1:0.7)*(GATEWAY[x.id]?1+GATEWAY[x.id]*0.25:1));return ok[pickW(w)];}// most moves are short: people keep their jobs, schools and family
-function housing(M,P,t){regionMonth(M);if(M.zones)for(const z of M.zones)z.awayNow=null;const Z=M.zones;let pool=0,vchCost=0;const byRent=Z.map((_,i)=>i).sort((a,b)=>Z[a].rentU-Z[b].rentU||a-b);// places from cheapest: the first one that fits is the cheapest that fits
+function housing(M,P,t){regionMonth(M);M.raftMonth=0;if(M.zones)for(const z of M.zones)z.awayNow=null;const Z=M.zones;let pool=0,vchCost=0;const byRent=Z.map((_,i)=>i).sort((a,b)=>Z[a].rentU-Z[b].rentU||a-b);// places from cheapest: the first one that fits is the cheapest that fits
   // state rental vouchers (lever): renters paying over half their income get one as funding allows, lowest incomes first; up to 4% more of renters
   if(P.vouchers&&M.traits){const cap=Math.round(0.04*M.hh.filter(h=>h.renter).length);let have=0;for(const h of M.hh)if(h.vch)have++;
     if(have<cap){const R=M.hh.filter(h=>h.renter&&!h.sub&&!h.dbl&&h.burden>0.5).sort((a,b)=>(a.gross||0)-(b.gross||0));
@@ -767,14 +767,13 @@ function housing(M,P,t){regionMonth(M);if(M.zones)for(const z of M.zones)z.awayN
   for(const h of M.hh){if(!h.renter){h.burden=0;continue;}const z=Z[h.zone];
     if(h.dbl){const host=hostOf.get(h.dbl);const share=0.45*h.rentL*h.size;h.savings-=share;h.bRt=share;h.inc-=share;if(host)host.savings+=share;h.burden=share/Math.max(0.01,h.gross||0.01);h.bm=0;continue;}
     const rent=h.sub?0.3*Math.max(0,h.gross||0):h.rentL*h.size;
-    const gross=Math.max(0.01,h.inc+rent*0+(P.incomeTax/100)*(h.wage||0));
     h.savings-=rent;h.inc-=rent;h.bRt=rent;pool+=rent;if(h.vch){const g=Math.max(0,h.rentL*h.size-rent);pool+=g;vchCost+=g;}h.burden=rent/Math.max(0.01,h.gross||0.01);
     if(h.burden>0.5&&!(h.savings>18*rent)&&(!h.ret||rnd()<0.2))h.bm++;else if(h.burden<=0.5)h.bm=Math.max(0,h.bm-1);}// savings that cover a year and a half of rent buy time; older renters on fixed incomes hang on far longer before they're forced out
   // rent goes to landlords: half to shareholders, half spread over homeowners
   M.rentPool=pool;M.vchCost=vchCost;if(vchCost>0)M.gov.debt+=vchCost;// the state pays the landlord the rest of the rent
   const sh=M.hh.filter(h=>h.owner),ho=M.hh.filter(h=>!h.renter);for(const h of sh)h.div=(h.div||0)+pool*0.5/Math.max(1,sh.length);for(const h of ho)h.div=(h.div||0)+pool*0.5/Math.max(1,ho.length);
   const vac=i=>Z[i].units-occ[i];
-  const move=(h,to,why,displaced)=>{const from=h.zone;h.rentL=Z[to].rentU;h.newb=rnd()<Math.min(0.5,(Z[to].added||0)/Math.max(1,Z[to].units))?1:0;h.arr=0;h.dbl=0;occ[from]--;occ[to]++;Z[from].leaving++;Z[from].movedOut++;Z[to].movedIn++;if(displaced){Z[from].displacedOut++;Z[from].yrDisplaced++;}h.zone=to;h.bm=0;
+  const move=(h,to,why,displaced)=>{const from=h.zone;h.rentL=Z[to].rentU;h.newb=rnd()<Math.min(0.5,(Z[to].added||0)/Math.max(1,Z[to].units))?1:0;h.arr=0;h.case=0;h.dbl=0;occ[from]--;occ[to]++;Z[from].leaving++;Z[from].movedOut++;Z[to].movedIn++;if(displaced){Z[from].displacedOut++;Z[from].yrDisplaced++;}h.zone=to;h.bm=0;
     M.moves.push({h:h.uid,from,to,t,displaced:!!displaced});if(M.moves.length>80)M.moves.shift();story(h,t,why);};
   for(const h of shuffle(M.hh.filter(x=>x.renter))){const z=Z[h.zone],inc=Math.max(0.01,h.gross||0.01);
     if(h.sub||h.dbl)continue;
@@ -805,11 +804,11 @@ function housing(M,P,t){regionMonth(M);if(M.zones)for(const z of M.zones)z.awayN
     const cnt=new Map();for(const h of M.hh)if(h.dbl)cnt.set(h.dbl,(cnt.get(h.dbl)||0)+1);for(const h of M.hh)if(h.guests||cnt.has(h.uid))h.guests=cnt.get(h.uid)||0;}
   // ---- evictions: renters three months behind on rent are taken to housing court ----
   {let ev=0,nFiled=0;const cap7k=7000/M.money*(M.cpi/(M.cpi0||M.cpi));
-    for(const h of M.hh){if(!h.renter||h.dbl)continue;const owed=-h.savings/Math.max(1e-9,(h.sub?0.3*Math.max(0.01,h.gross||0):h.rentL*h.size));if(owed>=1)h.arr=(h.arr||0)+1;else{h.arr=0;h.case=0;continue;}if(h.arr<3)continue;
+    for(const h of M.hh){if(!h.renter||h.dbl||h.gone)continue;const owed=-h.savings/Math.max(1e-9,(h.sub?0.3*Math.max(0.01,h.gross||0):h.rentL*h.size));if(owed>=1)h.arr=(h.arr||0)+1;else{h.arr=0;h.case=0;continue;}if(h.arr<3)continue;
       const z=Z[h.zone];
       if(z.rentFund&&!(h.rfT>t-12)){const help=Math.min(-h.savings,cap7k*3/7);h.savings+=help;h.rfT=t;h.arr=0;z.rfSpent=(z.rfSpent||0)+help;story(h,t,'The city’s emergency rent fund paid '+fmt$(help)+' of back rent');continue;}// City Hall's rent fund (budget option): up to $3,000 once a year
       if(P.counsel&&!(h.raft>0)){// emergency rental help clears up to $7,000 of back rent once, and a lawyer buys time
-        const help=Math.min(-h.savings,cap7k);h.savings+=help;M.gov.debt+=help;M.raftSpend=(M.raftSpend||0)+help;h.raft=1;h.arr=0;story(h,t,'Emergency rental help paid '+fmt$(help)+' of back rent');continue;}
+        const help=Math.min(-h.savings,cap7k);h.savings+=help;M.gov.debt+=help;M.raftSpend=(M.raftSpend||0)+help;M.raftMonth=(M.raftMonth||0)+help;h.raft=1;h.arr=0;story(h,t,'Emergency rental help paid '+fmt$(help)+' of back rent');continue;}
       // the landlord files in housing court; most cases settle with a payment plan, and about one in five ends in an eviction, a few months after the filing
       if(!h.case){if(rnd()<FILE_P){h.case=t;z.filed=(z.filed||0)+1;nFiled++;}continue;}
       const pEv=EVICT*(P.counsel?0.35:1)*(z.evictHelp||1)*(M.evictHelpAll||1);// a lawyer, and a city's rental-help grants (City Hall), lower the odds
@@ -834,7 +833,7 @@ function housing(M,P,t){regionMonth(M);if(M.zones)for(const z of M.zones)z.awayN
     if(done&&rnd()<0.25)logEv(M,'New homes open in '+Object.keys(where).slice(0,3).join(', '),'good');
     else if(started.length&&rnd()<0.12)logEv(M,'Construction starts on new homes in '+[...new Set(started)].slice(0,3).join(', '),'');}
   // ---- flooded-out renters must find somewhere else ----
-  for(const h of M.hh){if(!h.flooded)continue;h.flooded=false;const z=Z[h.zone];let best=-1,bv=1e9;for(let i=0;i<Z.length;i++){if(i===h.zone||vac(i)<=0||(Z[i].fr||0)>0.1)continue;const r=Z[i].rentU*h.size*(1+0.5*rnd());if(r<bv){bv=r;best=i;}}
+  for(const h of M.hh){if(!h.flooded||h.gone)continue;h.flooded=false;const z=Z[h.zone];let best=-1,bv=1e9;for(let i=0;i<Z.length;i++){if(i===h.zone||vac(i)<=0||(Z[i].fr||0)>0.1)continue;const r=Z[i].rentU*h.size*(1+0.5*rnd());if(r<bv){bv=r;best=i;}}
     if(best>=0)move(h,best,'Flooded out of '+z.name+'. Moved to '+Z[best].name,true);}
   // rents respond to vacancy and to people trying to get in
   const avgR=Z.reduce((a,z)=>a+z.rentU,0)/Z.length;const ch=M.cpiHist,c12=ch.length>12?ch[ch.length-13]:ch[0];

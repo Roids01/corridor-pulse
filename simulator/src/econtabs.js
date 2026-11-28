@@ -24,7 +24,8 @@ function etabsApply(){etabsInit();const bar=$('etabs');if(!bar)return;const T=ET
   if(bar._edge)requestAnimationFrame(bar._edge);
   const cur=ETABS.find(t=>t.k===cur0);$('etab-note').textContent=cur.note;
   for(const el of document.querySelectorAll('.legendline'))el.classList.toggle('etab-off',cur0!=='all'&&cur0!=='trends');
-  for(const t of ETABS)for(const id of t.ids){const el=$(id);if(el){el.classList.toggle('etab-off',cur0!=='all'&&t.k!==cur0);el.classList.toggle('etab-solo',t.ids.length===1&&t.k===cur0);}}}
+  for(const t of ETABS)for(const id of t.ids){const el=$(id);if(el){el.classList.toggle('etab-off',cur0!=='all'&&t.k!==cur0);el.classList.toggle('etab-solo',t.ids.length===1&&t.k===cur0);}}
+  if(typeof uiCatchUp==='function')setTimeout(uiCatchUp,0);}
 
 // ===== The policy panel: what you've changed, where, and a way back =====
 function polChanges(P){const D=DEFAULTS,out=[];
