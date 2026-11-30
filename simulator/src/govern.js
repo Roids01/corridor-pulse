@@ -339,7 +339,7 @@ function hallMonth(M,P,t){const H=M.hall;if(!H||H.over)return;const z=M.zones[H.
   z.levy=H.levy0z*H.rev.levy/H.rev0.levy;
   if(!isTowns(M)){let gi=0,tot=0;const hh=M.hh.filter(h=>h.zone===H.z);for(const h of hh)gi+=Math.max(0,h.gross||0);if(gi>0)for(const h of hh){const tax=z.levy*Math.max(0,h.gross||0)/gi;h.savings-=tax;h.inc-=tax;tot+=tax;}M.townSpend=tot;}z.school=H.q.schools;z.svc=clampv((H.q.safety/H.q0.safety+H.q.works/H.q0.works+H.q.housing/H.q0.housing+H.q.admin/H.q0.admin)/4,0.4,1.6);
   const pen=clampv((H.q0.works-H.q.works)/H.q0.works*8,0,8);if(!M.roadPen)M.roadPen={};if(Math.abs((M.roadPen[H.z]||0)-pen)>0.75){M.roadPen[H.z]=pen;M.transit.forceTT=true;}
-  z.upzone=!!H.upzone;z.lanes=!!H.lanes;if(z.lanes!==!!H.lanesOn){H.lanesOn=z.lanes;M.transit.forceTT=true;}
+  z.upzone=!!H.upzone;z.byright=!!(H.flags&&H.flags.byright);z.lanes=!!H.lanes;if(z.lanes!==!!H.lanesOn){H.lanesOn=z.lanes;M.transit.forceTT=true;}
   for(const r of H.req)if(r.status==='waiting'&&t>=r.due)hallAnswer(M,H,r);
   H.W=hallWage(M);if(!H.ref)H.ref={levy:H.rev0.levy/H.W0,rent:H.rent0/H.W0,q:Object.assign({},H.q0)};const R=H.ref,a=0.03;
   R.levy+=(H.rev.levy/H.W-R.levy)*a;R.rent+=(z.rentU/H.W-R.rent)*a;if(H.cls){const rs=resShareOf(H.cls);const r0=R.res==null||!isFinite(R.res)?rs:R.res;R.res=r0+(rs-r0)*a;}R.env=(R.env===undefined?50:R.env)+((H.env||50)-(R.env===undefined?50:R.env))*a;for(const d of DEPTS)R.q[d.k]+=(H.q[d.k]-R.q[d.k])*a;

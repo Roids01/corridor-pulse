@@ -65,10 +65,12 @@ for (const sc of SCENARIOS) {
       for (const z of M.zones || []) {
         if (z.vacancy !== undefined && (!(z.vacancy >= 0) || z.vacancy > 1)) fail(tag, `vacancy ${z.vacancy} in ${z.id}`);
         if (!(z.units >= 0)) fail(tag, `units ${z.units} in ${z.id}`);
+        for (const p of z.permits || []) if (!(p.m >= 0) || !(p.fl > 0)) fail(tag, `broken permit ${JSON.stringify(p)} in ${z.id}`);
         if (z.levy !== undefined && !Number.isFinite(z.levy)) fail(tag, `levy ${z.levy} in ${z.id}`);
         if (z.rentU !== undefined && !(z.rentU > 0 && Number.isFinite(z.rentU))) fail(tag, `rent ${z.rentU} in ${z.id}`);
         // vacancy traps: a market stuck completely full or completely empty for two years
-        const trap = z.vacancy !== undefined && (z.vacancy === 0 || z.vacancy >= 0.999);
+        // (a neighborhood simulated with fewer than 20 homes, like Longwood's 4, flips between 0% and 25% on one move: too small to judge)
+        const trap = z.units >= 20 && z.vacancy !== undefined && (z.vacancy === 0 || z.vacancy >= 0.999);
         const n = trap ? (stuck.get(z.id) || 0) + 1 : 0; stuck.set(z.id, n);
         if (n > worstStuck) { worstStuck = n; worstZone = z.id; }
       }
