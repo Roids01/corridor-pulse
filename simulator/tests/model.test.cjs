@@ -124,12 +124,16 @@ test("evictions, the rent cap and childcare behave sensibly", () => {
   const base = run("corridor", { seed: 41, months: 48 });
   const go = (P, n = 36) => { const M = S.cloneModel(base), pol = Object.assign({}, S.DEFAULTS, P), e0 = M.evictions || 0, c0 = M.cutBack || 0;
     for (let t = 0; t < n; t++) S.step(M, pol); return { M, ev: (M.evictions || 0) - e0, cut: (M.cutBack || 0) - c0 }; };
-  const plain = go({}), counsel = go({ counsel: true }), capped = go({ rentcap: true }), care = go({ childcare: true });
+  const plain = go({}), counsel = go({ counsel: true }), care = go({ childcare: true });
   assert.ok(plain.ev > 0, "some renters are evicted");
   assert.ok(counsel.ev < plain.ev, `eviction protections mean fewer evictions (${counsel.ev} vs ${plain.ev})`);
   // what tenants pay against the going rate where they live
   const paid = (M) => { const r = M.hh.filter((h) => h.renter && !h.sub); return mean(r.map((h) => h.rentL / M.zones[h.zone].rentU)); };
-  assert.ok(paid(capped.M) < paid(plain.M) - 0.002, "sitting tenants pay less than the going rate under the cap");
+  // the gap depends on how fast going rents rise in those three years, so average three economies rather than lean on one
+  const gap = mean([41, 42, 43].map((seed) => { const b = seed === 41 ? base : run("corridor", { seed, months: 48 });
+    const g = (P) => { const M = S.cloneModel(b), pol = Object.assign({}, S.DEFAULTS, P); for (let t = 0; t < 36; t++) S.step(M, pol); return paid(M); };
+    return g({}) - g({ rentcap: true }); }));
+  assert.ok(gap > 0.002, `sitting tenants pay less than the going rate under the cap (gap ${gap.toFixed(4)})`);
   assert.ok(care.cut < plain.cut, `subsidised childcare means fewer parents cut back (${care.cut} vs ${plain.cut})`);
   assert.ok(base.hh.every((h) => !h.pt || h.kids.some((a) => a < 5)), "only parents of small children work part-time");
 });
@@ -802,4 +806,18 @@ test("world events from Corridor Pulse: oil and gas shocks raise prices, a port 
   const seaSales = (M) => { const k = S.SECTORS.findIndex((x) => x.id === "sea"); return M.firms.filter((f) => (f.sec || 0) === k).reduce((a, f) => a + (f.rev || 0), 0); };
   assert.ok(seaSales(strike) < seaSales(ctrl2) * 0.9, "the port strike cuts the port's sales");
   assert.ok(strike.marks.some((m) => m.kind === "portstrike"), "the event is marked on the charts");
+});
+
+test("Permitting: homes allowed by right wait less and are rarely appealed", () => {
+  const seen = { right: [], special: [] }, ids = new Set();
+  run("corridor", { seed: 21, months: 180, each: (M) => {
+    M.zones.forEach((z, i) => { z.byright = i % 2 === 0; }); // half the neighborhoods allow homes by right
+    for (const z of M.zones) for (const p of z.permits || []) if (!ids.has(p.id)) { ids.add(p.id); (p.right ? seen.right : seen.special).push({ m: p.m, ap: p.ap }); }
+  } });
+  assert.ok(seen.right.length >= 15 && seen.special.length >= 15, `projects seen: ${seen.right.length} by right, ${seen.special.length} special permit`);
+  const wait = (a) => mean(a.map((p) => p.m)); // months left when first seen, a month at most after filing
+  const apR = seen.right.filter((p) => p.ap).length / seen.right.length, apS = seen.special.filter((p) => p.ap).length / seen.special.length;
+  assert.ok(wait(seen.right) < 8, `by-right review ${wait(seen.right).toFixed(1)} months`);
+  assert.ok(wait(seen.special) > wait(seen.right) + 4, `special permits ${wait(seen.special).toFixed(1)} months vs ${wait(seen.right).toFixed(1)}`);
+  assert.ok(apR < apS, `appeal rate by right ${apR.toFixed(2)} vs special ${apS.toFixed(2)}`);
 });

@@ -113,7 +113,7 @@ function kpiData(M){const H=M.hist,last=k=>H[k]&&H[k].length?H[k].at(-1):null,ag
   if(M.zones){let r=0,r0=0,n=0,units=0,n0=0,ws=0,wv=0;for(const z of M.zones){const w=z.n0||1;r+=z.rentU*w;r0+=z.rent0*w;n+=w;units+=z.units||0;n0+=z.n0||0;if(z.ws0>=20){ws+=z.ws;wv+=z.wvac*z.ws;}}
     const rc=(r/r0-1)*100;out.push({t:'Typical rent',v:withScale(()=>fmt$(r/n)),d:(rc>=0?'▲ ':'▼ ')+Math.abs(rc).toFixed(0)+'% since the start',bad:rc>25,s:H.rent,good:-1});
     const hc=(M.hh.length/(M.nh0||M.nh)-1)*100;out.push({t:'Households',v:sc?big(M.hh.length*sc):M.hh.length.toLocaleString('en-US'),d:(Math.abs(hc)<0.05?'No change':(hc>0?'+':'')+hc.toFixed(1)+'%')+' since the start',s:H.pop,good:0});
-    const b=M.builtAll||0;out.push({t:'New homes',v:sc?'≈'+big(b*sc):String(b),d:(M.zones.reduce((a,z)=>a+(z.pipe?z.pipe.length:0),0))+' buildings going up'});
+    const b=M.builtAll||0;out.push({t:'New homes',v:sc?'≈'+big(b*sc):String(b),d:(M.zones.reduce((a,z)=>a+(z.pipe?z.pipe.length:0),0))+' buildings going up, '+M.zones.reduce((a,z)=>a+(z.permits?z.permits.length:0),0)+' waiting on permits'});
     if(M.nursesNeeded)out.push({t:'Nurse vacancy',v:Math.round((M.nurseGap||0)*100)+'%',d:'of hospital nursing posts unfilled',bad:(M.nurseGap||0)>0.12,s:H.ngap,good:-1});
     if(ws)out.push({t:'Empty offices',v:(wv/ws*100).toFixed(0)+'%',d:'of office and lab space',bad:wv/ws>0.3});}
   else{const g=H.gdp.length>12?(H.gdp.at(-1)/H.gdp.at(-13)-1)*100:null;out.push({t:'Output growth',v:g==null?'–':(g>=0?'+':'')+g.toFixed(1)+'%',d:'over the past year'});out.push({t:'Interest rate',v:(M.r*100).toFixed(2)+'%',d:A.P.auto?'Set by the central bank':'Set by you'});}

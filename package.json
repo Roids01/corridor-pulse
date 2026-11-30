@@ -11,6 +11,7 @@
     "build:sim": "node simulator/build.mjs",
     "test": "node --test netlify/lib/*.test.mjs simulator/tests/*.test.cjs",
     "test:sim": "node --test simulator/tests/*.test.cjs",
+    "test:stress": "node simulator/tests/stress.cjs",
     "test:screens": "node --test --test-concurrency=1 simulator/tests/screens.ui.cjs",
     "test:quick": "node --test --test-name-pattern=\"clashing names|Wins on your own terms|same top-level function|before ages and industries|winnable with real tools|today's numbers sets the rate|every town has a form of government|neighbors and the region|Branching stories|Factions react|School Committee: chair|saved economy restores|Councillors and neighbors|Newcomers, eligibility|The Ledger\" simulator/tests/model.test.cjs"
   }

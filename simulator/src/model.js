@@ -294,8 +294,9 @@ function climate(M,P,t){if(P.seas){M.sea=(M.sea||0)+(0.03+0.0012*Math.min(240,t)
 function floodShare(M,z){const prot=(M.wallDone&&z.fr>=0.05?0.25:1)*(z.floodProt||1);return Math.min(0.7,(z.fr||0)*(1+1.2*(M.sea||0))*prot);}
 function coastalFlood(M,sev,manual){let hit=[],homes=0,rep=0;const occ=M.zones.map(()=>0);for(const h of M.hh)occ[h.zone]++;
   M.zones.forEach((z,i)=>{const share=floodShare(M,z)*sev;if(share<0.01)return;let n=0;
-    for(const h of M.hh){if(h.zone!==i||rnd()>share)continue;n++;if(h.renter&&!h.sub)h.flooded=true;const cost=4*(z.rentU||0.3)*h.size;if(!h.renter){h.savings-=cost*0.5;}rep+=cost;}
-    const lost=Math.min(Math.floor(n*0.5),Math.max(0,z.units-occ[i]-1)+Math.floor(n*0.3));if(lost>0){z.units-=lost;z.dmg.push({n:lost,m:6});}
+    let out=0;for(const h of M.hh){if(h.zone!==i||rnd()>share)continue;n++;if(h.renter&&!h.sub){h.flooded=true;out++;}const cost=4*(z.rentU||0.3)*h.size;if(!h.renter){h.savings-=cost*0.5;}rep+=cost;}
+    // homes knocked out: empty ones first, then occupied ones, but never more occupied homes than the renters who are flooded out (owners stay and repair), so a town never holds more households than homes
+    const lost=Math.min(Math.floor(n*0.5),Math.max(0,z.units-occ[i]-1)+Math.min(Math.floor(n*0.3),out));if(lost>0){z.units-=lost;z.dmg.push({n:lost,m:6});}
     if(n){homes+=n;hit.push([n,z.name]);}});
   M.repairSpend=(M.repairSpend||0)*0+rep/6;M.repairLeft=6;
   addSectorShock(M,'sea',['exp','hh'],0.3,2,null);addSectorShock(M,'retail',['exp'],0.8,2);
@@ -435,6 +436,8 @@ function workspace(M,P,t,aws){const Z=M.zones,D=Z.map(()=>0),Dfull=Z.map(()=>0);
   if(conv.length)logEv(M,'An empty office building in '+conv[0]+' is turned into homes','good');}
 // how tall new homes are: high-rises by the subway and downtown, mid-rise on commuter rail, low-rise elsewhere; zoning near transit adds floors
 const TALL={downtown:[14,30],backbay:[10,24],westend:[10,20],charlestown:[5,10],eastboston:[4,9],chelsea:[4,9],southend:[5,10],fenway:[6,14],longwood:[6,12],northend:[4,6],beaconhill:[4,5],missionhill:[4,7],roxbury:[4,7]};
+// multifamily by right: the MBTA Communities law on the town maps, or a city that chose by-right building (City Hall)
+function byRight(M,z,P){return!!(z.byright||P.mbta3a&&isTowns(M)&&z.id!=='boston');}
 function storeys(M,z,P){const r=TALL[z.id]||(z.cat==='rapid'?[6,16]:z.cat==='rail'?[3,6]:z.cat==='adjacent'?[2,4]:[2,3]);let f=r[0]+Math.floor(rnd()*(r[1]-r[0]+1));if(P.mbta3a&&(z.cat==='rapid'||z.cat==='rail'))f+=2;return f;}
 function medianOf(a){const s=a.slice().sort((x,y)=>x-y);return s[Math.floor(s.length/2)]||1;}
 function newFirm(M,p,w){return{zone:-1,id:M.fid++,p:p*(0.97+rnd()*0.06),w:w*(0.97+rnd()*0.06),inv:0,cash:0,debt:0,workers:[],L:0,expD:0,lastSales:0,vac:0,unfilled:0,age:0,rev:0,revAvg:0,out:0,sold:0,unmet:0,wb:0,energyCost:0,story:[]};}
@@ -819,22 +822,35 @@ function housing(M,P,t){regionMonth(M);M.raftMonth=0;if(M.zones)for(const z of M
     for(const z of Z)z.evR=(z.evR||0)*(11/12);(M.filedM=M.filedM||[]).push(nFiled);if(M.filedM.length>12)M.filedM.shift();M.evictedNow=ev;M.evictions=(M.evictions||0)+ev;}
   // ---- builders: homes go up where rents have risen and few are vacant, within what zoning allows ----
   {let done=0,where={},dev=0;const started=[],cpi0=M.cpi0||1;
-    for(let i=0;i<Z.length;i++){const z=Z[i];z.pipe=z.pipe||[];z.blds=z.blds||[];
+    let appealed=0,killed=0,killedAt='';
+    for(let i=0;i<Z.length;i++){const z=Z[i];z.pipe=z.pipe||[];z.blds=z.blds||[];z.permits=z.permits||[];
+      // permitting: zoning room is not a building. A project waits on review first; where it needs a special permit, abutters can appeal,
+      // and the more that's proposed at once, the more pushback. Multifamily allowed by right (the MBTA Communities law, c. 40A § 3A,
+      // or a city's own by-right rezoning) gets site-plan review only: quicker, and much harder to appeal.
+      for(let k=z.permits.length-1;k>=0;k--){const p=z.permits[k];p.m--;if(p.m>0)continue;z.permits.splice(k,1);
+        if(p.ap===1){p.ap=2;if(hu(p.id,91)<0.3){killed++;killedAt=z.name;z.killed=(z.killed||0)+1;continue;}}// an appeal that drags on long enough kills about 3 in 10 projects
+        z.pipe.push({m:BUILD_MONTHS,id:p.id,t0:t,fl:p.fl});}
       // each project is a building with a lasting id, so the map can show it rising and then standing
       for(let k=z.pipe.length-1;k>=0;k--){let b=z.pipe[k];if(typeof b==='number')b=z.pipe[k]={m:b,id:M.bid=(M.bid||0)+1,t0:t-(BUILD_MONTHS-b)};
         b.m--;if(b.m<=0){const u=(b.fl||4)>=12?2:1;z.pipe.splice(k,1);z.units+=u;z.added=(z.added||0)+u;done+=u;where[z.name]=1;z.blds.push({id:b.id,t,fl:b.fl||4});if(z.blds.length>60)z.blds.shift();}}
       dev+=z.pipe.length*120*z.rentU/BUILD_MONTHS;
-      const cap=Math.round(z.n0*((z.cap0||0.04)+(P.mbta3a&&isTowns(M)&&z.id!=='boston'?CAP3A[z.cat]||0:0)+(z.upzone?0.06:0)));const left=cap-(z.added||0)-z.pipe.length;if(left<=0)continue;
+      const cap=Math.round(z.n0*((z.cap0||0.04)+(P.mbta3a&&isTowns(M)&&z.id!=='boston'?CAP3A[z.cat]||0:0)+(z.upzone?0.06:0)));const left=cap-(z.added||0)-z.pipe.length-z.permits.length;if(left<=0)continue;
       const realRent=z.rentU/Math.max(1e-9,z.rent0*M.cpi/cpi0),tight=(z.v0||0.06)-vac(i)/z.units,margin=(realRent-1)*2+tight*3+(z.demand>0?0.05:0);
       if(margin<=0)continue;const mo=(t-1)%12,winter=(mo<=1||mo===11?0.55:1)*(P.rentcap?0.85:1);// fewer starts in the coldest months; and some builders hold back under a rent cap, as in St. Paul in 2021-22// fewer starts in the coldest months
-      if(rnd()<Math.min(0.6,0.03*left*margin*winter)){z.pipe.push({m:BUILD_MONTHS,id:M.bid=(M.bid||0)+1,t0:t,fl:storeys(M,z,P)});started.push(z.name);}}
+      if(rnd()<Math.min(0.6,0.03*left*margin*winter)){const id=M.bid=(M.bid||0)+1,fl=storeys(M,z,P),right=byRight(M,z,P);
+        const busy=clampv((z.pipe.length+z.permits.length)/Math.max(1,z.units)/0.02,0,2);// 2% of the housing stock in the works at once draws a crowd to the hearings
+        let m=right?3+Math.floor(hu(id,92)*4):8+Math.floor(hu(id,93)*10)+Math.round(6*busy),ap=0;
+        if(hu(id,94)<(right?0.03:0.12+0.12*busy)){ap=1;m+=12+Math.floor(hu(id,95)*13);appealed++;z.appeals=(z.appeals||0)+1;}
+        z.permits.push({m,id,t0:t,fl,ap,right:right?1:0});started.push(z.name);}}
     M.devSpend=dev;M.builtAll=(M.builtAll||0)+done;if(P.mbta3a)M.built3a=(M.built3a||0)+done;
-    M.lastBuilt={t,done,started:started.length};
+    M.lastBuilt={t,done,started:started.length,appealed,killed};M.appealsAll=(M.appealsAll||0)+appealed;M.killedAll=(M.killedAll||0)+killed;
+    if(killed&&hu(t,96)<0.5)logEv(M,'An appeal by neighbors ends a housing project in '+killedAt+' after more than a year in court','bad');
     if(done&&rnd()<0.25)logEv(M,'New homes open in '+Object.keys(where).slice(0,3).join(', '),'good');
     else if(started.length&&rnd()<0.12)logEv(M,'Construction starts on new homes in '+[...new Set(started)].slice(0,3).join(', '),'');}
   // ---- flooded-out renters must find somewhere else ----
   for(const h of M.hh){if(!h.flooded||h.gone)continue;h.flooded=false;const z=Z[h.zone];let best=-1,bv=1e9;for(let i=0;i<Z.length;i++){if(i===h.zone||vac(i)<=0||(Z[i].fr||0)>0.1)continue;const r=Z[i].rentU*h.size*(1+0.5*rnd());if(r<bv){bv=r;best=i;}}
-    if(best>=0)move(h,best,'Flooded out of '+z.name+'. Moved to '+Z[best].name,true);}
+    if(best>=0)move(h,best,'Flooded out of '+z.name+'. Moved to '+Z[best].name,true);
+    else{h.gone=1;occ[h.zone]--;z.leaving++;z.movedOut++;z.displacedOut++;z.yrDisplaced++;story(h,t,'Flooded out of '+z.name+', with no empty apartment anywhere nearby. Moved in with family outside the area');}}
   // rents respond to vacancy and to people trying to get in
   const avgR=Z.reduce((a,z)=>a+z.rentU,0)/Z.length;const ch=M.cpiHist,c12=ch.length>12?ch[ch.length-13]:ch[0];
   // rents track actual prices (a blend of the last year's inflation and expectations)
