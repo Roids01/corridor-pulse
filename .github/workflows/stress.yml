@@ -1,0 +1,48 @@
+# Nightly simulator stress sweep: every policy scenario in simulator/tests/stress.cjs (the 4 core ones plus the
+# risky combinations), 5 seeds each, 20 simulated years, one scenario per job so they run side by side.
+# A job fails on an impossible state (negative vacancy, NaN, everyone gone) and prints the scenario, seed and month
+# that reproduce it: `ONLY=<scenario> SEEDS=<seed> npm run test:stress`. Warnings (frozen building, vacancy stuck at
+# 0% or 100% for two years) show in the job summary without failing it. Runs nothing on Netlify: no deploy credits.
+name: stress
+on:
+  schedule:
+    - cron: "41 8 * * *"
+  workflow_dispatch:
+concurrency:
+  group: stress
+  cancel-in-progress: true
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario:
+          - baseline
+          - rent_cap_no_zoning
+          - max_transit_high_tax
+          - climate_shock
+          - rent_cap_and_zoning
+          - rent_cap_counsel_vouchers
+          - climate_with_seawall
+          - climate_rent_cap
+          - remote_work_convert
+          - remote_work_override
+          - transit_all_in
+          - high_tax_ubi
+          - austerity
+          - mid_run_whiplash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Stress ${{ matrix.scenario }}
+        run: |
+          set -o pipefail
+          ONLY=${{ matrix.scenario }} node simulator/tests/stress.cjs 2>&1 | tee stress.log
+      - name: Summary
+        if: always()
+        run: |
+          { echo "### ${{ matrix.scenario }}"; echo '```'; tail -n 30 stress.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

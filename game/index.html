@@ -1548,8 +1548,9 @@ function climate(M,P,t){if(P.seas){M.sea=(M.sea||0)+(0.03+0.0012*Math.min(240,t)
 function floodShare(M,z){const prot=(M.wallDone&&z.fr>=0.05?0.25:1)*(z.floodProt||1);return Math.min(0.7,(z.fr||0)*(1+1.2*(M.sea||0))*prot);}
 function coastalFlood(M,sev,manual){let hit=[],homes=0,rep=0;const occ=M.zones.map(()=>0);for(const h of M.hh)occ[h.zone]++;
   M.zones.forEach((z,i)=>{const share=floodShare(M,z)*sev;if(share<0.01)return;let n=0;
-    for(const h of M.hh){if(h.zone!==i||rnd()>share)continue;n++;if(h.renter&&!h.sub)h.flooded=true;const cost=4*(z.rentU||0.3)*h.size;if(!h.renter){h.savings-=cost*0.5;}rep+=cost;}
-    const lost=Math.min(Math.floor(n*0.5),Math.max(0,z.units-occ[i]-1)+Math.floor(n*0.3));if(lost>0){z.units-=lost;z.dmg.push({n:lost,m:6});}
+    let out=0;for(const h of M.hh){if(h.zone!==i||rnd()>share)continue;n++;if(h.renter&&!h.sub){h.flooded=true;out++;}const cost=4*(z.rentU||0.3)*h.size;if(!h.renter){h.savings-=cost*0.5;}rep+=cost;}
+    // homes knocked out: empty ones first, then occupied ones, but never more occupied homes than the renters who are flooded out (owners stay and repair), so a town never holds more households than homes
+    const lost=Math.min(Math.floor(n*0.5),Math.max(0,z.units-occ[i]-1)+Math.min(Math.floor(n*0.3),out));if(lost>0){z.units-=lost;z.dmg.push({n:lost,m:6});}
     if(n){homes+=n;hit.push([n,z.name]);}});
   M.repairSpend=(M.repairSpend||0)*0+rep/6;M.repairLeft=6;
   addSectorShock(M,'sea',['exp','hh'],0.3,2,null);addSectorShock(M,'retail',['exp'],0.8,2);
@@ -2088,7 +2089,8 @@ function housing(M,P,t){regionMonth(M);M.raftMonth=0;if(M.zones)for(const z of M
     else if(started.length&&rnd()<0.12)logEv(M,'Construction starts on new homes in '+[...new Set(started)].slice(0,3).join(', '),'');}
   // ---- flooded-out renters must find somewhere else ----
   for(const h of M.hh){if(!h.flooded||h.gone)continue;h.flooded=false;const z=Z[h.zone];let best=-1,bv=1e9;for(let i=0;i<Z.length;i++){if(i===h.zone||vac(i)<=0||(Z[i].fr||0)>0.1)continue;const r=Z[i].rentU*h.size*(1+0.5*rnd());if(r<bv){bv=r;best=i;}}
-    if(best>=0)move(h,best,'Flooded out of '+z.name+'. Moved to '+Z[best].name,true);}
+    if(best>=0)move(h,best,'Flooded out of '+z.name+'. Moved to '+Z[best].name,true);
+    else{h.gone=1;occ[h.zone]--;z.leaving++;z.movedOut++;z.displacedOut++;z.yrDisplaced++;story(h,t,'Flooded out of '+z.name+', with no empty apartment anywhere nearby. Moved in with family outside the area');}}
   // rents respond to vacancy and to people trying to get in
   const avgR=Z.reduce((a,z)=>a+z.rentU,0)/Z.length;const ch=M.cpiHist,c12=ch.length>12?ch[ch.length-13]:ch[0];
   // rents track actual prices (a blend of the last year's inflation and expectations)

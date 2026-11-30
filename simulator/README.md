@@ -232,7 +232,7 @@ simulator/
       live-snapshot.js   today's numbers for "Start from today's numbers" (tools/snapshot.mjs)
       history.js         2019–2024 real data and events
       colleges.js        49 universities, colleges and community colleges (approximate enrollment); where labs cluster
-  tests/                 node --test: stability, people, determinism, saves, shocks, history
+  tests/                 node --test: stability, people, determinism, saves, shocks, history; stress.cjs: 20-year policy stress runs
   tools/                 Python scripts that regenerate data/greater-boston.js
 ```
 
@@ -243,6 +243,8 @@ The source files are plain scripts that share one scope; `build.mjs` concatenate
 ```sh
 npm test            # collector + simulator tests (about a minute)
 npm run build:sim   # rebuild simulator/index.html
+npm run test:stress # 20-year runs of 4 policy scenarios x 5 seeds; fails on impossible states (about 7 minutes)
+SWEEP=1 npm run test:stress   # plus 10 risky policy combinations (the nightly sweep)
 node simulator/build.mjs --standalone   # also writes dist/standalone.html (no street map; e.g. for a claude.ai artifact)
 ```
 
