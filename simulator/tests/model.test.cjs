@@ -129,10 +129,9 @@ test("evictions, the rent cap and childcare behave sensibly", () => {
   assert.ok(counsel.ev < plain.ev, `eviction protections mean fewer evictions (${counsel.ev} vs ${plain.ev})`);
   // what tenants pay against the going rate where they live
   const paid = (M) => { const r = M.hh.filter((h) => h.renter && !h.sub); return mean(r.map((h) => h.rentL / M.zones[h.zone].rentU)); };
-  // the gap depends on how fast going rents rise in those three years, so average three economies rather than lean on one
-  const gap = mean([41, 42, 43].map((seed) => { const b = seed === 41 ? base : run("corridor", { seed, months: 48 });
-    const g = (P) => { const M = S.cloneModel(b), pol = Object.assign({}, S.DEFAULTS, P); for (let t = 0; t < 36; t++) S.step(M, pol); return paid(M); };
-    return g({}) - g({ rentcap: true }); }));
+  // the cap only bites when going rents outrun prices, so test it in a year when investors bid rents up
+  const pushed = (P) => { const M = S.cloneModel(base), pol = Object.assign({}, S.DEFAULTS, P); S.applyShock(M, "rentpush"); for (let t = 0; t < 24; t++) S.step(M, pol); return paid(M); };
+  const gap = pushed({}) - pushed({ rentcap: true });
   assert.ok(gap > 0.002, `sitting tenants pay less than the going rate under the cap (gap ${gap.toFixed(4)})`);
   assert.ok(care.cut < plain.cut, `subsidised childcare means fewer parents cut back (${care.cut} vs ${plain.cut})`);
   assert.ok(base.hh.every((h) => !h.pt || h.kids.some((a) => a < 5)), "only parents of small children work part-time");
@@ -701,7 +700,10 @@ test("help for low-income families: a bigger earned income credit, SNAP outreach
   const go = (P, n = 8) => { const M = S.cloneModel(base), pol = Object.assign({}, S.DEFAULTS, P); for (let t = 0; t < n; t++) S.step(M, pol); return M; };
   const low = (M) => mean(M.hh.filter((h) => h.emp !== null && h.kids.length && h.wage * M.money * 12 < 40000).map((h) => h.gross));
   const plain = go({}), eitc = go({ eitc: true }), snap = go({ snap: true }), vch = go({ vouchers: true });
-  assert.ok(low(eitc) > low(plain), "the bigger credit raises low-paid parents' income");
+  // compare the same families: who counts as low-paid shifts a little between the two runs, which can move a group average either way
+  const lowIds = (M) => new Map(M.hh.filter((h) => h.emp !== null && h.kids.length && h.wage * M.money * 12 < 40000).map((h) => [h.uid, h.gross]));
+  const before = lowIds(plain), both = [...lowIds(eitc)].filter(([u]) => before.has(u));
+  assert.ok(both.length > 50 && mean(both.map(([, g]) => g)) > mean(both.map(([u]) => before.get(u))), "the bigger credit raises low-paid parents' income");
   // measured on low-paid parents, where SNAP lands: the whole-population mean moves by well under 1%, inside run-to-run noise
   assert.ok(low(snap) > low(plain), "food aid reaches eligible households");
   assert.ok(vch.hh.some((h) => h.vch) && vch.hh.filter((h) => h.vch).every((h) => h.sub), "vouchers go out and cap rent at 30% of income");
@@ -820,4 +822,31 @@ test("Permitting: homes allowed by right wait less and are rarely appealed", () 
   assert.ok(wait(seen.right) < 8, `by-right review ${wait(seen.right).toFixed(1)} months`);
   assert.ok(wait(seen.special) > wait(seen.right) + 4, `special permits ${wait(seen.special).toFixed(1)} months vs ${wait(seen.right).toFixed(1)}`);
   assert.ok(apR < apS, `appeal rate by right ${apR.toFixed(2)} vs special ${apS.toFixed(2)}`);
+});
+
+test("Floods never leave a town with more households than homes, even two in one month", () => {
+  const P = Object.assign({}, S.DEFAULTS, { seas: true });
+  const M = S.newModel(Object.assign({ seed: 7 }, PLACES.gb()));
+  for (let t = 0; t < 24; t++) S.step(M, P);
+  M.sea = 3; // three feet of sea-level rise: Winthrop, East Boston and Revere flood hard
+  for (let t = 0; t < 12; t++) {
+    if (t % 3 === 0) { S.applyShock(M, "flood"); S.applyShock(M, "flood"); }
+    S.step(M, P);
+    for (const z of M.zones) assert.ok(z.vacancy === undefined || z.vacancy >= 0, `${z.id} vacancy ${z.vacancy} in month ${t}`);
+  }
+  const occ = {};for (const h of M.hh) if (!h.gone) occ[h.zone] = (occ[h.zone] || 0) + 1;
+  M.zones.forEach((z, i) => assert.ok((occ[i] || 0) <= z.units, `${z.id}: ${occ[i]} households in ${z.units} homes`));
+});
+
+test("By-right permitting follows the MBTA Communities law: only MBTA communities, and saved games keep the appeal counts", () => {
+  const M = S.newModel(Object.assign({ seed: 3 }, PLACES.ma()));
+  const P = Object.assign({}, S.DEFAULTS, { mbta3a: true });
+  for (let t = 0; t < 30; t++) S.step(M, P);
+  const ids = new Set();let inside = 0, outside = 0;
+  for (const z of M.zones) for (const p of z.permits || []) { if (ids.has(p.id)) continue; ids.add(p.id);
+    if (z.cat === "outside") { outside++; assert.equal(p.right, 0, `${z.id} is not an MBTA community but got by-right review`); } else if (z.id !== "boston") inside++; }
+  assert.ok(inside + outside > 0, "some projects in permitting");
+  M.appealsAll = 5;M.killedAll = 2;
+  const C = S.deserialize(S.serialize(M));
+  assert.equal(C.appealsAll, 5);assert.equal(C.killedAll, 2);assert.equal(C.salt, M.salt);
 });

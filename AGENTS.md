@@ -33,7 +33,7 @@ There is no `src/engine/`, no `constants.js`, no `npm run dev`. If a task names 
 | Changed | Run |
 |---|---|
 | Anything in `simulator/src/` | `npm run test:quick` while working, then `npm run test:sim` (a few minutes) and `npm run build:sim` |
-| The engine (`model.js`) or balance | also `npm run test:stress` (about 7 minutes). For bigger changes, `SWEEP=1 npm run test:stress` |
+| The engine (`model.js`) or balance | also `npm run test:stress` (about 9 minutes). For bigger changes, `SWEEP=1 npm run test:stress` |
 | Screens, layout, the map | `npm run test:screens` (Playwright, phone 390px and desktop sizes) |
 | Corridor Pulse pages or collectors | `npm test`, then `node tools/smoke.mjs` |
 
