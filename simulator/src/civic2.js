@@ -46,12 +46,12 @@ function pipelineHTML(M,H){const L=(H.later||[]).filter(x=>x.t>M.t&&x.id==='unit
 // the outside players: the rating agency each summer, the state's free-cash certification each fall
 function outsideMonth(M,H,t){if(!H||H.over||H.school)return;const mo=(t-1)%12,tot=Object.values(H.spend||{}).reduce((a,b)=>a+b,0)||1;
   if(mo===6){H.resJuly=H.reserves;}
-  if(mo===6&&M.t-H.t0>=10){const r=H.reserves/tot,prev=H.bondR==null?r:H.bondR;H.bondN=H.bondN||0;let msg,kind='info';
+  if(mo===6&&M.t-H.t0>=10){const r=(H.reserves+(H.fcPend||0))/tot,prev=H.bondR==null?r:H.bondR;H.bondN=H.bondN||0;let msg,kind='info';
     if(r<0.025&&r<prev){H.bondN--;msg='downgraded the city’s bonds one notch: reserves are thin and still falling. Borrowing just got more expensive.';kind='bad';H.spend.fixed*=1.003;}
     else if(r>0.07&&r>prev&&H.bondN<2){H.bondN++;msg='upgraded the city’s bonds one notch, citing healthy reserves. Borrowing gets cheaper.';kind='good';H.spend.fixed*=0.998;}
     else msg=r<0.04?'kept the city’s rating but lowered its outlook to negative.':'affirmed the city’s rating with a stable outlook.';
     H.bondR=r;hallNote(H,t,'A bond rating agency '+msg,kind);if(typeof paper==='function')paper(H,t,'Rating agency '+(kind==='bad'?'downgrades':kind==='good'?'upgrades':'reviews')+' '+(H.name||'city')+' bonds',msg.replace(/^./,c=>c.toUpperCase()));}
-  if(mo===9&&H.resJuly!=null){const fc=Math.max(0,H.reserves-H.resJuly+tot*0.012);hallNote(H,t,'The state’s Division of Local Services certified '+fmtM(fc)+' in free cash from last year: money left over that the council can now spend.',fc>0?'good':'warn');}}
+  if(mo===9&&H.fcPend!=null){const fc=H.fcPend;H.fcPend=null;H.reserves+=fc;hallNote(H,t,'The state’s Division of Local Services certified '+fmtM(fc)+' in free cash from last year: money left over that now goes into reserves, where the council can spend it.',fc>0?'good':'warn');}}
 if(typeof hallMonth==='function'){const _hmC=hallMonth;hallMonth=function(M,P,t){_hmC(M,P,t);if(M.hall&&!M.school&&!M.hall.ai){hallDigest(M,M.hall,t);outsideMonth(M,M.hall,t);}};}
 const SIMPLIFIES='<details class="src-page"><summary>What this game simplifies</summary><ul class="hall-own"><li>The real job is dozens of small decisions a day. The game shows you about one a month and lists the rest under “Handled this month.”</li><li>Projects take years of permits, bids and construction. Here they take months to a couple of years.</li><li>A city manager is judged mostly by the council, the bond rating and the state’s auditors. Resident approval stands in for much of that.</li><li>Union contracts, civil service rules, lawsuits and the state’s oversight shape far more than the game shows.</li><li>The people are invented and their reactions are tuned for the game, not predicted from real ones.</li></ul></details>';
 if(typeof document!=='undefined')document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-dg]');if(!b||typeof A==='undefined'||!A.M||!A.M.hall)return;dgAnswer(A.M,A.M.hall,b.dataset.dg==='a');if(typeof renderHall==='function')renderHall();});
@@ -65,7 +65,11 @@ function wcHTML(M,H){const w=H.wc;if(!w||w.t<M.t-1)return'';const R=typeof hallR
   const ap=Math.round(w.dap*10)/10,parts=['<span><b>Approval</b> '+Math.round(w.ap)+'%'+(Math.abs(ap)>=0.5?' <em class="'+(ap<0?'dn':'up')+'">'+sg(ap,v=>v.toFixed(1))+'</em>':' <em>steady</em>')+(w.why.length&&Math.abs(ap)>=0.5?' <i>'+w.why.map(([k,d])=>WC_LBL[k]+' '+(d>0?'+':'−')+Math.abs(d).toFixed(1)).join(', ')+'</i>':'')+'</span>'];
   if(Math.abs(w.dres)>=0.05)parts.push('<span><b>Reserves</b> '+fmtM(w.res)+' <em class="'+(w.dres<0?'dn':'up')+'">'+sg(w.dres,v=>fmtM(v))+'</em></span>');
   if(R.boss!=='voters'&&w.don)parts.push('<span><b>Votes you can count on</b> '+w.on+' <em class="'+(w.don<0?'dn':'up')+'">'+sg(w.don,v=>String(v))+'</em></span>');
-  return'<div class="wc" aria-label="Since last month"><span class="wc-h">Since last month</span>'+parts.join('')+'</div>';}
+  return'<div class="wc" aria-label="Since last month"><span class="wc-h">Since last month</span>'+parts.join('')+'</div>'+wcSeason(H);}
+// a slow slide (or climb) hides behind small monthly changes: when approval has moved 5 points or more over three months, say what drove it
+function wcSeason(H){const mh=H.mh||[];if(mh.length<4)return'';const b=mh[mh.length-1],a=mh[mh.length-4];if(!a.mp||!b.mp||!isFinite(a.ap)||!isFinite(b.ap))return'';const d=b.ap-a.ap;if(Math.abs(d)<5)return'';
+  const why=Object.keys(WC_LBL).map(k=>[k,((b.mp[k]||0)-(a.mp[k]||0))*100]).filter(x=>Math.abs(x[1])>=0.5&&Math.sign(x[1])===Math.sign(d)).sort((x,y)=>Math.abs(y[1])-Math.abs(x[1])).slice(0,3);
+  return'<div class="wc wc-season" aria-label="Over the last three months"><span class="wc-h">Last three months</span><span><b>Approval</b> '+Math.round(a.ap)+'% → '+Math.round(b.ap)+'% <em class="'+(d<0?'dn':'up')+'">'+(d<0?'▼ ':'▲ ')+Math.abs(d).toFixed(1)+'</em>'+(why.length?' <i>'+(d<0?'Biggest drags: ':'Biggest lifts: ')+why.map(([k,v])=>WC_LBL[k]+' '+(v>0?'+':'−')+Math.abs(v).toFixed(1)).join(', ')+'</i>':'')+'</span><span class="wc-more">The charts below explain each month.</span></div>';}
 // ---- each January: last year's births and deaths, at the city's real scale ----
 function bdYear(M,H,t){if((t-1)%12!==0||M.births==null)return;const ppl=x=>((x.size0||1)>1.2?2:1)+(x.kids||[]).length;
   const all=M.hh.length||1,real=H.realHH||M.hh.filter(x=>x.zone===H.z).length;// per household: the region's rate times the city's real households

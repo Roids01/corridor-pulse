@@ -278,6 +278,11 @@ function laterMonth(M,H,t){const z=M.zones[H.z];for(const L of H.later){if(L.don
   if(L.id==='units'){const u=Math.max(1,Math.round(L.n/H.scale));z.units+=u;z.added=(z.added||0)+u;if(L.aff)H.builtAff+=L.aff;hallNote(H,t,(L.n>=400?'The new buildings opened: ':'The waterfront building opened: ')+L.n+' apartments'+(L.aff?', '+L.aff+' of them affordable':'')+'.','good');}
   if(L.id==='fuel'){const yes=hallRnd(H)<L.p;if(yes){H.env-=6;fxBuzz(H,-0.04);}hallNote(H,t,'The state '+(yes?'approved':'denied')+' the fuel-storage permit on Chelsea Creek.',yes?'warn':'good');}
   if(L.id==='mitig'){const yes=hallRnd(H)<0.55;if(yes){H.detour=Math.max(0,(H.detour||0)-8);H.grant=(H.grant||0)+S$(H,0.5);}hallNote(H,t,'MassDOT '+(yes?'agreed to pay for police details and signal changes on the detours.':'said no to mitigation money.'),yes?'good':'warn');}
+  // a savings tool that needed the unions: the more they trust City Hall, the likelier a deal; if they say no, it can come back in a later budget
+  if(L.id==='bargain'){const e=typeof EFFS!=='undefined'&&EFFS.find(x=>x.id===L.e);if(e){const u=(H.orgs||[]).find(x=>x.id==='unions'),rel=u?u.rel:0.5,yes=hallRnd(H)<clampv(0.2+0.75*rel,0.1,0.9);
+    if(yes){if(e.fixed)H.spend.fixed*=1+e.fixed;if(e.need)for(const k in e.need)H.need[k]*=1+e.need[k];(H.effT=H.effT||{})[e.id]=t;hallNote(H,t,'The unions signed: '+e.name.replace(/^./,c=>c.toLowerCase())+'. The savings start now.','good');}
+    else{H.effUsed=(H.effUsed||[]).filter(x=>x!==e.id);hallNote(H,t,'Talks broke down: the unions said no to '+e.name.replace(/^./,c=>c.toLowerCase())+'. You can try again in a later budget, ideally with more of their trust.','warn');}}}
+  if(L.id==='q'){H.q[L.k]=(H.q[L.k]||0)+L.v;if(L.txt)hallNote(H,t,L.txt,L.v>=0?'good':'warn');}// a promise that pays off once the work is actually done
   if(L.id==='busback'){z.busBoost=1;M.transit.forceTT=true;hallNote(H,t,'The MBTA restored bus frequency through '+H.name+'.','good');}
   if(L.id==='cares'){H.reserves+=S$(H,2.0);hallNote(H,t,'Federal relief money arrived: '+fmtM(S$(H,2.0))+' for the city.','good');}
   if(L.id==='era'){z.evictHelp=Math.max(0.5,(z.evictHelp||1)*0.7);hallNote(H,t,'Federal emergency rental assistance reached Chelsea, months after the city asked; caseworkers started clearing the backlog.','good');}

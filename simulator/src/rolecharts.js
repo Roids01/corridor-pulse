@@ -22,17 +22,17 @@ function roleTrack(M,t){const r=rcRole(M);if(!r)return;const X=r.X;if(X.over&&X.
 
 const rcPct=v=>Math.round(v)+'%',rcPct1=v=>v.toFixed(1)+'%',rcMoney=v=>typeof fmtM==='function'?fmtM(v):'$'+v.toFixed(1)+'M',rcRent=v=>'$'+Math.round(v).toLocaleString('en-US'),rcNum=v=>Math.round(v).toLocaleString('en-US');
 const RC_SPECS={
-  city:[{jump:4,k:'ap',t:'Residents who approve',fmt:rcPct,good:1,ref:50,refL:'half'},
-    {jump:0.08,pct:1,k:'res',t:'Reserves',fmt:rcMoney,good:1},
+  city:[{jump:4,span:20,k:'ap',t:'Residents who approve',fmt:rcPct,good:1,ref:50,refL:'half'},
+    {jump:0.08,pct:1,span:0.2,k:'res',t:'Reserves',fmt:rcMoney,good:1},
     {jump:0.03,pct:1,k:'levy',t:'Property tax levy',fmt:rcMoney,cmp:'lim',cmpL:'the Prop 2½ limit'},
-    {jump:2,k:'q',t:'City services (average of five)',fmt:v=>Math.round(v)+' / 100',good:1},
+    {jump:2,span:10,k:'q',t:'City services (average of five)',fmt:v=>Math.round(v)+' / 100',good:1},
     {jump:0.04,pct:1,k:'rent',t:'Typical rent in your city',fmt:rcRent,good:-1,cmp:'rentR',cmpL:'the region'},
-    {jump:0.8,k:'un',t:'Unemployment in your city',fmt:rcPct1,good:-1,cmp:'unR',cmpL:'the region'},
+    {jump:0.8,span:4,k:'un',t:'Unemployment in your city',fmt:rcPct1,good:-1,cmp:'unR',cmpL:'the region'},
     {jump:0.02,pct:1,k:'n',t:'Households in your city',fmt:rcNum},
-    {jump:8,k:'ot',t:'311 requests closed on time',fmt:rcPct,good:1,ref:78,refL:'Boston, 2024'}],
+    {jump:8,span:20,k:'ot',t:'311 requests closed on time',fmt:rcPct,good:1,ref:78,refL:'Boston, 2024'}],
   school:[{jump:4,k:'ap',t:'Families who approve',fmt:rcPct,good:1,ref:50,refL:'half'},{jump:1.5,k:'ach',t:'Students meeting expectations',fmt:rcPct,good:1},{jump:1.5,k:'absent',t:'Chronically absent',fmt:rcPct,good:-1},{jump:3,k:'onTime',t:'Buses on time',fmt:rcPct,good:1},{jump:1.5,k:'turn',t:'Teacher turnover',fmt:rcPct,good:-1}],
-  gov:[{jump:4,k:'ap',t:'Voters who approve',fmt:rcPct,good:1,ref:50,refL:'half'},{jump:0.1,pct:1,k:'rainy',t:'Rainy-day fund',fmt:v=>typeof fmtB==='function'?fmtB(v):rcMoney(v),good:1},{jump:0.6,k:'un',t:'Unemployment, statewide',fmt:rcPct1,good:-1},{jump:0.03,pct:1,k:'rent',t:'Typical rent',fmt:rcRent,good:-1},{jump:0.4,k:'unin',t:'Uninsured',fmt:rcPct1,good:-1}],
-  rep:[{jump:4,k:'ap',t:'Approval in your district',fmt:rcPct,good:1,ref:50,refL:'half'},{jump:6,k:'trust',t:'Leadership’s trust in you',fmt:rcPct,good:1},{jump:0.8,k:'un',t:'Unemployment in your district',fmt:rcPct1,good:-1,cmp:'unR',cmpL:'the state'},{jump:0.04,pct:1,k:'rent',t:'Typical rent in your district',fmt:rcRent,good:-1,cmp:'rentR',cmpL:'the state'}]};
+  gov:[{jump:4,k:'ap',t:'Voters who approve',fmt:rcPct,good:1,ref:50,refL:'half'},{jump:0.1,pct:1,k:'rainy',t:'Rainy-day fund',fmt:v=>typeof fmtB==='function'?fmtB(v):rcMoney(v),good:1},{jump:0.6,span:4,k:'un',t:'Unemployment, statewide',fmt:rcPct1,good:-1},{jump:0.03,pct:1,k:'rent',t:'Typical rent',fmt:rcRent,good:-1},{jump:0.4,span:4,k:'unin',t:'Uninsured',fmt:rcPct1,good:-1}],
+  rep:[{jump:4,k:'ap',t:'Approval in your district',fmt:rcPct,good:1,ref:50,refL:'half'},{jump:6,k:'trust',t:'Leadership’s trust in you',fmt:rcPct,good:1},{jump:0.8,span:4,k:'un',t:'Unemployment in your district',fmt:rcPct1,good:-1,cmp:'unR',cmpL:'the state'},{jump:0.04,pct:1,k:'rent',t:'Typical rent in your district',fmt:rcRent,good:-1,cmp:'rentR',cmpL:'the state'}]};
 const RC_TITLE={city:'Your city, month by month',school:'Your schools, month by month',gov:'Your state, month by month',rep:'Your district, month by month'};
 let RC_HOVER=null,RC_SEL=null;// what the pointer is over; what was last tapped (the explanation follows either)
 const RC_MOOD={tax:'Tax bills',schools:'Schools',safety:'Police and fire',roads:'Streets, parking, traffic and 311',housing:'Rent and housing',jobs:'Jobs',env:'Air, parks and flooding'};
@@ -47,7 +47,11 @@ function rcJumps(s,pts){const n=pts.length,out=[];if(!s.jump)return out;const d=
 function rcFocus(s,n){const f=RC_HOVER&&RC_HOVER.k===s.k?RC_HOVER:RC_SEL&&RC_SEL.k===s.k?RC_SEL:null;return f?Math.max(0,Math.min(n-1,f.i)):null;}
 function rcChart(M,r,s,mh){const pts=rcPts(mh,s);if(pts.length<2)return'';
   const W=300,Hh=96,pl=4,pr=4,pt=8,pb=14,vals=pts.map(e=>e[s.k]).concat(s.cmp?pts.map(e=>e[s.cmp]).filter(isFinite):[]).concat(s.ref!==undefined?[s.ref]:[]);
-  let lo=Math.min(...vals),hi=Math.max(...vals);if(hi-lo<1e-9){hi+=1;lo-=1;}const padv=(hi-lo)*0.12;lo-=padv;hi+=padv;
+  let lo=Math.min(...vals),hi=Math.max(...vals);
+  // a floor on the visible range, so a tiny change can't fill the whole chart: ±5% for money and counts, s.span points otherwise
+  {const mid=(lo+hi)/2,minSpan=s.pct?Math.max(Math.abs(mid)*(s.span||0.1),1e-6):(s.span||10);if(hi-lo<minSpan){lo=mid-minSpan/2;hi=mid+minSpan/2;}
+   if(s.floor0!==false&&lo<0&&Math.min(...vals)>=0){hi-=lo;lo=0;}}
+  const padv=(hi-lo)*0.12;lo-=padv;hi+=padv;
   const n=pts.length,x=i=>pl+(W-pl-pr)*i/(n-1),y=v=>pt+(Hh-pt-pb)*(1-(v-lo)/(hi-lo));
   const line=k=>pts.map((e,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(e[k]).toFixed(1)).join('');
   const foc=rcFocus(s,n),hi_=foc===null?n-1:foc,cur=pts[hi_],first=pts[0][s.k];

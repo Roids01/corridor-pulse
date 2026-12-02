@@ -29,6 +29,7 @@ function ldWho(C,h){return resName(h.uid)+', '+(typeof descOf==='function'?descO
 const LD_QUOTES=[[/^Evicted/,['“We had a few weeks to find somewhere. There was nothing in {place} we could afford.”','“The kids are sleeping at my sister’s. We’ll figure out the rest.”']],
   [/payment plan/,['“The judge gave us a plan. We’ll make it, if nothing else goes wrong.”','“We pay a little extra every month now. One bad month and we’re back in court.”']],
   [/^Laid off|lost .*job/i,['“They let a bunch of us go on a Friday. I’ve been looking every day since.”','“Twelve years there. Now I’m filling out applications on my phone at night.”','“I didn’t see it coming. Nobody did.”','“They said it was the economy. The rent doesn’t care why.”','“I’ve got maybe two months of savings. Then I don’t know.”','“I keep telling the kids it’s temporary.”']],
+  [/without work/i,['“Six months of applications. You start to wonder what they see when they read your name.”','“The unemployment runs out soon. I try not to count the weeks.”','“I take whatever shifts I can find. It isn’t the same as a job.”']],
   [/^The cash job/,['“No notice, no last check. That’s how cash work goes.”','“The boss just stopped calling.”']],
   [/didn’t pay for/,['“Three weeks of work and he never paid. Who do you even call?”','“He said next Friday. That was a month ago.”']],
   [/^Hired by|^Started work/,['“It’s steady work, finally. We can breathe a little.”','“The pay isn’t great, but it’s every week.”','“First interview in months, and they called back the same day.”','“It’s a long trip there, but it’s a job.”','“I start Monday. I already bought the work shoes.”','“My cousin vouched for me. That’s how most jobs happen here.”','“It’s fewer hours than I wanted, but it’s a start.”','“We paid the light bill the day the first check cleared.”','“Night shift. Somebody has to do it, and now it’s me.”','“They train you. That was the part that sold me.”']],
@@ -40,9 +41,11 @@ const LD_QUOTES=[[/^Evicted/,['“We had a few weeks to find somewhere. There wa
 function ldQuote(C,txt,k){const q=LD_QUOTES.find(x=>x[0].test(txt));if(!q)return null;const a=q[1],recent=C.X&&C.X.ldQ||[],i0=Math.floor(ldH(k||0,txt.length)*a.length);
   for(let j=0;j<a.length;j++){const x=a[(i0+j)%a.length].replace('{place}',C.place);if(!recent.includes(ldQN(x)))return x;}return null;}
 const ldQN=q=>q.replace(/[.,!?]”$/,'”');
+// a followed neighbor's description, kept true to their life now: a commuter who loses the job isn't a commuter any more
+function ldDesc(r,h){const k=typeof RES_KINDS!=='undefined'&&RES_KINDS.find(x=>x[0]===r.kind);if(!k||!h||h.emp===undefined||k[2](h))return r.desc;return typeof descOf==='function'?descOf(h):r.desc;}
 // this month's human angle: a followed neighbor's diary first, then anyone in the place whose life just changed
 function ldVoices(M,C,t,n){const out=[],used=new Set();
-  for(const r of C.res){const d=(r.diary||[]).find(e=>e.t===t);if(!d)continue;const q=ldQuote(C,d.txt,r.uid);if(!q||out.some(o=>o.q===q))continue;if(!q)continue;const h=M.hh.find(x=>x.uid===r.uid)||{uid:r.uid};used.add(r.uid);out.push({uid:r.uid,who:r.name+', '+r.desc+' from '+r.nb,q,txt:d.txt,why:d.why,kind:d.kind});if(out.length>=n)return out;}
+  for(const r of C.res){const d=(r.diary||[]).find(e=>e.t===t);if(!d)continue;const q=ldQuote(C,d.txt,r.uid);if(!q||out.some(o=>o.q===q))continue;if(!q)continue;const h=M.hh.find(x=>x.uid===r.uid)||{uid:r.uid};used.add(r.uid);out.push({uid:r.uid,who:r.name+', '+ldDesc(r,h)+' from '+r.nb,q,txt:d.txt,why:d.why,kind:d.kind});if(out.length>=n)return out;}
   const cand=[];for(const h of C.pool){const s=h.story;if(!s||!s.length)continue;const e=s[s.length-1];if(e.t!==t||used.has(h.uid))continue;const q=ldQuote(C,e.txt,h.uid);if(q)cand.push({h,e,q});}
   cand.sort((a,b)=>ldH(a.h.uid,t)-ldH(b.h.uid,t));for(const c of cand){if(out.length>=n)break;if(out.some(o=>o.q===c.q))continue;out.push({uid:c.h.uid,who:ldWho(C,c.h),q:c.q,txt:c.e.txt,kind:/Hired|own again|311|baby/.test(c.e.txt)?'good':'bad'});}
   return out;}
@@ -156,7 +159,9 @@ function ldLead(M,C,X,t,num,voices){const pr=X.press&&X.press.t===t-1&&X.press.s
   if(hv)body.push(sq(hv.q)+' said '+hv.who+'.'+(hv.why?' '+ldThird(C,hv.why):''));
   if(pr)body.push(pr.choice===0?'Asked about it, '+C.who+' said: “'+pr.quote+'”':pr.choice===1?ldCap(C.who)+' declined to comment.':ldCap(C.who)+'’s office called it “'+pr.quote+'.”'+(pr.checked?' The Ledger checked: '+pr.check:''));
   // a household's voice from elsewhere in town, introduced as what it is: another story
-  if(!hv&&voices[0]){const nm=voices[0].who.split(',')[0];if(nm&&((fact||'').indexOf(nm)>=0||p.head.indexOf(nm)===0)){hv=voices[0];body.push(sq(hv.q)+' said '+hv.who+'.');}}
+  // a headline about one of the people we follow: their quote must be about the same thing as the headline, not whatever else happened to them
+  if(!hv&&voices[0]){const nm=voices[0].who.split(',')[0];if(nm&&((fact||'').indexOf(nm)>=0||p.head.indexOf(nm)===0)){const src=String(fact||p.head).replace(/^[^:]{3,80}: /,''),q=ldQuote(C,src,voices[0].uid);
+    if(q){hv=Object.assign({},voices[0],{q});body.push(sq(hv.q)+' said '+hv.who+'.');}}}
   const v2=hv?voices[1]:voices[0];if(v2)body.push(hv?'Elsewhere in '+C.place+', '+v2.who.split(',')[0]+' put it this way: '+v2.q:'Elsewhere in '+C.place+', '+v2.who+', had news of a different kind: '+v2.q);
   if(num.n>=30){const U=X.ldU=(X.ldU||[]).concat([num.u]).slice(-6),ua=U.reduce((a,b)=>a+b,0)/U.length,us=ua<0.01?'under 1%':(ua*100).toFixed(1)+'%';
     body.push((C.role==='gov'?'Unemployment in Massachusetts is ':C.role==='rep'?'Unemployment in the district is ':'Unemployment in '+C.place+' is ')+us+', and a typical apartment rents for about '+ldD(num.rent)+' a month.');}

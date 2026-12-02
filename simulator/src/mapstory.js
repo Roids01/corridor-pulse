@@ -141,24 +141,59 @@ function msMarker(ctx,e,now,age,flash){const col=TOK[MS_COL[e.k]||'--mark']||'#c
     ctx.fillStyle=col;ctx.strokeStyle=TOK['--surface'];ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,e.big?6:4.5,0,7);ctx.fill();ctx.stroke();
     if(flash){const f=((now-MS.flashT0)/1000)%1;msRing(ctx,x,y,8+f*30,col,1-f,3);}
     if(typeof hitAdd==='function')hitAdd(x-9,y-9,x+9,y+9,e.txt);}}
-function msPinsDraw(ctx,M,o){MS.pins=[];const res=(o.X.res||[]).filter(r=>r.here!==false);if(!res.length||!MAPM.dots)return;const zoomed=MAPM.leaf?MAPM.leaf.getZoom()>=14:VIEW.k>=2.2;
-  const byU=new Map(M.hh.map(h=>[h.uid,h]));ctx.font='600 11px "IBM Plex Sans", sans-serif';ctx.textBaseline='middle';
-  for(const r of res){const h=byU.get(r.uid);if(!h)continue;const[x,y]=MAPM.proj(dotFor(h).p),sel=MS.sel===r.uid;
+// where the followed households' pins go this frame; their space is claimed first, so place and district names steer around them
+function msPinPos(M,o){const res=(o.X.res||[]).filter(r=>r.here!==false);if(!res.length||!MAPM.dots)return[];const byU=new Map(M.hh.map(h=>[h.uid,h])),out=[];const L=MAPM.lbl||(MAPM.lbl=[]);
+  for(const r of res){const h=byU.get(r.uid);if(!h)continue;const[x,y]=MAPM.proj(dotFor(h).p);out.push({r,h,x,y});L.push([x-8,y-19,x+8,y-3]);}return out;}
+function msPinsDraw(ctx,M,o,pins){MS.pins=[];if(!pins||!pins.length)return;const zoomed=MAPM.leaf?MAPM.leaf.getZoom()>=14:VIEW.k>=2.2;
+  ctx.font='600 11px "IBM Plex Sans", sans-serif';ctx.textBaseline='middle';
+  for(const{r,h,x,y}of pins){const sel=MS.sel===r.uid;
     ctx.fillStyle=sel?TOK['--accent']:TOK['--ink'];ctx.strokeStyle=TOK['--surface'];ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y);ctx.arc(x,y-11,7,Math.PI*0.75,Math.PI*2.25);ctx.closePath();ctx.fill();ctx.stroke();
     ctx.fillStyle=TOK['--surface'];ctx.textAlign='center';ctx.fillText((r.name||'?')[0],x,y-11);
-    if(zoomed||sel){const nm=r.name.split(' ')[0];ctx.textAlign='left';ctx.lineWidth=3;ctx.strokeStyle=TOK['--surface'];ctx.strokeText(nm,x+9,y-11);ctx.fillStyle=TOK['--ink'];ctx.fillText(nm,x+9,y-11);}
-    MS.pins.push([x,y-11,r.uid]);if(typeof hitAdd==='function'){const d=(r.diary||[])[0];hitAdd(x-8,y-19,x+8,y-3,r.name+', '+r.desc+' from '+r.nb+(d?': '+d.txt:''));}}}
-function msLabels(ctx,o){const L=msDistL();if(!L||!(o.role==='hall'||o.role==='school'))return;const zoomed=MAPM.leaf?MAPM.leaf.getZoom()>=14:VIEW.k>=2.2;if(!zoomed)return;const W=DIST_WHERE[o.H.id]||[];
-  ctx.font='600 10.5px "IBM Plex Sans", sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';L.forEach((ll,i)=>{const[x,y]=MAPM.proj(ll),t=(i+1)+' · '+(W[i]||'').split(' and ')[0];ctx.lineWidth=3;ctx.strokeStyle=TOK['--surface'];ctx.strokeText(t,x,y+16);ctx.fillStyle=TOK['--ink'];ctx.fillText(t,x,y+16);});}
+    if(zoomed||sel){const nm=r.name.split(' ')[0],w=ctx.measureText(nm).width;// the first name goes right of the pin, or left, or not at all if both would cover another name
+      const side=sel?1:lblOk(x+9,y-17,x+11+w,y-5)?1:lblOk(x-11-w,y-17,x-9,y-5)?-1:0;
+      if(side){ctx.textAlign=side>0?'left':'right';const tx=x+side*9;ctx.lineWidth=3;ctx.strokeStyle=TOK['--surface'];ctx.strokeText(nm,tx,y-11);ctx.fillStyle=TOK['--ink'];ctx.fillText(nm,tx,y-11);}}
+    MS.pins.push([x,y-11,r.uid]);if(typeof hitAdd==='function'){const d=(r.diary||[])[0];hitAdd(x-8,y-19,x+8,y-3,r.name+', '+(typeof ldDesc==='function'?ldDesc(r,h):r.desc)+' from '+r.nb+(d?': '+d.txt:''));}}}
+// district names: below the district's center if there's room, else above, beside, or just the number; never on top of another name or a pin
+function msLabels(ctx,o){if(msDistLabelsOn()<0)return;const L=msDistL(),W=DIST_WHERE[o.H.id]||[];
+  ctx.font='600 10.5px "IBM Plex Sans", sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  L.forEach((ll,i)=>{const[x,y]=MAPM.proj(ll),t=(i+1)+' · '+(W[i]||'').split(' and ')[0],w=ctx.measureText(t).width+6,hh=13;
+    const at=[[x,y+16],[x,y-16],[x+w/2+10,y],[x-w/2-10,y],[x,y+28]].find(([cx,cy])=>lblOk(cx-w/2,cy-hh/2,cx+w/2,cy+hh/2));
+    let txt=t,cx,cy;if(at)[cx,cy]=at;else if(lblOk(x-8,y+9,x+8,y+23)){txt=String(i+1);cx=x;cy=y+16;}else return;
+    ctx.lineWidth=3;ctx.strokeStyle=TOK['--surface'];ctx.strokeText(txt,cx,cy);ctx.fillStyle=TOK['--ink'];ctx.fillText(txt,cx,cy);
+    if(txt!==t&&typeof hitAdd==='function')hitAdd(cx-8,cy-7,cx+8,cy+7,'District '+t);});}
+// are this city's district names on the map right now? (then the city's own name steps aside) — the zone index, or -1
+function msDistLabelsOn(){const o=msOffice();if(!o||!(o.role==='hall'||o.role==='school')||MS.replay||MS.ba||!msDistL())return -1;const zoomed=MAPM.leaf?MAPM.leaf.getZoom()>=14:VIEW.k>=2.2;return zoomed?o.H.z:-1;}
+// the office map shading your place by how people feel about you (the legend says so)
+function msFeelOn(){const o=msOffice();return o&&MS.feel&&!MS.replay&&!MS.ba&&msFeel(o)?o:null;}
+// where priced-out families went: an arrow from your city toward each town, labeled, for the last three months; it stays up all month
+function msAway(M,o){if(o.role!=='hall')return[];const H=o.H,mh=H.mh||[],aw={};for(const e of mh.slice(-3))for(const[nm,c]of Object.entries(e.aw||{}))aw[nm]=(aw[nm]||0)+c;
+  const z=M.zones[H.z];if(z&&z.awayNow&&!(mh.length&&mh[mh.length-1].t===M.t))for(const[nm,c]of Object.entries(z.awayNow))aw[nm]=(aw[nm]||0)+c;
+  const T=typeof regionTowns==='function'?regionTowns(M):[],sc=H.scale||1;return Object.entries(aw).map(([nm,c])=>{const tw=T.find(x=>x.name===nm);return tw&&tw.c?{nm,n:Math.max(1,Math.round(c*sc)),c:tw.c}:null;}).filter(Boolean).sort((a,b)=>b.n-a.n).slice(0,4);}
+function msAwayDraw(ctx,M,o){if(!LAYERS.moves)return;const A2=msAway(M,o);if(!A2.length)return;const gi=msGeoIndex(o.H.z);if(gi<0||!MAPM.cent)return;const[ox,oy]=MAPM.cent[gi],pad=18,mx=Math.max(...A2.map(a=>a.n));
+  ctx.save();ctx.font='600 11px "IBM Plex Sans", sans-serif';ctx.textBaseline='middle';
+  for(const a of A2){let[tx,ty]=MAPM.proj(a.c);const dx=tx-ox,dy=ty-oy,L=Math.hypot(dx,dy)||1;const off=tx<pad||ty<pad||tx>MAPM.w-pad||ty>MAPM.h-pad;
+    if(off){// past the edge of the map: stop at the edge, pointing the right way
+      let k=1;if(tx<pad)k=Math.min(k,(pad-ox)/dx);if(tx>MAPM.w-pad)k=Math.min(k,(MAPM.w-pad-ox)/dx);if(ty<pad)k=Math.min(k,(pad-oy)/dy);if(ty>MAPM.h-pad)k=Math.min(k,(MAPM.h-pad-oy)/dy);k=Math.max(0.2,k);tx=ox+dx*k;ty=oy+dy*k;}
+    const D=Math.hypot(tx-ox,ty-oy)||1,ux=(tx-ox)/D,uy=(ty-oy)/D,w=1+2*a.n/mx;
+    // start where the arrow leaves the city, so it doesn't cross out the districts
+    let st=14;{const dpr=ctx.getTransform().a||1,P=MAPM.paths[gi];for(let d=14;d<D-20;d+=4){if(!ctx.isPointInPath(P,(ox+ux*d)*dpr,(oy+uy*d)*dpr)){st=d+4;break;}}}if(st>=D-24)continue;const sx=ox+ux*st,sy=oy+uy*st;
+    ctx.strokeStyle=TOK['--red'];ctx.fillStyle=TOK['--red'];ctx.globalAlpha=0.75;ctx.lineWidth=w;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(tx-ux*6,ty-uy*6);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(tx-ux*9-uy*5,ty-uy*9+ux*5);ctx.lineTo(tx-ux*9+uy*5,ty-uy*9-ux*5);ctx.closePath();ctx.fill();ctx.globalAlpha=1;
+    const lab=a.nm+' · '+a.n,lw=ctx.measureText(lab).width+6,right=ux>=0;let lx=right?tx-lw-4:tx+4,ly=ty+(uy>=0?-10:10);lx=clampv(lx,2,MAPM.w-lw-2);ly=clampv(ly,8,MAPM.h-8);
+    for(let k=0;k<4&&!lblOk(lx,ly-7,lx+lw,ly+7);k++)ly+=uy>=0?-14:14;
+    ctx.textAlign='left';ctx.lineWidth=3;ctx.strokeStyle=TOK['--surface'];ctx.strokeText(lab,lx+3,ly);ctx.fillStyle=TOK['--red'];ctx.fillText(lab,lx+3,ly);
+    if(typeof hitAdd==='function')hitAdd(lx,ly-7,lx+lw,ly+7,'About '+a.n+' household'+(a.n>1?'s':'')+' priced out of '+o.H.name+' moved to '+a.nm+' in the last three months.');}
+  ctx.restore();}
 function msOver(ctx,M,now){const o=msOffice();const bar=$('mapstory');if(!o){if(bar&&!bar.hidden){bar.hidden=true;bar.innerHTML='';}return;}
   const fk=o.role+'|'+o.X.t0+'|'+MS.focus+'|'+MAPM.w+'x'+MAPM.h;if(MS.fitKey!==fk&&MAPM.w>0){MS.fitKey=fk;msFit(o);}
   if(MS.mt!==M.t){MS.mt=M.t;MS.ev=msEvents(M,o);MS.evT0=now;MS.flash=-1;msRender();}
   if(MS.replay){msReplayDraw(ctx,M,o,now);return;}
   if(MS.ba){msBADraw(ctx,M,o);return;}
-  msLabels(ctx,o);
+  const pins=msPinPos(M,o);msAwayDraw(ctx,M,o);
   const age=(now-MS.evT0)/1000;MS.ev.forEach((e,i)=>{if(e.ll)msMarker(ctx,e,now,age,MS.flash===i&&now-MS.flashT0<2400);
     else if(e.gi!==undefined&&e.gi>=0&&age<6){ctx.strokeStyle=TOK['--red'];ctx.globalAlpha=0.5+0.5*Math.sin(age*4);ctx.lineWidth=3;ctx.stroke(MAPM.paths[e.gi]);ctx.globalAlpha=1;}});
-  msPinsDraw(ctx,M,o);}
+  msLabels(ctx,o);// names above the event rings, so a busy month doesn't bury them
+  msPinsDraw(ctx,M,o,pins);}
 
 // ---- the replay ----
 function msRows(o){return o&&o.X.mapHist&&o.X.mapHist.rows||[];}
