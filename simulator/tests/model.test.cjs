@@ -438,9 +438,16 @@ test("City Hall is winnable with real tools: savings switches, free cash, and na
   S.hallSubmit(M, H, p, true); assert.equal(JSON.stringify(H.effUsed), JSON.stringify(["gic", "shared"]), "each tool works once");
   assert.ok(H.later.some((L) => L.id === "bargain" && L.e === "gic" && L.t > M.t), "the GIC opens talks with the unions instead of switching on");
   const due = H.later.find((L) => L.id === "bargain").t;
-  while (M.t < due && !M.hall.over) { S.step(M, P); const h = M.hall; if (h.pending) h.pending = null; }
-  const said = (re) => H.inbox.some((n) => n.t === due && re.test(n.txt)), signed = said(/^The unions signed/), no = said(/^Talks broke down/);
-  assert.ok(signed !== no && (no ? !H.effUsed.includes("gic") : !!H.effT.gic), "the talks end one way: the unions sign and the savings start, or they say no and the GIC can come back");
+  // when talks come due the union's negotiator comes to the office; pick "Hold firm"
+  const said = (re) => H.inbox.some((n) => re.test(n.txt)), SIGNED = /^The unions signed off on moving city workers/, NO = /^No deal: the unions turned down moving city workers/;
+  let met = false;
+  while (M.t < due + 8 && !M.hall.over && !said(SIGNED) && !said(NO)) {
+    S.step(M, P); const h = M.hall; if (!h.pending) continue;
+    if (h.pending.id === "talks-gic") { met = true; S.sceneChoose(M, h, 1); } else h.pending = null;
+  }
+  assert.ok(met, "the GIC talks come to the office as a scene");
+  const signed = said(SIGNED), no = said(NO);
+  assert.ok(signed !== no && (no ? !H.effUsed.includes("gic") : H.effT.gic > due - 1), "the talks end one way: the unions sign and the savings start, or they say no and the GIC can come back");
 });
 
 test("The finance director's plans all balance, and the Legislature's longer storylines play out", () => {

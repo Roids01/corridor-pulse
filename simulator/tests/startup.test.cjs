@@ -12,7 +12,12 @@ test("the warm-up loop in warm() is code, not part of a comment", () => {
   assert.ok(start >= 0, "warm() is in ui.js");
   const body = src.slice(start, src.indexOf("\nfunction ", start + 10));
   const code = body.split("\n").map((l) => l.replace(/\/\/.*$/, "")).join("\n");
-  assert.match(code, /for\s*\(\s*let i\s*=\s*0\s*;\s*i\s*<\s*warmN\s*;\s*i\+\+\s*\)\s*step\(M,\s*P\)/, "warm() steps the economy warmN times");
+  // warm() runs the whole warm-up at once; resetAsync() runs the same months a few at a time. Both must really step, and warmStart() must ask for warmN months
+  assert.match(code, /for\s*\(\s*;\s*W\.i\s*<\s*W\.n\s*;\s*W\.i\+\+\s*\)\s*step\(W\.M,\s*W\.P\)/, "warm() steps the economy W.n times");
+  const ws = src.slice(src.indexOf("function warmStart("), src.indexOf("\nfunction ", src.indexOf("function warmStart(") + 10)).split("\n").map((l) => l.replace(/\/\/.*$/, "")).join("\n");
+  assert.match(ws, /return\s*\{[^}]*\bn:\s*warmN\b/, "warmStart() asks for warmN months");
+  const ra = src.slice(src.indexOf("function resetAsync("), src.indexOf("\nfunction ", src.indexOf("function resetAsync(") + 10)).split("\n").map((l) => l.replace(/\/\/.*$/, "")).join("\n");
+  assert.match(ra, /step\(W\.M,\s*W\.P\);\s*W\.i\+\+/, "resetAsync() steps the economy too");
 });
 
 test("after a warm-up, two and a half years change owners' and renters' real money left by a believable amount", () => {

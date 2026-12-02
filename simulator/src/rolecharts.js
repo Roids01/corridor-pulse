@@ -17,7 +17,7 @@ function roleTrack(M,t){const r=rcRole(M);if(!r)return;const X=r.X;if(X.over&&X.
   else if(r.k==='rep'){const R=X,z=rcZone(M,(R.parts||[]).map(p=>p.zi),rg.un);Object.assign(e,{ap:R.approval*100,trust:(R.trust||0)*100,un:z.un,unR:rg.un,rent:z.rent,rentR:rg.rent});
     if((R.inbox||[]).some(n=>n.t===t&&/^Re-elected|^You lost|^You won|primary/.test(n.txt)))ev.push('Election');}
   if(r.k==='city'&&X.mp){e.mp={};for(const k in X.mp)e.mp[k]=+X.mp[k].toFixed(4);e.hb=X.honey>0?1:0;e.buzz=+(X.buzz||0).toFixed(3);}
-  const notes=(X.inbox||[]).filter(n=>n.t===t).slice(0,5).map(n=>[n.kind||'info',String(n.txt).slice(0,180)]);if(notes.length)e.notes=notes;
+  const notes=(X.inbox||[]).filter(n=>n.t===t).slice(0,5).map(n=>[n.kind||'info',clipW(n.txt,200)]);if(notes.length)e.notes=notes;
   if(ev.length)e.ev=ev;mh.push(e);if(mh.length>240)mh.shift();}
 
 const rcPct=v=>Math.round(v)+'%',rcPct1=v=>v.toFixed(1)+'%',rcMoney=v=>typeof fmtM==='function'?fmtM(v):'$'+v.toFixed(1)+'M',rcRent=v=>'$'+Math.round(v).toLocaleString('en-US'),rcNum=v=>Math.round(v).toLocaleString('en-US');

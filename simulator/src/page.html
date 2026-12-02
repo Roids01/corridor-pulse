@@ -705,6 +705,19 @@ body.mode-office header{margin-bottom:6px}
 .maplegend .permit{display:inline-block;width:10px;height:11px;border:1.5px dashed var(--mark);box-sizing:border-box;vertical-align:-1px;position:relative}.maplegend .permit.ap{border-color:var(--red)}
 .maplegend .away{display:inline-block;width:16px;height:3px;background:var(--red);vertical-align:middle;position:relative}.maplegend .away:after{content:'';position:absolute;right:-4px;top:-3px;border:4.5px solid transparent;border-left:5px solid var(--red)}
 .wc-season{margin-top:4px}.wc-season .wc-more{color:var(--pmut,var(--muted));font-size:var(--fs-xs)}
+.build-note.det>div>i>i{animation:none;transition:width .25s ease-out}
+/* phone office bar: Play and ⋯ stay; Change role, Dark mode, Feedback and About live in the ⋯ menu */
+.ob-extra{display:contents}.ob-about{display:none}
+@media (max-width:760px){
+  body.mode-office .officebar .ob-run{position:relative;margin-left:auto}
+  body.mode-office .officebar .ob-more{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;font-size:18px}
+  body.mode-office .officebar .ob-extra{display:none}
+  body.mode-office.ob-menu .officebar .ob-extra{display:flex!important;flex-direction:column;position:absolute;right:0;top:calc(100% + 6px);z-index:70;min-width:200px;background:var(--paper,var(--bg));border:1px solid var(--rule,var(--line));box-shadow:0 8px 24px rgba(0,0,0,.14);padding:6px}
+  body.mode-office.ob-menu .officebar .ob-extra>button{display:block!important;width:100%;text-align:left;min-height:44px;border:0;border-bottom:1px solid var(--rule,var(--line));padding:8px 12px;font-size:var(--fs-m,15px);background:transparent}
+  body.mode-office.ob-menu .officebar .ob-extra>button:last-child{border-bottom:0}
+  body.mode-office .officebar .ob-about{display:block}
+  .card.hall .hall-tabs button[data-hall-tab="about"]{display:none}
+}
 </style>
 
 <div class="app">

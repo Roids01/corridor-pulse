@@ -317,7 +317,7 @@ function storyMonth(M,H,t){if(!H.flags)return;rebuildMonth(M,H);if(typeof chelse
     const ok=SCENES.filter(s=>!H.seen.includes(s.id)&&(!s.era||s.era===H.era)&&!(s.notEra&&s.notEra.includes(H.era))&&(s.at!==undefined?m>=s.at&&m<=s.at+6&&(!s.when||!!s.when(M,H)):gap>=(s.pri?1:2)&&!!(s.when&&s.when(M,H))));
     // the era's own scheduled scenes come first, then its follow-ups, then the scenes any era can have
     const alt=ok.filter(s=>s.alt);// the newer storylines take turns with the original ones
-    const sc=ok.filter(s=>s.at!==undefined).sort((a,b)=>a.at-b.at||(b.era?1:0)-(a.era?1:0))[0]||(alt.length&&(H.sinceAlt||0)>=4?alt[0]:null)||ok.find(s=>s.pri)||(alt.length&&(H.sinceAlt||0)>=2?alt[0]:null)||ok.find(s=>s.era&&!s.alt)||ok.find(s=>s.era)||ok[0];if(sc)H.sinceAlt=sc.alt?0:(H.sinceAlt||0)+1;
+    const sc=ok.find(s=>s.talks)||ok.filter(s=>s.at!==undefined).sort((a,b)=>a.at-b.at||(b.era?1:0)-(a.era?1:0))[0]||(alt.length&&(H.sinceAlt||0)>=4?alt[0]:null)||ok.find(s=>s.pri)||(alt.length&&(H.sinceAlt||0)>=2?alt[0]:null)||ok.find(s=>s.era&&!s.alt)||ok.find(s=>s.era)||ok[0];if(sc)H.sinceAlt=sc.alt?0:(H.sinceAlt||0)+1;
     if(sc){H.pending={kind:'scene',id:sc.id,t};H.seen.push(sc.id);H.lastSceneT=t;H.sinceAlt=sc.alt?0:(H.sinceAlt||0)+1;}}
   else if(H.pending.kind==='scene'&&t-H.pending.t>=1)sceneChoose(M,H,0);
   else if(H.pending.kind==='intro'&&t-H.pending.t>=1)H.pending=null;
@@ -405,3 +405,15 @@ function askWhy(H,a){const y=H.yearOf||2026;if(a.id==='rentcap'&&y<1994)return'R
 
 // the state's road agency had other names before 2009
 function ownerName(H,o){const y=H&&H.yearOf||2026;if(o==='MassDOT'&&y<2009)return y<1991?'the state Department of Public Works':'the Massachusetts Highway Department';return o;}
+
+// ---- union talks: the health plan and regional 911 need a deal, and the deal is a conversation, not a roll of the dice ----
+function talksScene(eid,who,open,give){return{id:'talks-'+eid,talks:eid,pri:1,when:(M,H)=>!!(H.talks&&H.talks[eid]!=null),who:()=>who,
+  txt:(M,H)=>{const u=(H.orgs||[]).find(x=>x.id==='unions'),r=u?u.rel:0.5;return open+(r>=0.6?' “We’ve worked well with you. That counts for something here.”':r<=0.35?' “Frankly, our members don’t trust this office right now.”':'');},
+  ch:[{l:'Meet them halfway',n:'A deal is likely; about half the savings',fx:(M,H)=>{const e=EFFS.find(x=>x.id===eid);bargainSettle(M,H,e,hallRnd(H)<0.85,0.5,M.t);if(H.flags)fl(M,H,'talks-'+eid,'half');fxOrg(H,'unions',0.04);}},
+    {l:'Hold firm on the full savings',n:'Full savings if they sign; the more they trust you, the likelier',fx:(M,H)=>{const e=EFFS.find(x=>x.id===eid),u=(H.orgs||[]).find(x=>x.id==='unions'),r=u?u.rel:0.5,yes=hallRnd(H)<clampv(0.15+0.75*r,0.1,0.85);bargainSettle(M,H,e,yes,1,M.t);if(H.flags)fl(M,H,'talks-'+eid,yes?'firm':'firmNo');fxOrg(H,'unions',yes?-0.06:-0.03);}},
+    {l:'Take your case to the public',n:'A Ledger op-ed; works if residents are with you, and the unions won’t forget it',fx:(M,H)=>{const e=EFFS.find(x=>x.id===eid),yes=hallRnd(H)<clampv(0.1+0.8*(H.approval||0.5),0.1,0.85);bargainSettle(M,H,e,yes,1,M.t);if(H.flags)fl(M,H,'talks-'+eid,yes?'public':'publicNo');fxOrg(H,'unions',-0.15);fxBuzz(H,yes?0.004:-0.006);
+      if(typeof paper==='function')paper(H,M.t,yes?'Manager wins public fight over '+give:'Unions hold the line on '+give,yes?'The unions signed after a month of letters to the editor':'Residents sided with the workers');}},
+    {l:'Walk away for now',n:'No savings this year; the unions remember you didn’t push',fx:(M,H)=>{const e=EFFS.find(x=>x.id===eid);bargainSettle(M,H,e,false,0,M.t);if(H.flags)fl(M,H,'talks-'+eid,'walk');fxOrg(H,'unions',0.06);}}]};}
+SCENES.push(
+  talksScene('gic','Denise Achterberg, who bargains for the city’s unions on health insurance','“Moving to the state plan saves you money because our members pay more: higher deductibles, higher copays. A school custodian with two kids feels that. If you want this, the city covers part of the difference for three years. Or we can keep talking.”','health insurance'),
+  talksScene('dispatch','Walt Dunigan, president of the dispatchers’ union local','“Regional dispatch means a center in another city, and some of my people won’t have a job. The other cities are ready to sign. We want everyone placed first: any dispatcher who wants to move goes with the work, at the same pay.”','911 dispatch'));
