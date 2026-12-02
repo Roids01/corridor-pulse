@@ -433,8 +433,14 @@ test("City Hall is winnable with real tools: savings switches, free cash, and na
   assert.ok(M.hall.lanes, "Broadway's bus lane is already there in 2026");
   while (!(M.hall.pending && M.hall.pending.kind === "budget")) { S.step(M, P); const h = M.hall; if (h.pending && h.pending.kind !== "budget") h.pending = null; }
   const H = M.hall, p = S.hallBase(H), a = S.hallProject(M, H, p); p.eff = ["gic", "shared"]; const b = S.hallProject(M, H, p);
-  assert.ok(b.fixed < a.fixed && b.need.admin < a.need.admin, "savings lower costs in the projection");
+  assert.ok(b.need.admin < a.need.admin, "savings lower costs in the projection");
+  assert.ok(Math.abs(b.fixed - a.fixed) < 1e-9, "the GIC needs a union deal first, so the budget doesn't count its savings yet");
   S.hallSubmit(M, H, p, true); assert.equal(JSON.stringify(H.effUsed), JSON.stringify(["gic", "shared"]), "each tool works once");
+  assert.ok(H.later.some((L) => L.id === "bargain" && L.e === "gic" && L.t > M.t), "the GIC opens talks with the unions instead of switching on");
+  const due = H.later.find((L) => L.id === "bargain").t;
+  while (M.t < due && !M.hall.over) { S.step(M, P); const h = M.hall; if (h.pending) h.pending = null; }
+  const said = (re) => H.inbox.some((n) => n.t === due && re.test(n.txt)), signed = said(/^The unions signed/), no = said(/^Talks broke down/);
+  assert.ok(signed !== no && (no ? !H.effUsed.includes("gic") : !!H.effT.gic), "the talks end one way: the unions sign and the savings start, or they say no and the GIC can come back");
 });
 
 test("The finance director's plans all balance, and the Legislature's longer storylines play out", () => {

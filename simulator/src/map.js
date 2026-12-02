@@ -119,7 +119,7 @@ function drawMap(now){const card=$('mapcard');if(card.hidden||!A.M.zones)return;
   if(LAYERS.moves)for(const tr of MAPM.trails){const k=(now-tr.t0)/2600;const[ax,ay]=MAPM.proj(tr.a),[bx,by]=MAPM.proj(tr.b);const mx=(ax+bx)/2,my=(ay+by)/2-Math.hypot(bx-ax,by-ay)*0.25;
     ctx.strokeStyle=tr.displaced?TOK['--red']:TOK['--mark'];ctx.globalAlpha=(1-k)*(GEOS().length>30?0.45:0.9);ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(ax,ay);ctx.quadraticCurveTo(mx,my,bx,by);ctx.stroke();
     const e=Math.min(1,k*1.6),px=(1-e)*(1-e)*ax+2*(1-e)*e*mx+e*e*bx,py=(1-e)*(1-e)*ay+2*(1-e)*e*my+e*e*by;ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.arc(px,py,2.6,0,7);ctx.fill();ctx.globalAlpha=1;}
-  cityShade(ctx);MAPM.hits=[];MAPM.lbl=[];MAPM.lplan=LAYERS.labels?labelPlan(ctx,M):null;if(LAYERS.buildings)drawBuildings(ctx,M,now);if(LAYERS.colleges)drawCampuses(ctx,M,bldScale());if(LAYERS.hospitals)drawHospitals(ctx,M);drawCity(ctx,M);
+  cityShade(ctx);MAPM.hits=[];MAPM.lbl=[];MAPM.lplan=LAYERS.labels?labelPlan(ctx,M):null;if(LAYERS.buildings){drawBuildings(ctx,M,now);drawPermits(ctx,M);}if(LAYERS.colleges)drawCampuses(ctx,M,bldScale());if(LAYERS.hospitals)drawHospitals(ctx,M);drawCity(ctx,M);
   if(LAYERS.owners)drawOwners(ctx,M);
   if(LAYERS.labels)drawLabels(ctx,M);
   if(typeof msOver==='function')msOver(ctx,M,now);
@@ -137,16 +137,17 @@ function drawBase(ctx,M,stats,m,lo,hi,now){
     ctx.globalAlpha=1;}
   if(LAYERS.dots){const dz=MAPM.leaf?Math.max(GEOS().length>30?0.7:1,Math.min(2.2,(MAPM.leaf.getZoom()-12)*0.5+1)):(GEOS().length>30?0.8:1)*Math.min(2,Math.sqrt(VIEW.k));
     // working households first, faint; people out of work on top, in red
-    ctx.fillStyle=TOK['--ink'];ctx.globalAlpha=MAPM.leaf?0.45:0.3;
+    const quiet=typeof msOffice==='function'&&!!msOffice();// in an office the map is about places and people, so the dots step back
+    ctx.fillStyle=TOK['--ink'];ctx.globalAlpha=(MAPM.leaf?0.45:0.3)*(quiet?0.5:1);
     for(const h of M.hh){if(h.emp===null&&!h.ret)continue;const[x,y]=MAPM.proj(dotFor(h).p);ctx.fillRect(x-0.9*dz,y-0.9*dz,1.8*dz,1.8*dz);}
-    ctx.globalAlpha=1;ctx.fillStyle=TOK['--red'];
-    for(const h of M.hh){if(h.emp!==null||h.ret)continue;const[x,y]=MAPM.proj(dotFor(h).p);ctx.beginPath();ctx.arc(x,y,2.1*dz,0,7);ctx.fill();}}
+    ctx.globalAlpha=quiet?0.55:1;ctx.fillStyle=TOK['--red'];
+    for(const h of M.hh){if(h.emp!==null||h.ret)continue;const[x,y]=MAPM.proj(dotFor(h).p);ctx.beginPath();ctx.arc(x,y,(quiet?1.5:2.1)*dz,0,7);ctx.fill();}ctx.globalAlpha=1;}
   if(typeof msFade==='function')msFade(ctx,M);}
 // place names: biggest places first, skipping any that would collide with one already placed
 function labelPlan(ctx,M){const many=GEOS().length>30;ctx.font='600 '+(many?10:11)+'px "IBM Plex Sans", sans-serif';
   const order=GEOS().map((g,gi)=>gi).sort((a,b)=>{const za=zoneIndexOfGeo(a),zb=zoneIndexOfGeo(b);const pa=(za===MAPM.sel||za===MAPM.hover)?1e9:(M.zones[za].n0||0),pb=(zb===MAPM.sel||zb===MAPM.hover)?1e9:(M.zones[zb].n0||0);return pb-pa;});
-  const placed=[],out=[];
-  for(const gi of order){const zi=zoneIndexOfGeo(gi);const[cx,cy]=MAPM.cent[gi];if(cx<-40||cy<-20||cx>MAPM.w+40||cy>MAPM.h+20)continue;const name=M.zones[zi].name,w=ctx.measureText(name).width+6,h=14;
+  const placed=[],out=[],skipZ=typeof msDistLabelsOn==='function'?msDistLabelsOn():-1;
+  for(const gi of order){const zi=zoneIndexOfGeo(gi);if(zi===skipZ)continue;/* the districts are labeled instead */const[cx,cy]=MAPM.cent[gi];if(cx<-40||cy<-20||cx>MAPM.w+40||cy>MAPM.h+20)continue;const name=M.zones[zi].name,w=ctx.measureText(name).width+6,h=14;
     const box=[cx-w/2,cy-h/2,cx+w/2,cy+h/2],force=zi===MAPM.sel||zi===MAPM.hover;
     if(!force&&many&&(MAPM.bw[gi]||0)<w*0.9)continue;
     if(!force&&placed.some(p=>!(box[2]<p[0]||box[0]>p[2]||box[3]<p[1]||box[1]>p[3])))continue;placed.push(box);out.push([name,cx,cy]);}
@@ -255,6 +256,15 @@ function drawBuildings(ctx,M,now){if(LAYERS.d3){drawBuildings3D(ctx,M,now);retur
     const name=it.kind==='home'?'New homes':it.kind==='conv'?'Offices turned into homes':it.kind==='lab'?'Lab building':it.kind==='stock'?'Office tower':'New office tower';
     hitAdd(x-wS/2,y-H,x+wS/2,y,name+' in '+it.zone.name+', '+it.fl+' floors'+(it.kind==='office'||it.kind==='stock'||it.kind==='lab'?' · '+Math.round((it.zone.wvac||0)*100)+'% of workspace here is empty':'')+(it.t!==undefined?' · opened '+when(it.t):''));}
   ctx.restore();}
+// projects filed but not yet building: a dashed outline where they would go, with a flag; red when neighbors have appealed the permit
+function drawPermits(ctx,M){if(!M.zones)return;const sc=bldScale(),many=GEOS().length>30;if(many&&sc<1.1)return;const S=6.5*sc,t=M.t;ctx.save();
+  M.zones.forEach((z,zi)=>{for(const b of z.permits||[]){const[x,y]=MAPM.proj(bldPos(zi,b.id));if(x<-30||y<-30||x>MAPM.w+30||y>MAPM.h+30)continue;
+    const ap=!!b.ap,col=ap?TOK['--red']:TOK['--mark'],H=tallH(S,b.fl)*0.9;
+    ctx.strokeStyle=col;ctx.globalAlpha=0.8;ctx.lineWidth=1.2;ctx.setLineDash([2,2]);ctx.strokeRect(x-S/2,y-H,S,H);ctx.setLineDash([]);
+    ctx.globalAlpha=1;ctx.beginPath();ctx.moveTo(x+S/2,y);ctx.lineTo(x+S/2,y-H-S*0.9);ctx.stroke();ctx.fillStyle=col;ctx.fillRect(x+S/2,y-H-S*0.9,S*0.9,S*0.6);
+    if(ap&&S>=6){ctx.fillStyle=TOK['--surface'];ctx.font='700 '+Math.round(S*0.55)+'px "IBM Plex Sans", sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('!',x+S*0.95,y-H-S*0.6);}
+    const wait=Math.max(0,t-(b.t0||t));hitAdd(x-S/2,y-H-S,x+S*1.4,y,'Planned in '+z.name+': '+b.fl+'-floor building. '+(ap?'Neighbors appealed the permit, so it is held up in the courts':'Waiting on permits and hearings')+(wait?', '+wait+' month'+(wait>1?'s':'')+' so far':'')+'.');}});
+  ctx.restore();}
 function drawCampuses(ctx,M,sc){const C=M.campuses||[];if(!C.length)return;const zoomed=(MAPM.leaf?MAPM.leaf.getZoom()>=13:VIEW.k>=2.5)||GEOS().length<=30&&VIEW.k>=1.6;
   ctx.font='600 10px "IBM Plex Sans", sans-serif';ctx.textAlign='center';ctx.textBaseline='top';
   for(const c of C){const d=COLLEGES[c.i],[x,y]=MAPM.proj([d.lon,d.lat]);const r=clampv(3+Math.sqrt(c.s/1000)*1.6,4,14)*Math.min(1.6,sc);
@@ -268,17 +278,20 @@ function drawCampuses(ctx,M,sc){const C=M.campuses||[];if(!C.length)return;const
     if(zoomed&&(c.s>=5000||(MAPM.leaf?MAPM.leaf.getZoom()>=15:VIEW.k>=5)||GEOS().length<=30)&&(()=>{const w=ctx.measureText(d.n).width;return lblOk(x-w/2,y+r+3,x+w/2,y+r+15);})()){ctx.lineWidth=3;ctx.strokeStyle=TOK['--surface'];ctx.strokeText(d.n,x,y+r+3);ctx.fillStyle=col;ctx.fillText(d.n,x,y+r+3);}}}
 // the symbol key folds away (closed on a phone); a viewer's own open or close sticks
 let LGKEY=null;if(typeof document!=='undefined')document.addEventListener('click',e=>{const sm=e.target.closest&&e.target.closest('.lg-key>summary');if(sm){const d=sm.parentElement;setTimeout(()=>{LGKEY=d.open;},0);}});
-function renderMapLegend(lo,hi){const m=MAPM.metric,mt=METRICS[m],f=mt.fmt;const el=$('maplegend');const tl=MAPM.extra?'':(LAYERS.transit?transitLegend():'');const key=m+lo.toFixed(2)+hi.toFixed(2)+(TOK.isDark?1:0)+tl+JSON.stringify(LAYERS)+(A.M.campuses||[]).length;if(el.dataset.key===key)return;el.dataset.key=key;
+function renderMapLegend(lo,hi){const m=MAPM.metric,mt=METRICS[m],f=mt.fmt;const el=$('maplegend');const tl=MAPM.extra?'':(LAYERS.transit?transitLegend():'');
+  const fo=typeof msFeelOn==='function'?msFeelOn():null,fl=$('s-metric-l');if(fl)fl.textContent=fo?'Color the rest by':'Color by';
+  const key=(fo?msPlaceName(fo):'')+(typeof msOffice==='function'&&msOffice()?msOffice().role:'')+m+lo.toFixed(2)+hi.toFixed(2)+(TOK.isDark?1:0)+tl+JSON.stringify(LAYERS)+(A.M.campuses||[]).length;if(el.dataset.key===key)return;el.dataset.key=key;
   const dv=DIVERGING[m];const grad='linear-gradient(90deg,'+(dv?[-1,-0.5,0,0.5,1].map(divCol):[0,0.17,0.33,0.5,0.67,0.83,1].map(rampCol)).join(',')+')';
   const realHomes=PLACES[place]&&PLACES[place].realHH?Math.round(PLACES[place].realHH/(A.M.nh0||A.M.nh)/10)*10:0;
   const sym=[];
   if(LAYERS.dots)sym.push('<span class="k"><b class="dot u"></b>Out of work</span><span class="k"><b class="dot e"></b>Working or retired</span>');
   if(LAYERS.firms)sym.push('<span class="k"><b class="sq"></b>Firm</span>');
   if(LAYERS.buildings)sym.push('<span class="k"><b class="bld"></b>New homes'+(realHomes?' (≈'+realHomes+' each)':'')+'</span><span class="k"><b class="crane"></b>Being built</span><span class="k"><b class="off"></b>Offices</span><span class="k"><b class="lab"></b>Labs</span>');
+  if(LAYERS.buildings&&A.M.zones&&A.M.zones.some(z=>z.permits&&z.permits.length))sym.push('<span class="k"><b class="permit"></b>Waiting on permits</span><span class="k"><b class="permit ap"></b>Held up by an appeal</span>');
   if(LAYERS.colleges&&A.M.campuses&&A.M.campuses.length)sym.push('<span class="k"><b class="campus"></b>Colleges</span>');
-  if(LAYERS.moves)sym.push('<span class="k"><b class="ln"></b>Priced out, moving</span>');
+  if(LAYERS.moves)sym.push('<span class="k"><b class="ln"></b>Priced out, moving</span>'+(typeof msOffice==='function'&&msOffice()&&msOffice().role==='hall'?'<span class="k"><b class="away"></b>Where priced-out families went, last three months</span>':''));
   if(LAYERS.owners)sym.push('<span class="k"><b class="own" style="background:'+OWN_COL.MassDOT+'"></b>State highway department (MassDOT)</span><span class="k"><b class="own" style="background:'+OWN_COL.DCR+'"></b>State parkways (DCR)</span><span class="k"><b class="own dash"></b>City streets</span><span class="k">Click a road to see whose it is</span>');
-  el.innerHTML='<div class="lg-scale"><b>'+esc(mt.label)+'</b><span>'+(m==='moves'?'More leaving':m==='growth'?'Shrinking':esc(f(lo)))+'</span><i style="background:'+grad+'"></i><span>'+(m==='moves'?'More arriving':m==='growth'?'Growing':esc(f(hi)))+'</span></div>'+
+  el.innerHTML=(fo?'<div class="lg-scale"><b>'+esc(msPlaceName(fo)+': how people feel about you')+'</b><span>Colder</span><i style="background:linear-gradient(90deg,'+[-1,-0.5,0,0.5,1].map(divCol).join(',')+')"></i><span>Warmer</span></div>':'')+'<div class="lg-scale"><b>'+esc((fo?'Everywhere else: ':'')+mt.label)+'</b><span>'+(m==='moves'?'More leaving':m==='growth'?'Shrinking':esc(f(lo)))+'</span><i style="background:'+grad+'"></i><span>'+(m==='moves'?'More arriving':m==='growth'?'Growing':esc(f(hi)))+'</span></div>'+
     '<div class="lg-note">'+esc(mt.desc||'')+'</div>'+((sym.length||tl)?'<details class="lg-key"'+((LGKEY!==null?LGKEY:window.innerWidth>=761)?' open':'')+'><summary>Key: what the dots, buildings and lines mean</summary>'+(sym.length?'<div class="lg-sym">'+sym.join('')+'</div>':'')+(tl?'<div class="lg-sym">'+tl+'</div>':'')+'</details>':'');
   renderRank();}
 // the places at the top and bottom on the chosen measure, as a readable list beside the map

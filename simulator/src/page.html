@@ -678,6 +678,33 @@ body.ledger-open{overflow:hidden}.ledger-sheet{position:fixed;inset:0;z-index:70
 @media print{body.ledger-printing>*:not(#ledger-sheet){display:none!important}body.ledger-printing .ledger-sheet{position:static;background:#fff;padding:0;overflow:visible}body.ledger-printing .ld-paper{box-shadow:none;max-width:none}body.ledger-printing .ld-bar,body.ledger-printing .ld-msg{display:none}}
 /* challenge heading and its hide button share one row */
 .chal-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.chal-head h2{margin:0}
+
+/* ---- December review: phone chrome, tap targets, the gap at the top of City Hall ---- */
+body.mode-office .officebar{margin-bottom:6px}
+body.mode-office main{gap:8px!important}
+body.mode-office #econ-toggle{margin:0 0 0 auto}
+body.mode-office header{margin-bottom:6px}
+@media (max-width:760px){
+  /* tap targets: 44px for the controls people press most */
+  body.mode-office .officebar button,#econ-toggle,.seg button,details.layers>summary,.street-pick select{min-height:44px}
+  .card.hall .hall-tabs button{min-height:44px}
+  input[type=range]{min-height:44px}
+  details.layers>summary{display:inline-flex;align-items:center;padding:0 12px}
+  /* the sticky title wraps to two lines instead of cutting off ("City mana…") */
+  body.ob-slim .officebar .ob-role b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:15px;line-height:1.15}
+  /* bottom-bar counts sit above the label, not on top of it */
+  .card.hall .hall-tabs button{padding-top:16px;padding-bottom:4px}
+  .card.hall .hall-tabs .tb,.card.hall .hall-tabs.many .tb{top:2px;right:auto;left:50%;transform:translateX(-50%)}
+  /* the street picker gets its own line, wide enough for the longest street name */
+  .street-pick{display:flex;align-items:center;gap:6px;width:100%}.street-pick select{flex:1 1 auto;max-width:none;min-width:0;padding:6px 8px}
+  /* Explore: the policy button docks as a bar along the bottom, and the page leaves room for it */
+  body.mode-explore #pol-fab{left:0;right:0;bottom:0;width:100%;border-radius:0;padding:12px 18px calc(12px + env(safe-area-inset-bottom));min-height:48px}
+  body.mode-explore{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+}
+@media (max-width:560px){.street-svg{min-width:760px}}
+.maplegend .permit{display:inline-block;width:10px;height:11px;border:1.5px dashed var(--mark);box-sizing:border-box;vertical-align:-1px;position:relative}.maplegend .permit.ap{border-color:var(--red)}
+.maplegend .away{display:inline-block;width:16px;height:3px;background:var(--red);vertical-align:middle;position:relative}.maplegend .away:after{content:'';position:absolute;right:-4px;top:-3px;border:4.5px solid transparent;border-left:5px solid var(--red)}
+.wc-season{margin-top:4px}.wc-season .wc-more{color:var(--pmut,var(--muted));font-size:var(--fs-xs)}
 </style>
 
 <div class="app">
@@ -795,7 +822,7 @@ body.ledger-open{overflow:hidden}.ledger-sheet{position:fixed;inset:0;z-index:70
       <div class="compare" id="compare" hidden><p id="cmp-text"></p><div class="row"><button id="b-keepA">Keep A</button><button id="b-keepB">Keep B</button></div></div>
       <section class="mapcard" id="mapcard" hidden aria-label="Map of the corridor">
         <div class="maphead"><h2 id="map-title">The corridor</h2><div class="maptools">
-          <label class="pick">Color by <select id="s-metric" aria-label="Color places by">
+          <label class="pick"><span id="s-metric-l">Color by</span> <select id="s-metric" aria-label="Color places by">
             <optgroup label="Work and money"><option value="unemp">Unemployment</option><option value="income">Income</option><option value="office">Empty offices</option></optgroup>
             <optgroup label="Housing"><option value="rent">Rent</option><option value="burden">Rent burden</option><option value="built">New homes</option><option value="moves">Moving</option><option value="evict">Evictions</option></optgroup>
             <optgroup label="People"><option value="growth">Population change</option><option value="age">Age</option></optgroup>

@@ -160,8 +160,8 @@ function hallAuto(M,H){const p=hallBase(H);let pr=hallProject(M,H,p);if(pr.gap>0
 function hallLimitNext(H){return H.noLimit?Infinity:Math.min(H.limit*1.025+(H.newGrowth||0),H.ceiling||Infinity);}
 // savings and new revenue: real tools Massachusetts cities use, each once; they lower what it costs to hold services, or add money
 const EFFS=[
-  {id:'gic',name:'Move city workers to the state health plan (GIC)',note:'Premiums fall; the unions must agree, and they won’t like it',fixed:-0.03,org:['unions',-0.2]},
-  {id:'dispatch',name:'Regional 911 dispatch with neighboring cities',note:'Same response, fewer dispatchers',need:{safety:-0.02},org:['unions',-0.08]},
+  {id:'gic',name:'Move city workers to the state health plan (GIC)',note:'Premiums fall, but only once the unions sign: the law requires bargaining, talks take months, and they can say no',fixed:-0.03,org:['unions',-0.2],bargain:5},
+  {id:'dispatch',name:'Regional 911 dispatch with neighboring cities',note:'Same response, fewer dispatchers, once the dispatchers’ union and the neighboring cities agree',need:{safety:-0.02},org:['unions',-0.08],bargain:4},
   {id:'energy',name:'LED streetlights and energy upgrades',note:'Costs reserves up front; lower bills for good',need:{works:-0.03,admin:-0.01},cost:0.6},
   {id:'shared',name:'Share IT, payroll and buildings staff with the schools',note:'One back office instead of two',need:{admin:-0.04,schools:-0.004}},
   {id:'taxtitle',name:'Collect back taxes on long-delinquent properties',note:'A one-time boost to reserves; a few owners lose property',once:1.2},
@@ -183,7 +183,8 @@ const EFFS=[
   {id:'inclusion',yr:3,name:'Require more affordable units in new buildings',note:'More affordable homes over time; developers say fewer buildings will pencil out',homes:20,org:['devs',-0.1]}];
 function effActive(H,p){const used=H.effUsed||[];return(p.eff||[]).map(id=>EFFS.find(e=>e.id===id)).filter(e=>e&&!used.includes(e.id)&&(!e.ideo||[].concat(e.ideo).includes(H.ideo)));}
 function effAvail(H){const used=H.effUsed||[];return EFFS.filter(e=>!used.includes(e.id)&&(!e.ideo||[].concat(e.ideo).includes(H.ideo))&&(!e.yr||(H.year||0)>=e.yr)&&!(e.not&&e.not.includes(H.id)));}
-function hallProject(M,H,p){const effs=effActive(H,p);const g=DEPTS.reduce((o,d)=>{let n=H.need[d.k]*(1+d.g);for(const e of effs)if(e.need&&e.need[d.k])n*=1+e.need[d.k];o[d.k]=n;return o;},{});let fixed=H.spend.fixed*(1+fixedG(H));for(const e of effs)if(e.fixed)fixed*=1+e.fixed;
+function hallProject(M,H,p){const effs=effActive(H,p).filter(e=>!e.bargain);// tools that need a union deal save nothing until it is signed (laterMonth, civic.js)
+const g=DEPTS.reduce((o,d)=>{let n=H.need[d.k]*(1+d.g);for(const e of effs)if(e.need&&e.need[d.k])n*=1+e.need[d.k];o[d.k]=n;return o;},{});let fixed=H.spend.fixed*(1+fixedG(H));for(const e of effs)if(e.fixed)fixed*=1+e.fixed;
   const spend={};let tot=fixed;for(const d of DEPTS){spend[d.k]=H.spend[d.k]*(1+(p.d[d.k]||0)/100)+(p.deals||[]).filter(x=>x.k===d.k).reduce((s,x)=>s+x.amt,0)+effs.reduce((s,e)=>s+(e.add&&e.add[d.k]&&typeof S$==='function'?S$(H,e.add[d.k]):0),0);tot+=spend[d.k];}
   const grants=typeof grantCost==='function'?grantCost(H,p):0;tot+=grants+(H.carry||0);
   const levy=H.rev.levy*(1+p.levy/100),lim=hallLimitNext(H),over=Math.max(0,levy-lim);
@@ -253,7 +254,8 @@ function hallSubmit(M,H,p0,force){const p=JSON.parse(JSON.stringify(p0)),log=[];
     if(!res.pass){amendBy(M,H,p,log,(pp)=>{const w2=hallWhip(M,H,pp);return w2.yes>w2.n/2;});amended=true;}
     roll=typeof cAfterVote==='function'?cAfterVote(M,H,wh,p):null;for(const x of wh.members)if(!x.protest)x.b.trust=clampv(x.b.trust+(x.s>0?0.03:-0.04),0,1);}
   if(p.pcVotes>0){H.pc=Math.max(0,(H.pc||0)-p.pcVotes*(typeof PC_PER_VOTE!=='undefined'?PC_PER_VOTE:8));log.push('You spent political capital to win over '+p.pcVotes+' holdout'+(p.pcVotes>1?'s':'')+'.');}
-  pr=hallProject(M,H,p);for(const e of effActive(H,p)){(H.effUsed=H.effUsed||[]).push(e.id);(H.effT=H.effT||{})[e.id]=M.t;if(e.ask&&typeof hallAsk==='function')hallAsk(M,H,e.ask);if(typeof pcCost==='function')H.pc=Math.max(0,(H.pc||0)-pcCost(e));if(e.org&&typeof fxOrg==='function')fxOrg(H,e.org[0],e.org[1]);if(e.cost)H.reserves=Math.max(0,H.reserves-S$(H,e.cost));if(e.once)H.reserves+=S$(H,e.once);if(e.homes)H.builtAff+=Math.round(e.homes*(H.gscale||1));if(e.flag&&H.flags){H.flags[e.flag]=1;(H.ft=H.ft||{})[e.flag]=M.t;}log.push(e.name+'.');}
+  pr=hallProject(M,H,p);for(const e of effActive(H,p)){(H.effUsed=H.effUsed||[]).push(e.id);(H.effT=H.effT||{})[e.id]=M.t;if(e.ask&&typeof hallAsk==='function')hallAsk(M,H,e.ask);if(typeof pcCost==='function')H.pc=Math.max(0,(H.pc||0)-pcCost(e));if(e.org&&typeof fxOrg==='function')fxOrg(H,e.org[0],e.org[1]);if(e.cost)H.reserves=Math.max(0,H.reserves-S$(H,e.cost));if(e.once)H.reserves+=S$(H,e.once);if(e.homes)H.builtAff+=Math.round(e.homes*(H.gscale||1));if(e.flag&&H.flags){H.flags[e.flag]=1;(H.ft=H.ft||{})[e.flag]=M.t;}
+    if(e.bargain){(H.later=H.later||[]).push({id:'bargain',e:e.id,t:M.t+e.bargain});log.push(e.name+': talks open with the unions. The savings start only if they agree.');}else log.push(e.name+'.');}
   H.adopted={p,pr,t:M.t};H.adoptedLast=H.adopted;H.gapLeft=Math.max(0,pr.gap);H.lastVote={log,amended,ballot,res,t:M.t,roll};
   if(ballot&&ballot.pass){H.excl+=ballot.amt;}
   if(p.shift!==undefined&&H.cls){const old=H.cls.shift;H.cls.shift=clampv(p.shift,1,1.75);if(Math.abs(old-H.cls.shift)>0.01)log.push('Tax classification set: commercial property pays '+Math.round(H.cls.shift*100)+'% of its share.');}
@@ -377,7 +379,10 @@ function hallNewYear(M,H,t){H.year++;const a=H.adopted;
   if(H.opt&&H.opt.cpa){const f=0.015*H.rev.levy*1.25;H.cpaFund=(H.cpaFund||0)+f;const homes=Math.round(f*0.6*1e6/350000*4);H.builtAff+=homes;H.env+=1.5;if(homes)hallNote(H,t,'Community Preservation funds: '+fmtM(f)+' (with the state match), about '+homes+' affordable homes and new open space.','good');}
   H.carry=H.carryNext||0;H.carryNext=0;H.aidG=undefined;H.adopted=null;H.grant=0;
   // free cash: money left over at the end of the year goes back into reserves
-  const leftover=Math.max(0,H.rev.levy+H.rev.aid+H.rev.local-DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend.fixed)-(typeof grantCost==='function'?grantCost(H,{grants:H.grants}):0)-(H.carry||0));H.reserves+=leftover*0.5+freeCashRate(H)*(H.rev.levy+H.rev.aid+H.rev.local);// free cash: revenue above estimates and money departments didn’t spend
+  const leftover=Math.max(0,H.rev.levy+H.rev.aid+H.rev.local-DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend.fixed)-(typeof grantCost==='function'?grantCost(H,{grants:H.grants}):0)-(H.carry||0));const fc=leftover*0.5+freeCashRate(H)*(H.rev.levy+H.rev.aid+H.rev.local);// free cash: revenue above estimates and money departments didn’t spend
+  // the state certifies free cash in the fall (outsideMonth, civic2.js); until then it is counted, but not yet in reserves. Elsewhere it lands now.
+  if(typeof outsideMonth==='function'&&M.hall===H&&!M.school&&!H.ai){if(H.fcPend)H.reserves+=H.fcPend;H.fcPend=fc;if(fc>0.05)hallNote(H,t,'The fiscal year closed with about '+fmtM(fc)+' left over. Once the state certifies it as free cash this fall, it goes into reserves.','info');}
+  else H.reserves+=fc;
   // affordable homes from the housing budget above its baseline
   const extra=Math.max(0,H.spend.housing-H.need.housing);const homes=Math.round(extra*1e6/350000);if(homes>0){H.builtAff+=homes;const u=Math.round(homes/H.scale*1)||0;if(u>0){z.units+=u;}hallNote(H,t,'Your housing fund helped build or preserve '+homes+' income-restricted homes this year.','good');}
   // the boss's verdict

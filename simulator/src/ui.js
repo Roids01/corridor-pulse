@@ -43,7 +43,7 @@ function warm(){const pl=PLACES[place],P=Object.assign({},DEFAULTS);
   M.cpiHist=M.cpiHist.slice(-13);
   for(const h of M.hh)h.story=[];for(const f of M.firms)f.story=[];
   if(pl.median&&!pl.zones){const gross=M.hh.map(h=>(h.inc||0)/(1-P.incomeTax/100));M.money=pl.median/12/median(gross);}
-  if(M.zones)for(const z of M.zones){z.movedIn=0;z.movedOut=0;z.displacedOut=0;z.yrDisplaced=0;z.rent0=z.rentU;}M.moves=[];
+  if(M.zones)for(const z of M.zones){z.movedIn=0;z.movedOut=0;z.displacedOut=0;z.yrDisplaced=0;z.rent0=z.rentU;z.away=null;z.awayNow=null;z.leftRegion=0;}M.moves=[];if(M.region){M.region.out=0;M.region.where={};}// moves out of the region count from the start of play too
   const live=startMode==='live'?(nextLive||liveNumbers()):null;nextLive=null;if(live)applyLive(M,live);
   return{M,P,seed0:seed,log:[],lastP:JSON.stringify(P),size:sizeMult,live};}
 function reset(){if(typeof DUEL!=='undefined'){DUEL.run=null;DUEL.res=null;}fam=null;ghost=null;report=null;if($('report'))$('report').hidden=true;MAPM.sel=-1;MAPM.dots=null;A=warm();B=null;editing='A';checkpoints=[];logStart();step(A.M,A.P);checkpoint();followHH=null;followFirm=null;pickHH();pickFirm();updateCompareUI();renderRewind();dirty=true;renderAll();setTimeout(hideBuild,0);}
