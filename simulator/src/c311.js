@@ -51,7 +51,7 @@ function c311Month(M,H,t){if((H.yearOf||2026)<2005)return;// before 311 lines, c
   let onTime=0,closed=0;
   for(const c of H.c311){
     if(c.status==='crew'&&t>=c.due)close311(M,H,c,t);
-    if(c.status==='forwarded'&&t>=c.due){const ag=(S.ag=S.ag||{})[c.owner]=S.ag[c.owner]||{n:0,days:0,st:0};if(c.ok){close311(M,H,c,t);ag.n++;ag.days+=c.days||((t-c.t)*30);}else{ag.st++;c.status='stalled';hallNote(H,t,c.owner+' hasn’t fixed '+c.txt.toLowerCase()+' '+on311(c.where)+'. Residents are calling City Hall again.','warn');}}}
+    if(c.status==='forwarded'&&t>=c.due){const ag=(S.ag=S.ag||{})[c.owner]=S.ag[c.owner]||{n:0,days:0,st:0};if(c.ok){close311(M,H,c,t);ag.n++;ag.days+=c.days||((t-c.t)*30);}else{ag.st++;c.status='stalled';hallNote(H,t,c.owner+' hasn’t fixed '+c.txt.toLowerCase()+' '+on311(c.where)+'. Residents are calling City Hall again.','warn','c311:'+c.id);}}}
   // what's overdue now, and what it turns into
   const over=H.c311.filter(c=>(c.status==='open'||c.status==='stalled')&&t-c.t>c.sla+1);// a month to get to it, then the deadline
   for(const c of over){c.late=true;const b=cllr311(H,c.d);if(b&&c.owner==='city')b.trust=clampv(b.trust-0.0025*c.sev,0,1);if(t-c.t===c.sla+2)S.lateNew=(S.lateNew||0)+1;}
@@ -115,7 +115,7 @@ function gap311(H){const S=H.s311;if(!S||!H.nd)return null;const rows=Object.ent
 // left too long, a request becomes something worse
 function escalate311(M,H,c,t){const S=H.s311;c.esc=1;S.esc++;const T=T311.find(x=>x.k===c.k)||{esc:'council'},b=cllr311(H,c.d),dn=dname311(H,c.d),where=c.where;
   if(c.owner!=='city'){// the state's problem; the city takes the blame anyway
-    hallNote(H,t,c.owner+' still hasn’t dealt with '+c.txt.toLowerCase()+' '+on311(where)+'. A neighbor’s video of it went around, and the comments blame City Hall as much as the state.','warn');fxBuzz(H,-0.005);(S.dHit=S.dHit||{})[c.d]=((S.dHit||{})[c.d]||0)+0.5;return;}
+    hallNote(H,t,c.owner+' still hasn’t dealt with '+c.txt.toLowerCase()+' '+on311(where)+'. A neighbor’s video of it went around, and the comments blame City Hall as much as the state.','warn','c311:'+c.id);fxBuzz(H,-0.005);(S.dHit=S.dHit||{})[c.d]=((S.dHit||{})[c.d]||0)+0.5;return;}
   const claim=v=>{const amt=S$(H,v);H.reserves-=amt;S.claims+=amt;return fmtM(amt);};
   const hit=(d,v)=>{(S.dHit=S.dHit||{})[d]=(S.dHit[d]||0)+v;};
   switch(T.esc){

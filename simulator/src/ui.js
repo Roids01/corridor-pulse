@@ -27,7 +27,9 @@ function liveNumbers(){const L=(window.__liveData&&window.__liveData())||LIVE_SN
 let A=null,B=null,editing='A',forkT=0,playing=false,/* nothing runs until you choose a role, or Explore */acc=0,hoverT=null,followHH=null,followFirm=null,dirty=true,checkpoints=[];
 const cur=()=>editing==='B'&&B?B:A;
 function median(a){const s=a.slice().sort((x,y)=>x-y);return s[Math.floor(s.length/2)]||1;}
-function warm(){const pl=PLACES[place],P=Object.assign({},DEFAULTS);
+function warm(){const W=warmStart();for(;W.i<W.n;W.i++)step(W.M,W.P);return warmFinish(W);}
+// the warm-up in two halves, so a long one can run a month at a time without freezing the page (resetAsync)
+function warmStart(){const pl=PLACES[place],P=Object.assign({},DEFAULTS);
   const seed=nextSeed!=null?nextSeed>>>0:(Math.random()*4294967296)>>>0;nextSeed=null;
   let opts={sigma:pl.sigma,skillExp:pl.skillExp,mwRef:pl.mwRef,place,money:pl.money||5000,nh:Math.round((pl.nh||NH)*sizeMult),mix:pl.mix,seed};
   if(pl.zones){const ZD=pl.zones==='ma'?MA_ZONES:pl.zones==='gb'?GB_ZONES:CORRIDOR;const tot=ZD.reduce((a,z)=>a+z.hh,0);opts.zones=ZD;opts.median=ZD.reduce((a,z)=>a+z.median*z.hh,0)/tot;if(pl.zones==='gb'||pl.zones==='ma'){opts.net=pl.zones;opts.renterSkew=true;}}
@@ -36,7 +38,8 @@ function warm(){const pl=PLACES[place],P=Object.assign({},DEFAULTS);
   // how long the economy settles before the clock starts: 18 months gets the map places nearly as settled as 36 (first-year
   // inflation 2.4% against 2.1%) in half the wait on a phone; statewide, 16; the quick map-less economies, 72
   const warmN=pl.zones==='ma'?16:sizeMult>1?24:pl.zones?18:72;
-  for(let i=0;i<warmN;i++)step(M,P);
+  return{M,P,pl,seed,i:0,n:warmN};}
+function warmFinish(W){const{M,P,pl,seed}=W;
   // the clock restarts at zero: dates stamped during the warm-up shift with it (a job held two years still counts as two years)
   {const T0=M.t;for(const h of M.hh)if(h.hiredT!==undefined)h.hiredT-=T0;for(const mv of M.moves||[])mv.t-=T0;}
   for(const k in M.hist)M.hist[k]=[];M.events=[];M.marks=[];M.pmarks=[];M.recession=[];M.inRec=false;M.t=0;M.filedM=[];// eviction filings count from the start of play, not the settling-in years
@@ -46,7 +49,13 @@ function warm(){const pl=PLACES[place],P=Object.assign({},DEFAULTS);
   if(M.zones)for(const z of M.zones){z.movedIn=0;z.movedOut=0;z.displacedOut=0;z.yrDisplaced=0;z.rent0=z.rentU;z.away=null;z.awayNow=null;z.leftRegion=0;}M.moves=[];if(M.region){M.region.out=0;M.region.where={};}// moves out of the region count from the start of play too
   const live=startMode==='live'?(nextLive||liveNumbers()):null;nextLive=null;if(live)applyLive(M,live);
   return{M,P,seed0:seed,log:[],lastP:JSON.stringify(P),size:sizeMult,live};}
-function reset(){if(typeof DUEL!=='undefined'){DUEL.run=null;DUEL.res=null;}fam=null;ghost=null;report=null;if($('report'))$('report').hidden=true;MAPM.sel=-1;MAPM.dots=null;A=warm();B=null;editing='A';checkpoints=[];logStart();step(A.M,A.P);checkpoint();followHH=null;followFirm=null;pickHH();pickFirm();updateCompareUI();renderRewind();dirty=true;renderAll();setTimeout(hideBuild,0);}
+function resetPre(){if(typeof DUEL!=='undefined'){DUEL.run=null;DUEL.res=null;}fam=null;ghost=null;report=null;if($('report'))$('report').hidden=true;MAPM.sel=-1;MAPM.dots=null;}
+function resetPost(){B=null;editing='A';checkpoints=[];logStart();step(A.M,A.P);checkpoint();followHH=null;followFirm=null;pickHH();pickFirm();updateCompareUI();renderRewind();dirty=true;renderAll();setTimeout(hideBuild,0);}
+function reset(){resetPre();A=warm();resetPost();}
+// the same, a month of warm-up at a time, with a progress bar; done() runs once the new economy is ready
+function resetAsync(done){resetPre();WARMING=true;let W;try{W=warmStart();}catch(e){WARMING=false;hideBuild();throw e;}const nm=PLACES[place].name;
+  const tick=()=>{const t0=performance.now();try{do{step(W.M,W.P);W.i++;}while(W.i<W.n&&performance.now()-t0<40);}catch(e){WARMING=false;hideBuild();throw e;}buildProgress(W.i/W.n,'Settling '+nm+' in: month '+W.i+' of '+W.n);
+    if(W.i<W.n)setTimeout(tick,0);else setTimeout(()=>{try{A=warmFinish(W);}finally{WARMING=false;}resetPost();if(done)done();},0);};setTimeout(tick,30);}
 function logStart(){const L=A.live;A.M.events.unshift({t:0,txt:PLACES[place].name+': a new economy opens for business'+(L?', starting from today’s numbers: unemployment '+L.unemp.toFixed(1)+'% ('+L.labels.unemp+'), prices '+L.infl.toFixed(1)+'% higher than a year earlier ('+L.labels.infl+'), interest rate '+L.rate.toFixed(2)+'% and 30-year mortgages at '+L.mort.toFixed(2)+'% ('+L.labels.mort+')'+(L.energy!=null&&L.energy>=10?', and oil up '+Math.round(L.energy)+'% ('+L.labels.energy+'), so energy costs start high':''):''),kind:'good'});}
 function checkpoint(){const M=A.M;if(checkpoints.length&&checkpoints[checkpoints.length-1].t===M.t)return;checkpoints.push({t:M.t,data:serialize(M,true),P:Object.assign({},A.P)});if(checkpoints.length>(M.nh>2000?25:45))checkpoints.splice(1,1);renderRewind();}
 // ---------- charts ----------
@@ -205,7 +214,9 @@ function renderTransitShocks(){const el=$('transit-shocks'),net=A.M.net||'corrid
   el.innerHTML=(TSHOCKS[net]||(net==='ma'?TSHOCKS.gb:[])).concat(SEASHOCKS).map(([k,t,d])=>'<button data-shock="'+k+'">'+esc(t)+'<span>'+esc(d)+'</span></button>').join('');
   const towns=net==='gb'||net==='ma';$('p3a').hidden=!towns;$('lanes-label').textContent=towns?'Bus lanes on MBTA bus routes':'Bus lanes on Route 111 and SL3';$('cordon-label').textContent=towns?'Congestion charge for driving into Boston':'Congestion charge downtown';$('cordon-note').textContent=towns?'Drivers pay $12 each weekday to drive into Boston from another town. Fewer drive, traffic eases, and the money goes to the state.':'Drivers pay $12 each weekday to drive into downtown, the North End, the West End, Beacon Hill and Back Bay. Fewer drive, traffic eases, and the money goes to the state.';$('lanes-note').textContent=towns?'MBTA buses and the Silver Line run 30% faster.':'Buses between Chelsea, East Boston and downtown run 30% faster.';}
 // while a big economy builds, a card says what's happening (the bar's animation runs even while the page is busy)
-function showBuild(t){let el=document.getElementById('build-note');if(!el){el=document.createElement('div');el.id='build-note';el.className='build-note';el.setAttribute('role','status');el.innerHTML='<div><b></b><span>This takes a few seconds; the page will wait.</span><i><i></i></i></div>';document.body.appendChild(el);}el.querySelector('b').textContent=t.replace(/: this takes a few seconds…$/,'…');el.querySelector('span').textContent=/351/.test(t)?'Placing households in every town, then hiring workers, setting rents and running the buses. The page will wait.':'Placing households, hiring workers and setting rents. The page will wait.';el.hidden=false;}
+function showBuild(t){let el=document.getElementById('build-note');if(!el){el=document.createElement('div');el.id='build-note';el.className='build-note';el.setAttribute('role','status');el.innerHTML='<div><b></b><span>This takes a few seconds; the page will wait.</span><i><i></i></i></div>';document.body.appendChild(el);}el.querySelector('b').textContent=t.replace(/: this takes a few seconds…$/,'…');el.querySelector('span').textContent=/351/.test(t)?'Placing households in every town, then hiring workers, setting rents and running the buses. The page will wait.':'Placing households, hiring workers and setting rents. The page will wait.';el.classList.remove('det');const bi=el.querySelector('i>i');if(bi)bi.style.width='';el.hidden=false;}
+// a real progress bar once the work is split into months (resetAsync)
+function buildProgress(f,txt){const el=document.getElementById('build-note');if(!el||el.hidden)return;const bar=el.querySelector('i>i');if(bar){el.classList.add('det');bar.style.width=Math.round(f*100)+'%';}const sp=el.querySelector('span');if(sp&&txt)sp.textContent=txt;}
 function hideBuild(){const el=document.getElementById('build-note');if(el)el.hidden=true;}
 let sayT=null;function say(t){if(/^Building/.test(t))showBuild(t);$('scen-msg').textContent=t;clearTimeout(sayT);sayT=setTimeout(()=>{if($('scen-msg').textContent===t)$('scen-msg').textContent='';},6000);}
 // ---------- compare ----------
@@ -329,7 +340,8 @@ function mapSig(){const M=A.M,c=$('mapcard');let k=(c&&c.hidden?'h':'v')+M.t+'|'
 function mapAnimating(now){return(CITY.on)||MAPM.trails.length>0||!!(MS.replay&&MS.replay.playing)||(MS.flash>=0&&now-MS.flashT0<2400)||(MS.ev&&MS.ev.length>0&&now-MS.evT0<6000)||now<mapHot;}
 function advance(){mapDirty=true;if(replaying)return;polFlag(A);polFlag(B);logBranch(A);logBranch(B);step(A.M,A.P);if(B)step(B.M,B.P);famRecord();stepShadow();chalTick();hallTick();govTick();repTick();if(typeof msRecord==='function')msRecord(A.M);{const M=A.M,pd=(M.school&&M.school.pending)||(M.hall&&!M.school&&M.hall.pending)||(M.gov2&&!M.gov2.ai&&M.gov2.pending)||(M.rep&&M.rep.pending);if(pd)autoSave(true);}if(ghost||B)renderReportBar();if(A.M.t%12===0)checkpoint();dirty=true;}
 let last=performance.now(),uiAcc=0,slow=0,restUntil=0;
-function frame(now){const dt=Math.min(0.25,(now-last)/1000);last=now;
+let WARMING=false;// true while resetAsync runs: the page waits instead of drawing an economy that is being replaced
+function frame(now){if(WARMING){last=now;requestAnimationFrame(frame);return;}const dt=Math.min(0.25,(now-last)/1000);last=now;
   if(CITY.on&&A.M.zones)cityTick(dt,playing);
   else if(playing&&now>=restUntil){acc+=dt*(+$('s-speed').value);let n=0;const t0=performance.now();
     // big maps take longer per month: stop after ~40 ms and rest as long as the work took, so the page keeps drawing between months

@@ -4,8 +4,8 @@ const scWhen=(M,t)=>M.hall&&typeof hwhen==='function'?hwhen(M.hall,t):whenLong(t
 const scPct=v=>(v>0?'+':'')+(+v).toFixed(1)+'%';
 const SC_SHARES={dem:0.347,rep:0.05,ind:0.593,lib:0.005,dsa:0,biz:0};
 function schoolRun(){if(CHAL){CHAL=null;renderChal();}if(CITY&&CITY.on)setCity(false);place='corridor';$('s-place').value=place;sizeMult=deviceSize();$('s-size').value=String(sizeMult);
-  say('Building Chelsea and its neighbors: about '+(Math.round(180*sizeMult/10)*10).toLocaleString('en-US')+' Chelsea households: this takes a few seconds…');setTimeout(()=>{reset();syncControls();const M=A.M;const zi=M.zones.findIndex(z=>z.id==='chelsea');if(zi<0)return;hallRun(zi,{era:'present',diff:'easy'});const H=M.hall;if(!H)return;H.pending=null;
-    committeeStart(M);SDRAFT=null;STAB=null;logEv(M,'You became chair of the Chelsea School Committee','good');dirty=true;renderHall();if(playing)$('b-play').click();},40);}
+  say('Building Chelsea and its neighbors: about '+(Math.round(180*sizeMult/10)*10).toLocaleString('en-US')+' Chelsea households: this takes a few seconds…');resetAsync(()=>{syncControls();const M=A.M;const zi=M.zones.findIndex(z=>z.id==='chelsea');if(zi<0)return;hallRun(zi,{era:'present',diff:'easy'});const H=M.hall;if(!H)return;H.pending=null;
+    committeeStart(M);SDRAFT=null;STAB=null;logEv(M,'You became chair of the Chelsea School Committee','good');dirty=true;renderHall();if(playing)$('b-play').click();});}
 function schoolTick(){const SC=A.M.school;if(!SC)return;if(SC.pending&&playing){$('b-play').click();SDRAFT=null;renderHall();const k=SC.pending.kind;say(k==='budget'?'Budget season: the city has made its offer. Write the schools’ budget and get five votes.':k==='scene'?'Someone is waiting to see the chair.':k==='term'?'Your term in review.':'');$('hall-card').scrollIntoView({behavior:'smooth',block:'start'});}}
 function schoolLeave(){const M=A.M;if(typeof autoClear==='function')autoClear();M.school=null;M.hall=null;SDRAFT=null;dirty=true;renderHall();}
 function renderSchool(el){const M=A.M,SC=M.school,tab=STAB||'now';el.dataset.desk='Chelsea School Committee · chair';el.dataset.tab=tab;

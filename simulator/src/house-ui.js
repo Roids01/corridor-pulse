@@ -1,9 +1,9 @@
 // ===== The State House card =====
 let RPICK=[],RTAB=null;
 function repRun(chamber,district){if(CHAL){CHAL=null;renderChal();}if(CITY&&CITY.on)setCity(false);place='ma';$('s-place').value=place;sizeMult=stLite()?0.6:1;$('s-size').value=String(sizeMult);
-  say('Building all 351 cities and towns: about 6,000 households: this takes a few seconds…');setTimeout(()=>{reset();syncControls();const M=A.M;let n=0;while((M.t-1)%12!==0&&n<12){step(M,A.P);n++;}
+  say('Building all 351 cities and towns: about 6,000 households: this takes a few seconds…');resetAsync(()=>{syncControls();const M=A.M;let n=0;while((M.t-1)%12!==0&&n<12){step(M,A.P);n++;}
     const R=repStart(M,{chamber,district});if(R){logEv(M,'You were sworn in for the '+R.dist+' district','good');const zi=R.parts.slice().sort((a,b)=>b.share*M.zones[b.zi].n0-a.share*M.zones[a.zi].n0)[0].zi;MAPM.sel=zi;}
-    RPICK=[];MODE='rep';dirty=true;renderAll();$('rep-card').scrollIntoView({behavior:'smooth',block:'start'});if(R&&R.pending&&playing)$('b-play').click();},40);}
+    RPICK=[];MODE='rep';dirty=true;renderAll();$('rep-card').scrollIntoView({behavior:'smooth',block:'start'});if(R&&R.pending&&playing)$('b-play').click();});}
 function repLeave(){const M=A.M;if(!M.rep)return;if(typeof autoClear==='function')autoClear();logEv(M,'You left the Legislature','info');M.rep=null;if(M.gov2&&M.gov2.ai)M.gov2=null;dirty=true;renderAll();}
 function repTick(){const R=A.M.rep;if(!R)return;if(R.pending&&playing){$('b-play').click();RPICK=[];renderRep();const k=R.pending.kind;
   say(k==='speaker'?'The session opens with the vote for '+(R.chamber==='House'?'Speaker':'Senate President')+'.':k==='committee'?'Committee assignments are out.':k==='budget'?'Budget debate: file your amendments.':k==='vote'?'A roll call on the floor.':k==='term'?'Your term in review.':'');$('rep-card').scrollIntoView({behavior:'smooth',block:'start'});}}

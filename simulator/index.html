@@ -733,6 +733,19 @@ body.mode-office header{margin-bottom:6px}
 .maplegend .permit{display:inline-block;width:10px;height:11px;border:1.5px dashed var(--mark);box-sizing:border-box;vertical-align:-1px;position:relative}.maplegend .permit.ap{border-color:var(--red)}
 .maplegend .away{display:inline-block;width:16px;height:3px;background:var(--red);vertical-align:middle;position:relative}.maplegend .away:after{content:'';position:absolute;right:-4px;top:-3px;border:4.5px solid transparent;border-left:5px solid var(--red)}
 .wc-season{margin-top:4px}.wc-season .wc-more{color:var(--pmut,var(--muted));font-size:var(--fs-xs)}
+.build-note.det>div>i>i{animation:none;transition:width .25s ease-out}
+/* phone office bar: Play and ⋯ stay; Change role, Dark mode, Feedback and About live in the ⋯ menu */
+.ob-extra{display:contents}.ob-about{display:none}
+@media (max-width:760px){
+  body.mode-office .officebar .ob-run{position:relative;margin-left:auto}
+  body.mode-office .officebar .ob-more{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;font-size:18px}
+  body.mode-office .officebar .ob-extra{display:none}
+  body.mode-office.ob-menu .officebar .ob-extra{display:flex!important;flex-direction:column;position:absolute;right:0;top:calc(100% + 6px);z-index:70;min-width:200px;background:var(--paper,var(--bg));border:1px solid var(--rule,var(--line));box-shadow:0 8px 24px rgba(0,0,0,.14);padding:6px}
+  body.mode-office.ob-menu .officebar .ob-extra>button{display:block!important;width:100%;text-align:left;min-height:44px;border:0;border-bottom:1px solid var(--rule,var(--line));padding:8px 12px;font-size:var(--fs-m,15px);background:transparent}
+  body.mode-office.ob-menu .officebar .ob-extra>button:last-child{border-bottom:0}
+  body.mode-office .officebar .ob-about{display:block}
+  .card.hall .hall-tabs button[data-hall-tab="about"]{display:none}
+}
 </style>
 </head>
 <body>
@@ -2385,7 +2398,11 @@ function resShareOf(cls){return clampv(1-cls.shift*(1-cls.res0),0.2,1);}
 function hallWage(M){let s=0,n=0;for(const h of M.hh)if(h.emp!==null){s+=(h.wage||0)/((h.pt||1)*(h.ptx||1));n++;}return n?s/n:1;}
 // who a councillor answers to: a district, or (at-large and select-board seats) the whole city or town
 function seatWhole(H,b){return /^District/.test((b&&b.seat)||'')?'':(H&&H.F&&H.F.city===false?'town':'city');}
-function hallNote(H,t,txt,kind){H.inbox.unshift({t,txt,kind:kind||'info'});if(H.inbox.length>40)H.inbox.length=40;}
+// one inbox line per thing that happened: two notes the same month with the same key (a 311 case that stalled, then went viral) become one
+function hallNote(H,t,txt,kind,key){if(key)for(let i=0;i<H.inbox.length&&H.inbox[i].t===t;i++)if(H.inbox[i].key===key){if(String(H.inbox[i].txt).length>=String(txt).length)return;H.inbox.splice(i,1);break;}// the fuller of the two stays
+  const n={t,txt,kind:kind||'info'};if(key)n.key=key;H.inbox.unshift(n);if(H.inbox.length>40)H.inbox.length=40;}
+// cut text to n characters on a whole word, with an ellipsis
+function clipW(s,n){s=String(s);if(s.length<=n)return s;const c=s.slice(0,n-1),k=c.lastIndexOf(' ');return(k>n*0.6?c.slice(0,k):c).replace(/[\s,;:–—-]+$/,'')+'…';}
 
 // how each household in town feels, from what it has lived through since you took office
 function moodParts(M,H,h,sc){const z=M.zones[H.z],q=sc&&sc.q||H.q,lev=sc&&sc.levy||H.rev.levy,infl=M.cpi/H.cpi0*(sc?1.025:1);// a proposal is judged against next year's prices
@@ -2420,8 +2437,8 @@ function hallAuto(M,H){const p=hallBase(H);let pr=hallProject(M,H,p);if(pr.gap>0
 function hallLimitNext(H){return H.noLimit?Infinity:Math.min(H.limit*1.025+(H.newGrowth||0),H.ceiling||Infinity);}
 // savings and new revenue: real tools Massachusetts cities use, each once; they lower what it costs to hold services, or add money
 const EFFS=[
-  {id:'gic',name:'Move city workers to the state health plan (GIC)',note:'Premiums fall, but only once the unions sign: the law requires bargaining, talks take months, and they can say no',fixed:-0.03,org:['unions',-0.2],bargain:5},
-  {id:'dispatch',name:'Regional 911 dispatch with neighboring cities',note:'Same response, fewer dispatchers, once the dispatchers’ union and the neighboring cities agree',need:{safety:-0.02},org:['unions',-0.08],bargain:4},
+  {id:'gic',name:'Move city workers to the state health plan (GIC)',note:'Premiums fall, but only once the unions sign: the law requires bargaining, talks take months, and they can say no',fixed:-0.03,org:['unions',-0.2],bargain:5,deal:'moving city workers to the state health plan'},
+  {id:'dispatch',name:'Regional 911 dispatch with neighboring cities',note:'Same response, fewer dispatchers, once the dispatchers’ union and the neighboring cities agree',need:{safety:-0.02},org:['unions',-0.08],bargain:4,deal:'regional 911 dispatch'},
   {id:'energy',name:'LED streetlights and energy upgrades',note:'Costs reserves up front; lower bills for good',need:{works:-0.03,admin:-0.01},cost:0.6},
   {id:'shared',name:'Share IT, payroll and buildings staff with the schools',note:'One back office instead of two',need:{admin:-0.04,schools:-0.004}},
   {id:'taxtitle',name:'Collect back taxes on long-delinquent properties',note:'A one-time boost to reserves; a few owners lose property',once:1.2},
@@ -2960,14 +2977,18 @@ const evS=(v,M,H)=>typeof v==='function'?v(M,H):v;// event text can depend on wh
 function eventChoose(M,H,i){const P=H.pending;if(!P||P.kind!=='event')return;const e=EVENTS.find(x=>x.id===P.id),c=e&&e.ch[i];if(!c)return;const title=evS(e.title,M,H),l=evS(c.l,M,H);c.fx(M,H);
   hallNote(H,M.t,title+': you chose “'+l.replace(/^“|”$/g,'').replace(/[.]$/,'')+'.”',  'info');if(typeof paper==='function'&&H.paper)paper(H,M.t,title,'City Hall’s choice: '+l.replace(/^“|”$/g,'').replace(/[.]$/,'')+'.');H.pending=null;H.lastChoice={id:e.id,i,t:M.t,title,l};}
 // things that come back months later
-function laterMonth(M,H,t){const z=M.zones[H.z];for(const L of H.later){if(L.done||t<L.t)continue;L.done=true;
+function laterMonth(M,H,t){const z=M.zones[H.z];
+  // talks whose scene never got answered (or never came) end on trust after six months, so nothing hangs forever
+  if(H.talks)for(const[id,t0]of Object.entries(H.talks))if(t-t0>=6&&!(H.pending&&H.pending.id==='talks-'+id)){const e=EFFS.find(x=>x.id===id),u=(H.orgs||[]).find(x=>x.id==='unions'),rel=u?u.rel:0.5;if(e)bargainSettle(M,H,e,hallRnd(H)<clampv(0.2+0.75*rel,0.1,0.9),1,t);else delete H.talks[id];}
+  for(const L of H.later){if(L.done||t<L.t)continue;L.done=true;
   if(L.id==='units'){const u=Math.max(1,Math.round(L.n/H.scale));z.units+=u;z.added=(z.added||0)+u;if(L.aff)H.builtAff+=L.aff;hallNote(H,t,(L.n>=400?'The new buildings opened: ':'The waterfront building opened: ')+L.n+' apartments'+(L.aff?', '+L.aff+' of them affordable':'')+'.','good');}
   if(L.id==='fuel'){const yes=hallRnd(H)<L.p;if(yes){H.env-=6;fxBuzz(H,-0.04);}hallNote(H,t,'The state '+(yes?'approved':'denied')+' the fuel-storage permit on Chelsea Creek.',yes?'warn':'good');}
   if(L.id==='mitig'){const yes=hallRnd(H)<0.55;if(yes){H.detour=Math.max(0,(H.detour||0)-8);H.grant=(H.grant||0)+S$(H,0.5);}hallNote(H,t,'MassDOT '+(yes?'agreed to pay for police details and signal changes on the detours.':'said no to mitigation money.'),yes?'good':'warn');}
   // a savings tool that needed the unions: the more they trust City Hall, the likelier a deal; if they say no, it can come back in a later budget
-  if(L.id==='bargain'){const e=typeof EFFS!=='undefined'&&EFFS.find(x=>x.id===L.e);if(e){const u=(H.orgs||[]).find(x=>x.id==='unions'),rel=u?u.rel:0.5,yes=hallRnd(H)<clampv(0.2+0.75*rel,0.1,0.9);
-    if(yes){if(e.fixed)H.spend.fixed*=1+e.fixed;if(e.need)for(const k in e.need)H.need[k]*=1+e.need[k];(H.effT=H.effT||{})[e.id]=t;hallNote(H,t,'The unions signed: '+e.name.replace(/^./,c=>c.toLowerCase())+'. The savings start now.','good');}
-    else{H.effUsed=(H.effUsed||[]).filter(x=>x!==e.id);hallNote(H,t,'Talks broke down: the unions said no to '+e.name.replace(/^./,c=>c.toLowerCase())+'. You can try again in a later budget, ideally with more of their trust.','warn');}}}
+  // a savings tool that needed the unions: in a city with scenes the union president comes to your office (story.js, union scenes);
+  // elsewhere the deal turns on how much they trust City Hall. If they say no, it can come back in a later budget.
+  if(L.id==='bargain'){const e=typeof EFFS!=='undefined'&&EFFS.find(x=>x.id===L.e);if(e){if(H.flags&&typeof SCENES!=='undefined'&&SCENES.some(x=>x.talks===e.id)){H.talks=H.talks||{};H.talks[e.id]=t;const sid='talks-'+e.id;if(!H.pending&&H.seen&&!H.seen.includes(sid)){H.pending={kind:'scene',id:sid,t};H.seen.push(sid);H.lastSceneT=t;}}// the negotiator is at the door the month talks end, unless something else already is
+    else{const u=(H.orgs||[]).find(x=>x.id==='unions'),rel=u?u.rel:0.5;bargainSettle(M,H,e,hallRnd(H)<clampv(0.2+0.75*rel,0.1,0.9),1,t);}}}
   if(L.id==='q'){H.q[L.k]=(H.q[L.k]||0)+L.v;if(L.txt)hallNote(H,t,L.txt,L.v>=0?'good':'warn');}// a promise that pays off once the work is actually done
   if(L.id==='busback'){z.busBoost=1;M.transit.forceTT=true;hallNote(H,t,'The MBTA restored bus frequency through '+H.name+'.','good');}
   if(L.id==='cares'){H.reserves+=S$(H,2.0);hallNote(H,t,'Federal relief money arrived: '+fmtM(S$(H,2.0))+' for the city.','good');}
@@ -3037,6 +3058,10 @@ function termReport(M,H){if(H.ideo&&H.fac&&typeof ideoTermReport==='function'){c
 function restRent(M,H){let s=0,n=0;M.zones.forEach((z,i)=>{if(i!==H.z){s+=z.rentU;n++;}});return n?s/n:1;}
 function termContinue(H){H.termEnd+=48;H.pending=null;H.report=null;H.terms=(H.terms||1)+1;}
 if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{CHELSEA_HISTORY,scenario1991,fiscalCheck,civicStart,civicMonth,hallDeals,acceptDeal,eventChoose,termReport,EVENTS,ORGS_CHELSEA});
+// how union talks end: share is how much of the savings survive the deal (a compromise keeps half)
+function bargainSettle(M,H,e,yes,share,t){if(H.talks)delete H.talks[e.id];const nm=e.deal||e.name.replace(/^./,c=>c.toLowerCase());
+  if(yes){if(e.fixed)H.spend.fixed*=1+e.fixed*share;if(e.need)for(const k in e.need)H.need[k]*=1+e.need[k]*share;(H.effT=H.effT||{})[e.id]=t;hallNote(H,t,'The unions signed off on '+nm+(share<1?', on softer terms. About half the savings start now.':'. The savings start now.'),'good');}
+  else{H.effUsed=(H.effUsed||[]).filter(x=>x!==e.id);if(H.seen)H.seen=H.seen.filter(x=>x!=='talks-'+e.id);hallNote(H,t,'No deal: the unions turned down '+nm+'. You can try again in a later budget, ideally with more of their trust.','warn');}}
 
 // The council up close: where each councillor comes from, what they want for their district, how they vote and why,
 // the orders they file, and the January race for council president. Everyone here is invented.
@@ -3201,7 +3226,7 @@ function c311Month(M,H,t){if((H.yearOf||2026)<2005)return;// before 311 lines, c
   let onTime=0,closed=0;
   for(const c of H.c311){
     if(c.status==='crew'&&t>=c.due)close311(M,H,c,t);
-    if(c.status==='forwarded'&&t>=c.due){const ag=(S.ag=S.ag||{})[c.owner]=S.ag[c.owner]||{n:0,days:0,st:0};if(c.ok){close311(M,H,c,t);ag.n++;ag.days+=c.days||((t-c.t)*30);}else{ag.st++;c.status='stalled';hallNote(H,t,c.owner+' hasn’t fixed '+c.txt.toLowerCase()+' '+on311(c.where)+'. Residents are calling City Hall again.','warn');}}}
+    if(c.status==='forwarded'&&t>=c.due){const ag=(S.ag=S.ag||{})[c.owner]=S.ag[c.owner]||{n:0,days:0,st:0};if(c.ok){close311(M,H,c,t);ag.n++;ag.days+=c.days||((t-c.t)*30);}else{ag.st++;c.status='stalled';hallNote(H,t,c.owner+' hasn’t fixed '+c.txt.toLowerCase()+' '+on311(c.where)+'. Residents are calling City Hall again.','warn','c311:'+c.id);}}}
   // what's overdue now, and what it turns into
   const over=H.c311.filter(c=>(c.status==='open'||c.status==='stalled')&&t-c.t>c.sla+1);// a month to get to it, then the deadline
   for(const c of over){c.late=true;const b=cllr311(H,c.d);if(b&&c.owner==='city')b.trust=clampv(b.trust-0.0025*c.sev,0,1);if(t-c.t===c.sla+2)S.lateNew=(S.lateNew||0)+1;}
@@ -3265,7 +3290,7 @@ function gap311(H){const S=H.s311;if(!S||!H.nd)return null;const rows=Object.ent
 // left too long, a request becomes something worse
 function escalate311(M,H,c,t){const S=H.s311;c.esc=1;S.esc++;const T=T311.find(x=>x.k===c.k)||{esc:'council'},b=cllr311(H,c.d),dn=dname311(H,c.d),where=c.where;
   if(c.owner!=='city'){// the state's problem; the city takes the blame anyway
-    hallNote(H,t,c.owner+' still hasn’t dealt with '+c.txt.toLowerCase()+' '+on311(where)+'. A neighbor’s video of it went around, and the comments blame City Hall as much as the state.','warn');fxBuzz(H,-0.005);(S.dHit=S.dHit||{})[c.d]=((S.dHit||{})[c.d]||0)+0.5;return;}
+    hallNote(H,t,c.owner+' still hasn’t dealt with '+c.txt.toLowerCase()+' '+on311(where)+'. A neighbor’s video of it went around, and the comments blame City Hall as much as the state.','warn','c311:'+c.id);fxBuzz(H,-0.005);(S.dHit=S.dHit||{})[c.d]=((S.dHit||{})[c.d]||0)+0.5;return;}
   const claim=v=>{const amt=S$(H,v);H.reserves-=amt;S.claims+=amt;return fmtM(amt);};
   const hit=(d,v)=>{(S.dHit=S.dHit||{})[d]=(S.dHit[d]||0)+v;};
   switch(T.esc){
@@ -3615,7 +3640,7 @@ function storyMonth(M,H,t){if(!H.flags)return;rebuildMonth(M,H);if(typeof chelse
     const ok=SCENES.filter(s=>!H.seen.includes(s.id)&&(!s.era||s.era===H.era)&&!(s.notEra&&s.notEra.includes(H.era))&&(s.at!==undefined?m>=s.at&&m<=s.at+6&&(!s.when||!!s.when(M,H)):gap>=(s.pri?1:2)&&!!(s.when&&s.when(M,H))));
     // the era's own scheduled scenes come first, then its follow-ups, then the scenes any era can have
     const alt=ok.filter(s=>s.alt);// the newer storylines take turns with the original ones
-    const sc=ok.filter(s=>s.at!==undefined).sort((a,b)=>a.at-b.at||(b.era?1:0)-(a.era?1:0))[0]||(alt.length&&(H.sinceAlt||0)>=4?alt[0]:null)||ok.find(s=>s.pri)||(alt.length&&(H.sinceAlt||0)>=2?alt[0]:null)||ok.find(s=>s.era&&!s.alt)||ok.find(s=>s.era)||ok[0];if(sc)H.sinceAlt=sc.alt?0:(H.sinceAlt||0)+1;
+    const sc=ok.find(s=>s.talks)||ok.filter(s=>s.at!==undefined).sort((a,b)=>a.at-b.at||(b.era?1:0)-(a.era?1:0))[0]||(alt.length&&(H.sinceAlt||0)>=4?alt[0]:null)||ok.find(s=>s.pri)||(alt.length&&(H.sinceAlt||0)>=2?alt[0]:null)||ok.find(s=>s.era&&!s.alt)||ok.find(s=>s.era)||ok[0];if(sc)H.sinceAlt=sc.alt?0:(H.sinceAlt||0)+1;
     if(sc){H.pending={kind:'scene',id:sc.id,t};H.seen.push(sc.id);H.lastSceneT=t;H.sinceAlt=sc.alt?0:(H.sinceAlt||0)+1;}}
   else if(H.pending.kind==='scene'&&t-H.pending.t>=1)sceneChoose(M,H,0);
   else if(H.pending.kind==='intro'&&t-H.pending.t>=1)H.pending=null;
@@ -3703,6 +3728,18 @@ function askWhy(H,a){const y=H.yearOf||2026;if(a.id==='rentcap'&&y<1994)return'R
 
 // the state's road agency had other names before 2009
 function ownerName(H,o){const y=H&&H.yearOf||2026;if(o==='MassDOT'&&y<2009)return y<1991?'the state Department of Public Works':'the Massachusetts Highway Department';return o;}
+
+// ---- union talks: the health plan and regional 911 need a deal, and the deal is a conversation, not a roll of the dice ----
+function talksScene(eid,who,open,give){return{id:'talks-'+eid,talks:eid,pri:1,when:(M,H)=>!!(H.talks&&H.talks[eid]!=null),who:()=>who,
+  txt:(M,H)=>{const u=(H.orgs||[]).find(x=>x.id==='unions'),r=u?u.rel:0.5;return open+(r>=0.6?' “We’ve worked well with you. That counts for something here.”':r<=0.35?' “Frankly, our members don’t trust this office right now.”':'');},
+  ch:[{l:'Meet them halfway',n:'A deal is likely; about half the savings',fx:(M,H)=>{const e=EFFS.find(x=>x.id===eid);bargainSettle(M,H,e,hallRnd(H)<0.85,0.5,M.t);if(H.flags)fl(M,H,'talks-'+eid,'half');fxOrg(H,'unions',0.04);}},
+    {l:'Hold firm on the full savings',n:'Full savings if they sign; the more they trust you, the likelier',fx:(M,H)=>{const e=EFFS.find(x=>x.id===eid),u=(H.orgs||[]).find(x=>x.id==='unions'),r=u?u.rel:0.5,yes=hallRnd(H)<clampv(0.15+0.75*r,0.1,0.85);bargainSettle(M,H,e,yes,1,M.t);if(H.flags)fl(M,H,'talks-'+eid,yes?'firm':'firmNo');fxOrg(H,'unions',yes?-0.06:-0.03);}},
+    {l:'Take your case to the public',n:'A Ledger op-ed; works if residents are with you, and the unions won’t forget it',fx:(M,H)=>{const e=EFFS.find(x=>x.id===eid),yes=hallRnd(H)<clampv(0.1+0.8*(H.approval||0.5),0.1,0.85);bargainSettle(M,H,e,yes,1,M.t);if(H.flags)fl(M,H,'talks-'+eid,yes?'public':'publicNo');fxOrg(H,'unions',-0.15);fxBuzz(H,yes?0.004:-0.006);
+      if(typeof paper==='function')paper(H,M.t,yes?'Manager wins public fight over '+give:'Unions hold the line on '+give,yes?'The unions signed after a month of letters to the editor':'Residents sided with the workers');}},
+    {l:'Walk away for now',n:'No savings this year; the unions remember you didn’t push',fx:(M,H)=>{const e=EFFS.find(x=>x.id===eid);bargainSettle(M,H,e,false,0,M.t);if(H.flags)fl(M,H,'talks-'+eid,'walk');fxOrg(H,'unions',0.06);}}]};}
+SCENES.push(
+  talksScene('gic','Denise Achterberg, who bargains for the city’s unions on health insurance','“Moving to the state plan saves you money because our members pay more: higher deductibles, higher copays. A school custodian with two kids feels that. If you want this, the city covers part of the difference for three years. Or we can keep talking.”','health insurance'),
+  talksScene('dispatch','Walt Dunigan, president of the dispatchers’ union local','“Regional dispatch means a center in another city, and some of my people won’t have a job. The other cities are ready to sign. We want everyone placed first: any dispatcher who wants to move goes with the work, at the same pay.”','911 dispatch'));
 
 // ===== Chelsea, told by the simulation: residents you get to know, scenes the numbers set off, characters who remember,
 // the issues people argue about (parking, bus lanes, traffic, crowding), council elections, and a second term =====
@@ -5801,7 +5838,7 @@ function bostonEpilogue(M,H){const f=H.flags||{},L=[];
   return L;}
 // play it: Boston on the Greater Boston map, every bus and train
 function bostonRun(){if(typeof CHAL!=='undefined'&&CHAL){CHAL=null;renderChal();}if(typeof CITY!=='undefined'&&CITY&&CITY.on)setCity(false);place='gb';$('s-place').value=place;sizeMult=typeof deviceSize==='function'?Math.min(1,deviceSize()/2.5):1;$('s-size').value='1';
-  say('Building Greater Boston: this takes a few seconds…');setTimeout(()=>{reset();syncControls();const zi=A.M.zones.findIndex(z=>z.id==='boston');if(zi<0)return;hallRun(zi,{era:'boston'});},40);}
+  say('Building Greater Boston: this takes a few seconds…');resetAsync(()=>{syncControls();const zi=A.M.zones.findIndex(z=>z.id==='boston');if(zi<0)return;hallRun(zi,{era:'boston'});});}
 if(typeof document!=='undefined')document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-bos-start]');if(t)bostonRun();});
 if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{BOSTON_ERA,BOS_SCENES,BOS_SHARES,bostonSetup,bostonEpilogue,bosElectShift});
 
@@ -9456,7 +9493,7 @@ function deviceSize(){if(DEV_SIZE)return DEV_SIZE;
 // the shortcut: Chelsea, in the corridor economy (Chelsea and its Boston neighbors, with every bus and train)
 // as many households as the device can run smoothly: Chelsea gets 300 to 1,100 simulated households
 function hallRunChelsea(opts){opts=Object.assign({diff:($('hall-diff')||{}).value||'easy'},opts||{});if(CHAL){CHAL=null;renderChal();}if(CITY&&CITY.on)setCity(false);place='corridor';$('s-place').value=place;sizeMult=deviceSize();$('s-size').value=String(sizeMult);
-  say('Building Chelsea and its neighbors: about '+(Math.round(180*sizeMult/10)*10).toLocaleString('en-US')+' Chelsea households, '+(Math.round(3600*sizeMult/100)*100).toLocaleString('en-US')+' in all: this takes a few seconds…');setTimeout(()=>{reset();syncControls();const zi=A.M.zones.findIndex(z=>z.id==='chelsea');hallRun(zi,Object.assign({era:'present'},opts));},40);}
+  say('Building Chelsea and its neighbors: about '+(Math.round(180*sizeMult/10)*10).toLocaleString('en-US')+' Chelsea households, '+(Math.round(3600*sizeMult/100)*100).toLocaleString('en-US')+' in all: this takes a few seconds…');resetAsync(()=>{syncControls();const zi=A.M.zones.findIndex(z=>z.id==='chelsea');hallRun(zi,Object.assign({era:'present'},opts));});}
 function hallLeave(){const M=A.M;if(!M.hall)return;if(typeof autoClear==='function')autoClear();const z=M.zones[M.hall.z];z.governed=false;z.upzone=false;z.byright=false;z.lanes=false;logEv(M,'You left office in '+M.hall.name,'info');M.hall=null;HDRAFT=null;dirty=true;renderHall();renderZoneCard();}
 // called after every month: budget season stops the clock
 function hallTick(){if(A.M.school&&typeof schoolTick==='function')return schoolTick();const H=A.M.hall;if(!H)return;if(H.pending&&playing){$('b-play').click();HDRAFT=null;renderHall();const k=H.pending.kind;say(k==='budget'?'Budget season in '+H.name+': hear the public, write next year’s budget, then submit it.':k==='event'?'Something came up in '+H.name+'. Your call.':k==='scene'?'Someone is waiting in your office.':k==='intro'?'':'Your term in '+H.name+' is up. See how you did.');const el=$('hall-card');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});}}
@@ -9823,7 +9860,7 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
   if(t.dataset.hallScene!==undefined){sceneChoose(M,H,+t.dataset.hallScene);dirty=true;renderHall();if(!playing)$('b-play').click();return;}
   if(t.dataset.hallEv!==undefined){eventChoose(M,H,+t.dataset.hallEv);HDRAFT=null;dirty=true;renderHall();if(!playing)$('b-play').click();return;}
   if(t.dataset.hallMore!==undefined){termContinue(H);renderHall();if(!playing)$('b-play').click();return;}
-  if(t.dataset.hallTab){HTAB=t.dataset.hallTab;$('hall-card').dataset.tab=HTAB;if(t.closest('.todo'))$('hall-card').scrollIntoView({behavior:'smooth',block:'start'});document.querySelectorAll('#hall-card [data-hall-tab]').forEach(b=>b.classList.toggle('on',b.dataset.hallTab===HTAB));return;}
+  if(t.dataset.hallTab){HTAB=t.dataset.hallTab;$('hall-card').dataset.tab=HTAB;if(t.closest('.todo')||t.closest('.ob-extra'))$('hall-card').scrollIntoView({behavior:'smooth',block:'start'});document.querySelectorAll('#hall-card [data-hall-tab]').forEach(b=>b.classList.toggle('on',b.dataset.hallTab===HTAB));return;}
   if(t.dataset.hallShare!==undefined){const msg=x=>{const m=$('hall-share-msg');if(m)m.textContent=x;};let c;try{c=termImage(M,H);}catch(e){msg('Couldn’t draw the card here.');return;}
     c.toBlob(async bl=>{const name='my-term-'+H.id+'.png';
       // inside claude.ai the viewer approves each save; on the website, a plain download link
@@ -9857,8 +9894,8 @@ const scWhen=(M,t)=>M.hall&&typeof hwhen==='function'?hwhen(M.hall,t):whenLong(t
 const scPct=v=>(v>0?'+':'')+(+v).toFixed(1)+'%';
 const SC_SHARES={dem:0.347,rep:0.05,ind:0.593,lib:0.005,dsa:0,biz:0};
 function schoolRun(){if(CHAL){CHAL=null;renderChal();}if(CITY&&CITY.on)setCity(false);place='corridor';$('s-place').value=place;sizeMult=deviceSize();$('s-size').value=String(sizeMult);
-  say('Building Chelsea and its neighbors: about '+(Math.round(180*sizeMult/10)*10).toLocaleString('en-US')+' Chelsea households: this takes a few seconds…');setTimeout(()=>{reset();syncControls();const M=A.M;const zi=M.zones.findIndex(z=>z.id==='chelsea');if(zi<0)return;hallRun(zi,{era:'present',diff:'easy'});const H=M.hall;if(!H)return;H.pending=null;
-    committeeStart(M);SDRAFT=null;STAB=null;logEv(M,'You became chair of the Chelsea School Committee','good');dirty=true;renderHall();if(playing)$('b-play').click();},40);}
+  say('Building Chelsea and its neighbors: about '+(Math.round(180*sizeMult/10)*10).toLocaleString('en-US')+' Chelsea households: this takes a few seconds…');resetAsync(()=>{syncControls();const M=A.M;const zi=M.zones.findIndex(z=>z.id==='chelsea');if(zi<0)return;hallRun(zi,{era:'present',diff:'easy'});const H=M.hall;if(!H)return;H.pending=null;
+    committeeStart(M);SDRAFT=null;STAB=null;logEv(M,'You became chair of the Chelsea School Committee','good');dirty=true;renderHall();if(playing)$('b-play').click();});}
 function schoolTick(){const SC=A.M.school;if(!SC)return;if(SC.pending&&playing){$('b-play').click();SDRAFT=null;renderHall();const k=SC.pending.kind;say(k==='budget'?'Budget season: the city has made its offer. Write the schools’ budget and get five votes.':k==='scene'?'Someone is waiting to see the chair.':k==='term'?'Your term in review.':'');$('hall-card').scrollIntoView({behavior:'smooth',block:'start'});}}
 function schoolLeave(){const M=A.M;if(typeof autoClear==='function')autoClear();M.school=null;M.hall=null;SDRAFT=null;dirty=true;renderHall();}
 function renderSchool(el){const M=A.M,SC=M.school,tab=STAB||'now';el.dataset.desk='Chelsea School Committee · chair';el.dataset.tab=tab;
@@ -9921,7 +9958,7 @@ function stLite(){try{return innerWidth<700||(navigator.hardwareConcurrency||8)<
 // ===== The Corner Office card: the state budget, the Legislature, bills, events, the paper =====
 let GDRAFT=null,GBILL=null,GVETO=[];
 function govRun(){if(CHAL){CHAL=null;renderChal();}if(CITY&&CITY.on)setCity(false);place='ma';$('s-place').value=place;sizeMult=stLite()?0.6:1;$('s-size').value=String(sizeMult);
-  say('Building all 351 cities and towns: about 6,000 households: this takes a few seconds…');setTimeout(()=>{reset();syncControls();const G=govStart(A.M,{});GDRAFT=null;GBILL=null;if(G){logEv(A.M,'You took the oath as Governor of Massachusetts','good');}MODE='gov';dirty=true;renderGov();applyMode();$('gov-card').scrollIntoView({behavior:'smooth',block:'start'});if(G&&G.pending&&playing)$('b-play').click();},40);}
+  say('Building all 351 cities and towns: about 6,000 households: this takes a few seconds…');resetAsync(()=>{syncControls();const G=govStart(A.M,{});GDRAFT=null;GBILL=null;if(G){logEv(A.M,'You took the oath as Governor of Massachusetts','good');}MODE='gov';dirty=true;renderGov();applyMode();$('gov-card').scrollIntoView({behavior:'smooth',block:'start'});if(G&&G.pending&&playing)$('b-play').click();});}
 function govLeave(){const M=A.M;if(!M.gov2)return;if(typeof autoClear==='function')autoClear();logEv(M,'You left the corner office','info');M.gov2=null;GDRAFT=null;GBILL=null;dirty=true;renderGov();}
 function govTick(){const G=A.M.gov2;if(!G)return;if(G.pending&&playing){$('b-play').click();GDRAFT=null;GBILL=null;renderGov();const k=G.pending.kind;say(k==='budget'?'January: file your budget. The House and Senate will rewrite it by July.':k==='event'?'Something landed on your desk.':k==='scene'?'Someone is in the corner office.':k==='ninec'?'Revenue is short. You can make mid-year cuts.':k==='intro'?'':'Your term is up.');$('gov-card').scrollIntoView({behavior:'smooth',block:'start'});}}
 function renderGov(){const el=$('gov-card');if(!el)return;const M=A.M,G=M.gov2;el.hidden=!!(G&&G.ai);if(G&&G.ai)return;
@@ -10022,9 +10059,9 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
 // ===== The State House card =====
 let RPICK=[],RTAB=null;
 function repRun(chamber,district){if(CHAL){CHAL=null;renderChal();}if(CITY&&CITY.on)setCity(false);place='ma';$('s-place').value=place;sizeMult=stLite()?0.6:1;$('s-size').value=String(sizeMult);
-  say('Building all 351 cities and towns: about 6,000 households: this takes a few seconds…');setTimeout(()=>{reset();syncControls();const M=A.M;let n=0;while((M.t-1)%12!==0&&n<12){step(M,A.P);n++;}
+  say('Building all 351 cities and towns: about 6,000 households: this takes a few seconds…');resetAsync(()=>{syncControls();const M=A.M;let n=0;while((M.t-1)%12!==0&&n<12){step(M,A.P);n++;}
     const R=repStart(M,{chamber,district});if(R){logEv(M,'You were sworn in for the '+R.dist+' district','good');const zi=R.parts.slice().sort((a,b)=>b.share*M.zones[b.zi].n0-a.share*M.zones[a.zi].n0)[0].zi;MAPM.sel=zi;}
-    RPICK=[];MODE='rep';dirty=true;renderAll();$('rep-card').scrollIntoView({behavior:'smooth',block:'start'});if(R&&R.pending&&playing)$('b-play').click();},40);}
+    RPICK=[];MODE='rep';dirty=true;renderAll();$('rep-card').scrollIntoView({behavior:'smooth',block:'start'});if(R&&R.pending&&playing)$('b-play').click();});}
 function repLeave(){const M=A.M;if(!M.rep)return;if(typeof autoClear==='function')autoClear();logEv(M,'You left the Legislature','info');M.rep=null;if(M.gov2&&M.gov2.ai)M.gov2=null;dirty=true;renderAll();}
 function repTick(){const R=A.M.rep;if(!R)return;if(R.pending&&playing){$('b-play').click();RPICK=[];renderRep();const k=R.pending.kind;
   say(k==='speaker'?'The session opens with the vote for '+(R.chamber==='House'?'Speaker':'Senate President')+'.':k==='committee'?'Committee assignments are out.':k==='budget'?'Budget debate: file your amendments.':k==='vote'?'A roll call on the floor.':k==='term'?'Your term in review.':'');$('rep-card').scrollIntoView({behavior:'smooth',block:'start'});}}
@@ -10161,9 +10198,13 @@ function officeState(){const M=A.M;const H=M.hall,G=M.gov2&&!M.gov2.ai?M.gov2:nu
 if(typeof window!=='undefined'){let obs=false,openY=null;
   window.addEventListener('scroll',()=>{const y=window.scrollY;if(openY!==null){if(Math.abs(y-openY)<300)return;openY=null;}const on=obs?y>40:y>220;/* a wide gap: the bar's height change moves the page, so one threshold would flip back and forth */if(on!==obs){obs=on;document.body.classList.toggle('ob-slim',on);}},{passive:true});
   // the ⋯ button opens the full bar again until you scroll on a good way
-  document.addEventListener('click',e=>{if(!(e.target.closest&&e.target.closest('[data-ob-more]')))return;obs=false;openY=window.scrollY;document.body.classList.remove('ob-slim');});}
+  // on a phone the ⋯ opens a small menu with the less-used buttons; anywhere else (or picking one) closes it
+  document.addEventListener('click',e=>{const more=e.target.closest&&e.target.closest('[data-ob-more]'),B=document.body;
+    if(more){if(window.innerWidth<=760){const on=B.classList.toggle('ob-menu');more.setAttribute('aria-expanded',on?'true':'false');}else{obs=false;openY=window.scrollY;B.classList.remove('ob-slim');}return;}
+    if(B.classList.contains('ob-menu')){B.classList.remove('ob-menu');const m=document.querySelector('[data-ob-more]');if(m)m.setAttribute('aria-expanded','false');}});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('ob-menu')){document.body.classList.remove('ob-menu');const m=document.querySelector('[data-ob-more]');if(m){m.setAttribute('aria-expanded','false');m.focus();}}});}
 function renderOfficeBar(){if(typeof playRecordCheck==='function')try{playRecordCheck();}catch(e){}if(typeof renderRoleCharts==='function')try{renderRoleCharts();}catch(e){console.error(e);}const el=$('officebar');if(!el)return;const s=officeState();if(!s){el.hidden=true;document.body.classList.remove('has-office');return;}el.hidden=false;document.body.classList.add('has-office');
-  const html='<div class="ob-role"><b>'+esc(s.role)+'</b><span>'+esc(s.date)+' · '+esc(s.stat)+'</span></div><button class="ob-cta'+(s.hot?' hot':'')+'" data-ob-go="'+s.card+'">'+esc(s.cta)+'</button><div class="ob-run"><button class="ob-play" data-ob-play>'+(playing?'Pause':'Play')+'</button><button data-ob-change>Change role</button>'+(typeof thBtnHTML==='function'?thBtnHTML():'')+'<button class="ob-fb" data-fb-open aria-label="Send feedback">Feedback</button><button class="ob-more" data-ob-more aria-label="Show all office buttons">⋯</button></div>';
+  const html='<div class="ob-role"><b>'+esc(s.role)+'</b><span>'+esc(s.date)+' · '+esc(s.stat)+'</span></div><button class="ob-cta'+(s.hot?' hot':'')+'" data-ob-go="'+s.card+'">'+esc(s.cta)+'</button><div class="ob-run"><button class="ob-play" data-ob-play>'+(playing?'Pause':'Play')+'</button><span class="ob-extra" id="ob-extra"><button data-ob-change>Change role</button>'+(typeof thBtnHTML==='function'?thBtnHTML():'')+'<button class="ob-fb" data-fb-open aria-label="Send feedback">Feedback</button>'+(A&&A.M&&A.M.hall&&!A.M.hall.over?'<button class="ob-about" data-hall-tab="about">About this game</button>':'')+'</span><button class="ob-more" data-ob-more aria-label="More: change role, dark mode, feedback" aria-expanded="'+(document.body.classList.contains('ob-menu')?'true':'false')+'" aria-controls="ob-extra">⋯</button></div>';
   if(el.dataset.h!==html){el.dataset.h=html;el.innerHTML=html;}}
 function agoText(at){const m=Math.round((Date.now()-at)/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago';}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-auto-resume],[data-auto-discard]');if(!t)return;if(t.dataset.autoResume!==undefined)autoResume();else autoClear();});
@@ -10223,7 +10264,7 @@ function roleTrack(M,t){const r=rcRole(M);if(!r)return;const X=r.X;if(X.over&&X.
   else if(r.k==='rep'){const R=X,z=rcZone(M,(R.parts||[]).map(p=>p.zi),rg.un);Object.assign(e,{ap:R.approval*100,trust:(R.trust||0)*100,un:z.un,unR:rg.un,rent:z.rent,rentR:rg.rent});
     if((R.inbox||[]).some(n=>n.t===t&&/^Re-elected|^You lost|^You won|primary/.test(n.txt)))ev.push('Election');}
   if(r.k==='city'&&X.mp){e.mp={};for(const k in X.mp)e.mp[k]=+X.mp[k].toFixed(4);e.hb=X.honey>0?1:0;e.buzz=+(X.buzz||0).toFixed(3);}
-  const notes=(X.inbox||[]).filter(n=>n.t===t).slice(0,5).map(n=>[n.kind||'info',String(n.txt).slice(0,180)]);if(notes.length)e.notes=notes;
+  const notes=(X.inbox||[]).filter(n=>n.t===t).slice(0,5).map(n=>[n.kind||'info',clipW(n.txt,200)]);if(notes.length)e.notes=notes;
   if(ev.length)e.ev=ev;mh.push(e);if(mh.length>240)mh.shift();}
 
 const rcPct=v=>Math.round(v)+'%',rcPct1=v=>v.toFixed(1)+'%',rcMoney=v=>typeof fmtM==='function'?fmtM(v):'$'+v.toFixed(1)+'M',rcRent=v=>'$'+Math.round(v).toLocaleString('en-US'),rcNum=v=>Math.round(v).toLocaleString('en-US');
@@ -10488,7 +10529,9 @@ function liveNumbers(){const L=(window.__liveData&&window.__liveData())||LIVE_SN
 let A=null,B=null,editing='A',forkT=0,playing=false,/* nothing runs until you choose a role, or Explore */acc=0,hoverT=null,followHH=null,followFirm=null,dirty=true,checkpoints=[];
 const cur=()=>editing==='B'&&B?B:A;
 function median(a){const s=a.slice().sort((x,y)=>x-y);return s[Math.floor(s.length/2)]||1;}
-function warm(){const pl=PLACES[place],P=Object.assign({},DEFAULTS);
+function warm(){const W=warmStart();for(;W.i<W.n;W.i++)step(W.M,W.P);return warmFinish(W);}
+// the warm-up in two halves, so a long one can run a month at a time without freezing the page (resetAsync)
+function warmStart(){const pl=PLACES[place],P=Object.assign({},DEFAULTS);
   const seed=nextSeed!=null?nextSeed>>>0:(Math.random()*4294967296)>>>0;nextSeed=null;
   let opts={sigma:pl.sigma,skillExp:pl.skillExp,mwRef:pl.mwRef,place,money:pl.money||5000,nh:Math.round((pl.nh||NH)*sizeMult),mix:pl.mix,seed};
   if(pl.zones){const ZD=pl.zones==='ma'?MA_ZONES:pl.zones==='gb'?GB_ZONES:CORRIDOR;const tot=ZD.reduce((a,z)=>a+z.hh,0);opts.zones=ZD;opts.median=ZD.reduce((a,z)=>a+z.median*z.hh,0)/tot;if(pl.zones==='gb'||pl.zones==='ma'){opts.net=pl.zones;opts.renterSkew=true;}}
@@ -10497,7 +10540,8 @@ function warm(){const pl=PLACES[place],P=Object.assign({},DEFAULTS);
   // how long the economy settles before the clock starts: 18 months gets the map places nearly as settled as 36 (first-year
   // inflation 2.4% against 2.1%) in half the wait on a phone; statewide, 16; the quick map-less economies, 72
   const warmN=pl.zones==='ma'?16:sizeMult>1?24:pl.zones?18:72;
-  for(let i=0;i<warmN;i++)step(M,P);
+  return{M,P,pl,seed,i:0,n:warmN};}
+function warmFinish(W){const{M,P,pl,seed}=W;
   // the clock restarts at zero: dates stamped during the warm-up shift with it (a job held two years still counts as two years)
   {const T0=M.t;for(const h of M.hh)if(h.hiredT!==undefined)h.hiredT-=T0;for(const mv of M.moves||[])mv.t-=T0;}
   for(const k in M.hist)M.hist[k]=[];M.events=[];M.marks=[];M.pmarks=[];M.recession=[];M.inRec=false;M.t=0;M.filedM=[];// eviction filings count from the start of play, not the settling-in years
@@ -10507,7 +10551,13 @@ function warm(){const pl=PLACES[place],P=Object.assign({},DEFAULTS);
   if(M.zones)for(const z of M.zones){z.movedIn=0;z.movedOut=0;z.displacedOut=0;z.yrDisplaced=0;z.rent0=z.rentU;z.away=null;z.awayNow=null;z.leftRegion=0;}M.moves=[];if(M.region){M.region.out=0;M.region.where={};}// moves out of the region count from the start of play too
   const live=startMode==='live'?(nextLive||liveNumbers()):null;nextLive=null;if(live)applyLive(M,live);
   return{M,P,seed0:seed,log:[],lastP:JSON.stringify(P),size:sizeMult,live};}
-function reset(){if(typeof DUEL!=='undefined'){DUEL.run=null;DUEL.res=null;}fam=null;ghost=null;report=null;if($('report'))$('report').hidden=true;MAPM.sel=-1;MAPM.dots=null;A=warm();B=null;editing='A';checkpoints=[];logStart();step(A.M,A.P);checkpoint();followHH=null;followFirm=null;pickHH();pickFirm();updateCompareUI();renderRewind();dirty=true;renderAll();setTimeout(hideBuild,0);}
+function resetPre(){if(typeof DUEL!=='undefined'){DUEL.run=null;DUEL.res=null;}fam=null;ghost=null;report=null;if($('report'))$('report').hidden=true;MAPM.sel=-1;MAPM.dots=null;}
+function resetPost(){B=null;editing='A';checkpoints=[];logStart();step(A.M,A.P);checkpoint();followHH=null;followFirm=null;pickHH();pickFirm();updateCompareUI();renderRewind();dirty=true;renderAll();setTimeout(hideBuild,0);}
+function reset(){resetPre();A=warm();resetPost();}
+// the same, a month of warm-up at a time, with a progress bar; done() runs once the new economy is ready
+function resetAsync(done){resetPre();WARMING=true;let W;try{W=warmStart();}catch(e){WARMING=false;hideBuild();throw e;}const nm=PLACES[place].name;
+  const tick=()=>{const t0=performance.now();try{do{step(W.M,W.P);W.i++;}while(W.i<W.n&&performance.now()-t0<40);}catch(e){WARMING=false;hideBuild();throw e;}buildProgress(W.i/W.n,'Settling '+nm+' in: month '+W.i+' of '+W.n);
+    if(W.i<W.n)setTimeout(tick,0);else setTimeout(()=>{try{A=warmFinish(W);}finally{WARMING=false;}resetPost();if(done)done();},0);};setTimeout(tick,30);}
 function logStart(){const L=A.live;A.M.events.unshift({t:0,txt:PLACES[place].name+': a new economy opens for business'+(L?', starting from today’s numbers: unemployment '+L.unemp.toFixed(1)+'% ('+L.labels.unemp+'), prices '+L.infl.toFixed(1)+'% higher than a year earlier ('+L.labels.infl+'), interest rate '+L.rate.toFixed(2)+'% and 30-year mortgages at '+L.mort.toFixed(2)+'% ('+L.labels.mort+')'+(L.energy!=null&&L.energy>=10?', and oil up '+Math.round(L.energy)+'% ('+L.labels.energy+'), so energy costs start high':''):''),kind:'good'});}
 function checkpoint(){const M=A.M;if(checkpoints.length&&checkpoints[checkpoints.length-1].t===M.t)return;checkpoints.push({t:M.t,data:serialize(M,true),P:Object.assign({},A.P)});if(checkpoints.length>(M.nh>2000?25:45))checkpoints.splice(1,1);renderRewind();}
 // ---------- charts ----------
@@ -10666,7 +10716,9 @@ function renderTransitShocks(){const el=$('transit-shocks'),net=A.M.net||'corrid
   el.innerHTML=(TSHOCKS[net]||(net==='ma'?TSHOCKS.gb:[])).concat(SEASHOCKS).map(([k,t,d])=>'<button data-shock="'+k+'">'+esc(t)+'<span>'+esc(d)+'</span></button>').join('');
   const towns=net==='gb'||net==='ma';$('p3a').hidden=!towns;$('lanes-label').textContent=towns?'Bus lanes on MBTA bus routes':'Bus lanes on Route 111 and SL3';$('cordon-label').textContent=towns?'Congestion charge for driving into Boston':'Congestion charge downtown';$('cordon-note').textContent=towns?'Drivers pay $12 each weekday to drive into Boston from another town. Fewer drive, traffic eases, and the money goes to the state.':'Drivers pay $12 each weekday to drive into downtown, the North End, the West End, Beacon Hill and Back Bay. Fewer drive, traffic eases, and the money goes to the state.';$('lanes-note').textContent=towns?'MBTA buses and the Silver Line run 30% faster.':'Buses between Chelsea, East Boston and downtown run 30% faster.';}
 // while a big economy builds, a card says what's happening (the bar's animation runs even while the page is busy)
-function showBuild(t){let el=document.getElementById('build-note');if(!el){el=document.createElement('div');el.id='build-note';el.className='build-note';el.setAttribute('role','status');el.innerHTML='<div><b></b><span>This takes a few seconds; the page will wait.</span><i><i></i></i></div>';document.body.appendChild(el);}el.querySelector('b').textContent=t.replace(/: this takes a few seconds…$/,'…');el.querySelector('span').textContent=/351/.test(t)?'Placing households in every town, then hiring workers, setting rents and running the buses. The page will wait.':'Placing households, hiring workers and setting rents. The page will wait.';el.hidden=false;}
+function showBuild(t){let el=document.getElementById('build-note');if(!el){el=document.createElement('div');el.id='build-note';el.className='build-note';el.setAttribute('role','status');el.innerHTML='<div><b></b><span>This takes a few seconds; the page will wait.</span><i><i></i></i></div>';document.body.appendChild(el);}el.querySelector('b').textContent=t.replace(/: this takes a few seconds…$/,'…');el.querySelector('span').textContent=/351/.test(t)?'Placing households in every town, then hiring workers, setting rents and running the buses. The page will wait.':'Placing households, hiring workers and setting rents. The page will wait.';el.classList.remove('det');const bi=el.querySelector('i>i');if(bi)bi.style.width='';el.hidden=false;}
+// a real progress bar once the work is split into months (resetAsync)
+function buildProgress(f,txt){const el=document.getElementById('build-note');if(!el||el.hidden)return;const bar=el.querySelector('i>i');if(bar){el.classList.add('det');bar.style.width=Math.round(f*100)+'%';}const sp=el.querySelector('span');if(sp&&txt)sp.textContent=txt;}
 function hideBuild(){const el=document.getElementById('build-note');if(el)el.hidden=true;}
 let sayT=null;function say(t){if(/^Building/.test(t))showBuild(t);$('scen-msg').textContent=t;clearTimeout(sayT);sayT=setTimeout(()=>{if($('scen-msg').textContent===t)$('scen-msg').textContent='';},6000);}
 // ---------- compare ----------
@@ -10790,7 +10842,8 @@ function mapSig(){const M=A.M,c=$('mapcard');let k=(c&&c.hidden?'h':'v')+M.t+'|'
 function mapAnimating(now){return(CITY.on)||MAPM.trails.length>0||!!(MS.replay&&MS.replay.playing)||(MS.flash>=0&&now-MS.flashT0<2400)||(MS.ev&&MS.ev.length>0&&now-MS.evT0<6000)||now<mapHot;}
 function advance(){mapDirty=true;if(replaying)return;polFlag(A);polFlag(B);logBranch(A);logBranch(B);step(A.M,A.P);if(B)step(B.M,B.P);famRecord();stepShadow();chalTick();hallTick();govTick();repTick();if(typeof msRecord==='function')msRecord(A.M);{const M=A.M,pd=(M.school&&M.school.pending)||(M.hall&&!M.school&&M.hall.pending)||(M.gov2&&!M.gov2.ai&&M.gov2.pending)||(M.rep&&M.rep.pending);if(pd)autoSave(true);}if(ghost||B)renderReportBar();if(A.M.t%12===0)checkpoint();dirty=true;}
 let last=performance.now(),uiAcc=0,slow=0,restUntil=0;
-function frame(now){const dt=Math.min(0.25,(now-last)/1000);last=now;
+let WARMING=false;// true while resetAsync runs: the page waits instead of drawing an economy that is being replaced
+function frame(now){if(WARMING){last=now;requestAnimationFrame(frame);return;}const dt=Math.min(0.25,(now-last)/1000);last=now;
   if(CITY.on&&A.M.zones)cityTick(dt,playing);
   else if(playing&&now>=restUntil){acc+=dt*(+$('s-speed').value);let n=0;const t0=performance.now();
     // big maps take longer per month: stop after ~40 ms and rest as long as the work took, so the page keeps drawing between months

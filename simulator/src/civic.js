@@ -274,14 +274,18 @@ const evS=(v,M,H)=>typeof v==='function'?v(M,H):v;// event text can depend on wh
 function eventChoose(M,H,i){const P=H.pending;if(!P||P.kind!=='event')return;const e=EVENTS.find(x=>x.id===P.id),c=e&&e.ch[i];if(!c)return;const title=evS(e.title,M,H),l=evS(c.l,M,H);c.fx(M,H);
   hallNote(H,M.t,title+': you chose “'+l.replace(/^“|”$/g,'').replace(/[.]$/,'')+'.”',  'info');if(typeof paper==='function'&&H.paper)paper(H,M.t,title,'City Hall’s choice: '+l.replace(/^“|”$/g,'').replace(/[.]$/,'')+'.');H.pending=null;H.lastChoice={id:e.id,i,t:M.t,title,l};}
 // things that come back months later
-function laterMonth(M,H,t){const z=M.zones[H.z];for(const L of H.later){if(L.done||t<L.t)continue;L.done=true;
+function laterMonth(M,H,t){const z=M.zones[H.z];
+  // talks whose scene never got answered (or never came) end on trust after six months, so nothing hangs forever
+  if(H.talks)for(const[id,t0]of Object.entries(H.talks))if(t-t0>=6&&!(H.pending&&H.pending.id==='talks-'+id)){const e=EFFS.find(x=>x.id===id),u=(H.orgs||[]).find(x=>x.id==='unions'),rel=u?u.rel:0.5;if(e)bargainSettle(M,H,e,hallRnd(H)<clampv(0.2+0.75*rel,0.1,0.9),1,t);else delete H.talks[id];}
+  for(const L of H.later){if(L.done||t<L.t)continue;L.done=true;
   if(L.id==='units'){const u=Math.max(1,Math.round(L.n/H.scale));z.units+=u;z.added=(z.added||0)+u;if(L.aff)H.builtAff+=L.aff;hallNote(H,t,(L.n>=400?'The new buildings opened: ':'The waterfront building opened: ')+L.n+' apartments'+(L.aff?', '+L.aff+' of them affordable':'')+'.','good');}
   if(L.id==='fuel'){const yes=hallRnd(H)<L.p;if(yes){H.env-=6;fxBuzz(H,-0.04);}hallNote(H,t,'The state '+(yes?'approved':'denied')+' the fuel-storage permit on Chelsea Creek.',yes?'warn':'good');}
   if(L.id==='mitig'){const yes=hallRnd(H)<0.55;if(yes){H.detour=Math.max(0,(H.detour||0)-8);H.grant=(H.grant||0)+S$(H,0.5);}hallNote(H,t,'MassDOT '+(yes?'agreed to pay for police details and signal changes on the detours.':'said no to mitigation money.'),yes?'good':'warn');}
   // a savings tool that needed the unions: the more they trust City Hall, the likelier a deal; if they say no, it can come back in a later budget
-  if(L.id==='bargain'){const e=typeof EFFS!=='undefined'&&EFFS.find(x=>x.id===L.e);if(e){const u=(H.orgs||[]).find(x=>x.id==='unions'),rel=u?u.rel:0.5,yes=hallRnd(H)<clampv(0.2+0.75*rel,0.1,0.9);
-    if(yes){if(e.fixed)H.spend.fixed*=1+e.fixed;if(e.need)for(const k in e.need)H.need[k]*=1+e.need[k];(H.effT=H.effT||{})[e.id]=t;hallNote(H,t,'The unions signed: '+e.name.replace(/^./,c=>c.toLowerCase())+'. The savings start now.','good');}
-    else{H.effUsed=(H.effUsed||[]).filter(x=>x!==e.id);hallNote(H,t,'Talks broke down: the unions said no to '+e.name.replace(/^./,c=>c.toLowerCase())+'. You can try again in a later budget, ideally with more of their trust.','warn');}}}
+  // a savings tool that needed the unions: in a city with scenes the union president comes to your office (story.js, union scenes);
+  // elsewhere the deal turns on how much they trust City Hall. If they say no, it can come back in a later budget.
+  if(L.id==='bargain'){const e=typeof EFFS!=='undefined'&&EFFS.find(x=>x.id===L.e);if(e){if(H.flags&&typeof SCENES!=='undefined'&&SCENES.some(x=>x.talks===e.id)){H.talks=H.talks||{};H.talks[e.id]=t;const sid='talks-'+e.id;if(!H.pending&&H.seen&&!H.seen.includes(sid)){H.pending={kind:'scene',id:sid,t};H.seen.push(sid);H.lastSceneT=t;}}// the negotiator is at the door the month talks end, unless something else already is
+    else{const u=(H.orgs||[]).find(x=>x.id==='unions'),rel=u?u.rel:0.5;bargainSettle(M,H,e,hallRnd(H)<clampv(0.2+0.75*rel,0.1,0.9),1,t);}}}
   if(L.id==='q'){H.q[L.k]=(H.q[L.k]||0)+L.v;if(L.txt)hallNote(H,t,L.txt,L.v>=0?'good':'warn');}// a promise that pays off once the work is actually done
   if(L.id==='busback'){z.busBoost=1;M.transit.forceTT=true;hallNote(H,t,'The MBTA restored bus frequency through '+H.name+'.','good');}
   if(L.id==='cares'){H.reserves+=S$(H,2.0);hallNote(H,t,'Federal relief money arrived: '+fmtM(S$(H,2.0))+' for the city.','good');}
@@ -351,3 +355,7 @@ function termReport(M,H){if(H.ideo&&H.fac&&typeof ideoTermReport==='function'){c
 function restRent(M,H){let s=0,n=0;M.zones.forEach((z,i)=>{if(i!==H.z){s+=z.rentU;n++;}});return n?s/n:1;}
 function termContinue(H){H.termEnd+=48;H.pending=null;H.report=null;H.terms=(H.terms||1)+1;}
 if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{CHELSEA_HISTORY,scenario1991,fiscalCheck,civicStart,civicMonth,hallDeals,acceptDeal,eventChoose,termReport,EVENTS,ORGS_CHELSEA});
+// how union talks end: share is how much of the savings survive the deal (a compromise keeps half)
+function bargainSettle(M,H,e,yes,share,t){if(H.talks)delete H.talks[e.id];const nm=e.deal||e.name.replace(/^./,c=>c.toLowerCase());
+  if(yes){if(e.fixed)H.spend.fixed*=1+e.fixed*share;if(e.need)for(const k in e.need)H.need[k]*=1+e.need[k]*share;(H.effT=H.effT||{})[e.id]=t;hallNote(H,t,'The unions signed off on '+nm+(share<1?', on softer terms. About half the savings start now.':'. The savings start now.'),'good');}
+  else{H.effUsed=(H.effUsed||[]).filter(x=>x!==e.id);if(H.seen)H.seen=H.seen.filter(x=>x!=='talks-'+e.id);hallNote(H,t,'No deal: the unions turned down '+nm+'. You can try again in a later budget, ideally with more of their trust.','warn');}}

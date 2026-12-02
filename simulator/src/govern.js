@@ -125,7 +125,11 @@ function resShareOf(cls){return clampv(1-cls.shift*(1-cls.res0),0.2,1);}
 function hallWage(M){let s=0,n=0;for(const h of M.hh)if(h.emp!==null){s+=(h.wage||0)/((h.pt||1)*(h.ptx||1));n++;}return n?s/n:1;}
 // who a councillor answers to: a district, or (at-large and select-board seats) the whole city or town
 function seatWhole(H,b){return /^District/.test((b&&b.seat)||'')?'':(H&&H.F&&H.F.city===false?'town':'city');}
-function hallNote(H,t,txt,kind){H.inbox.unshift({t,txt,kind:kind||'info'});if(H.inbox.length>40)H.inbox.length=40;}
+// one inbox line per thing that happened: two notes the same month with the same key (a 311 case that stalled, then went viral) become one
+function hallNote(H,t,txt,kind,key){if(key)for(let i=0;i<H.inbox.length&&H.inbox[i].t===t;i++)if(H.inbox[i].key===key){if(String(H.inbox[i].txt).length>=String(txt).length)return;H.inbox.splice(i,1);break;}// the fuller of the two stays
+  const n={t,txt,kind:kind||'info'};if(key)n.key=key;H.inbox.unshift(n);if(H.inbox.length>40)H.inbox.length=40;}
+// cut text to n characters on a whole word, with an ellipsis
+function clipW(s,n){s=String(s);if(s.length<=n)return s;const c=s.slice(0,n-1),k=c.lastIndexOf(' ');return(k>n*0.6?c.slice(0,k):c).replace(/[\s,;:–—-]+$/,'')+'…';}
 
 // how each household in town feels, from what it has lived through since you took office
 function moodParts(M,H,h,sc){const z=M.zones[H.z],q=sc&&sc.q||H.q,lev=sc&&sc.levy||H.rev.levy,infl=M.cpi/H.cpi0*(sc?1.025:1);// a proposal is judged against next year's prices
@@ -160,8 +164,8 @@ function hallAuto(M,H){const p=hallBase(H);let pr=hallProject(M,H,p);if(pr.gap>0
 function hallLimitNext(H){return H.noLimit?Infinity:Math.min(H.limit*1.025+(H.newGrowth||0),H.ceiling||Infinity);}
 // savings and new revenue: real tools Massachusetts cities use, each once; they lower what it costs to hold services, or add money
 const EFFS=[
-  {id:'gic',name:'Move city workers to the state health plan (GIC)',note:'Premiums fall, but only once the unions sign: the law requires bargaining, talks take months, and they can say no',fixed:-0.03,org:['unions',-0.2],bargain:5},
-  {id:'dispatch',name:'Regional 911 dispatch with neighboring cities',note:'Same response, fewer dispatchers, once the dispatchers’ union and the neighboring cities agree',need:{safety:-0.02},org:['unions',-0.08],bargain:4},
+  {id:'gic',name:'Move city workers to the state health plan (GIC)',note:'Premiums fall, but only once the unions sign: the law requires bargaining, talks take months, and they can say no',fixed:-0.03,org:['unions',-0.2],bargain:5,deal:'moving city workers to the state health plan'},
+  {id:'dispatch',name:'Regional 911 dispatch with neighboring cities',note:'Same response, fewer dispatchers, once the dispatchers’ union and the neighboring cities agree',need:{safety:-0.02},org:['unions',-0.08],bargain:4,deal:'regional 911 dispatch'},
   {id:'energy',name:'LED streetlights and energy upgrades',note:'Costs reserves up front; lower bills for good',need:{works:-0.03,admin:-0.01},cost:0.6},
   {id:'shared',name:'Share IT, payroll and buildings staff with the schools',note:'One back office instead of two',need:{admin:-0.04,schools:-0.004}},
   {id:'taxtitle',name:'Collect back taxes on long-delinquent properties',note:'A one-time boost to reserves; a few owners lose property',once:1.2},
