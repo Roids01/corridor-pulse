@@ -341,7 +341,7 @@ function mapSig(){const M=A.M,c=$('mapcard');let k=(c&&c.hidden?'h':'v')+M.t+'|'
 function mapAnimating(now){return(CITY.on)||MAPM.trails.length>0||!!(MS.replay&&MS.replay.playing)||(MS.flash>=0&&now-MS.flashT0<2400)||(MS.ev&&MS.ev.length>0&&now-MS.evT0<6000)||now<mapHot;}
 function advance(){mapDirty=true;if(replaying)return;polFlag(A);polFlag(B);logBranch(A);logBranch(B);step(A.M,A.P);if(B)step(B.M,B.P);famRecord();stepShadow();chalTick();hallTick();govTick();repTick();if(typeof msRecord==='function')msRecord(A.M);{const M=A.M,pd=(M.school&&M.school.pending)||(M.hall&&!M.school&&M.hall.pending)||(M.gov2&&!M.gov2.ai&&M.gov2.pending)||(M.rep&&M.rep.pending);if(pd)autoSave(true);}if(ghost||B)renderReportBar();if(A.M.t%12===0)checkpoint();dirty=true;}
 let last=performance.now(),uiAcc=0,slow=0,restUntil=0;
-let WARMING=false,COLD_BOOT=false;// true while resetAsync runs: the page waits instead of drawing an economy that is being replaced
+let obKey='';let WARMING=false,COLD_BOOT=false;// true while resetAsync runs: the page waits instead of drawing an economy that is being replaced
 function frame(now){if(WARMING){last=now;requestAnimationFrame(frame);return;}const dt=Math.min(0.25,(now-last)/1000);last=now;
   if(CITY.on&&A.M.zones)cityTick(dt,playing);
   else if(playing&&now>=restUntil){acc+=dt*(+$('s-speed').value);let n=0;const t0=performance.now();
@@ -349,6 +349,7 @@ function frame(now){if(WARMING){last=now;requestAnimationFrame(frame);return;}co
     while(acc>=1&&n<10){advance();acc-=1;n++;if(performance.now()-t0>40){acc=Math.min(acc,1);restUntil=performance.now()+(performance.now()-t0);break;}}}
   uiAcc+=dt;if(dirty&&uiAcc>0.12){uiAcc=0;dirty=false;renderValues();drawCharts();renderLog();const br=cur();if(br.P.auto){$('o-rate').textContent=(br.M.r*100).toFixed(2)+'%';$('c-rate').value=br.M.r*100;}
     if(typeof polPanelRender==='function')polPanelRender();
+    {const k=A.M.t+'|'+(A.M.hall?Math.round((A.M.hall.approval||0)*1000):'');if(k!==obKey){obKey=k;renderOfficeBar();}}// the sticky bar's date and approval change with the month, not every eighth refresh
     slow+=1;if(slow%8===0){if(typeof renderEcon==='function')renderEcon();renderReportBar();if(fam&&fam.events.length!==fam.shown){fam.shown=fam.events.length;renderFam(fam.expanded);}else{drawSpark();famMonth();}renderTable();if(typeof ldFinalize==='function')ldFinalize();uiCards();renderOfficeBar();if(!B)renderRewind();}}
   if(A.M.zones){if(mapSigM!==A.M){mapSigM=A.M;mapDirty=true;}const sg=mapSig();if(sg!==mapSigLast){mapSigLast=sg;mapDirty=true;}
     if(mapDirty||mapAnimating(now)){mapDirty=false;drawMap(now);}}
@@ -383,14 +384,16 @@ $('b-full').onclick=()=>{const c=$('mapcard');const on=!c.classList.contains('fu
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('mapcard').classList.contains('full'))$('b-full').click();});
 $('map').addEventListener('pointermove',e=>{const zi=zoneAt(e);MAPM.hover=zi;mapTip(e,zi);});
 $('map').addEventListener('pointerleave',()=>{MAPM.hover=-1;$('tip').hidden=true;});
-$('map').addEventListener('click',e=>{if(MAPM.dragged)return;{const r=$('map').getBoundingClientRect();if(typeof msPick==='function'&&msPick(e.clientX-r.left,e.clientY-r.top))return;if(cityPick(e.clientX-r.left,e.clientY-r.top))return;const ow=ownerAt(e.clientX-r.left,e.clientY-r.top);if(ow){say((ow.o==='city'?'':ow.o==='DCR'?'DCR, the state parks department, owns ':'MassDOT, the state highway department, owns ')+ow.what+(ow.o==='city'?': the city maintains these.':'. The city can’t repave or repaint them; it can only ask.'));return;}}const zi=zoneAt(e);MAPM.sel=zi===MAPM.sel?-1:zi;renderZoneCard();});
+$('map').addEventListener('click',e=>{if(MAPM.dragged)return;const r=$('map').getBoundingClientRect();mapClickAt(e.clientX-r.left,e.clientY-r.top,zoneAt(e));});
+// a tap on the map, at (x,y) in map pixels: a followed resident's pin, then a city building, then a road's owner, then the place under it. The street map (site.js) sends its taps here too
+function mapClickAt(x,y,zi){{if(typeof msPick==='function'&&msPick(x,y))return;if(cityPick(x,y))return;const ow=ownerAt(x,y);if(ow){say((ow.o==='city'?'':ow.o==='DCR'?'DCR, the state parks department, owns ':'MassDOT, the state highway department, owns ')+ow.what+(ow.o==='city'?': the city maintains these.':'. The city can’t repave or repaint them; it can only ask.'));return;}}MAPM.sel=zi===MAPM.sel?-1:zi;renderZoneCard();}
 document.addEventListener('click',e=>{if(e.target.closest('[data-zone-close]')){MAPM.sel=-1;renderZoneCard();}});
 document.addEventListener('click',e=>{const g=e.target.closest('[data-goto]');if(!g)return;place=g.dataset.goto;$('s-place').value=place;say('Building '+PLACES[place].name+'…');resetAsync(()=>{syncControls();say('A new economy for '+PLACES[place].name+', with the map.');$('mapcard').scrollIntoView({behavior:'smooth',block:'start'});});});
 window.addEventListener('resize',()=>{MAPM.viewKey=null;});
 setupZoom();readTok();buildCharts();COLD_BOOT=!/^#s=/.test(location.hash||'');try{reset();}finally{COLD_BOOT=false;}syncControls();renderSaved();requestAnimationFrame(frame);
 if(/^#s=/.test(location.hash||''))openCode(location.hash);
 Store.init().then(async()=>{refreshSaved();AUTO.meta=await Store.autoMeta();if(typeof renderLobby==='function')renderLobby();});
-window.__eco={get A(){return A;},sel:id=>{MAPM.sel=A.M.zones.findIndex(z=>z.id===id);renderZoneCard();renderHall();},get B(){return B;},step:()=>advance(),Store,get checkpoints(){return checkpoints;}};
+window.__eco={get A(){return A;},sel:id=>{MAPM.sel=A.M.zones.findIndex(z=>z.id===id);renderZoneCard();renderHall();},get B(){return B;},step:()=>advance(),Store,get checkpoints(){return checkpoints;},get MAPM(){return MAPM;},get MS(){return typeof MS!=='undefined'?MS:null;},distLabels:()=>typeof msDistLabelsOn==='function'?msDistLabelsOn():-1};// MAPM, MS and distLabels: read-only hooks for the screen tests
 
 // ---- why did it move: the economist's charts explain themselves from the last twelve months ----
 function econWhy(k){const M=A.M,H=M.hist,P=A.P,n=H.gdp.length;if(n<13)return['Give it a year: there isn’t enough history yet to explain a change.'];

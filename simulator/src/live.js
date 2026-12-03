@@ -100,7 +100,7 @@
     + '#pulse-strip .lvk::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;animation:pspulse 2s ease-in-out infinite}@keyframes pspulse{50%{opacity:.35}}@media (prefers-reduced-motion:reduce){#pulse-strip .lvk::before{animation:none}}'
     + '#pulse-strip .lvi{display:inline-flex;align-items:center;gap:6px;min-width:0}#pulse-strip .lvi+.lvi::before{content:"·";color:var(--muted,inherit);margin-right:4px}'
     + '#pulse-strip button{font:inherit;font-size:11.5px;line-height:1.2;padding:2px 9px;min-height:0;border-radius:999px;border:1px solid var(--accent,currentColor);background:transparent;color:var(--accent,inherit);cursor:pointer}#pulse-strip button:hover{background:var(--accent-soft,transparent)}'
-    + '@media (max-width:640px){#pulse-strip nav{margin-left:0;flex-wrap:nowrap;overflow-x:auto;max-width:100%}#pulse-strip .lvi:nth-child(n+3){display:none}}';
+    + '@media (max-width:640px){#pulse-strip nav{margin-left:0;flex-wrap:wrap;gap:2px 16px;max-width:100%}#pulse-strip nav a{padding:6px 0;display:inline-block}#pulse-strip .lvi:nth-child(n+3){display:none}}';
   let strip = null;
   function renderStrip() {
     if (BASE === null || !document.body) return;

@@ -65,8 +65,10 @@ function msGeoIndex(zi){return GEOS().findIndex(g=>g.id===A.M.zones[zi].id);}
 // drawn into the map's base layer, over the shading for the chosen measure
 function msUnder(ctx,M){const o=msOffice();if(!o||!MS.feel||MS.replay||MS.ba)return;const F=msFeel(o);if(!F)return;
   if(F.kind==='dist'){const gi=msGeoIndex(F.zi),cells=msCells();if(gi<0||!cells)return;ctx.save();ctx.clip(MAPM.paths[gi]);
-    msOrd(cells).forEach(i=>{const c=cells[i];const p=msPolyPath([c]);ctx.fillStyle=msFeelCol(F.d[i]===undefined?F.mid:F.d[i],F.mid);ctx.globalAlpha=0.92;ctx.fill(p);ctx.globalAlpha=1;ctx.strokeStyle=TOK['--surface'];ctx.lineWidth=1.5;ctx.stroke(p);});ctx.restore();return;}
-  for(const k in F.z){const gi=msGeoIndex(+k);if(gi<0)continue;ctx.fillStyle=msFeelCol(F.z[k],F.mid);ctx.globalAlpha=0.9;ctx.fill(MAPM.paths[gi]);ctx.globalAlpha=1;ctx.strokeStyle=TOK['--surface'];ctx.lineWidth=1.2;ctx.stroke(MAPM.paths[gi]);}}
+    msOrd(cells).forEach(i=>{const c=cells[i];const p=msPolyPath([c]);ctx.fillStyle=msFeelCol(F.d[i]===undefined?F.mid:F.d[i],F.mid);ctx.globalAlpha=msShadeA(0.92);ctx.fill(p);ctx.globalAlpha=1;ctx.strokeStyle=TOK['--surface'];ctx.lineWidth=1.5;ctx.stroke(p);});ctx.restore();return;}
+  for(const k in F.z){const gi=msGeoIndex(+k);if(gi<0)continue;ctx.fillStyle=msFeelCol(F.z[k],F.mid);ctx.globalAlpha=msShadeA(0.9);ctx.fill(MAPM.paths[gi]);ctx.globalAlpha=1;ctx.strokeStyle=TOK['--surface'];ctx.lineWidth=1.2;ctx.stroke(MAPM.paths[gi]);}}
+// how solid the feeling shading is: on the street map with streets on, light enough to read the streets underneath
+function msShadeA(a){return MAPM.leaf&&MAPM.streets!==false?0.5:a;}
 // everything outside your ground fades back
 function msFade(ctx,M){const o=msOffice(),fz=msFocusZones(o);if(!o||!MS.focus||!fz)return;const p=new Path2D();p.rect(-10,-10,MAPM.w+20,MAPM.h+20);
   for(const zi of fz){const g=GEOS()[msGeoIndex(zi)];if(!g)continue;for(const poly of g.polys){poly.forEach((q,i)=>{const[x,y]=MAPM.proj(q);i?p.lineTo(x,y):p.moveTo(x,y);});p.closePath();}}
@@ -75,7 +77,7 @@ function msKey(){const o=msOffice();return o?o.role+(MS.feel?'f':'')+(MS.focus?'
 
 // ---- fit the view to your ground ----
 function msFit(o){const fz=msFocusZones(o);const pts=[];if(MS.focus&&fz)for(const zi of fz){const g=GEOS()[msGeoIndex(zi)];if(g)for(const p of g.polys)for(const q of p)pts.push(q);}
-  if(MAPM.leaf){if(pts.length){let a=[90,180],b=[-90,-180];for(const[lo,la]of pts){a=[Math.min(a[0],la),Math.min(a[1],lo)];b=[Math.max(b[0],la),Math.max(b[1],lo)];}MAPM.leaf.fitBounds([a,b],{padding:[24,24]});}MAPM.viewKey=null;return;}
+  if(MAPM.leaf){if(pts.length){let a=[90,180],b=[-90,-180];for(const[lo,la]of pts){a=[Math.min(a[0],la),Math.min(a[1],lo)];b=[Math.max(b[0],la),Math.max(b[1],lo)];}MAPM.leaf.fitBounds([a,b],{padding:[24,24]});}else if(MAPM.fitNet)MAPM.fitNet();/* "Showing the whole region" zooms back out */MAPM.viewKey=null;return;}
   if(!pts.length){VIEW.k=1;VIEW.x=0;VIEW.y=0;MAPM.viewKey=null;return;}
   const base=projector(MAPM.w,MAPM.h);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const q of pts){const[x,y]=base(q);x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
   const k=clampv(Math.min(MAPM.w/((x1-x0)*1.25),MAPM.h/((y1-y0)*1.25)),1,14);VIEW.k=k;VIEW.x=MAPM.w/2-(x0+x1)/2*k;VIEW.y=MAPM.h/2-(y0+y1)/2*k;MAPM.viewKey=null;}
@@ -144,7 +146,7 @@ function msMarker(ctx,e,now,age,flash){const col=TOK[MS_COL[e.k]||'--mark']||'#c
 // where the followed households' pins go this frame; their space is claimed first, so place and district names steer around them
 function msPinPos(M,o){const res=(o.X.res||[]).filter(r=>r.here!==false);if(!res.length||!MAPM.dots)return[];const byU=new Map(M.hh.map(h=>[h.uid,h])),out=[];const L=MAPM.lbl||(MAPM.lbl=[]);
   for(const r of res){const h=byU.get(r.uid);if(!h)continue;const[x,y]=MAPM.proj(dotFor(h).p);out.push({r,h,x,y});L.push([x-8,y-19,x+8,y-3]);}return out;}
-function msPinsDraw(ctx,M,o,pins){MS.pins=[];if(!pins||!pins.length)return;const zoomed=MAPM.leaf?MAPM.leaf.getZoom()>=14:VIEW.k>=2.2;
+function msPinsDraw(ctx,M,o,pins){MS.pins=[];if(!pins||!pins.length)return;const zoomed=msZoomed();
   ctx.font='600 11px "IBM Plex Sans", sans-serif';ctx.textBaseline='middle';
   for(const{r,h,x,y}of pins){const sel=MS.sel===r.uid;
     ctx.fillStyle=sel?TOK['--accent']:TOK['--ink'];ctx.strokeStyle=TOK['--surface'];ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y);ctx.arc(x,y-11,7,Math.PI*0.75,Math.PI*2.25);ctx.closePath();ctx.fill();ctx.stroke();
@@ -157,35 +159,39 @@ function msPinsDraw(ctx,M,o,pins){MS.pins=[];if(!pins||!pins.length)return;const
 function msLabels(ctx,o){if(msDistLabelsOn()<0)return;const L=msDistL(),W=DIST_WHERE[o.H.id]||[];
   ctx.font='600 10.5px "IBM Plex Sans", sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
   L.forEach((ll,i)=>{const[x,y]=MAPM.proj(ll),t=(i+1)+' · '+(W[i]||'').split(' and ')[0],w=ctx.measureText(t).width+6,hh=13;
-    const at=[[x,y+16],[x,y-16],[x+w/2+10,y],[x-w/2-10,y],[x,y+28]].find(([cx,cy])=>lblOk(cx-w/2,cy-hh/2,cx+w/2,cy+hh/2));
+    const inX=cx=>clampv(cx,w/2+3,MAPM.w-w/2-3);// a name near the edge slides inward rather than off the map
+    const at=[[inX(x),y+16],[inX(x),y-16],[inX(x+w/2+10),y],[inX(x-w/2-10),y],[inX(x),y+28]].find(([cx,cy])=>lblOk(cx-w/2,cy-hh/2,cx+w/2,cy+hh/2));
     let txt=t,cx,cy;if(at)[cx,cy]=at;else if(lblOk(x-8,y+9,x+8,y+23)){txt=String(i+1);cx=x;cy=y+16;}else return;
     ctx.lineWidth=3;ctx.strokeStyle=TOK['--surface'];ctx.strokeText(txt,cx,cy);ctx.fillStyle=TOK['--ink'];ctx.fillText(txt,cx,cy);
     if(txt!==t&&typeof hitAdd==='function')hitAdd(cx-8,cy-7,cx+8,cy+7,'District '+t);});}
 // are this city's district names on the map right now? (then the city's own name steps aside) — the zone index, or -1
-function msDistLabelsOn(){const o=msOffice();if(!o||!(o.role==='hall'||o.role==='school')||MS.replay||MS.ba||!msDistL())return -1;const zoomed=MAPM.leaf?MAPM.leaf.getZoom()>=14:VIEW.k>=2.2;return zoomed?o.H.z:-1;}
+function msDistLabelsOn(){const o=msOffice();if(!o||!(o.role==='hall'||o.role==='school')||MS.replay||MS.ba||!msDistL())return -1;return msZoomed()?o.H.z:-1;}
+// close enough in for names: a city fitted on the street map lands near zoom 13.5 on a phone and on a laptop
+function msZoomed(){return MAPM.leaf?MAPM.leaf.getZoom()>=12.75:VIEW.k>=2.2;}
 // the office map shading your place by how people feel about you (the legend says so)
 function msFeelOn(){const o=msOffice();return o&&MS.feel&&!MS.replay&&!MS.ba&&msFeel(o)?o:null;}
 // where priced-out families went: an arrow from your city toward each town, labeled, for the last three months; it stays up all month
 function msAway(M,o){if(o.role!=='hall')return[];const H=o.H,mh=H.mh||[],aw={};for(const e of mh.slice(-3))for(const[nm,c]of Object.entries(e.aw||{}))aw[nm]=(aw[nm]||0)+c;
   const z=M.zones[H.z];if(z&&z.awayNow&&!(mh.length&&mh[mh.length-1].t===M.t))for(const[nm,c]of Object.entries(z.awayNow))aw[nm]=(aw[nm]||0)+c;
   const T=typeof regionTowns==='function'?regionTowns(M):[],sc=H.scale||1;return Object.entries(aw).map(([nm,c])=>{const tw=T.find(x=>x.name===nm);return tw&&tw.c?{nm,n:Math.max(1,Math.round(c*sc)),c:tw.c}:null;}).filter(Boolean).sort((a,b)=>b.n-a.n).slice(0,4);}
-function msAwayDraw(ctx,M,o){if(!LAYERS.moves)return;const A2=msAway(M,o);if(!A2.length)return;const gi=msGeoIndex(o.H.z);if(gi<0||!MAPM.cent)return;const[ox,oy]=MAPM.cent[gi],pad=18,mx=Math.max(...A2.map(a=>a.n));
+function msAwayDraw(ctx,M,o){if(!LAYERS.moves)return;const A2=msAway(M,o);if(!A2.length)return;const gi=msGeoIndex(o.H.z);if(gi<0||!MAPM.cent)return;const[ox,oy]=MAPM.cent[gi],pad=18,mx=Math.max(...A2.map(a=>a.n)),lf=!!MAPM.leaf,T0=pad,B0=MAPM.h-(lf?30:pad),L0=lf?56:pad;
+  if(lf)(MAPM.lbl=MAPM.lbl||[]).push([0,0,52,86],[MAPM.w-330,MAPM.h-22,MAPM.w,MAPM.h]);// the +/− buttons and the map credits
   ctx.save();ctx.font='600 11px "IBM Plex Sans", sans-serif';ctx.textBaseline='middle';
-  for(const a of A2){let[tx,ty]=MAPM.proj(a.c);const dx=tx-ox,dy=ty-oy,L=Math.hypot(dx,dy)||1;const off=tx<pad||ty<pad||tx>MAPM.w-pad||ty>MAPM.h-pad;
+  for(const a of A2){let[tx,ty]=MAPM.proj(a.c);const dx=tx-ox,dy=ty-oy,L=Math.hypot(dx,dy)||1;const off=tx<L0||ty<T0||tx>MAPM.w-pad||ty>B0;
     if(off){// past the edge of the map: stop at the edge, pointing the right way
-      let k=1;if(tx<pad)k=Math.min(k,(pad-ox)/dx);if(tx>MAPM.w-pad)k=Math.min(k,(MAPM.w-pad-ox)/dx);if(ty<pad)k=Math.min(k,(pad-oy)/dy);if(ty>MAPM.h-pad)k=Math.min(k,(MAPM.h-pad-oy)/dy);k=Math.max(0.2,k);tx=ox+dx*k;ty=oy+dy*k;}
+      let k=1;if(tx<L0)k=Math.min(k,(L0-ox)/dx);if(tx>MAPM.w-pad)k=Math.min(k,(MAPM.w-pad-ox)/dx);if(ty<T0)k=Math.min(k,(T0-oy)/dy);if(ty>B0)k=Math.min(k,(B0-oy)/dy);k=Math.max(0.2,k);tx=ox+dx*k;ty=oy+dy*k;}
     const D=Math.hypot(tx-ox,ty-oy)||1,ux=(tx-ox)/D,uy=(ty-oy)/D,w=1+2*a.n/mx;
     // start where the arrow leaves the city, so it doesn't cross out the districts
     let st=14;{const dpr=ctx.getTransform().a||1,P=MAPM.paths[gi];for(let d=14;d<D-20;d+=4){if(!ctx.isPointInPath(P,(ox+ux*d)*dpr,(oy+uy*d)*dpr)){st=d+4;break;}}}if(st>=D-24)continue;const sx=ox+ux*st,sy=oy+uy*st;
     ctx.strokeStyle=TOK['--red'];ctx.fillStyle=TOK['--red'];ctx.globalAlpha=0.75;ctx.lineWidth=w;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(tx-ux*6,ty-uy*6);ctx.stroke();
     ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(tx-ux*9-uy*5,ty-uy*9+ux*5);ctx.lineTo(tx-ux*9+uy*5,ty-uy*9-ux*5);ctx.closePath();ctx.fill();ctx.globalAlpha=1;
-    const lab=a.nm+' · '+a.n,lw=ctx.measureText(lab).width+6,right=ux>=0;let lx=right?tx-lw-4:tx+4,ly=ty+(uy>=0?-10:10);lx=clampv(lx,2,MAPM.w-lw-2);ly=clampv(ly,8,MAPM.h-8);
-    for(let k=0;k<4&&!lblOk(lx,ly-7,lx+lw,ly+7);k++)ly+=uy>=0?-14:14;
+    const lab=a.nm+' · '+a.n,lw=ctx.measureText(lab).width+6,right=ux>=0;let lx=right?tx-lw-4:tx+4,ly=ty+(uy>=0?-10:10);lx=clampv(lx,lf&&ly<92?56:2,MAPM.w-lw-2);ly=clampv(ly,8,B0-4);
+    for(let k=0;k<5&&!lblOk(lx,ly-7,lx+lw,ly+7);k++)ly=clampv(ly+(uy>=0?-14:14),8,B0-4);
     ctx.textAlign='left';ctx.lineWidth=3;ctx.strokeStyle=TOK['--surface'];ctx.strokeText(lab,lx+3,ly);ctx.fillStyle=TOK['--red'];ctx.fillText(lab,lx+3,ly);
     if(typeof hitAdd==='function')hitAdd(lx,ly-7,lx+lw,ly+7,'About '+a.n+' household'+(a.n>1?'s':'')+' priced out of '+o.H.name+' moved to '+a.nm+' in the last three months.');}
   ctx.restore();}
 function msOver(ctx,M,now){const o=msOffice();const bar=$('mapstory');if(!o){if(bar&&!bar.hidden){bar.hidden=true;bar.innerHTML='';}return;}
-  const fk=o.role+'|'+o.X.t0+'|'+MS.focus+'|'+MAPM.w+'x'+MAPM.h;if(MS.fitKey!==fk&&MAPM.w>0){MS.fitKey=fk;msFit(o);}
+  const fk=o.role+'|'+o.X.t0+'|'+MS.focus+'|'+MAPM.w+'x'+MAPM.h+'|'+(MAPM.leaf?'leaf':'flat');if(MS.fitKey!==fk&&MAPM.w>0){MS.fitKey=fk;msFit(o);}
   if(MS.mt!==M.t){MS.mt=M.t;MS.ev=msEvents(M,o);MS.evT0=now;MS.flash=-1;msRender();}
   if(MS.replay){msReplayDraw(ctx,M,o,now);return;}
   if(MS.ba){msBADraw(ctx,M,o);return;}
