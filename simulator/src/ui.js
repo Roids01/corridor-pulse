@@ -36,8 +36,9 @@ function warmStart(){const pl=PLACES[place],P=Object.assign({},DEFAULTS);
   const M=newModel(opts);
   // settle in before the clock starts: longer for the quick, map-less economies so they start from a normal year
   // how long the economy settles before the clock starts: 18 months gets the map places nearly as settled as 36 (first-year
-  // inflation 2.4% against 2.1%) in half the wait on a phone; statewide, 16; the quick map-less economies, 72
-  const warmN=pl.zones==='ma'?16:sizeMult>1?24:pl.zones?18:72;
+  // inflation 2.4% against 2.1%) in half the wait on a phone, at every size; statewide, 16; the quick map-less economies, 72.
+  // COLD_BOOT: the economy made at page load only sits behind the lobby, and every way out of the lobby builds a new one, so it skips the warm-up
+  const warmN=COLD_BOOT?0:pl.zones==='ma'?16:pl.zones?18:72;
   return{M,P,pl,seed,i:0,n:warmN};}
 function warmFinish(W){const{M,P,pl,seed}=W;
   // the clock restarts at zero: dates stamped during the warm-up shift with it (a job held two years still counts as two years)
@@ -200,9 +201,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-shock]');i
   applyShock(A.M,kind);if(B)applyShock(B.M,kind);dirty=true;renderAll();renderReportBar();});
 $('b-play').onclick=()=>{playing=!playing;$('b-play').textContent=playing?'Pause':'Play';if(typeof renderOfficeBar==='function')renderOfficeBar();};
 $('b-step').onclick=()=>{advance();};
-$('b-reset').onclick=()=>{reset();syncControls();say('A new economy for '+PLACES[place].name+'.');};
-$('s-place').onchange=e=>{place=e.target.value;const go=()=>{reset();syncControls();say('A new economy for '+PLACES[place].name+', starting from its census figures.');};
-  if(place==='ma'){say('Building all 351 cities and towns: this takes a few seconds…');setTimeout(go,40);}else go();};
+$('b-reset').onclick=()=>{say('Building a new economy for '+PLACES[place].name+'…');resetAsync(()=>{syncControls();say('A new economy for '+PLACES[place].name+'.');});};
+$('s-place').onchange=e=>{place=e.target.value;say(place==='ma'?'Building all 351 cities and towns…':'Building '+PLACES[place].name+'…');
+  resetAsync(()=>{syncControls();say('A new economy for '+PLACES[place].name+', starting from its census figures.');});};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-hh],[data-firm]');if(!b)return;if(b.dataset.hh)pickHH(b.dataset.hh);else if(b.dataset.firm==='dead'){followFirm=A.M.dead[Math.floor(Math.random()*A.M.dead.length)];renderFirm();}else pickFirm();});
 $('table').closest('details').addEventListener('toggle',renderTable);
 document.addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea'))return;if(e.key===' '){e.preventDefault();$('b-play').click();}});
@@ -340,7 +341,7 @@ function mapSig(){const M=A.M,c=$('mapcard');let k=(c&&c.hidden?'h':'v')+M.t+'|'
 function mapAnimating(now){return(CITY.on)||MAPM.trails.length>0||!!(MS.replay&&MS.replay.playing)||(MS.flash>=0&&now-MS.flashT0<2400)||(MS.ev&&MS.ev.length>0&&now-MS.evT0<6000)||now<mapHot;}
 function advance(){mapDirty=true;if(replaying)return;polFlag(A);polFlag(B);logBranch(A);logBranch(B);step(A.M,A.P);if(B)step(B.M,B.P);famRecord();stepShadow();chalTick();hallTick();govTick();repTick();if(typeof msRecord==='function')msRecord(A.M);{const M=A.M,pd=(M.school&&M.school.pending)||(M.hall&&!M.school&&M.hall.pending)||(M.gov2&&!M.gov2.ai&&M.gov2.pending)||(M.rep&&M.rep.pending);if(pd)autoSave(true);}if(ghost||B)renderReportBar();if(A.M.t%12===0)checkpoint();dirty=true;}
 let last=performance.now(),uiAcc=0,slow=0,restUntil=0;
-let WARMING=false;// true while resetAsync runs: the page waits instead of drawing an economy that is being replaced
+let WARMING=false,COLD_BOOT=false;// true while resetAsync runs: the page waits instead of drawing an economy that is being replaced
 function frame(now){if(WARMING){last=now;requestAnimationFrame(frame);return;}const dt=Math.min(0.25,(now-last)/1000);last=now;
   if(CITY.on&&A.M.zones)cityTick(dt,playing);
   else if(playing&&now>=restUntil){acc+=dt*(+$('s-speed').value);let n=0;const t0=performance.now();
@@ -384,9 +385,9 @@ $('map').addEventListener('pointermove',e=>{const zi=zoneAt(e);MAPM.hover=zi;map
 $('map').addEventListener('pointerleave',()=>{MAPM.hover=-1;$('tip').hidden=true;});
 $('map').addEventListener('click',e=>{if(MAPM.dragged)return;{const r=$('map').getBoundingClientRect();if(typeof msPick==='function'&&msPick(e.clientX-r.left,e.clientY-r.top))return;if(cityPick(e.clientX-r.left,e.clientY-r.top))return;const ow=ownerAt(e.clientX-r.left,e.clientY-r.top);if(ow){say((ow.o==='city'?'':ow.o==='DCR'?'DCR, the state parks department, owns ':'MassDOT, the state highway department, owns ')+ow.what+(ow.o==='city'?': the city maintains these.':'. The city can’t repave or repaint them; it can only ask.'));return;}}const zi=zoneAt(e);MAPM.sel=zi===MAPM.sel?-1:zi;renderZoneCard();});
 document.addEventListener('click',e=>{if(e.target.closest('[data-zone-close]')){MAPM.sel=-1;renderZoneCard();}});
-document.addEventListener('click',e=>{const g=e.target.closest('[data-goto]');if(!g)return;place=g.dataset.goto;$('s-place').value=place;reset();syncControls();say('A new economy for '+PLACES[place].name+', with the map.');$('mapcard').scrollIntoView({behavior:'smooth',block:'start'});});
+document.addEventListener('click',e=>{const g=e.target.closest('[data-goto]');if(!g)return;place=g.dataset.goto;$('s-place').value=place;say('Building '+PLACES[place].name+'…');resetAsync(()=>{syncControls();say('A new economy for '+PLACES[place].name+', with the map.');$('mapcard').scrollIntoView({behavior:'smooth',block:'start'});});});
 window.addEventListener('resize',()=>{MAPM.viewKey=null;});
-setupZoom();readTok();buildCharts();reset();syncControls();renderSaved();requestAnimationFrame(frame);
+setupZoom();readTok();buildCharts();COLD_BOOT=!/^#s=/.test(location.hash||'');try{reset();}finally{COLD_BOOT=false;}syncControls();renderSaved();requestAnimationFrame(frame);
 if(/^#s=/.test(location.hash||''))openCode(location.hash);
 Store.init().then(async()=>{refreshSaved();AUTO.meta=await Store.autoMeta();if(typeof renderLobby==='function')renderLobby();});
 window.__eco={get A(){return A;},sel:id=>{MAPM.sel=A.M.zones.findIndex(z=>z.id===id);renderZoneCard();renderHall();},get B(){return B;},step:()=>advance(),Store,get checkpoints(){return checkpoints;}};

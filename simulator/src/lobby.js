@@ -41,8 +41,8 @@ function setMode(k){MODE=k;LOBBY=false;const M=A.M;
   if(k==='city'){if(!M.hall){$('hall-card').hidden=false;$('hall-card').scrollIntoView({behavior:'smooth',block:'start'});}}
   if(k==='gov'&&!M.gov2)govRun();
   if(k==='rep'&&!M.rep){$('rep-card').hidden=false;$('rep-card').scrollIntoView({behavior:'smooth',block:'start'});}
-  if(k==='explore'){if(place==='simple'&&typeof reset==='function'){place='corridor';$('s-place').value='corridor';reset();syncControls();}
-    $('chal-card').scrollIntoView({behavior:'smooth',block:'start'});if(typeof tourFirst==='function')tourFirst();}
+  if(k==='explore'){const go=()=>{$('chal-card').scrollIntoView({behavior:'smooth',block:'start'});if(typeof tourFirst==='function')tourFirst();};
+    if(place==='simple'&&typeof resetAsync==='function'){place='corridor';$('s-place').value='corridor';say('Building the corridor economy…');resetAsync(()=>{syncControls();renderAll();go();});}else go();}
   applyMode();}
 // which cards show: the active role first; the others fold away until you change role
 function applyMode(){const M=A.M;const role=M.hall?'city':M.gov2&&!M.gov2.ai?'gov':M.rep?'rep':null;if(role&&!MODE){MODE=role;LOBBY=false;}

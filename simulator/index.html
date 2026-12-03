@@ -6216,9 +6216,11 @@ function ldLead(M,C,X,t,num,voices){const pr=X.press&&X.press.t===t-1&&X.press.s
   if(pr)body.push(pr.choice===0?'Asked about it, '+C.who+' said: “'+pr.quote+'”':pr.choice===1?ldCap(C.who)+' declined to comment.':ldCap(C.who)+'’s office called it “'+pr.quote+'.”'+(pr.checked?' The Ledger checked: '+pr.check:''));
   // a household's voice from elsewhere in town, introduced as what it is: another story
   // a headline about one of the people we follow: their quote must be about the same thing as the headline, not whatever else happened to them
-  if(!hv&&voices[0]){const nm=voices[0].who.split(',')[0];if(nm&&((fact||'').indexOf(nm)>=0||p.head.indexOf(nm)===0)){const src=String(fact||p.head).replace(/^[^:]{3,80}: /,''),q=ldQuote(C,src,voices[0].uid);
+  // headlines often use the first name only ("Grace of Bellingham Square is back at work"), so that counts as the same person
+  const nm0=voices[0]?voices[0].who.split(',')[0]:'',fn0=nm0.split(' ')[0],inHead=!!fn0&&new RegExp('(^|[^A-Za-z])'+fn0.replace(/[^A-Za-z’'-]/g,'')+'([^A-Za-z]|$)').test(String(fact||'')+' '+p.head);
+  if(!hv&&voices[0]){const nm=nm0;if(nm&&(inHead||(fact||'').indexOf(nm)>=0||p.head.indexOf(nm)===0)){const src=String(fact||p.head).replace(/^[^:]{3,80}: /,''),q=ldQuote(C,src,voices[0].uid);
     if(q){hv=Object.assign({},voices[0],{q});body.push(sq(hv.q)+' said '+hv.who+'.');}}}
-  const v2=hv?voices[1]:voices[0];if(v2)body.push(hv?'Elsewhere in '+C.place+', '+v2.who.split(',')[0]+' put it this way: '+v2.q:'Elsewhere in '+C.place+', '+v2.who+', had news of a different kind: '+v2.q);
+  const v2=hv||inHead?voices[1]:voices[0];// never the headline's own person again under "Elsewhere"if(v2)body.push(hv?'Elsewhere in '+C.place+', '+v2.who.split(',')[0]+' put it this way: '+v2.q:'Elsewhere in '+C.place+', '+v2.who+', had news of a different kind: '+v2.q);
   if(num.n>=30){const U=X.ldU=(X.ldU||[]).concat([num.u]).slice(-6),ua=U.reduce((a,b)=>a+b,0)/U.length,us=ua<0.01?'under 1%':(ua*100).toFixed(1)+'%';
     body.push((C.role==='gov'?'Unemployment in Massachusetts is ':C.role==='rep'?'Unemployment in the district is ':'Unemployment in '+C.place+' is ')+us+', and a typical apartment rents for about '+ldD(num.rent)+' a month.');}
   return{head:ldThird(C,p.head),deck:p.sub&&p.sub!==fact&&(fact||'').toLowerCase().indexOf(p.sub.replace(/^[^:]+: /,'').replace(/[.]$/,'').toLowerCase())<0&&/[a-z]{3}/i.test(p.sub)&&!/^Unemployment .* approval/.test(p.sub)?ldThird(C,p.sub):'',body,fact:fact||''};}
@@ -9484,12 +9486,15 @@ function hallRun(zi,opts){const M=A.M;if(!hallCanRun(M,zi))return;opts=Object.as
 let DEV_SIZE=null,DEV_MS=null;
 function deviceSize(){if(DEV_SIZE)return DEV_SIZE;
   // remembered per browser, so the benchmark runs once per device, not on every start
-  try{const c=+localStorage.getItem('ath-devsize');if(c>0)return DEV_SIZE=c;}catch(e){}
+  // phones and small tablets top out at 1.5× whatever the benchmark says: a quick math loop runs fast on a modern phone,
+  // but a month of the economy (thousands of objects, garbage collection) does not, and 4–6× meant a 20-second start
+  const cap=(()=>{try{return matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<=820?1.5:99;}catch(e){return 99;}})();
+  try{const c=+localStorage.getItem('ath-devsize');if(c>0)return DEV_SIZE=Math.min(c,cap);}catch(e){}
   // devices reporting 1 GB or less skip the benchmark (core count alone is not used: a 2-core laptop can still be fast)
   try{const dm=navigator.deviceMemory||0;if(dm&&dm<=1){DEV_SIZE=1.5;try{localStorage.setItem('ath-devsize','1.5');}catch(e){}return DEV_SIZE;}}catch(e){}
   // an eighth of the old 19.6M-op loop (about 2.5M ops), scaled back up so the thresholds below are unchanged
   let ms=10;try{const run=()=>{const t=performance.now();let x=0;const a=new Float64Array(4096);for(let k=0;k<150;k++)for(let i=0;i<4096;i++){a[i]=Math.sqrt(i*k*8+x)+a[(i*7)&4095]*0.5;x+=a[i]>50?1:0;}return(performance.now()-t)*8;};run();const r=[run(),run(),run()].sort((a,b)=>a-b);ms=r[1];}catch(e){}DEV_MS=ms;
-  DEV_SIZE=ms<=14?6:ms<=24?4:ms<=55?2.5:1.5;try{localStorage.setItem('ath-devsize',String(DEV_SIZE));}catch(e){}return DEV_SIZE;}// a fast computer gets Chelsea at about 1 simulated household per 13 real ones; a phone about 1 per 30 to 50
+  DEV_SIZE=Math.min(cap,ms<=14?6:ms<=24?4:ms<=55?2.5:1.5);try{localStorage.setItem('ath-devsize',String(DEV_SIZE));}catch(e){}return DEV_SIZE;}// a fast computer gets Chelsea at about 1 simulated household per 13 real ones; a phone about 1 per 30 to 50
 // the shortcut: Chelsea, in the corridor economy (Chelsea and its Boston neighbors, with every bus and train)
 // as many households as the device can run smoothly: Chelsea gets 300 to 1,100 simulated households
 function hallRunChelsea(opts){opts=Object.assign({diff:($('hall-diff')||{}).value||'easy'},opts||{});if(CHAL){CHAL=null;renderChal();}if(CITY&&CITY.on)setCity(false);place='corridor';$('s-place').value=place;sizeMult=deviceSize();$('s-size').value=String(sizeMult);
@@ -10173,8 +10178,8 @@ function setMode(k){MODE=k;LOBBY=false;const M=A.M;
   if(k==='city'){if(!M.hall){$('hall-card').hidden=false;$('hall-card').scrollIntoView({behavior:'smooth',block:'start'});}}
   if(k==='gov'&&!M.gov2)govRun();
   if(k==='rep'&&!M.rep){$('rep-card').hidden=false;$('rep-card').scrollIntoView({behavior:'smooth',block:'start'});}
-  if(k==='explore'){if(place==='simple'&&typeof reset==='function'){place='corridor';$('s-place').value='corridor';reset();syncControls();}
-    $('chal-card').scrollIntoView({behavior:'smooth',block:'start'});if(typeof tourFirst==='function')tourFirst();}
+  if(k==='explore'){const go=()=>{$('chal-card').scrollIntoView({behavior:'smooth',block:'start'});if(typeof tourFirst==='function')tourFirst();};
+    if(place==='simple'&&typeof resetAsync==='function'){place='corridor';$('s-place').value='corridor';say('Building the corridor economy…');resetAsync(()=>{syncControls();renderAll();go();});}else go();}
   applyMode();}
 // which cards show: the active role first; the others fold away until you change role
 function applyMode(){const M=A.M;const role=M.hall?'city':M.gov2&&!M.gov2.ai?'gov':M.rep?'rep':null;if(role&&!MODE){MODE=role;LOBBY=false;}
@@ -10538,8 +10543,9 @@ function warmStart(){const pl=PLACES[place],P=Object.assign({},DEFAULTS);
   const M=newModel(opts);
   // settle in before the clock starts: longer for the quick, map-less economies so they start from a normal year
   // how long the economy settles before the clock starts: 18 months gets the map places nearly as settled as 36 (first-year
-  // inflation 2.4% against 2.1%) in half the wait on a phone; statewide, 16; the quick map-less economies, 72
-  const warmN=pl.zones==='ma'?16:sizeMult>1?24:pl.zones?18:72;
+  // inflation 2.4% against 2.1%) in half the wait on a phone, at every size; statewide, 16; the quick map-less economies, 72.
+  // COLD_BOOT: the economy made at page load only sits behind the lobby, and every way out of the lobby builds a new one, so it skips the warm-up
+  const warmN=COLD_BOOT?0:pl.zones==='ma'?16:pl.zones?18:72;
   return{M,P,pl,seed,i:0,n:warmN};}
 function warmFinish(W){const{M,P,pl,seed}=W;
   // the clock restarts at zero: dates stamped during the warm-up shift with it (a job held two years still counts as two years)
@@ -10702,9 +10708,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-shock]');i
   applyShock(A.M,kind);if(B)applyShock(B.M,kind);dirty=true;renderAll();renderReportBar();});
 $('b-play').onclick=()=>{playing=!playing;$('b-play').textContent=playing?'Pause':'Play';if(typeof renderOfficeBar==='function')renderOfficeBar();};
 $('b-step').onclick=()=>{advance();};
-$('b-reset').onclick=()=>{reset();syncControls();say('A new economy for '+PLACES[place].name+'.');};
-$('s-place').onchange=e=>{place=e.target.value;const go=()=>{reset();syncControls();say('A new economy for '+PLACES[place].name+', starting from its census figures.');};
-  if(place==='ma'){say('Building all 351 cities and towns: this takes a few seconds…');setTimeout(go,40);}else go();};
+$('b-reset').onclick=()=>{say('Building a new economy for '+PLACES[place].name+'…');resetAsync(()=>{syncControls();say('A new economy for '+PLACES[place].name+'.');});};
+$('s-place').onchange=e=>{place=e.target.value;say(place==='ma'?'Building all 351 cities and towns…':'Building '+PLACES[place].name+'…');
+  resetAsync(()=>{syncControls();say('A new economy for '+PLACES[place].name+', starting from its census figures.');});};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-hh],[data-firm]');if(!b)return;if(b.dataset.hh)pickHH(b.dataset.hh);else if(b.dataset.firm==='dead'){followFirm=A.M.dead[Math.floor(Math.random()*A.M.dead.length)];renderFirm();}else pickFirm();});
 $('table').closest('details').addEventListener('toggle',renderTable);
 document.addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea'))return;if(e.key===' '){e.preventDefault();$('b-play').click();}});
@@ -10842,7 +10848,7 @@ function mapSig(){const M=A.M,c=$('mapcard');let k=(c&&c.hidden?'h':'v')+M.t+'|'
 function mapAnimating(now){return(CITY.on)||MAPM.trails.length>0||!!(MS.replay&&MS.replay.playing)||(MS.flash>=0&&now-MS.flashT0<2400)||(MS.ev&&MS.ev.length>0&&now-MS.evT0<6000)||now<mapHot;}
 function advance(){mapDirty=true;if(replaying)return;polFlag(A);polFlag(B);logBranch(A);logBranch(B);step(A.M,A.P);if(B)step(B.M,B.P);famRecord();stepShadow();chalTick();hallTick();govTick();repTick();if(typeof msRecord==='function')msRecord(A.M);{const M=A.M,pd=(M.school&&M.school.pending)||(M.hall&&!M.school&&M.hall.pending)||(M.gov2&&!M.gov2.ai&&M.gov2.pending)||(M.rep&&M.rep.pending);if(pd)autoSave(true);}if(ghost||B)renderReportBar();if(A.M.t%12===0)checkpoint();dirty=true;}
 let last=performance.now(),uiAcc=0,slow=0,restUntil=0;
-let WARMING=false;// true while resetAsync runs: the page waits instead of drawing an economy that is being replaced
+let WARMING=false,COLD_BOOT=false;// true while resetAsync runs: the page waits instead of drawing an economy that is being replaced
 function frame(now){if(WARMING){last=now;requestAnimationFrame(frame);return;}const dt=Math.min(0.25,(now-last)/1000);last=now;
   if(CITY.on&&A.M.zones)cityTick(dt,playing);
   else if(playing&&now>=restUntil){acc+=dt*(+$('s-speed').value);let n=0;const t0=performance.now();
@@ -10886,9 +10892,9 @@ $('map').addEventListener('pointermove',e=>{const zi=zoneAt(e);MAPM.hover=zi;map
 $('map').addEventListener('pointerleave',()=>{MAPM.hover=-1;$('tip').hidden=true;});
 $('map').addEventListener('click',e=>{if(MAPM.dragged)return;{const r=$('map').getBoundingClientRect();if(typeof msPick==='function'&&msPick(e.clientX-r.left,e.clientY-r.top))return;if(cityPick(e.clientX-r.left,e.clientY-r.top))return;const ow=ownerAt(e.clientX-r.left,e.clientY-r.top);if(ow){say((ow.o==='city'?'':ow.o==='DCR'?'DCR, the state parks department, owns ':'MassDOT, the state highway department, owns ')+ow.what+(ow.o==='city'?': the city maintains these.':'. The city can’t repave or repaint them; it can only ask.'));return;}}const zi=zoneAt(e);MAPM.sel=zi===MAPM.sel?-1:zi;renderZoneCard();});
 document.addEventListener('click',e=>{if(e.target.closest('[data-zone-close]')){MAPM.sel=-1;renderZoneCard();}});
-document.addEventListener('click',e=>{const g=e.target.closest('[data-goto]');if(!g)return;place=g.dataset.goto;$('s-place').value=place;reset();syncControls();say('A new economy for '+PLACES[place].name+', with the map.');$('mapcard').scrollIntoView({behavior:'smooth',block:'start'});});
+document.addEventListener('click',e=>{const g=e.target.closest('[data-goto]');if(!g)return;place=g.dataset.goto;$('s-place').value=place;say('Building '+PLACES[place].name+'…');resetAsync(()=>{syncControls();say('A new economy for '+PLACES[place].name+', with the map.');$('mapcard').scrollIntoView({behavior:'smooth',block:'start'});});});
 window.addEventListener('resize',()=>{MAPM.viewKey=null;});
-setupZoom();readTok();buildCharts();reset();syncControls();renderSaved();requestAnimationFrame(frame);
+setupZoom();readTok();buildCharts();COLD_BOOT=!/^#s=/.test(location.hash||'');try{reset();}finally{COLD_BOOT=false;}syncControls();renderSaved();requestAnimationFrame(frame);
 if(/^#s=/.test(location.hash||''))openCode(location.hash);
 Store.init().then(async()=>{refreshSaved();AUTO.meta=await Store.autoMeta();if(typeof renderLobby==='function')renderLobby();});
 window.__eco={get A(){return A;},sel:id=>{MAPM.sel=A.M.zones.findIndex(z=>z.id===id);renderZoneCard();renderHall();},get B(){return B;},step:()=>advance(),Store,get checkpoints(){return checkpoints;}};
