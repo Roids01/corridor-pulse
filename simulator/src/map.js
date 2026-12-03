@@ -144,7 +144,7 @@ function drawBase(ctx,M,stats,m,lo,hi,now){
     for(const h of M.hh){if(h.emp!==null||h.ret)continue;const[x,y]=MAPM.proj(dotFor(h).p);ctx.beginPath();ctx.arc(x,y,(quiet?1.5:2.1)*dz,0,7);ctx.fill();}ctx.globalAlpha=1;}
   if(typeof msFade==='function')msFade(ctx,M);}
 // place names: biggest places first, skipping any that would collide with one already placed
-function labelPlan(ctx,M){const many=GEOS().length>30;ctx.font='600 '+(many?10:11)+'px "IBM Plex Sans", sans-serif';
+function labelPlan(ctx,M){if(MAPM.leaf&&MAPM.streets!==false){MAPM.lbl=[];return[];}const many=GEOS().length>30;ctx.font='600 '+(many?10:11)+'px "IBM Plex Sans", sans-serif';
   const order=GEOS().map((g,gi)=>gi).sort((a,b)=>{const za=zoneIndexOfGeo(a),zb=zoneIndexOfGeo(b);const pa=(za===MAPM.sel||za===MAPM.hover)?1e9:(M.zones[za].n0||0),pb=(zb===MAPM.sel||zb===MAPM.hover)?1e9:(M.zones[zb].n0||0);return pb-pa;});
   const placed=[],out=[],skipZ=typeof msDistLabelsOn==='function'?msDistLabelsOn():-1;
   for(const gi of order){const zi=zoneIndexOfGeo(gi);if(zi===skipZ)continue;/* the districts are labeled instead */const[cx,cy]=MAPM.cent[gi];if(cx<-40||cy<-20||cx>MAPM.w+40||cy>MAPM.h+20)continue;const name=M.zones[zi].name,w=ctx.measureText(name).width+6,h=14;
@@ -154,7 +154,7 @@ function labelPlan(ctx,M){const many=GEOS().length>30;ctx.font='600 '+(many?10:1
   MAPM.lbl=placed.slice();return out;}
 // a smaller label (a hospital, a campus) only goes where nothing else is written
 function lblOk(x0,y0,x1,y1){const L=MAPM.lbl||(MAPM.lbl=[]);if(L.some(p=>!(x1<p[0]||x0>p[2]||y1<p[1]||y0>p[3])))return false;L.push([x0,y0,x1,y1]);return true;}
-function drawLabels(ctx,M){const many=GEOS().length>30,plan=MAPM.lplan||labelPlan(ctx,M);ctx.font='600 '+(many?10:11)+'px "IBM Plex Sans", sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+function drawLabels(ctx,M){if(MAPM.leaf&&MAPM.streets!==false)return;/* OpenStreetMap already names the towns */const many=GEOS().length>30,plan=MAPM.lplan||labelPlan(ctx,M);ctx.font='600 '+(many?10:11)+'px "IBM Plex Sans", sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
   for(const[name,cx,cy]of plan){ctx.lineWidth=3;ctx.strokeStyle=TOK['--surface'];ctx.globalAlpha=.9;ctx.strokeText(name,cx,cy);ctx.globalAlpha=1;ctx.fillStyle=TOK['--ink'];ctx.fillText(name,cx,cy);}}
 // schematic transit lines between neighborhood centers (used when there is no street map)
 // every MBTA route along its real path, from the MBTA's schedule: buses underneath, then ferries, commuter rail and the subway on top

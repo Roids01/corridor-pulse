@@ -11,22 +11,26 @@
   let map=null,netShown=null;
   const BOUNDS={corridor:[[42.3026,-71.114],[42.4142,-70.986]],gb:[[41.6,-71.95],[42.85,-70.6]]};
   function fitNet(){const n=A.M.net||'corridor';netShown=n;map.fitBounds(BOUNDS[n]||BOUNDS.corridor,{padding:[6,6]});}
+  // after a whole-network fit, an office map fits its own city again next frame (msOver); "Showing the whole region" calls back here
+  function refit(){fitNet();if(typeof MS!=='undefined')MS.fitKey=null;}MAPM.fitNet=fitNet;
   function ensure(){if(map||card.hidden)return;
     map=L.map(leafEl,{zoomControl:true,scrollWheelZoom:false,zoomSnap:0.25,zoomAnimation:false,attributionControl:true});
-    fitNet();
+    refit();
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'&copy; OpenStreetMap contributors · MBTA'}).addTo(map);
     MAPM.leaf=map;MAPM.viewKey=null;
     map.on('move zoom resize viewreset',()=>{MAPM.viewKey=null;});
     map.on('mousemove',e=>{const zi=zoneAtXY(e.containerPoint.x,e.containerPoint.y);MAPM.hover=zi;const v=vehicleNear(e.containerPoint);if(v){showVehicleTip(e.originalEvent,v);}else mapTip(e.originalEvent,zi);leafEl.style.cursor=zi>=0?'pointer':'';});
     map.on('mouseout',()=>{MAPM.hover=-1;$('tip').hidden=true;});
-    map.on('click',e=>{if(cityPick(e.containerPoint.x,e.containerPoint.y))return;const zi=zoneAtXY(e.containerPoint.x,e.containerPoint.y);MAPM.sel=zi===MAPM.sel?-1:zi;renderZoneCard();});
+    map.on('click',e=>{const x=e.containerPoint.x,y=e.containerPoint.y;mapClickAt(x,y,zoneAtXY(x,y));});// pins, buildings and roads answer taps here too
     startMBTA();}
-  window.__onMapShown=()=>{setTimeout(()=>{ensure();if(map){map.invalidateSize();if((A.M.net||'corridor')!==netShown){fitNet();MB.vehicles=[];MB.alerts=[];poll();pollAlerts();renderAlerts();}MAPM.viewKey=null;}},0);};
+  // in an office the map is about your city, so live MBTA vehicles start off there (on in Explore); a choice the player makes sticks
+  function mbtaForMode(){if(MB.user)return;const off=document.body.classList.contains('mode-office');if(MB.on===!off)return;MB.on=!off;const t=$('t-mbta');if(t)t.checked=MB.on;if(MB.on&&map){poll();pollAlerts();}renderStatus();renderAlerts();}
+  window.__onMapShown=()=>{setTimeout(()=>{mbtaForMode();ensure();if(map){map.invalidateSize();if((A.M.net||'corridor')!==netShown){refit();MB.vehicles=[];MB.alerts=[];poll();pollAlerts();renderAlerts();}MAPM.viewKey=null;}},0);};
   window.__onMapShown();
   $('t-streets').onchange=e=>{MAPM.streets=e.target.checked;leafEl.classList.toggle('nostreets',!e.target.checked);};
-  $('t-mbta').onchange=e=>{MB.on=e.target.checked;if(MB.on){poll();pollAlerts();}renderStatus();renderAlerts();};
+  $('t-mbta').onchange=e=>{MB.user=true;MB.on=e.target.checked;if(MB.on){poll();pollAlerts();}renderStatus();renderAlerts();};
   // ---- MBTA ----
-  const MB={on:true,vehicles:[],shapes:[],alerts:[],at:0,err:false,timer:null};
+  const MB={on:true,user:false,vehicles:[],shapes:[],alerts:[],at:0,err:false,timer:null};
   // routes to show live: the subway, commuter rail, frequent buses and the Silver Line, from the same schedule the model uses; the MBTA's route ids differ from public names for some buses
   const RD=typeof TRANSIT_ROUTES!=='undefined'?TRANSIT_ROUTES:[],SL_ID=Object.fromEntries(RD.map(r=>[r.gid,r.id])),SL_BACK=Object.fromEntries(RD.map(r=>[r.id,r.gid]));
   const pick=f=>RD.filter(f).map(r=>[r.id,r.name,r.mode==='bus'?(r.kind==='sl'?'#7C878E':'#FFC72C'):r.mode==='rail'?'#80276C':r.color]);
