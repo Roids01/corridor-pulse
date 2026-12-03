@@ -37,12 +37,15 @@ function hallRun(zi,opts){const M=A.M;if(!hallCanRun(M,zi))return;opts=Object.as
 let DEV_SIZE=null,DEV_MS=null;
 function deviceSize(){if(DEV_SIZE)return DEV_SIZE;
   // remembered per browser, so the benchmark runs once per device, not on every start
-  try{const c=+localStorage.getItem('ath-devsize');if(c>0)return DEV_SIZE=c;}catch(e){}
+  // phones and small tablets top out at 1.5× whatever the benchmark says: a quick math loop runs fast on a modern phone,
+  // but a month of the economy (thousands of objects, garbage collection) does not, and 4–6× meant a 20-second start
+  const cap=(()=>{try{return matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<=820?1.5:99;}catch(e){return 99;}})();
+  try{const c=+localStorage.getItem('ath-devsize');if(c>0)return DEV_SIZE=Math.min(c,cap);}catch(e){}
   // devices reporting 1 GB or less skip the benchmark (core count alone is not used: a 2-core laptop can still be fast)
   try{const dm=navigator.deviceMemory||0;if(dm&&dm<=1){DEV_SIZE=1.5;try{localStorage.setItem('ath-devsize','1.5');}catch(e){}return DEV_SIZE;}}catch(e){}
   // an eighth of the old 19.6M-op loop (about 2.5M ops), scaled back up so the thresholds below are unchanged
   let ms=10;try{const run=()=>{const t=performance.now();let x=0;const a=new Float64Array(4096);for(let k=0;k<150;k++)for(let i=0;i<4096;i++){a[i]=Math.sqrt(i*k*8+x)+a[(i*7)&4095]*0.5;x+=a[i]>50?1:0;}return(performance.now()-t)*8;};run();const r=[run(),run(),run()].sort((a,b)=>a-b);ms=r[1];}catch(e){}DEV_MS=ms;
-  DEV_SIZE=ms<=14?6:ms<=24?4:ms<=55?2.5:1.5;try{localStorage.setItem('ath-devsize',String(DEV_SIZE));}catch(e){}return DEV_SIZE;}// a fast computer gets Chelsea at about 1 simulated household per 13 real ones; a phone about 1 per 30 to 50
+  DEV_SIZE=Math.min(cap,ms<=14?6:ms<=24?4:ms<=55?2.5:1.5);try{localStorage.setItem('ath-devsize',String(DEV_SIZE));}catch(e){}return DEV_SIZE;}// a fast computer gets Chelsea at about 1 simulated household per 13 real ones; a phone about 1 per 30 to 50
 // the shortcut: Chelsea, in the corridor economy (Chelsea and its Boston neighbors, with every bus and train)
 // as many households as the device can run smoothly: Chelsea gets 300 to 1,100 simulated households
 function hallRunChelsea(opts){opts=Object.assign({diff:($('hall-diff')||{}).value||'easy'},opts||{});if(CHAL){CHAL=null;renderChal();}if(CITY&&CITY.on)setCity(false);place='corridor';$('s-place').value=place;sizeMult=deviceSize();$('s-size').value=String(sizeMult);

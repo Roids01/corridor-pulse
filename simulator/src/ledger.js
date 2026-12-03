@@ -160,9 +160,11 @@ function ldLead(M,C,X,t,num,voices){const pr=X.press&&X.press.t===t-1&&X.press.s
   if(pr)body.push(pr.choice===0?'Asked about it, '+C.who+' said: “'+pr.quote+'”':pr.choice===1?ldCap(C.who)+' declined to comment.':ldCap(C.who)+'’s office called it “'+pr.quote+'.”'+(pr.checked?' The Ledger checked: '+pr.check:''));
   // a household's voice from elsewhere in town, introduced as what it is: another story
   // a headline about one of the people we follow: their quote must be about the same thing as the headline, not whatever else happened to them
-  if(!hv&&voices[0]){const nm=voices[0].who.split(',')[0];if(nm&&((fact||'').indexOf(nm)>=0||p.head.indexOf(nm)===0)){const src=String(fact||p.head).replace(/^[^:]{3,80}: /,''),q=ldQuote(C,src,voices[0].uid);
+  // headlines often use the first name only ("Grace of Bellingham Square is back at work"), so that counts as the same person
+  const nm0=voices[0]?voices[0].who.split(',')[0]:'',fn0=nm0.split(' ')[0],inHead=!!fn0&&new RegExp('(^|[^A-Za-z])'+fn0.replace(/[^A-Za-z’'-]/g,'')+'([^A-Za-z]|$)').test(String(fact||'')+' '+p.head);
+  if(!hv&&voices[0]){const nm=nm0;if(nm&&(inHead||(fact||'').indexOf(nm)>=0||p.head.indexOf(nm)===0)){const src=String(fact||p.head).replace(/^[^:]{3,80}: /,''),q=ldQuote(C,src,voices[0].uid);
     if(q){hv=Object.assign({},voices[0],{q});body.push(sq(hv.q)+' said '+hv.who+'.');}}}
-  const v2=hv?voices[1]:voices[0];if(v2)body.push(hv?'Elsewhere in '+C.place+', '+v2.who.split(',')[0]+' put it this way: '+v2.q:'Elsewhere in '+C.place+', '+v2.who+', had news of a different kind: '+v2.q);
+  const v2=hv||inHead?voices[1]:voices[0];// never the headline's own person again under "Elsewhere"if(v2)body.push(hv?'Elsewhere in '+C.place+', '+v2.who.split(',')[0]+' put it this way: '+v2.q:'Elsewhere in '+C.place+', '+v2.who+', had news of a different kind: '+v2.q);
   if(num.n>=30){const U=X.ldU=(X.ldU||[]).concat([num.u]).slice(-6),ua=U.reduce((a,b)=>a+b,0)/U.length,us=ua<0.01?'under 1%':(ua*100).toFixed(1)+'%';
     body.push((C.role==='gov'?'Unemployment in Massachusetts is ':C.role==='rep'?'Unemployment in the district is ':'Unemployment in '+C.place+' is ')+us+', and a typical apartment rents for about '+ldD(num.rent)+' a month.');}
   return{head:ldThird(C,p.head),deck:p.sub&&p.sub!==fact&&(fact||'').toLowerCase().indexOf(p.sub.replace(/^[^:]+: /,'').replace(/[.]$/,'').toLowerCase())<0&&/[a-z]{3}/i.test(p.sub)&&!/^Unemployment .* approval/.test(p.sub)?ldThird(C,p.sub):'',body,fact:fact||''};}
