@@ -153,7 +153,7 @@ function schoolMoodUnits(M,SC){const H=M.hall;if(!H||!H.nd)return null;const c=S
     return{k:String(i+1),name:distWhere(H,{seat:'District '+(i+1)})||'District '+(i+1),sub:b?'Member '+b.name:'',v:vals[i],d:SC.dAp.prev?vals[i]-SC.dAp.prev[i]:null,worry:L[wk]};});
   SC._moodC={t:M.t,u};return u;}
 function repMoodUnits(M,R){const c=R._moodC;if(c&&c.t===M.t)return c.u;const part=R.party&&typeof polPartisan==='function'?polPartisan(R):0,T={};
-  for(const h of repHH(M,R)){let s=(h.emp===null&&!h.ret?-0.3:0)+((M.stateAid||1)-1)*0.6+(R.boost||0)+(R.helpedSet&&R.helpedSet.includes(h.uid)?0.4:0)+(R.alignBuzz||0)+part;const z=M.zones[h.zone];s+=((z.svc||1)-1)*0.2;
+  for(const h of repHH(M,R)){let s=(h.emp===null&&!h.ret?-0.3:0)+((M.stateAid||1)-1)*0.6+(R.boost||0)+(R.boostZ&&R.boostZ[h.zone]||0)+(R.helpedSet&&R.helpedSet.includes(h.uid)?0.4:0)+(R.alignBuzz||0)+part;const z=M.zones[h.zone];s+=((z.svc||1)-1)*0.2;
     const a=T[h.zone]||(T[h.zone]={n:0,y:0,jobs:0,rent:0,svc:0});a.n++;a.y+=approve(lean(h)+0.12+squash(s+(R.repu||0)));if(h.emp===null&&!h.ret)a.jobs++;if(h.renter&&(h.burden||0)>0.4)a.rent++;a.svc+=(z.svc||1)<0.98?1:0;}
   R.dAp=R.dAp||{};const mo=(M.t-1)%12;const cur={};for(const k in T)cur[k]=T[k].y/T[k].n;if(!R.dAp.t0||M.t-R.dAp.t0>=6&&mo%6===0){R.dAp.prev=R.dAp.cur;R.dAp.cur=cur;R.dAp.t0=M.t;}
   const u=R.parts.filter(p=>T[p.zi]).map(p=>{const a=T[p.zi],z=M.zones[p.zi],w=[['jobs',a.jobs/a.n*3],['rents',a.rent/a.n],['local services',a.svc/a.n*0.8],['state aid',(M.stateAid||1)<0.99?0.3:0]].sort((x,y)=>y[1]-x[1])[0][0];

@@ -424,6 +424,34 @@ test("Chelsea told by the simulation: residents, pressures, promises, elections 
   assert.ok(S.onlineFeed(M, H).length >= 1 && S.hallEpilogue(M, H).length >= 5);
 });
 
+test("Budgets stay legal on autopilot: no rounding overrides, unused taxing room kept, schools at the floor, earmarks to scale", () => {
+  const M = S.newModel(Object.assign({ seed: 31 }, PLACES.ma())), P = Object.assign({}, S.DEFAULTS);
+  for (let i = 0; i < 3; i++) S.step(M, P);
+  // Springfield and Barnstable used to go to the ballot over a few thousand dollars of rounding; Weston raised its levy 10% by default
+  for (const id of ["springfield", "barnstable", "holyoke", "weston", "arlington"]) {
+    const zi = M.zones.findIndex((z) => z.id === id); M.hall = null;
+    const H = S.hallStart(M, zi, { diff: "normal" }); assert.ok(H, id);
+    const p = S.hallAuto(M, H), pr = S.hallProject(M, H, p);
+    assert.equal(pr.over, 0, id + ": the automatic budget asks for no override");
+    assert.ok(pr.levy <= H.rev.levy * 1.025 + (H.newGrowth || 0) + 0.001, id + ": levy grows 2.5% plus new growth at most");
+    assert.ok(!pr.belowFloor, id + ": schools at or above required spending");
+    // a school merger can leave schools under the floor; autopilot tops them back up instead of filing an illegal budget
+    H.spend.schools *= 0.95; const q = S.hallProject(M, H, S.hallAuto(M, H));
+    assert.ok(!q.belowFloor, id + ": schools topped up to the floor after a cut");
+    // a deep hole: equal cuts stop at the school floor and the other departments carry the rest
+    H.reserves = 0; H.rev.aid *= 0.9; const c = S.hallBase(H); S.cutToFit(M, H, c, []);
+    assert.ok(!S.hallProject(M, H, c).belowFloor, id + ": cuts stop at the school floor");
+  }
+  const W = S.hallStart(M, M.zones.findIndex((z) => z.id === "weston"), { diff: "normal" });
+  assert.ok(/taxing room unused/.test(S.hallGapStory(M, W).txt), "Weston's unused taxing room is shown, not spent");
+  // a $250,000 earmark is about 0.1% of Chelsea's budget, not 5% of its services
+  const ch = M.zones.find((z) => z.id === "chelsea"), b = S.townBudgetM(M, ch);
+  assert.ok(b > 150 && b < 350, "Chelsea's budget is about $270 million: " + b.toFixed(0));
+  const R = { boost: 0 }, before = ch.boost || 0; S.earmarkLand(M, R, M.zones.indexOf(ch), 0.25);
+  assert.ok(ch.boost - before < 0.002, "an earmark barely moves a city's services");
+  assert.ok(R.boostZ[M.zones.indexOf(ch)] > R.boost, "the town that got the money notices most");
+});
+
 test("City Hall is winnable with real tools: savings switches, free cash, and named businesses", () => {
   assert.ok(S.EFFS.length >= 6 && S.EFFS.some((e) => e.id === "gic"));
   assert.ok(!/^Firm \d+$/.test(S.firmLabel({ id: 56, sec: 3 })), "businesses get names, not numbers");

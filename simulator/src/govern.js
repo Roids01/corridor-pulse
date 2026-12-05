@@ -156,11 +156,16 @@ function hallMood(M,H){const zi=H.z;let w=0,yes=0;const hh=M.hh.filter(h=>h.zone
   H.conf=H.board.reduce((a,b)=>a+b.trust,0)/Math.max(1,H.board.length);}
 
 // ---- the budget ----
-function hallBase(H){// a starting proposal: keep every department where it is, raise the levy as far as the limit allows
+function hallBase(H){// a starting proposal: keep every department where it is; raise the levy 2.5% plus new growth, never past the limit
+  // (a town with unused taxing room keeps it: most do, on purpose; spending it is the player's choice)
   const lim=hallLimitNext(H),d={};for(const x of DEPTS)d[x.k]=+(x.g*100).toFixed(1);// each department keeps up with its costs
-  return{levy:+clampv((lim/H.rev.levy-1)*100,0,10).toFixed(2),d,draw:0,upzone:!!H.upzone,lanes:!!H.lanes,grants:Object.assign({},H.grants||{}),deals:[],shift:H.cls?H.cls.shift:undefined,resex:H.opt?!!H.opt.resex:undefined,rentfund:!!(H.opt&&H.opt.rentfund)};}
+  const target=lim===Infinity?H.rev.levy*1.1:Math.min(lim,H.rev.levy*1.025+(H.newGrowth||0));// before Proposition 2½ there is no limit: the old default of 10% stands
+  return{levy:Math.floor(clampv((target/H.rev.levy-1)*100,0,10)*100)/100,d,draw:0,upzone:!!H.upzone,lanes:!!H.lanes,grants:Object.assign({},H.grants||{}),deals:[],shift:H.cls?H.cls.shift:undefined,resex:H.opt?!!H.opt.resex:undefined,rentfund:!!(H.opt&&H.opt.rentfund)};}
 // level services if the money is there; otherwise reserves, then equal cuts: what happens when no one decides
-function hallAuto(M,H){const p=hallBase(H);let pr=hallProject(M,H,p);if(pr.gap>0&&!H.overseer)p.draw=+Math.min(pr.gap+0.001,H.reserves*0.5).toFixed(3);cutToFit(M,H,p,null);return p;}
+function hallAuto(M,H){const p=hallBase(H);let pr=hallProject(M,H,p);
+  // a scene can leave schools under the state's floor (a school merger, say): top them up first, as the finance director's plans do
+  let f=0;while(pr.belowFloor&&f<60){p.d.schools=+(p.d.schools+0.25).toFixed(2);pr=hallProject(M,H,p);f++;}
+  if(pr.gap>0&&!H.overseer)p.draw=+Math.min(pr.gap+0.001,H.reserves*0.5).toFixed(3);cutToFit(M,H,p,null);return p;}
 function hallLimitNext(H){return H.noLimit?Infinity:Math.min(H.limit*1.025+(H.newGrowth||0),H.ceiling||Infinity);}
 // savings and new revenue: real tools Massachusetts cities use, each once; they lower what it costs to hold services, or add money
 const EFFS=[
@@ -191,7 +196,8 @@ function hallProject(M,H,p){const effs=effActive(H,p).filter(e=>!e.bargain);// t
 const g=DEPTS.reduce((o,d)=>{let n=H.need[d.k]*(1+d.g);for(const e of effs)if(e.need&&e.need[d.k])n*=1+e.need[d.k];o[d.k]=n;return o;},{});let fixed=H.spend.fixed*(1+fixedG(H));for(const e of effs)if(e.fixed)fixed*=1+e.fixed;
   const spend={};let tot=fixed;for(const d of DEPTS){spend[d.k]=H.spend[d.k]*(1+(p.d[d.k]||0)/100)+(p.deals||[]).filter(x=>x.k===d.k).reduce((s,x)=>s+x.amt,0)+effs.reduce((s,e)=>s+(e.add&&e.add[d.k]&&typeof S$==='function'?S$(H,e.add[d.k]):0),0);tot+=spend[d.k];}
   const grants=typeof grantCost==='function'?grantCost(H,p):0;tot+=grants+(H.carry||0);
-  const levy=H.rev.levy*(1+p.levy/100),lim=hallLimitNext(H),over=Math.max(0,levy-lim);
+  let levy=H.rev.levy*(1+p.levy/100);const lim=hallLimitNext(H);if(levy>lim&&levy-lim<Math.max(0.001,0.0001*lim))levy=lim;// rounding, not an override
+  const over=Math.max(0,levy-lim);
   const aidG=H.aidG===undefined?(M.gov2?M.gov2.aidG:H.aidGuess===undefined?0.035:H.aidGuess):H.aidG;
   const aid=H.rev.aid*(1+aidG),local=H.rev.local*1.025+(p.meals&&H.opt.meals===false?0.003*H.rev.levy*10:0)+effs.reduce((s,e)=>s+(e.local?S$(H,e.local):0),0);const relief=p.rentfund?S$(H,0.35):0;// the rent fund comes out of local receipts
   const rev=levy+aid+local-relief+(H.grant||0);
@@ -307,9 +313,13 @@ function hallPlans(M,H){const base=()=>{const p=hallBase(H);p.eff=[];return p;},
 // why level services don't balance, in one sentence
 function hallGapStory(M,H){const p=hallBase(H);p.draw=0;p.eff=[];const pr=hallProject(M,H,p);const cur=DEPTS.reduce((s,d)=>s+H.spend[d.k],H.spend.fixed),rev0=H.rev.levy+H.rev.aid+H.rev.local;
   const dFixed=pr.fixed-H.spend.fixed,dSch=pr.spend.schools-H.spend.schools,dRest=pr.tot-cur-dFixed-dSch,dLevy=pr.levy-H.rev.levy,dAid=pr.aid-H.rev.aid,dLoc=pr.local-H.rev.local;
-  return{gap:pr.gap,txt:'To hold every service next year, spending rises '+fmtM(pr.tot-cur)+': fixed costs '+fmtM(dFixed)+', schools '+fmtM(dSch)+', everything else '+fmtM(dRest)+'. Revenue rises '+fmtM(pr.rev-rev0)+': property tax '+fmtM(dLevy)+', state aid '+fmtM(dAid)+', local fees '+fmtM(dLoc)+'. '+(pr.gap>0.0005?'That leaves a gap of '+fmtM(pr.gap)+'.':'That balances, with '+fmtM(-pr.gap)+' to spare.')};}
-function cutToFit(M,H,p,log){let pr=hallProject(M,H,p);let n=0;while(pr.gap>0.0005&&n<40){for(const d of DEPTS)p.d[d.k]=(p.d[d.k]||0)-0.5;pr=hallProject(M,H,p);n++;}
-  if(n&&log)log.push('Every department was cut '+(n*0.5).toFixed(1)+'% to fit the limit.');}
+  return{gap:pr.gap,txt:'To hold every service next year, spending rises '+fmtM(pr.tot-cur)+': fixed costs '+fmtM(dFixed)+', schools '+fmtM(dSch)+', everything else '+fmtM(dRest)+'. Revenue rises '+fmtM(pr.rev-rev0)+': property tax '+fmtM(dLevy)+', state aid '+fmtM(dAid)+', local fees '+fmtM(dLoc)+'. '+(pr.gap>0.0005?'That leaves a gap of '+fmtM(pr.gap)+'.':'That balances, with '+fmtM(-pr.gap)+' to spare.')+(pr.lim<Infinity&&pr.lim-pr.levy>0.0005?' The town also holds '+fmtM(pr.lim-pr.levy)+' of taxing room unused; raising the levy into it needs no override, but it is still a tax increase.':''),room:pr.lim<Infinity?Math.max(0,pr.lim-pr.levy):0};}
+function cutToFit(M,H,p,log){let pr=hallProject(M,H,p);let n=0,held=false;
+  // schools can't go below required net school spending: once they reach it, the other departments carry the cuts
+  const floorPct=pr=>{const extra=pr.spend.schools-H.spend.schools*(1+(p.d.schools||0)/100);return Math.ceil(((pr.floor-extra)/H.spend.schools-1)*10000)/100+0.01;};
+  while(pr.gap>0.0005&&n<40){for(const d of DEPTS){if(d.k==='schools'&&held)continue;p.d[d.k]=(p.d[d.k]||0)-0.5;}pr=hallProject(M,H,p);
+    if(pr.belowFloor){p.d.schools=Math.max(p.d.schools,floorPct(pr));pr=hallProject(M,H,p);held=true;}n++;}
+  if(n&&log)log.push(held?'Departments were cut up to '+(n*0.5).toFixed(1)+'% to fit the limit; schools were held at the state’s required spending.':'Every department was cut '+(n*0.5).toFixed(1)+'% to fit the limit.');}
 const fmtM=v=>Math.abs(v)<0.0005?'$0':Math.abs(v)>=1000?'$'+(v/1000).toFixed(2)+' billion':Math.abs(v)>=1?'$'+v.toFixed(1)+' million':'$'+Math.round(v*1000).toLocaleString('en-US')+',000';
 
 // ---- requests to the state, the MBTA and the Legislature: you can ask; they decide ----
