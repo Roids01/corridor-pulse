@@ -1,6 +1,7 @@
 # Rules for AI agents working in this repository
 
 For Claude, Gemini / Antigravity, Codex or any other agent. Read this before changing anything.
+These rules add to the shared ones at [github.com/Roids01/ai_ops/AGENTS.md](https://github.com/Roids01/ai_ops/blob/main/AGENTS.md); report status in [ai_ops/STATE.md](https://github.com/Roids01/ai_ops/blob/main/STATE.md).
 The repository holds two things: **Corridor Pulse** (the civic data site, repository root) and
 **A Thousand Households** (the economy simulator and political game, `simulator/`, published from `game/`).
 

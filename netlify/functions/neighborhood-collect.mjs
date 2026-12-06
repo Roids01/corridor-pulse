@@ -12,7 +12,7 @@ export default async () => {
   if (age(pe) < 6.5 * 864e5 && age(ph) < 6.5 * 864e5 && ok(pe) && ok(ph)) return;
   const [env, housing] = await Promise.all([collectEnv(fetch, pe), collectHousing(fetch, ph)]);
   await Promise.all([store.setJSON("env", env), store.setJSON("housing", housing)]);
-  await recordHealth(store, "neighborhood", new Date().toISOString(), [...env.errors, ...housing.errors]);
+  await recordHealth(store, "neighborhood", new Date().toISOString(), [...env.errors, ...housing.errors], fetch, { immediate: true });
   console.log("neighborhood:", env.count, "facilities;", Object.keys(housing.zips || {}).length, "zips; errors:", [...env.errors, ...housing.errors].join(" | ") || "none");
 };
 

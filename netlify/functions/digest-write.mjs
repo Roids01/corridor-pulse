@@ -4,6 +4,7 @@ import { getStore } from "@netlify/blobs";
 import { weekFacts, writeDigest } from "../lib/brief.mjs";
 import { mergeChanges } from "../lib/changes.mjs";
 import { ntfyRequest } from "../lib/notify.mjs";
+import { recordHealth } from "../lib/health.mjs";
 
 export default async () => {
   const store = getStore("pulse");
@@ -14,6 +15,8 @@ export default async () => {
   const r = await writeDigest(fetch, facts);
   const t = new Date().toISOString();
   await store.setJSON("digest", { t, text: r.text, model: r.model, errors: r.error ? [r.error] : [] });
+  // weekly, so the first failure alerts (the computed digest still goes out when Claude couldn't write it)
+  await recordHealth(store, "digest", t, r.error ? ["digest: " + r.error] : [], fetch, { immediate: true });
   if (process.env.NTFY_TOPIC) { const { url, init } = ntfyRequest({ kind: "brief", sev: "warn", title: "Your week in Corridor Pulse", detail: r.text, link: "/#p-brief" }); try { await fetch(url, { ...init, signal: AbortSignal.timeout(8000) }); } catch (e) {} }
   console.log("digest written", t, r.model || "computed", r.error || "");
 };

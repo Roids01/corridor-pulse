@@ -1,5 +1,6 @@
 // The morning brief: a short, plain summary of the last day, written by Claude from the data the
 // collectors already saved. Needs ANTHROPIC_API_KEY in Netlify; BRIEF_MODEL overrides the model.
+import { thinkingFor, stopProblem, replyText } from "./claude.mjs";
 export const DEFAULT_MODEL = "claude-haiku-5-5";
 
 const fmtT = (t) => new Date(t).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit" });
@@ -48,10 +49,12 @@ export const SYSTEM = "You write the morning brief for Corridor Pulse, a persona
   "Lead with anything critical. If a section has nothing notable, say so in one short sentence. Conflict reporting counts are news volume, not confirmed events; say 'reporting' rather than claiming events happened.";
 
 export function briefRequest(facts, model = DEFAULT_MODEL) {
-  return { model, max_tokens: 500, system: SYSTEM, messages: [{ role: "user", content: "Today's facts:\n\n" + facts + "\n\nWrite the brief." }] };
+  return { model, max_tokens: 650, ...thinkingFor(model), system: SYSTEM, messages: [{ role: "user", content: "Today's facts:\n\n" + facts + "\n\nWrite the brief." }] };
 }
+// The brief's text, or null when the reply can't be used (a refusal or a reply cut off at max_tokens counts as unusable).
 export function parseBriefResponse(j) {
-  const text = ((j && j.content) || []).filter((c) => c.type === "text").map((c) => c.text).join("\n").trim();
+  if (stopProblem(j)) return null;
+  const text = replyText(j);
   return text ? text.replace(/^#+\s.*\n/gm, "").replace(/\*\*/g, "").trim() : null;
 }
 export async function writeBrief(fetchFn, facts, env = process.env) {
@@ -60,8 +63,8 @@ export async function writeBrief(fetchFn, facts, env = process.env) {
   const r = await fetchFn("https://api.anthropic.com/v1/messages", { method: "POST", signal: AbortSignal.timeout(25000), headers: { "content-type": "application/json", "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" }, body: JSON.stringify(body) });
   const txt = await r.text();
   if (!r.ok) return { error: "HTTP " + r.status + " " + txt.slice(0, 160) };
-  const text = parseBriefResponse(JSON.parse(txt));
-  return text ? { text, model: body.model } : { error: "empty reply" };
+  const j = JSON.parse(txt), text = parseBriefResponse(j);
+  return text ? { text, model: body.model } : { error: stopProblem(j) || "empty reply" };
 }
 
 // ---------- The weekly digest (Sundays) ----------
@@ -94,11 +97,11 @@ export function computedDigest(facts) {
 }
 export async function writeDigest(fetchFn, facts, env = process.env) {
   if (!env.ANTHROPIC_API_KEY) return { text: computedDigest(facts), model: null };
-  const body = { ...briefRequest(facts, env.BRIEF_MODEL || DEFAULT_MODEL), system: SYSTEM_WEEK, max_tokens: 650 };
+  const body = { ...briefRequest(facts, env.BRIEF_MODEL || DEFAULT_MODEL), system: SYSTEM_WEEK, max_tokens: 900 };
   body.messages = [{ role: "user", content: "This week's facts:\n\n" + facts + "\n\nWrite the digest." }];
   try {
     const r = await fetchFn("https://api.anthropic.com/v1/messages", { method: "POST", signal: AbortSignal.timeout(25000), headers: { "content-type": "application/json", "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" }, body: JSON.stringify(body) });
-    const txt = await r.text(); const text = r.ok ? parseBriefResponse(JSON.parse(txt)) : null;
-    return text ? { text, model: body.model } : { text: computedDigest(facts), model: null, error: r.ok ? "empty reply" : "HTTP " + r.status };
+    const txt = await r.text(), j = r.ok ? JSON.parse(txt) : null, text = j ? parseBriefResponse(j) : null;
+    return text ? { text, model: body.model } : { text: computedDigest(facts), model: null, error: r.ok ? stopProblem(j) || "empty reply" : "HTTP " + r.status };
   } catch (e) { return { text: computedDigest(facts), model: null, error: String(e.message || e) }; }
 }

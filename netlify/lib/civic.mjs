@@ -3,6 +3,7 @@
 import { councilRecord } from "./council.mjs";
 import { getJSON } from "./core.mjs";
 import { ckanRows } from "./ckan.mjs";
+import { thinkingFor, stopProblem, replyText } from "./claude.mjs";
 
 const settle = async (p) => { try { return { ok: true, v: await p }; } catch (e) { return { ok: false, err: String(e.message || e) }; } };
 async function getText(fetchFn, url, ms = 15000) {
@@ -189,10 +190,14 @@ export async function summarizeDoc(fetchFn, env, doc, kind = "agenda", model = "
   const r = await fetchFn(doc.url, { signal: AbortSignal.timeout(8000), headers: { "User-Agent": "Mozilla/5.0 corridor-pulse/1.0", Accept: "application/pdf,*/*" } });
   if (!r.ok) throw new Error(kind + " HTTP " + r.status);
   const buf = Buffer.from(await r.arrayBuffer()); if (buf.length > (kind === "budget" ? 3e7 : 8e6)) throw new Error(kind + " too large"); if (buf.slice(0, 4).toString() !== "%PDF") throw new Error(kind + " is not a PDF");
-  const body = { model: env.BRIEF_MODEL || model, max_tokens: kind === "minutes" ? 4000 : kind === "budget" ? 2500 : 900, messages: [{ role: "user", content: [{ type: "document", source: { type: "base64", media_type: "application/pdf", data: buf.toString("base64") } }, { type: "text", text: kind === "minutes" ? MINUTES_PROMPT : kind === "budget" ? BUDGET_PROMPT : AGENDA_PROMPT }] }] };
+  const use = env.BRIEF_MODEL || model;
+  const body = { model: use, max_tokens: kind === "minutes" ? 5500 : kind === "budget" ? 3500 : 1600, ...thinkingFor(use), messages: [{ role: "user", content: [{ type: "document", source: { type: "base64", media_type: "application/pdf", data: buf.toString("base64") } }, { type: "text", text: kind === "minutes" ? MINUTES_PROMPT : kind === "budget" ? BUDGET_PROMPT : AGENDA_PROMPT }] }] };
   const a = await fetchFn("https://api.anthropic.com/v1/messages", { method: "POST", signal: AbortSignal.timeout(Math.max(5000, ms - (Date.now() - t0))), headers: { "content-type": "application/json", "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" }, body: JSON.stringify(body) });
   if (!a.ok) throw new Error("claude HTTP " + a.status);
-  const j = await a.json(), txt = ((j.content || []).find((c) => c.type === "text") || {}).text || "";
+  const j = await a.json(), problem = stopProblem(j), txt = replyText(j);
+  // Don't parse a refused or cut-off reply: truncated JSON would fail with an unhelpful parse error
+  if (problem) throw new Error(kind + " summary " + (problem === "truncated" ? "cut off at max_tokens" : "refused"));
+  if (!txt.includes("{")) throw new Error(kind + " summary had no JSON");
   const o = JSON.parse(txt.slice(txt.indexOf("{"), txt.lastIndexOf("}") + 1));
   const clean = (x, n = 6, len = 300) => (Array.isArray(x) ? x : []).map((v) => String(v).slice(0, len)).filter(Boolean).slice(0, n);
   const out = { en: clean(o.en), es: clean(o.es), model: body.model };
