@@ -8,7 +8,7 @@ export default async () => {
   if (!civic || !(civic.council || []).length) return;
   const snap = await collectMoney(fetch, civic.council, await store.get("council-money", { type: "json" }), process.env);
   await store.setJSON("council-money", snap);
-  await recordHealth(store, "money", snap.t, snap.errors);
+  await recordHealth(store, "money", snap.t, snap.errors, fetch, { immediate: true });
   console.log("money", Object.keys(snap.members).length, "councillors; errors:", snap.errors.join(" | ") || "none");
 };
 

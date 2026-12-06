@@ -8,7 +8,8 @@ import { updateHarbor } from "../lib/harbor.mjs";
 export default async (req) => {
   if (req.method !== "POST") return new Response("POST only", { status: 405 });
   if (!checkToken(req, process.env.INGEST_TOKEN)) return new Response("Not allowed", { status: 401 });
-  let body = null; try { body = JSON.parse(await req.text()); } catch (e) {}
+  const raw = await req.text(); if (raw.length > 256 * 1024) return new Response("Too large (256 KB at most)", { status: 413 });
+  let body = null; try { body = JSON.parse(raw); } catch (e) {}
   const a = cleanAis(body);
   if (!a) return new Response("Expected {kind:'ais', ships:[...], boxes:{...}}", { status: 400 });
   const store = getStore("pulse"), t = new Date().toISOString();
