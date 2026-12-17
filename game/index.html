@@ -4381,13 +4381,15 @@ function gov9C(M,G,amt){const cut=Math.min(amt,0.03*gTot(G));const pool=ST_SPEND
   govNote(G,M.t,'You used your 9C powers to cut '+fmtB(cut)+' mid-year across executive agencies, as governors did in January 2024 ($375 million). Local and school aid were spared; the Senate is unhappy.','warn');gpaper(G,M.t,'Governor orders '+fmtB(cut)+' in mid-year cuts','Revenue below forecast');}
 
 // ---- events ----
+// FTA slow zones: a line with no status runs normally (1), as in transitGraph. Lines already shut or slowed by something else are left alone.
+function ftaSlow(M,lines,months){const tr=M.transit;for(const l of lines){const s=tr.status[l]===undefined?1:tr.status[l];if(s===1){tr.status[l]=1.3;tr.out[l]=months;}}tr.forceTT=true;}
 const GEVENTS=[
   {id:'winter',when:(M,G,mo)=>mo===0||mo===1,title:'The winter the T stopped',txt:()=>'Storm after storm, as in 2015, when 110 inches of snow shut the MBTA down for days and the Red Line ran a handful of trains an hour. The MBTA is yours: the governor appoints its board.',
     ch:[{l:'Emergency money for snow equipment and repairs, and a control board to run the T',n:'What Governor Baker did in 2015; costs; riders notice',fx:(M,G)=>{G.spend.transport+=0.3;G.fund=Math.max(G.fund,1.05);M.transit.fund=G.fund;M.transit.forceTT=true;G.buzz+=0.03;G.flags.fmcb=1;}},
       {l:'Let the MBTA manage with what it has',n:'Weeks of disruption',fx:(M,G)=>{applyShock(M,'orange');G.buzz-=0.08;}}]},
   {id:'fta',when:(M,G)=>M.transit&&!G.flags.fta,title:'Federal safety directives for the MBTA',txt:()=>'The Federal Transit Administration, after a death and a string of derailments as in 2022, orders the MBTA to fix track, staffing and dispatching now. Slow zones spread across the subway.',
-    ch:[{l:'Fund the fixes and hire a thousand workers',n:'Expensive; the T gets better in two years',fx:(M,G)=>{G.flags.fta=1;G.spend.transport+=0.25;G.later=G.later||[];G.later.push({t:M.t+24,id:'tfixed'});for(const l of ['Red','Orange','Blue'])if(M.transit.status[l]===1){M.transit.status[l]=1.3;M.transit.out[l]=18;}M.transit.forceTT=true;}},
-      {l:'Do the minimum the FTA requires',n:'Slow zones linger',fx:(M,G)=>{G.flags.fta=1;for(const l of ['Red','Orange'])if(M.transit.status[l]===1){M.transit.status[l]=1.3;M.transit.out[l]=36;}M.transit.forceTT=true;G.buzz-=0.04;}}]},
+    ch:[{l:'Fund the fixes and hire a thousand workers',n:'Expensive; the T gets better in two years',fx:(M,G)=>{G.flags.fta=1;G.spend.transport+=0.25;G.later=G.later||[];G.later.push({t:M.t+24,id:'tfixed'});ftaSlow(M,['Red','Orange','Blue'],18);}},
+      {l:'Do the minimum the FTA requires',n:'Slow zones linger',fx:(M,G)=>{G.flags.fta=1;ftaSlow(M,['Red','Orange'],36);G.buzz-=0.04;}}]},
   {id:'shelter',when:(M,G)=>!G.flags.shelter,title:'The shelter system overflows',txt:()=>'Massachusetts has had a right-to-shelter law for homeless families since 1983. Arrivals have pushed the system past 7,500 families, as in late 2023, when it cost about $930 million a year and families slept at Logan Airport.',
     ch:[{l:'Cap the system and set a stay limit; fund it at about $900 million',n:'What happened in 2023–24; advocates and churches object; the House nods',fx:(M,G)=>{G.flags.shelter=1;G.spend.humansvc+=0.6;G.leg.house.trust+=0.03;G.buzz-=0.02;}},
       {l:'No cap; open more hotels and state buildings',n:'Costs more than a billion; keeps the promise',fx:(M,G)=>{G.flags.shelter=1;G.spend.humansvc+=1.0;G.leg.senate.trust+=0.04;G.leg.house.trust-=0.05;G.buzz-=0.03;}},

@@ -318,6 +318,34 @@ test("City Hall stories: every era starts in its own year, job and world", () =>
   }
 });
 
+test("FTA slow zones: both governor choices slow the subway, and funded fixes end them", () => {
+  const P = Object.assign({}, S.DEFAULTS);
+  // subway trips: Quincy and Cambridge on the Red Line, Malden and Boston on the Orange Line
+  const pairs = [["quincy", "cambridge"], ["malden", "boston"]];
+  for (const [i, lines] of [[0, ["Red", "Orange", "Blue"]], [1, ["Red", "Orange"]]]) {
+    const M = S.newModel(Object.assign({ seed: 3 }, PLACES.ma()));
+    for (let k = 0; k < 2; k++) S.step(M, P);
+    const G = S.govStart(M, {}); G.pending = null;
+    G.lastEvent = Infinity; // no other events, so only the FTA choice moves the lines
+    const idx = Object.fromEntries(M.zones.map((z, j) => [z.id, j]));
+    const tt = () => pairs.map(([a, b]) => M.tt[idx[a]][idx[b]]);
+    S.travelTimes(M); const before = tt();
+    for (const l of lines) assert.ok((M.transit.status[l] === undefined ? 1 : M.transit.status[l]) === 1, l + " starts at normal speed");
+    G.pending = { kind: "event", id: "fta", t: M.t }; G.events.push("fta");
+    S.govEventChoose(M, G, i);
+    for (const l of lines) {
+      assert.equal(M.transit.status[l], 1.3, "choice " + i + ": " + l + " is slowed");
+      assert.ok(M.transit.out[l] > 0, "choice " + i + ": " + l + " has months out");
+    }
+    S.travelTimes(M); const after = tt(); // recompute now, so only the slow zones differ
+    pairs.forEach((p, j) => assert.ok(after[j] > before[j], "choice " + i + ": " + p.join("-") + " takes longer (" + before[j].toFixed(1) + " -> " + after[j].toFixed(1) + ")"));
+    if (i === 0) {
+      for (let k = 0; k < 24; k++) { S.step(M, P); const g = M.gov2; if (g.pending && g.pending.kind !== "budget") g.pending = null; }
+      for (const l of lines) assert.ok((M.transit.status[l] === undefined ? 1 : M.transit.status[l]) === 1, l + " is back to full speed 24 months later");
+    }
+  }
+});
+
 test("The Corner Office: a governor's budget goes through the Legislature and reaches the towns", () => {
   const M = S.newModel(Object.assign({ seed: 3 }, PLACES.ma())), P = Object.assign({}, S.DEFAULTS);
   for (let i = 0; i < 2; i++) S.step(M, P);
