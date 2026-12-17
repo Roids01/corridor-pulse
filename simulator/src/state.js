@@ -261,7 +261,8 @@ function govMonth(M,P,t){const G=M.gov2;if(!G||G.over)return;const mo=(t-1)%12;i
   for(const id in G.policy){const b=BILLS.find(x=>x.id===id);if(b&&id!=='taxcut'&&id!=='rentcap'){const sv=Object.assign({},G.spend);b.fx(M,G,P);G.spend=sv;}}
   P.incomeTax=15+(G.tax.income-5);
   // uninsured people get sick more and work less: a small drag on the economy
-  if(G.uninsured>0.04)M.healthCap=Math.min(M.healthCap||1,1-(G.uninsured-0.03)*0.5);
+  // kept as a lasting factor that nurses() applies next month before production; it lifts once the rate is back to 4% or below
+  M.govHealth=G.uninsured>0.04?1-(G.uninsured-0.03)*0.5:1;
   if(G.later)for(const L of G.later){if(L.done||t<L.t)continue;L.done=true;if(L.id==='tfixed'){for(const l of ['Red','Orange','Blue'])if(M.transit.status[l]>1){M.transit.status[l]=1;delete M.transit.out[l];}M.transit.forceTT=true;govNote(G,t,'The MBTA lifted the last slow zones: the subway runs at full speed for the first time in years.','good');}}
   for(const bl of G.bills)if(bl.status==='pending'&&t>=bl.due)govBillVote(M,G,bl,P);
   govMood(M,G);if(typeof polGovMonth==='function')polGovMonth(M,G,t);if(typeof govNeighborsMonth==='function')govNeighborsMonth(M,G,t);if(typeof ledgerMonth==='function'&&!G.ai){ledgerMonth(M,G,'gov',t);if(typeof ldSchedule==='function')ldSchedule(M,G,'gov',t);}

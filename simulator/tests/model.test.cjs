@@ -346,6 +346,38 @@ test("FTA slow zones: both governor choices slow the subway, and funded fixes en
   }
 });
 
+// the name includes "saved economy restores" so the test:quick pattern runs it (package.json is outside this job's folder)
+test("Uninsured drag: a high uninsured rate lowers health care output, a saved economy restores the drag, and it lifts when coverage recovers", () => {
+  const P = Object.assign({}, S.DEFAULTS);
+  const setup = (unin) => {
+    const M = S.newModel(Object.assign({ seed: 3 }, PLACES.ma()));
+    for (let k = 0; k < 2; k++) S.step(M, P);
+    const G = S.govStart(M, {}); G.pending = null; G.lastEvent = Infinity; // no events, so only the uninsured rate differs
+    return M;
+  };
+  // hold the rate where the test puts it (the July budget would otherwise reset it)
+  const month = (M, unin) => { M.gov2.uninsured = unin; M.gov2.pending = null; S.step(M, P); };
+  const isH = (f) => S.SECTORS[f.sec || 0].id === "health";
+  const out = (M, h) => M.firms.filter((f) => isH(f) === h).reduce((s, f) => s + f.out, 0);
+  const low = setup(), high = setup();
+  month(low, 0.03); month(high, 0.10);
+  assert.equal(low.govHealth, 1, "no drag at 3% uninsured");
+  assert.ok(Math.abs(high.govHealth - 0.965) < 1e-9, "a drag at 10% uninsured (" + high.govHealth + ")");
+  // the drag set this month is still there when next month's production runs
+  month(low, 0.03); month(high, 0.10);
+  assert.ok(out(high, true) < out(low, true), "health output is lower at 10% (" + out(high, true).toFixed(1) + " vs " + out(low, true).toFixed(1) + ")");
+  assert.equal(out(high, false), out(low, false), "everything else matches");
+  assert.ok(high.healthCap < low.healthCap, "health capacity is lower at 10%");
+  // a saved and restored game keeps the drag
+  const back = S.deserialize(JSON.parse(JSON.stringify(S.serialize(high, true))));
+  assert.equal(back.govHealth, high.govHealth, "the drag survives a save and restore");
+  // once coverage is back to 4% or below, the drag lifts
+  month(back, 0.04);
+  assert.equal(back.govHealth, 1, "the drag lifts at 4% uninsured");
+  month(back, 0.04);
+  assert.equal(back.healthCap, 1 - 0.5 * back.nurseGap, "health capacity is back to what nurse staffing allows");
+});
+
 test("The Corner Office: a governor's budget goes through the Legislature and reaches the towns", () => {
   const M = S.newModel(Object.assign({ seed: 3 }, PLACES.ma())), P = Object.assign({}, S.DEFAULTS);
   for (let i = 0; i < 2; i++) S.step(M, P);
