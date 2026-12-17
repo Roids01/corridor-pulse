@@ -152,6 +152,43 @@ test("a saved economy restores the seawall", () => {
   assert.equal(done(C), done(mid), "the loaded wall finishes on the same month as the original");
 });
 
+test("a saved economy restores hospital names and the rent fund", () => {
+  const P = Object.assign({}, S.DEFAULTS);
+  const M = run("gb", { seed: 2, months: 3 });
+  // Array.from: the engine runs in its own context, so copy into this one before comparing
+  const names = (X) => Array.from(X.firms.filter((f) => f.name), (f) => [f.id, f.name, f.short, f.beds].join("|"));
+  assert.ok(names(M).length > 0, "the place has named hospitals");
+  // open the rent fund in the zone with the most renters
+  const zi = M.zones.map((z, i) => [M.hh.filter((h) => h.zone === i && h.renter).length, i]).sort((a, b) => b[0] - a[0])[0][1];
+  M.zones[zi].rentFund = 1;
+  assert.ok(M.hh.every((h) => h.rfT === undefined), "nobody has been helped yet");
+  // an older save: no hospital names, and "never helped" written as 0
+  const old = JSON.parse(JSON.stringify(S.serialize(M, true)));
+  delete old.fname; old.v = 3; old.hh.rfT = old.hh.rfT.map((v) => (v < 0 ? 0 : v));
+  const copies = {
+    compact: S.deserialize(JSON.parse(JSON.stringify(S.serialize(M, true)))),
+    full: S.deserialize(JSON.parse(JSON.stringify(S.serialize(M, false)))),
+    old: S.deserialize(old),
+  };
+  const helped = (X) => X.hh.filter((h) => h.rfT !== undefined).length;
+  const saved = names(M);
+  for (let t = 0; t < 8; t++) S.step(M, P);
+  assert.ok(M.t < 12 && helped(M) > 0, "the fund helps someone in the original's first year");
+  for (const [how, C] of Object.entries(copies)) {
+    if (how === "old") {
+      // an older save is renamed the way initHealth does it; staff counts have shifted since month 0, so the
+      // same hospitals come back, though not always on the same simulated employer
+      const noId = (a) => a.map((s) => s.replace(/^\d+\|/, "")).sort();
+      assert.deepEqual(noId(names(C)), noId(saved), "old: every hospital gets its real name back");
+    } else assert.deepEqual(names(C), saved, `${how}: hospital names, short names and beds come back`);
+    assert.equal(C.zones[zi].rentFund, 1, `${how}: the rent fund is still open`);
+    assert.ok(C.hh.every((h) => h.rfT === undefined), `${how}: households never helped still count as never helped`);
+    // still in the first year: households that were never helped can get help (a saved 0 used to block them until month 12)
+    for (let t = 0; t < 8; t++) S.step(C, P);
+    assert.ok(C.t < 12 && helped(C) > 0, `${how}: the fund helps households in the first year after loading`);
+  }
+});
+
 test("shocks and policies move things the right way", () => {
   // an Orange Line shutdown makes commutes longer in the months that follow
   const base = run("corridor", { seed: 9, months: 40 });
