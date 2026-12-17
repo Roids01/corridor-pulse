@@ -67,6 +67,29 @@ test("saves from before ages and industries still load", () => {
   assert.ok(Number.isFinite(back.hist.gdp.at(-1)));
 });
 
+test("Shocks keep their months when added", () => {
+  const sec = (id) => S.SECTORS.findIndex((x) => x.id === id);
+  // each case: the shock, then [industry, its full length] for every sector hit it adds to export demand
+  const cases = [["techbust", [["prof", 18]]], ["warrisk", [["prof", 12], ["air", 9], ["make", 9]]]];
+  for (const [kind, hits] of cases) {
+    const M = run("corridor", { seed: 5, months: 6 }), P = Object.assign({}, S.DEFAULTS);
+    assert.equal((M.sshock || []).length, 0, "no other industry shocks are running");
+    S.applyShock(M, kind);
+    // right after it is added, every shock still has its full length
+    for (const [id, months] of hits) {
+      const x = M.sshock.find((s) => s.k === sec(id) && s.what.includes("exp"));
+      assert.equal(x.months, months, `${kind}: ${id} starts with ${months} months`);
+    }
+    // count the steps in which each shock still changes demand
+    const felt = hits.map(() => 0), longest = Math.max(...hits.map((h) => h[1]));
+    for (let t = 0; t < longest + 3; t++) {
+      S.step(M, P);
+      hits.forEach(([id], i) => { if (M.sx.exp[sec(id)] !== 1) felt[i]++; });
+    }
+    hits.forEach(([id, months], i) => assert.equal(felt[i], months, `${kind}: ${id} shapes demand for exactly ${months} months`));
+  }
+});
+
 test("shocks and policies move things the right way", () => {
   // an Orange Line shutdown makes commutes longer in the months that follow
   const base = run("corridor", { seed: 9, months: 40 });

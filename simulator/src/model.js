@@ -257,10 +257,14 @@ function matchTenure(M){M.zones.forEach((z,i)=>{if(!(z.renter>0))return;const hh
   if(have>want){for(const h of hh.filter(h=>h.renter&&!h.sub).sort((a,b)=>b.skill-a.skill)){if(have<=want)break;h.renter=false;have--;}}
   else if(have<want){for(const h of hh.filter(h=>!h.renter).sort((a,b)=>a.skill-b.skill)){if(have>=want)break;h.renter=true;have++;}}});}
 // industry shocks: each is a multiplier on one kind of demand for one industry, for some months (Infinity = lasting)
-function sectorShocks(M){const sx={exp:SECTORS.map(()=>1),gov:SECTORS.map(()=>1),hh:SECTORS.map(()=>1)};M.sshock=(M.sshock||[]).filter(x=>x.months>0);
-  for(const x of M.sshock){for(const w of x.what)sx[w][x.k]*=x.mult;if(isFinite(x.months)){x.months--;if(x.months===0&&x.end)logEv(M,x.end,'good');}}
+// rebuild the demand multipliers from the active shocks; never counts down, so it is safe to call any time
+function rebuildShocks(M){const sx={exp:SECTORS.map(()=>1),gov:SECTORS.map(()=>1),hh:SECTORS.map(()=>1)};M.sshock=(M.sshock||[]).filter(x=>x.months>0);
+  for(const x of M.sshock)for(const w of x.what)sx[w][x.k]*=x.mult;
   M.sx=sx;}
-function addSectorShock(M,id,what,mult,months,end){const k=SECTORS.findIndex(x=>x.id===id);(M.sshock=M.sshock||[]).push({k,what,mult,months,end});sectorShocks(M);}
+// one month passes: only step() calls this, so a shock of N months shapes demand for exactly N steps
+function tickShocks(M){for(const x of M.sshock||[])if(isFinite(x.months)&&x.months>0){x.months--;if(x.months===0&&x.end)logEv(M,x.end,'good');}}
+function sectorShocks(M){rebuildShocks(M);tickShocks(M);}
+function addSectorShock(M,id,what,mult,months,end){const k=SECTORS.findIndex(x=>x.id===id);(M.sshock=M.sshock||[]).push({k,what,mult,months,end});rebuildShocks(M);}
 // ---- towns: property tax under Proposition 2½ pays for schools and services; schools and training build skills ----
 function initTowns(M){const gb=isTowns(M);const inc=M.zones.map(()=>0),n=M.zones.map(()=>0);for(const h of M.hh){inc[h.zone]+=(h.wage||0.68*h.skill)*1.08+(h.div||0);n[h.zone]++;}
   M.cpi0=M.cpi;M.sea=0;
@@ -919,7 +923,7 @@ function applyShock(M,kind){CUR=M;const t=M.t;
     logEv(M,'Port strike: Conley Terminal and the fuel docks close for two months; goods and building materials back up','shock');}
   if(kind==='warrisk'){M.shock.energy=12;M.shock.eAmp=0.4;M.wary=Math.max(M.wary||0,3);wq.push(['prof',['exp'],0.92,12,'Business confidence has recovered']);wq.push(['air',['exp'],0.85,9,'Travel is back to normal']);wq.push(['make',['exp'],0.9,9]);
     logEv(M,'A wider war abroad: oil up 40%, travel and business investment pull back for most of a year','shock');}
-  if(wq.length){for(const [id,what,mult,months,end] of wq)(M.sshock=M.sshock||[]).push({k:SECTORS.findIndex(x=>x.id===id),what,mult,months,end});sectorShocks(M);}
+  if(wq.length){for(const [id,what,mult,months,end] of wq)(M.sshock=M.sshock||[]).push({k:SECTORS.findIndex(x=>x.id===id),what,mult,months,end});rebuildShocks(M);}
   if(kind==='bailout'){const loans=M.firms.reduce((a,f)=>a+f.debt,0);const need=Math.max(0,0.13*loans-M.bank.capital);M.bank.capital+=need;M.gov.debt+=need;logEv(M,'Government recapitalizes the bank','shock');}
   if(M.zones&&M.transit){const tr=M.transit,N=netOf(M),gb=isTowns(M);const has=l=>!!N.lines[l];
     const shut=(ls,months,why,f)=>{ls=ls.filter(has);if(!ls.length)return;for(const l of ls){tr.status[l]=f===undefined?SHUTTLE:f;tr.out[l]=months;}logEv(M,why,'shock');};
