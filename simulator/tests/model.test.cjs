@@ -1061,3 +1061,66 @@ test("Money is conserved: ledger of the corridor's books over 24 months, and a s
   const back = S.cloneModel(M), a = totalMoney(M), b = totalMoney(back);
   assert.ok(Math.abs(a - b) <= 1e-9 * Math.abs(a), `saved total ${b} matches ${a}`);
 });
+
+// Without the subsidy, the lowest-paid families pay neighbors for informal care: the state pays nothing, and the money lands with
+// the sitters the same month. With the subsidy, the bill is split as it always was. The old childcare block is loaded into a second
+// engine so the subsidy-on months can be compared with the same seed.
+// the name includes "saved economy restores" so the test:quick pattern runs it (package.json is outside this job's folder)
+test("Money is conserved: childcare paid to informal sitters reaches neighbors, the state pays only with the subsidy, and a saved economy restores it", () => {
+  const OLD_CARE = `  {let spend=0,gov=0;for(const h of M.hh){const c=h.kids&&h.kids.length?careCost(M,h):0;h.ccNeed=c;if(!c||h.emp===null)continue;const need=c*(h.pt||h.ptx?0.5:1);
+      const pay=P.childcare?Math.min(need,0.07*Math.max(0,h.gross||0)):(h.gross||0)<0.25*aws?Math.min(need,0.15*Math.max(0,h.gross||0)):need;h.savings-=pay;h.inc-=pay;h.bCc=pay;spend+=need;gov+=need-pay;}
+    M.careSpend=spend;M.careGov=gov;transfers+=gov;}
+`;
+  let swapped = false;
+  const OLD = require("./helpers.cjs").load((f, s) => {
+    if (f !== "model.js") return s;
+    const i = s.indexOf("  {let spend=0,gov=0,inf=0;"), j = s.indexOf("  if(M.zones&&M.transit){", i);
+    if (i < 0 || j < 0) return s;
+    swapped = true;
+    return s.slice(0, i) + OLD_CARE + s.slice(j);
+  });
+  assert.ok(swapped, "the childcare block was found and swapped in the comparison engine");
+  const near = (a, b, what) => assert.ok(Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b)), `${what}: ${a} vs ${b}`);
+
+  // with the subsidy on, nothing changes: the same seed gives the same state share of the bill every month
+  for (const place of ["corridor", "gb"]) {
+    const P = Object.assign({}, S.DEFAULTS, { childcare: true });
+    const a = S.newModel(Object.assign({ seed: 3 }, PLACES[place]())), b = OLD.newModel(Object.assign({ seed: 3 }, PLACES[place]()));
+    for (let t = 0; t < 12; t++) {
+      S.step(a, P); OLD.step(b, P);
+      assert.ok(b.careGov > 0, `${place} month ${a.t}: the subsidy pays something`);
+      near(a.careGov, b.careGov, `${place} month ${a.t}: careGov with the subsidy`);
+      near(a.careSpend, b.careSpend, `${place} month ${a.t}: careSpend with the subsidy`);
+      assert.equal(a.careInformal, 0, `${place} month ${a.t}: no informal care with the subsidy`);
+    }
+  }
+
+  // with the subsidy off, the state pays nothing and the bill is only what families pay
+  const P = Object.assign({}, S.DEFAULTS);
+  const M = S.newModel(Object.assign({ seed: 1 }, PLACES.corridor())), M0 = OLD.newModel(Object.assign({ seed: 1 }, PLACES.corridor()));
+  S.step(M, P); OLD.step(M0, P);
+  assert.ok(M0.careGov > 0, "the old block charged the state for a program that was off");
+  let informalSeen = 0;
+  for (let t = 0; t < 12; t++) {
+    if (t) S.step(M, P);
+    assert.equal(M.careGov, 0, `month ${M.t}: the state pays no childcare when the subsidy is off`);
+    const paid = M.hh.reduce((a, h) => a + (h.bCc || 0), 0);
+    near(M.careSpend, paid, `month ${M.t}: careSpend is what families paid`);
+    // what families paid sitters shows up the same month as neighbors' income, all of it, and only with households not at work
+    const sit = M.hh.filter((h) => h.bSit > 0), got = sit.reduce((a, h) => a + h.bSit, 0);
+    near(got, M.careInformal, `month ${M.t}: sitters' income matches what families paid them`);
+    assert.ok(M.careInformal <= M.careSpend + 1e-9, `month ${M.t}: informal care is part of the bill`);
+    // the clearly informal payments (well under half a center's price) are all counted
+    const surely = M.hh.reduce((a, h) => a + (h.emp !== null && h.bCc > 0 && h.bCc < 0.49 * h.ccNeed ? h.bCc : 0), 0);
+    assert.ok(M.careInformal >= surely - 1e-9, `month ${M.t}: informal ${M.careInformal} covers the low-pay payments ${surely}`);
+    // sitters are neighbors not at work (a few find a job or move later in the same month, so this is a share, not all)
+    if (sit.length) assert.ok(sit.filter((h) => h.emp === null).length >= 0.8 * sit.length, `month ${M.t}: sitters are mostly not working`);
+    informalSeen += M.careInformal;
+  }
+  assert.ok(informalSeen > 0, "some low-pay families used informal care");
+
+  // a save keeps this month's sitter income
+  const back = S.cloneModel(M);
+  assert.equal(back.careInformal, M.careInformal);
+  near(back.hh.reduce((a, h) => a + (h.bSit || 0), 0), M.hh.reduce((a, h) => a + (h.bSit || 0), 0), "saved sitter income");
+});
