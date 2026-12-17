@@ -261,6 +261,15 @@ function sectorShocks(M){const sx={exp:SECTORS.map(()=>1),gov:SECTORS.map(()=>1)
   for(const x of M.sshock){for(const w of x.what)sx[w][x.k]*=x.mult;if(isFinite(x.months)){x.months--;if(x.months===0&&x.end)logEv(M,x.end,'good');}}
   M.sx=sx;}
 function addSectorShock(M,id,what,mult,months,end){const k=SECTORS.findIndex(x=>x.id===id);(M.sshock=M.sshock||[]).push({k,what,mult,months,end});sectorShocks(M);}
+// shocks still running, in plain words, for the "Why?" panel: the economy-wide ones first, then each industry hit once
+// (x.what in M.sshock is a list of demand kinds like ['exp'], not text, so labels come from SECTORS)
+function shocksRunning(M){const out=[],sh=M.shock||{};
+  if(sh.energy>0)out.push('an energy price shock');if(sh.pandemic>0)out.push('the pandemic');
+  if(sh.boom>0)out.push('a technology boom');if(sh.rentPush>0)out.push('investors bidding up rents');
+  const lc=s=>/^Logan/.test(s)?s:s.charAt(0).toLowerCase()+s.slice(1);// keep the proper noun capitalized
+  for(const x of (M.sshock||[])){const s=SECTORS[x.k];if(!s||!(x.months>0)||!(x.mult>0)||x.mult===1)continue;
+    const lab=(x.mult<1?'less':'more')+' demand for '+lc(s.name);if(!out.includes(lab))out.push(lab);}
+  return out;}
 // ---- towns: property tax under Proposition 2½ pays for schools and services; schools and training build skills ----
 function initTowns(M){const gb=isTowns(M);const inc=M.zones.map(()=>0),n=M.zones.map(()=>0);for(const h of M.hh){inc[h.zone]+=(h.wage||0.68*h.skill)*1.08+(h.div||0);n[h.zone]++;}
   M.cpi0=M.cpi;M.sea=0;

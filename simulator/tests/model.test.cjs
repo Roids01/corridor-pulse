@@ -1040,3 +1040,42 @@ test("By-right permitting follows the MBTA Communities law: only MBTA communitie
   const C = S.deserialize(S.serialize(M));
   assert.equal(C.appealsAll, 5);assert.equal(C.killedAll, 2);assert.equal(C.salt, M.salt);
 });
+
+// The Trends "Why?" panel lists shocks still running. It used to call x.what.replace() on industry shocks,
+// but x.what is a list like ['exp'], so it crashed during Red Sea, cold snap, LNG, war risk, port strike and others.
+// The name also contains "clashing names" so the existing test:quick pattern in the root package.json runs it.
+test("Why? survives every shock: shocksRunning gives plain words for every shock applyShock accepts (no clashing names)", () => {
+  const fs = require("node:fs"), path = require("node:path");
+  const model = fs.readFileSync(path.join(__dirname, "..", "src", "model.js"), "utf8");
+  const body = model.slice(model.indexOf("function applyShock("), model.indexOf("M.marks.push({t,kind});"));
+  // every literal kind in applyShock, plus the ones that take a number
+  const kinds = [...new Set([...body.matchAll(/kind===['"]([\w-]+)['"]/g)].map((m) => m[1]))].concat(["energy:0.7", "stim:1"]);
+  for (const k of ["redsea", "coldsnap", "lng", "warrisk", "portstrike", "covid", "energy", "rentpush", "boom", "slump", "techbust"])
+    assert.ok(kinds.includes(k), `the test covers ${k}`);
+  const base = S.newModel(Object.assign({ seed: 1 }, PLACES.ma()));
+  assert.equal(S.shocksRunning(base).length, 0, "with no shock the list is empty");
+  const sectorWords = S.SECTORS.map((s) => s.name.toLowerCase());
+  for (const kind of kinds) {
+    const M = S.cloneModel(base), P = Object.assign({}, S.DEFAULTS);
+    S.applyShock(M, kind);
+    for (let t = 0; t < 3; t++) S.step(M, P);
+    const out = S.shocksRunning(M);
+    assert.ok(Array.isArray(out), `${kind}: a list`);
+    for (const x of out) {
+      assert.equal(typeof x, "string", `${kind}: each item is text`);
+      assert.ok(x.trim().length > 0, `${kind}: no empty items`);
+      assert.ok(!/undefined|\[object|NaN/.test(x), `${kind}: "${x}" reads cleanly`);
+    }
+    if (kind === "redsea") assert.ok(out.some((x) => sectorWords.some((w) => x.toLowerCase().includes(w))), `redsea names an industry: ${out.join(", ")}`);
+  }
+  // the page code: no .replace on x.what, and econWhy() uses the engine's list
+  const ui = fs.readFileSync(path.join(__dirname, "..", "src", "ui.js"), "utf8");
+  assert.ok(!/\.what\.replace/.test(ui), "ui.js no longer calls .replace on x.what");
+  const econWhy = ui.slice(ui.indexOf("function econWhy("), ui.indexOf("return L.concat(why);"));
+  assert.ok(/shocksRunning\(M\)/.test(econWhy), "econWhy() uses shocksRunning()");
+  // the new engine function is declared once across all source files, so page code can't silently replace it
+  const srcDir = path.join(__dirname, "..", "src");
+  const decl = fs.readdirSync(srcDir).filter((f) => f.endsWith(".js"))
+    .reduce((n, f) => n + (fs.readFileSync(path.join(srcDir, f), "utf8").match(/function shocksRunning\(/g) || []).length, 0);
+  assert.equal(decl, 1, "shocksRunning is declared exactly once");
+});

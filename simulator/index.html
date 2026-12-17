@@ -1560,6 +1560,15 @@ function sectorShocks(M){const sx={exp:SECTORS.map(()=>1),gov:SECTORS.map(()=>1)
   for(const x of M.sshock){for(const w of x.what)sx[w][x.k]*=x.mult;if(isFinite(x.months)){x.months--;if(x.months===0&&x.end)logEv(M,x.end,'good');}}
   M.sx=sx;}
 function addSectorShock(M,id,what,mult,months,end){const k=SECTORS.findIndex(x=>x.id===id);(M.sshock=M.sshock||[]).push({k,what,mult,months,end});sectorShocks(M);}
+// shocks still running, in plain words, for the "Why?" panel: the economy-wide ones first, then each industry hit once
+// (x.what in M.sshock is a list of demand kinds like ['exp'], not text, so labels come from SECTORS)
+function shocksRunning(M){const out=[],sh=M.shock||{};
+  if(sh.energy>0)out.push('an energy price shock');if(sh.pandemic>0)out.push('the pandemic');
+  if(sh.boom>0)out.push('a technology boom');if(sh.rentPush>0)out.push('investors bidding up rents');
+  const lc=s=>/^Logan/.test(s)?s:s.charAt(0).toLowerCase()+s.slice(1);// keep the proper noun capitalized
+  for(const x of (M.sshock||[])){const s=SECTORS[x.k];if(!s||!(x.months>0)||!(x.mult>0)||x.mult===1)continue;
+    const lab=(x.mult<1?'less':'more')+' demand for '+lc(s.name);if(!out.includes(lab))out.push(lab);}
+  return out;}
 // ---- towns: property tax under Proposition 2½ pays for schools and services; schools and training build skills ----
 function initTowns(M){const gb=isTowns(M);const inc=M.zones.map(()=>0),n=M.zones.map(()=>0);for(const h of M.hh){inc[h.zone]+=(h.wage||0.68*h.skill)*1.08+(h.div||0);n[h.zone]++;}
   M.cpi0=M.cpi;M.sea=0;
@@ -10955,8 +10964,7 @@ function econWhy(k){const M=A.M,H=M.hist,P=A.P,n=H.gdp.length;if(n<13)return['Gi
   const ago=(a,m)=>a[Math.max(0,a.length-1-m)],d12=a=>a.at(-1)-ago(a,12),pts=v=>(v>=0?'up ':'down ')+Math.abs(v).toFixed(1)+' points';
   const L=[],why=[];const du=d12(H.unemp),di=d12(H.infl),dr=d12(H.rate),g=(H.gdp.at(-1)/ago(H.gdp,12)-1)*100;
   const bk=H.bankr.slice(-12).reduce((a,b)=>a+b,0),wg=(H.wage.at(-1)/ago(H.wage,12)-1)*100;
-  const shocks=[];if(M.shock){if(M.shock.energy>0)shocks.push('an energy price shock');if(M.shock.pandemic>0)shocks.push('the pandemic');if(M.shock.boom>0)shocks.push('a technology boom');}
-  for(const x of (M.sshock||[]))if(x.what)shocks.push(x.what.replace(/^./,c=>c.toLowerCase()));
+  const shocks=shocksRunning(M);
   const sec=SECTORS.map((s,i)=>{const h=H['s_'+s.id]||[];const now=h.at(-1)||0,then=ago(h,12)||0;return{n:s.name,d:now-then,p:then?(now/then-1)*100:0};}).filter(x=>Math.abs(x.p)>=5).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).slice(0,2);
   const pol=[];for(const[key,lab,u]of [['incomeTax','income tax','%'],['gov','government spending','% of output'],['benefit','the unemployment benefit','% of wages'],['minWage','the minimum wage','% of the average wage'],['ubi','a basic income','% of the average wage']])if((P[key]||0)!==(DEFAULTS[key]||0))pol.push(lab+' at '+P[key]+u+' (default '+DEFAULTS[key]+')');
   const rateTxt=P.auto?'The central bank '+(dr>0.25?'raised rates '+dr.toFixed(2)+' points':dr<-0.25?'cut rates '+(-dr).toFixed(2)+' points':'held rates about steady')+' this year':'You held the rate at '+(+P.rate).toFixed(2)+'%';

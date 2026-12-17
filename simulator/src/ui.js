@@ -400,8 +400,7 @@ function econWhy(k){const M=A.M,H=M.hist,P=A.P,n=H.gdp.length;if(n<13)return['Gi
   const ago=(a,m)=>a[Math.max(0,a.length-1-m)],d12=a=>a.at(-1)-ago(a,12),pts=v=>(v>=0?'up ':'down ')+Math.abs(v).toFixed(1)+' points';
   const L=[],why=[];const du=d12(H.unemp),di=d12(H.infl),dr=d12(H.rate),g=(H.gdp.at(-1)/ago(H.gdp,12)-1)*100;
   const bk=H.bankr.slice(-12).reduce((a,b)=>a+b,0),wg=(H.wage.at(-1)/ago(H.wage,12)-1)*100;
-  const shocks=[];if(M.shock){if(M.shock.energy>0)shocks.push('an energy price shock');if(M.shock.pandemic>0)shocks.push('the pandemic');if(M.shock.boom>0)shocks.push('a technology boom');}
-  for(const x of (M.sshock||[]))if(x.what)shocks.push(x.what.replace(/^./,c=>c.toLowerCase()));
+  const shocks=shocksRunning(M);
   const sec=SECTORS.map((s,i)=>{const h=H['s_'+s.id]||[];const now=h.at(-1)||0,then=ago(h,12)||0;return{n:s.name,d:now-then,p:then?(now/then-1)*100:0};}).filter(x=>Math.abs(x.p)>=5).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).slice(0,2);
   const pol=[];for(const[key,lab,u]of [['incomeTax','income tax','%'],['gov','government spending','% of output'],['benefit','the unemployment benefit','% of wages'],['minWage','the minimum wage','% of the average wage'],['ubi','a basic income','% of the average wage']])if((P[key]||0)!==(DEFAULTS[key]||0))pol.push(lab+' at '+P[key]+u+' (default '+DEFAULTS[key]+')');
   const rateTxt=P.auto?'The central bank '+(dr>0.25?'raised rates '+dr.toFixed(2)+' points':dr<-0.25?'cut rates '+(-dr).toFixed(2)+' points':'held rates about steady')+' this year':'You held the rate at '+(+P.rate).toFixed(2)+'%';
