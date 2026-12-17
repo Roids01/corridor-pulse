@@ -118,6 +118,40 @@ test("Shocks keep their months through save and clone (a saved economy restores 
   assert.deepEqual(months(A), left.map((m) => m - 12), "a year later each shock has exactly 12 fewer months");
 });
 
+test("a saved economy restores the seawall", () => {
+  const wall = Object.assign({}, S.DEFAULTS, { seawall: true });
+  const roundTrips = (M) => ({
+    compact: S.deserialize(JSON.parse(JSON.stringify(S.serialize(M, true)))),
+    full: S.deserialize(JSON.parse(JSON.stringify(S.serialize(M, false)))),
+  });
+  // saved before the wall starts: turning the seawall on after loading starts it and takes four years
+  const before = run("corridor", { seed: 6, months: 12 });
+  assert.equal(before.wallStart, undefined, "the wall has not started yet");
+  // an older save wrote an unset start as null; it must also load as "not started"
+  const old = JSON.parse(JSON.stringify(S.serialize(before, true)));
+  old.wallStart = null;
+  const copies = Object.assign(roundTrips(before), { old: S.deserialize(old) });
+  for (const [how, C] of Object.entries(copies)) {
+    assert.equal(C.wallStart, undefined, `${how}: loads as not started`);
+    S.step(C, wall);
+    assert.equal(typeof C.wallStart, "number", `${how}: the wall starts once the seawall is on`);
+    const start = C.wallStart;
+    while (C.t - start < 47) { S.step(C, wall); assert.ok(!C.wallDone, `${how}: not finished before 48 months`); }
+    S.step(C, wall); S.step(C, wall);
+    assert.ok(C.wallDone, `${how}: finished after about four years`);
+  }
+  // saved mid-construction: the start month is kept and the wall finishes on the same month as the original
+  const mid = run("corridor", { seed: 6, months: 30, P: { seawall: true } });
+  assert.equal(typeof mid.wallStart, "number");
+  assert.ok(!mid.wallDone, "still under construction");
+  for (const [how, C] of Object.entries(roundTrips(mid))) {
+    assert.equal(C.wallStart, mid.wallStart, `${how}: the start month is kept`);
+    assert.ok(!C.wallDone, `${how}: still under construction after loading`);
+  }
+  const C = roundTrips(mid).full, done = (X) => { let n = 0; while (!X.wallDone && n < 60) { S.step(X, wall); n++; } return n; };
+  assert.equal(done(C), done(mid), "the loaded wall finishes on the same month as the original");
+});
+
 test("shocks and policies move things the right way", () => {
   // an Orange Line shutdown makes commutes longer in the months that follow
   const base = run("corridor", { seed: 9, months: 40 });
