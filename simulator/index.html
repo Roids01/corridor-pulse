@@ -4401,7 +4401,7 @@ const GEVENTS=[
       {l:'Ask the Legislature to repeal right-to-shelter',n:'The Senate won’t; a bruising fight',fx:(M,G)=>{G.flags.shelter=1;G.leg.senate.trust-=0.12;G.buzz-=0.04;G.spend.humansvc+=0.4;}}]},
   {id:'hospital',when:(M,G)=>!G.flags.hospital,title:'A hospital system goes bankrupt',txt:()=>'A for-profit chain that owns several community hospitals files for bankruptcy, as Steward Health Care did in 2024, when Carney Hospital in Dorchester and Nashoba Valley closed. Thousands of jobs and the only emergency rooms for miles are at stake.',
     ch:[{l:'Pay to keep the hospitals open while buyers are found',n:'Hundreds of millions; most stay open',fx:(M,G)=>{G.flags.hospital=1;G.spend.masshealth+=0.4;G.buzz+=0.02;}},
-      {l:'Let the market sort it out',n:'Two hospitals close; the nurses and the towns remember',fx:(M,G)=>{G.flags.hospital=1;const hs=M.firms.filter(f=>isHealth(f)&&f.name).sort((a,b)=>a.workers.length-b.workers.length).slice(0,2);for(const f of hs){for(const h of f.workers.slice())fire(M,h,firmLabel(f)+' closed');M.healthCap=(M.healthCap||1)*0.97;}G.buzz-=0.06;}}]},
+      {l:'Let the market sort it out',n:'Two hospitals close; the nurses and the towns remember',fx:(M,G)=>{G.flags.hospital=1;govCloseHospitals(M,G);G.buzz-=0.06;}}]},
   {id:'fedcut',when:(M,G)=>!G.flags.fedcut&&(G.yr||0)>=1,title:'Washington cuts Medicaid matching funds',txt:()=>'A federal budget law shifts Medicaid costs to the states. For Massachusetts that means hundreds of millions a year less for MassHealth, and new paperwork that pushes people off coverage.',
     ch:[{l:'Backfill from state revenue',n:'Keeps coverage; squeezes everything else',fx:(M,G)=>{G.flags.fedcut=1;G.fedCut=0.96;G.spend.masshealth+=0.3;}},
       {l:'Tighten eligibility and let coverage fall',n:'Saves money; the uninsured rate rises',fx:(M,G)=>{G.flags.fedcut=1;G.fedCut=0.96;G.uninsured+=0.02;G.buzz-=0.03;}}]},
@@ -4487,6 +4487,14 @@ function govEpilogue(M,G){const f=G.flags||{},L=[];
   return L;}
 function govSceneChoose(M,G,i){const P=G.pending;if(!P||P.kind!=='scene')return;const s=GSCENES.find(x=>x.id===P.id),c=s&&s.ch[i];if(!c)return;const before=Object.assign({},G.flags);c.fx(M,G);G.ft=G.ft||{};for(const k in G.flags)if(before[k]!==G.flags[k])G.ft[k]=M.t;govNote(G,M.t,recapLine(s.who(),c.l),'info');G.pending=null;}
 
+// "let the market sort it out": the two smallest named hospitals close the way a bankrupt firm does (staff laid off, the
+// firm leaves the economy for good, so it never hires again and stays gone in a saved game), and the region loses 3% of its
+// health capacity (kept in G.hospCut, which govMonth folds into the lasting health factor that nurses() applies)
+function govCloseHospitals(M,G){const hs=M.firms.filter(f=>isHealth(f)&&f.name).sort((a,b)=>a.workers.length-b.workers.length).slice(0,2);
+  for(const f of hs){for(const h of f.workers.slice())fire(M,h,firmLabel(f)+' closed');story(f,M.t,'Closed after its owner went bankrupt');
+    M.firms=M.firms.filter(x=>x!==f);M.dead=M.dead||[];M.dead.push(f);if(M.dead.length>20)M.dead.shift();}
+  G.hospCut=(G.hospCut||1)*0.97;M.govHealth=(M.govHealth||1)*0.97;return hs;}
+
 // ---- every month ----
 function govMonth(M,P,t){const G=M.gov2;if(!G||G.over)return;const mo=(t-1)%12;if(G.honey>0)G.honey--;G.buzz*=0.93;G.W=hallWage(M);
   // the economy policies the Legislature has passed stay in force
@@ -4495,7 +4503,8 @@ function govMonth(M,P,t){const G=M.gov2;if(!G||G.over)return;const mo=(t-1)%12;i
   P.incomeTax=15+(G.tax.income-5);
   // uninsured people get sick more and work less: a small drag on the economy
   // kept as a lasting factor that nurses() applies next month before production; it lifts once the rate is back to 4% or below
-  M.govHealth=G.uninsured>0.04?1-(G.uninsured-0.03)*0.5:1;
+  // closed hospitals (G.hospCut) keep their 3% cut on top of it
+  M.govHealth=(G.uninsured>0.04?1-(G.uninsured-0.03)*0.5:1)*(G.hospCut||1);
   if(G.later)for(const L of G.later){if(L.done||t<L.t)continue;L.done=true;if(L.id==='tfixed'){for(const l of ['Red','Orange','Blue'])if(M.transit.status[l]>1){M.transit.status[l]=1;delete M.transit.out[l];}M.transit.forceTT=true;govNote(G,t,'The MBTA lifted the last slow zones: the subway runs at full speed for the first time in years.','good');}}
   for(const bl of G.bills)if(bl.status==='pending'&&t>=bl.due)govBillVote(M,G,bl,P);
   govMood(M,G);if(typeof polGovMonth==='function')polGovMonth(M,G,t);if(typeof govNeighborsMonth==='function')govNeighborsMonth(M,G,t);if(typeof ledgerMonth==='function'&&!G.ai){ledgerMonth(M,G,'gov',t);if(typeof ldSchedule==='function')ldSchedule(M,G,'gov',t);}

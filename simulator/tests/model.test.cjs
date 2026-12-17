@@ -378,6 +378,45 @@ test("Uninsured drag: a high uninsured rate lowers health care output, a saved e
   assert.equal(back.healthCap, 1 - 0.5 * back.nurseGap, "health capacity is back to what nurse staffing allows");
 });
 
+// the name includes "saved economy restores" so the test:quick pattern runs it
+test("Hospital closure: letting the market sort it out closes two hospitals for good, and a saved economy restores the closure", () => {
+  const P = Object.assign({}, S.DEFAULTS);
+  const isH = (f) => S.SECTORS[f.sec || 0].id === "health";
+  const healthOut = (M) => M.firms.filter(isH).reduce((s, f) => s + f.out, 0);
+  const setup = (choice) => {
+    const M = S.newModel(Object.assign({ seed: 3 }, PLACES.ma()));
+    for (let k = 0; k < 2; k++) S.step(M, P);
+    const G = S.govStart(M, {}); G.pending = null; G.lastEvent = Infinity; // no other events, so only this choice differs
+    const named = M.firms.filter((f) => isH(f) && f.name).sort((a, b) => a.workers.length - b.workers.length).slice(0, 2);
+    G.pending = { kind: "event", id: "hospital", t: M.t }; G.events.push("hospital");
+    S.govEventChoose(M, G, choice);
+    return { M, ids: named.map((f) => f.id) };
+  };
+  const month = (M) => { if (M.gov2.pending && M.gov2.pending.kind !== "budget") M.gov2.pending = null; S.step(M, P); };
+  const open = setup(0), shut = setup(1);
+  assert.equal(shut.ids.length, 2, "two named hospitals to close");
+  // no governor month has run yet, so the rescue game has no health factor set (it counts as 1)
+  assert.ok(shut.M.govHealth < (open.M.govHealth || 1), "the closure cuts health capacity right away (" + shut.M.govHealth + ")");
+  // health output over the six months (laid-off staff can find other health jobs, so the gap narrows over time)
+  let outOpen = 0, outShut = 0;
+  for (let k = 0; k < 6; k++) { month(open.M); month(shut.M); outOpen += healthOut(open.M); outShut += healthOut(shut.M); }
+  const staff = (M, id) => { const f = M.firms.find((x) => x.id === id); return f ? f.workers.length : 0; };
+  for (const id of shut.ids) {
+    assert.equal(staff(shut.M, id), 0, "closed hospital " + id + " has no workers six months later");
+    assert.ok(!shut.M.firms.some((f) => f.id === id), "closed hospital " + id + " is out of the economy");
+    assert.ok(open.M.firms.some((f) => f.id === id), "with the rescue, hospital " + id + " is still open");
+  }
+  assert.ok(shut.ids.reduce((s, id) => s + staff(open.M, id), 0) > 0, "with the rescue, the two hospitals still have staff");
+  assert.ok(outShut < outOpen, "health output is lower after the closure (" + outShut.toFixed(1) + " vs " + outOpen.toFixed(1) + ")");
+  assert.ok(Math.abs(shut.M.gov2.hospCut - 0.97) < 1e-9 && open.M.gov2.hospCut === undefined, "only the closure keeps a capacity cut");
+  // a saved and restored game keeps the hospitals closed and the capacity cut
+  const back = S.deserialize(JSON.parse(JSON.stringify(S.serialize(shut.M, true))));
+  for (const id of shut.ids) assert.ok(!back.firms.some((f) => f.id === id), "hospital " + id + " stays closed after a restore");
+  for (let k = 0; k < 2; k++) month(back);
+  assert.ok(Math.abs(back.gov2.hospCut - 0.97) < 1e-9 && back.govHealth <= 0.97 + 1e-9, "the capacity cut survives a restore (" + back.govHealth + ")");
+  for (const id of shut.ids) assert.equal(staff(back, id), 0, "hospital " + id + " does not hire again after a restore");
+});
+
 test("The Corner Office: a governor's budget goes through the Legislature and reaches the towns", () => {
   const M = S.newModel(Object.assign({ seed: 3 }, PLACES.ma())), P = Object.assign({}, S.DEFAULTS);
   for (let i = 0; i < 2; i++) S.step(M, P);
