@@ -90,6 +90,34 @@ test("Shocks keep their months when added", () => {
   }
 });
 
+// the name also contains "saved economy restores" so the test:quick pattern picks it up
+test("Shocks keep their months through save and clone (a saved economy restores its shocks)", () => {
+  const M = run("corridor", { seed: 5, months: 6 }), P = Object.assign({}, S.DEFAULTS);
+  S.applyShock(M, "techbust");
+  for (let t = 0; t < 4; t++) S.step(M, P);
+  // a lasting shock (saved as -1) must come back as never-ending
+  M.sshock.push({ k: 0, what: ["hh"], mult: 1.01, months: Infinity });
+  // Array.from: the engine runs in its own context, so copy into this one before comparing
+  const months = (X) => Array.from(X.sshock, (x) => x.months);
+  const left = months(M);
+  assert.ok(left.some((m) => isFinite(m) && m > 0), "a timed shock is still running");
+  const copies = {
+    clone: S.cloneModel(M),
+    compact: S.deserialize(JSON.parse(JSON.stringify(S.serialize(M, true)))),
+    full: S.deserialize(JSON.parse(JSON.stringify(S.serialize(M, false)))),
+  };
+  for (const [how, C] of Object.entries(copies)) {
+    assert.deepEqual(months(C), left, `${how}: same months left as the original`);
+    assert.equal(C.sshock.at(-1).months, Infinity, `${how}: a lasting shock stays never-ending`);
+  }
+  // the clone and the saved-and-loaded copy keep the same economy for another year
+  const A = copies.clone, B = copies.full;
+  for (let t = 0; t < 12; t++) { S.step(A, P); S.step(B, P); }
+  assert.deepEqual(Array.from(B.hist.gdp), Array.from(A.hist.gdp), "the loaded copy's GDP matches the clone's");
+  assert.deepEqual(months(B), months(A), "both copies' shocks run down together");
+  assert.deepEqual(months(A), left.map((m) => m - 12), "a year later each shock has exactly 12 fewer months");
+});
+
 test("shocks and policies move things the right way", () => {
   // an Orange Line shutdown makes commutes longer in the months that follow
   const base = run("corridor", { seed: 9, months: 40 });
