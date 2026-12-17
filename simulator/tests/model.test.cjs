@@ -1124,3 +1124,48 @@ test("Money is conserved: childcare paid to informal sitters reaches neighbors, 
   assert.equal(back.careInformal, M.careInformal);
   near(back.hh.reduce((a, h) => a + (h.bSit || 0), 0), M.hh.reduce((a, h) => a + (h.bSit || 0), 0), "saved sitter income");
 });
+
+// When a boss doesn't pay for cash work, the money stays with the firm instead of vanishing. Two test engines force a theft on every
+// cash worker in the first month and record each one: the current engine, and one with the old line (the worker loses the pay, no one keeps it).
+// the name includes "saved economy restores" so the test:quick pattern runs it (package.json is outside this job's folder)
+test("Money is conserved: cash wages a boss didn't pay stay with the firm, and a saved economy restores them", () => {
+  const { stepLedger } = require("./money.cjs");
+  const THEFT = "if(hu(h.uid,t*11+5)<0.005*(M.zones&&M.zones[h.zone]&&M.zones[h.zone].workerCtr?0.4:1)){const lost=h.wage*0.75;";
+  const TOLL = "M.wageTheft=(M.wageTheft||0)+lost;";
+  const forced = (old) => require("./helpers.cjs").load((f, s) => {
+    if (f !== "model.js") return s;
+    assert.ok(s.includes(THEFT) && s.includes(TOLL), "the wage-theft line was found");
+    // force the theft (on top of the usual check, so the engine draws the same numbers) and record what moved
+    s = s.replace(THEFT, "if(hu(h.uid,t*11+5)<0.005*(M.zones&&M.zones[h.zone]&&M.zones[h.zone].workerCtr?0.4:1)||M.__force){const __s0=h.savings,__f=h.firm,__c0=__f.cash;const lost=h.wage*0.75;");
+    if (old) s = s.replace("h.firm.cash+=lost;", "");
+    return s.replace(TOLL, TOLL + "(M.__thefts=M.__thefts||[]).push({h,lost,dS:h.savings-__s0,dC:__f.cash-__c0});");
+  });
+  const NEW = forced(false), OLD = forced(true);
+  const near = (a, b, what) => assert.ok(Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b)), `${what}: ${a} vs ${b}`);
+  const P = Object.assign({}, S.DEFAULTS);
+  const a = NEW.newModel(Object.assign({ seed: 1 }, PLACES.corridor())), b = OLD.newModel(Object.assign({ seed: 1 }, PLACES.corridor()));
+  a.__force = b.__force = true;
+  const ra = stepLedger(NEW, a, P), rb = stepLedger(OLD, b, P);
+
+  // every forced theft lowers the worker's savings and raises the firm's cash by exactly the stolen pay
+  assert.ok(a.__thefts && a.__thefts.length > 10, "there are cash workers to rob");
+  let tot = 0;
+  for (const x of a.__thefts) {
+    assert.ok(x.lost > 0, "a theft takes some pay");
+    near(x.dS, -x.lost, "the worker's savings fall by the stolen pay");
+    near(x.dC, x.lost, "the firm's cash rises by the same amount");
+    tot += x.lost;
+  }
+  // the running total and the worker's story line are as before
+  near(a.wageTheft, tot, "M.wageTheft counts every stolen wage");
+  const told = a.__thefts.filter((x) => x.h.story.some((s) => s.t === a.t && s.txt.startsWith("A boss didn’t pay for three weeks of cash work: ")));
+  assert.equal(told.length, a.__thefts.length, "each robbed worker's story says so");
+  // the same month, same seed: the old line lost exactly the stolen pay from the books, the fix loses none of it
+  assert.equal(b.__thefts.length, a.__thefts.length, "both engines rob the same workers");
+  near(b.wageTheft, a.wageTheft, "both engines steal the same pay");
+  near(rb.leftover - ra.leftover, -tot, "the old line leaked exactly the stolen pay");
+
+  // a save keeps the running total
+  const back = NEW.cloneModel(a);
+  assert.equal(back.wageTheft, a.wageTheft);
+});

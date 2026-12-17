@@ -533,7 +533,7 @@ if(M.zones&&!M.traits)assignTraits(M);if(typeof econCycle==='function')econCycle
     if(M.zones&&h.emp!==null){const c=commute(M,h);if(c>maxC(M)+15&&rnd()<0.1)fire(M,h,'Quit '+firmLabel(h.firm)+(isFinite(c)?': the commute from '+M.zones[h.zone].name+' took '+Math.round(c)+' minutes':': there was no way to get there from '+M.zones[h.zone].name));}}
   // cash work: jobs that end without notice, and wages that sometimes never come (no pay stub, nobody to complain to)
   if(M.traits)for(const h of M.hh){if(!h.cash||h.emp===null)continue;if(hu(h.uid,t*7+3)<0.012){fire(M,h,'The cash job at '+firmLabel(h.firm)+' ended without notice');continue;}
-    if(hu(h.uid,t*11+5)<0.005*(M.zones&&M.zones[h.zone]&&M.zones[h.zone].workerCtr?0.4:1)){const lost=h.wage*0.75;h.savings-=lost;M.wageTheft=(M.wageTheft||0)+lost;story(h,t,'A boss didn’t pay for three weeks of cash work: '+fmt$(lost)+' lost');}}
+    if(hu(h.uid,t*11+5)<0.005*(M.zones&&M.zones[h.zone]&&M.zones[h.zone].workerCtr?0.4:1)){const lost=h.wage*0.75;h.savings-=lost;h.firm.cash+=lost;/* the unpaid wages stay with the firm */M.wageTheft=(M.wageTheft||0)+lost;story(h,t,'A boss didn’t pay for three weeks of cash work: '+fmt$(lost)+' lost');}}
   // ---- labor market ----
   const benefitAmt=P.benefit/100*avgMonthlyWage(M)*(M.mwScale||1);// anchored like the minimum wage: a richer region's average doesn't raise benefits
   const hiring=M.firms.filter(f=>f.vac>0);for(const f of M.firms)f.unfilled=f.vac;
