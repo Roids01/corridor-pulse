@@ -88,7 +88,7 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
   if(t.dataset.govSign!==undefined){const r=govSign(M,G,GBILL,GVETO);GBILL=null;GDRAFT=null;say(r.log.length?r.log.join(' '):'Budget signed.');return go();}
   if(t.dataset.govEv!==undefined){govEventChoose(M,G,+t.dataset.govEv);return go();}
   if(t.dataset.govScene!==undefined){govSceneChoose(M,G,+t.dataset.govScene);return go();}
-  if(t.dataset.gov9c!==undefined){if(t.dataset.gov9c==='1')gov9C(M,G,G.pending.amt);else{G.rainy=Math.max(0,G.rainy-G.pending.amt);govNote(G,M.t,'You covered the shortfall from the rainy day fund: '+fmtB(G.pending.amt)+'.','warn');}G.pending=null;G.flags.shortfall=0;return go();}
+  if(t.dataset.gov9c!==undefined){if(t.dataset.gov9c==='1')gov9C(M,G,G.pending.amt);else govCoverShortfall(M,G,G.pending.amt);G.pending=null;G.flags.shortfall=0;return go();}
   if(t.dataset.govMore!==undefined){G.pending=null;G.reported=false;return go();}
   if(t.dataset.govShare!==undefined){const msg=x=>{const m=$('gov-share-msg');if(m)m.textContent=x;};let c;try{c=govImage(M,G);}catch(e){msg('Couldn’t draw the card here.');return;}
     c.toBlob(async bl=>{const name='my-term-governor.png';const dl=window.claude&&typeof window.claude.use==='function'?await window.claude.use('downloads'):null;if(dl){try{await dl.save({filename:name,data:bl});msg('Saved a 1200×630 image you can post.');}catch(e){msg(e&&e.code==='declined'?'Not saved.':'Couldn’t save the card here.');}return;}

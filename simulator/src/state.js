@@ -117,13 +117,20 @@ function govNewYear(M,G,t){G.yr=(G.yr||0)+1;const a=G.adopted;
   // capital gains above the threshold go to the rainy day fund; interest accrues
   const cg=ST_REAL.capgains*(1+(G.capGain||0));const dep=Math.max(0,cg-1.6)*0.9;G.rainy=G.rainy*1.03+dep*0.5;if(dep>0.2)govNote(G,t,'Capital gains above the threshold sent '+fmtB(dep*0.5)+' to the rainy day fund, now '+fmtB(G.rainy)+'.','info');
   G.capGain=(stRnd(G)-0.5)*0.4;G.corpSwing=(stRnd(G)-0.5)*0.16;G.forecast=1+(stRnd(G)-0.5)*0.03;
-  // what the money does
-  const ratio=k=>G.spend[k]/G.need[k];G.ctrl={};for(const s of ST_SPEND)G.ctrl[s.k]=ratio(s.k);
-  G.aidG=clampv(0.04+(ratio('ch70')-1)*2,-0.02,0.12);G.fund=clampv(1+(ratio('transport')-1)*2,0.6,1.3);
-  G.uninsured=clampv(0.03+(1-ratio('masshealth'))*0.5,0.02,0.15);M.enrollMult=clampv(1+(ratio('highered')-1)*1.5,0.8,1.2);
-  M.stateAid=clampv(1+(ratio('localaid')-1)*1.2+(ratio('ch70')-1)*0.8,0.8,1.25);M.evictHelpAll=clampv(1-(ratio('housing')-1)*2-(ratio('humansvc')-1),0.5,1.3);
-  if(M.transit){M.transit.fund=G.fund;M.transit.forceTT=true;}
+  govMoneyEffects(M,G);
   G.adopted=null;G.flags.shortfall=0;}
+// what the money does: each line's spending against what it needs sets coverage, MBTA service, school and local aid,
+// college enrollment and eviction help. Rows are [owner, key, low, high, value from the spending ratios].
+const GOV_FX=[['G','aidG',-0.02,0.12,r=>0.04+(r('ch70')-1)*2],['G','fund',0.6,1.3,r=>1+(r('transport')-1)*2],
+  ['G','uninsured',0.02,0.15,r=>0.03+(1-r('masshealth'))*0.5],['M','enrollMult',0.8,1.2,r=>1+(r('highered')-1)*1.5],
+  ['M','stateAid',0.8,1.25,r=>1+(r('localaid')-1)*1.2+(r('ch70')-1)*0.8],['M','evictHelpAll',0.5,1.3,r=>1-(r('housing')-1)*2-(r('humansvc')-1)]];
+function govMoneyFx(G){const r=k=>G.spend[k]/G.need[k];const fx={};for(const[,k,lo,hi,f]of GOV_FX)fx[k]=clampv(f(r),lo,hi);return fx;}
+// In July (no prev) the effects are set outright. Mid-year (prev = govMoneyFx from before a spending change) each effect
+// moves only by what the change moved it, so an event that already nudged coverage or MBTA funding keeps its nudge,
+// and effects of lines that didn't change (school and local aid under 9C) are left exactly as they are.
+function govMoneyEffects(M,G,prev){const fx=govMoneyFx(G);G.ctrl=G.ctrl||{};for(const s of ST_SPEND)G.ctrl[s.k]=G.spend[s.k]/G.need[s.k];
+  for(const[o,k,lo,hi]of GOV_FX){const X=o==='G'?G:M;if(!prev)X[k]=fx[k];else if(fx[k]!==prev[k]){const cur=X[k]===undefined?prev[k]:X[k];X[k]=clampv(cur+fx[k]-prev[k],lo,hi);}}
+  if(M.transit){M.transit.fund=G.fund;M.transit.forceTT=true;}return fx;}
 
 // ---- bills: your agenda, through a Legislature with its own ----
 const BILLS=[
@@ -149,24 +156,31 @@ function govBillVote(M,G,bl,P){const b=BILLS.find(x=>x.id===bl.id);let p=b.p+(G.
 
 // ---- 9C: mid-year cuts when revenue falls short (the governor's unilateral power) ----
 function gov9C(M,G,amt){const cut=Math.min(amt,0.03*gTot(G));const pool=ST_SPEND.filter(s=>!s.fixed&&s.k!=='ch70'&&s.k!=='localaid');const tot=pool.reduce((s,x)=>s+G.spend[x.k],0);
-  for(const s of pool)G.spend[s.k]-=cut*G.spend[s.k]/tot;G.flags.shortfall=0;G.buzz-=0.04;G.leg.senate.trust-=0.04;
+  const prev=govMoneyFx(G);for(const s of pool)G.spend[s.k]-=cut*G.spend[s.k]/tot;G.flags.shortfall=0;
+  // the cuts reach coverage, the MBTA, colleges and eviction help now, not next July
+  govMoneyEffects(M,G,prev);G.buzz-=0.04;G.leg.senate.trust-=0.04;
   govNote(G,M.t,'You used your 9C powers to cut '+fmtB(cut)+' mid-year across executive agencies, as governors did in January 2024 ($375 million). Local and school aid were spared; the Senate is unhappy.','warn');gpaper(G,M.t,'Governor orders '+fmtB(cut)+' in mid-year cuts','Revenue below forecast');}
+// covering a shortfall from the rainy day fund: the on-screen choice, and what happens if the 9C decision waits too long
+function govCoverShortfall(M,G,amt,late){G.rainy=Math.max(0,G.rainy-amt);G.flags.shortfall=0;
+  govNote(G,M.t,(late?'You didn’t decide on 9C cuts in time, so the shortfall was covered from the rainy day fund: ':'You covered the shortfall from the rainy day fund: ')+fmtB(amt)+'.','warn');}
 
 // ---- events ----
+// FTA slow zones: a line with no status runs normally (1), as in transitGraph. Lines already shut or slowed by something else are left alone.
+function ftaSlow(M,lines,months){const tr=M.transit;for(const l of lines){const s=tr.status[l]===undefined?1:tr.status[l];if(s===1){tr.status[l]=1.3;tr.out[l]=months;}}tr.forceTT=true;}
 const GEVENTS=[
   {id:'winter',when:(M,G,mo)=>mo===0||mo===1,title:'The winter the T stopped',txt:()=>'Storm after storm, as in 2015, when 110 inches of snow shut the MBTA down for days and the Red Line ran a handful of trains an hour. The MBTA is yours: the governor appoints its board.',
     ch:[{l:'Emergency money for snow equipment and repairs, and a control board to run the T',n:'What Governor Baker did in 2015; costs; riders notice',fx:(M,G)=>{G.spend.transport+=0.3;G.fund=Math.max(G.fund,1.05);M.transit.fund=G.fund;M.transit.forceTT=true;G.buzz+=0.03;G.flags.fmcb=1;}},
       {l:'Let the MBTA manage with what it has',n:'Weeks of disruption',fx:(M,G)=>{applyShock(M,'orange');G.buzz-=0.08;}}]},
   {id:'fta',when:(M,G)=>M.transit&&!G.flags.fta,title:'Federal safety directives for the MBTA',txt:()=>'The Federal Transit Administration, after a death and a string of derailments as in 2022, orders the MBTA to fix track, staffing and dispatching now. Slow zones spread across the subway.',
-    ch:[{l:'Fund the fixes and hire a thousand workers',n:'Expensive; the T gets better in two years',fx:(M,G)=>{G.flags.fta=1;G.spend.transport+=0.25;G.later=G.later||[];G.later.push({t:M.t+24,id:'tfixed'});for(const l of ['Red','Orange','Blue'])if(M.transit.status[l]===1){M.transit.status[l]=1.3;M.transit.out[l]=18;}M.transit.forceTT=true;}},
-      {l:'Do the minimum the FTA requires',n:'Slow zones linger',fx:(M,G)=>{G.flags.fta=1;for(const l of ['Red','Orange'])if(M.transit.status[l]===1){M.transit.status[l]=1.3;M.transit.out[l]=36;}M.transit.forceTT=true;G.buzz-=0.04;}}]},
+    ch:[{l:'Fund the fixes and hire a thousand workers',n:'Expensive; the T gets better in two years',fx:(M,G)=>{G.flags.fta=1;G.spend.transport+=0.25;G.later=G.later||[];G.later.push({t:M.t+24,id:'tfixed'});ftaSlow(M,['Red','Orange','Blue'],18);}},
+      {l:'Do the minimum the FTA requires',n:'Slow zones linger',fx:(M,G)=>{G.flags.fta=1;ftaSlow(M,['Red','Orange'],36);G.buzz-=0.04;}}]},
   {id:'shelter',when:(M,G)=>!G.flags.shelter,title:'The shelter system overflows',txt:()=>'Massachusetts has had a right-to-shelter law for homeless families since 1983. Arrivals have pushed the system past 7,500 families, as in late 2023, when it cost about $930 million a year and families slept at Logan Airport.',
     ch:[{l:'Cap the system and set a stay limit; fund it at about $900 million',n:'What happened in 2023–24; advocates and churches object; the House nods',fx:(M,G)=>{G.flags.shelter=1;G.spend.humansvc+=0.6;G.leg.house.trust+=0.03;G.buzz-=0.02;}},
       {l:'No cap; open more hotels and state buildings',n:'Costs more than a billion; keeps the promise',fx:(M,G)=>{G.flags.shelter=1;G.spend.humansvc+=1.0;G.leg.senate.trust+=0.04;G.leg.house.trust-=0.05;G.buzz-=0.03;}},
       {l:'Ask the Legislature to repeal right-to-shelter',n:'The Senate won’t; a bruising fight',fx:(M,G)=>{G.flags.shelter=1;G.leg.senate.trust-=0.12;G.buzz-=0.04;G.spend.humansvc+=0.4;}}]},
   {id:'hospital',when:(M,G)=>!G.flags.hospital,title:'A hospital system goes bankrupt',txt:()=>'A for-profit chain that owns several community hospitals files for bankruptcy, as Steward Health Care did in 2024, when Carney Hospital in Dorchester and Nashoba Valley closed. Thousands of jobs and the only emergency rooms for miles are at stake.',
     ch:[{l:'Pay to keep the hospitals open while buyers are found',n:'Hundreds of millions; most stay open',fx:(M,G)=>{G.flags.hospital=1;G.spend.masshealth+=0.4;G.buzz+=0.02;}},
-      {l:'Let the market sort it out',n:'Two hospitals close; the nurses and the towns remember',fx:(M,G)=>{G.flags.hospital=1;const hs=M.firms.filter(f=>isHealth(f)&&f.name).sort((a,b)=>a.workers.length-b.workers.length).slice(0,2);for(const f of hs){for(const h of f.workers.slice())fire(M,h,firmLabel(f)+' closed');M.healthCap=(M.healthCap||1)*0.97;}G.buzz-=0.06;}}]},
+      {l:'Let the market sort it out',n:'Two hospitals close; the nurses and the towns remember',fx:(M,G)=>{G.flags.hospital=1;govCloseHospitals(M,G);G.buzz-=0.06;}}]},
   {id:'fedcut',when:(M,G)=>!G.flags.fedcut&&(G.yr||0)>=1,title:'Washington cuts Medicaid matching funds',txt:()=>'A federal budget law shifts Medicaid costs to the states. For Massachusetts that means hundreds of millions a year less for MassHealth, and new paperwork that pushes people off coverage.',
     ch:[{l:'Backfill from state revenue',n:'Keeps coverage; squeezes everything else',fx:(M,G)=>{G.flags.fedcut=1;G.fedCut=0.96;G.spend.masshealth+=0.3;}},
       {l:'Tighten eligibility and let coverage fall',n:'Saves money; the uninsured rate rises',fx:(M,G)=>{G.flags.fedcut=1;G.fedCut=0.96;G.uninsured+=0.02;G.buzz-=0.03;}}]},
@@ -252,6 +266,14 @@ function govEpilogue(M,G){const f=G.flags||{},L=[];
   return L;}
 function govSceneChoose(M,G,i){const P=G.pending;if(!P||P.kind!=='scene')return;const s=GSCENES.find(x=>x.id===P.id),c=s&&s.ch[i];if(!c)return;const before=Object.assign({},G.flags);c.fx(M,G);G.ft=G.ft||{};for(const k in G.flags)if(before[k]!==G.flags[k])G.ft[k]=M.t;govNote(G,M.t,recapLine(s.who(),c.l),'info');G.pending=null;}
 
+// "let the market sort it out": the two smallest named hospitals close the way a bankrupt firm does (staff laid off, the
+// firm leaves the economy for good, so it never hires again and stays gone in a saved game), and the region loses 3% of its
+// health capacity (kept in G.hospCut, which govMonth folds into the lasting health factor that nurses() applies)
+function govCloseHospitals(M,G){const hs=M.firms.filter(f=>isHealth(f)&&f.name).sort((a,b)=>a.workers.length-b.workers.length).slice(0,2);
+  for(const f of hs){for(const h of f.workers.slice())fire(M,h,firmLabel(f)+' closed');story(f,M.t,'Closed after its owner went bankrupt');
+    M.firms=M.firms.filter(x=>x!==f);M.dead=M.dead||[];M.dead.push(f);if(M.dead.length>20)M.dead.shift();}
+  G.hospCut=(G.hospCut||1)*0.97;M.govHealth=(M.govHealth||1)*0.97;return hs;}
+
 // ---- every month ----
 function govMonth(M,P,t){const G=M.gov2;if(!G||G.over)return;const mo=(t-1)%12;if(G.honey>0)G.honey--;G.buzz*=0.93;G.W=hallWage(M);
   // the economy policies the Legislature has passed stay in force
@@ -259,7 +281,9 @@ function govMonth(M,P,t){const G=M.gov2;if(!G||G.over)return;const mo=(t-1)%12;i
   for(const id in G.policy){const b=BILLS.find(x=>x.id===id);if(b&&id!=='taxcut'&&id!=='rentcap'){const sv=Object.assign({},G.spend);b.fx(M,G,P);G.spend=sv;}}
   P.incomeTax=15+(G.tax.income-5);
   // uninsured people get sick more and work less: a small drag on the economy
-  if(G.uninsured>0.04)M.healthCap=Math.min(M.healthCap||1,1-(G.uninsured-0.03)*0.5);
+  // kept as a lasting factor that nurses() applies next month before production; it lifts once the rate is back to 4% or below
+  // closed hospitals (G.hospCut) keep their 3% cut on top of it
+  M.govHealth=(G.uninsured>0.04?1-(G.uninsured-0.03)*0.5:1)*(G.hospCut||1);
   if(G.later)for(const L of G.later){if(L.done||t<L.t)continue;L.done=true;if(L.id==='tfixed'){for(const l of ['Red','Orange','Blue'])if(M.transit.status[l]>1){M.transit.status[l]=1;delete M.transit.out[l];}M.transit.forceTT=true;govNote(G,t,'The MBTA lifted the last slow zones: the subway runs at full speed for the first time in years.','good');}}
   for(const bl of G.bills)if(bl.status==='pending'&&t>=bl.due)govBillVote(M,G,bl,P);
   govMood(M,G);if(typeof polGovMonth==='function')polGovMonth(M,G,t);if(typeof govNeighborsMonth==='function')govNeighborsMonth(M,G,t);if(typeof ledgerMonth==='function'&&!G.ai){ledgerMonth(M,G,'gov',t);if(typeof ldSchedule==='function')ldSchedule(M,G,'gov',t);}
@@ -274,7 +298,7 @@ function govMonth(M,P,t){const G=M.gov2;if(!G||G.over)return;const mo=(t-1)%12;i
     const sc=ok.find(s=>s.first)||ok.filter(s=>s.at!==undefined).sort((a,b)=>a.at-b.at)[0]||polDue||(alt.length&&!G.lastAlt?alt[0]:null)||ok.find(s=>!s.alt)||ok[0];if(sc){G.pending={kind:'scene',id:sc.id,t};G.seen.push(sc.id);G.lastAlt=!!sc.alt;if(/^g[pf]-/.test(sc.id))G.lastPolSc=t;}}
   else if(G.pending.kind==='scene'&&t-G.pending.t>=1)govSceneChoose(M,G,0);
   else if(G.pending.kind==='intro'&&t-G.pending.t>=1)G.pending=null;
-  else if(G.pending.kind==='ninec'&&t-G.pending.t>=1){G.pending=null;G.flags.shortfall=0;}
+  else if(G.pending.kind==='ninec'&&t-G.pending.t>=1){govCoverShortfall(M,G,G.pending.amt,true);G.pending=null;}
   // the election
   if(t-G.t0===G.term-2&&!G.over){const str=G.rival?G.rival.str:0.4;const v=clampv(G.approval+0.03+(0.5-str)*0.2+(stRnd(G)-0.5)*0.06+(typeof polGovElect==='function'?polGovElect(G):0),0,1);G.vote=v;
     if(v<0.5){G.over={t,why:'You lost the election with '+Math.round(v*100)+'% of the vote.'};govNote(G,t,G.over.why,'bad');gpaper(G,t,'Governor defeated','');}else{govNote(G,t,'Re-elected with '+Math.round(v*100)+'% of the vote.','good');gpaper(G,t,'Governor re-elected with '+Math.round(v*100)+'%','');G.term+=48;}}
@@ -308,4 +332,4 @@ function govStyle(M,G){const L=G.log,n=Math.max(1,L.length),avg=k=>L.reduce((s,x
   if(avg('vetoes')>=2)tags.push(['The vetoer','You fought the Legislature line by line and lost most of them, as every governor does.']);
   if(G.rainy>ST_REAL.rainy*1.2)tags.push(['The saver','You left the rainy day fund fuller than you found it.']);
   if(!tags.length)tags.push(['The manager','No single theme: you kept the trains running and the books balanced, mostly.']);return tags.slice(0,3);}
-if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{govEpilogue,GSCENES,govStart,govMonth,govBase,govProject,legislate,govSign,govFile,gov9C,govEventChoose,govSceneChoose,govReport,BILLS,GEVENTS,ST_SPEND,ST_REV,ST_REAL});
+if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{govEpilogue,GSCENES,govStart,govMonth,govBase,govProject,legislate,govSign,govFile,gov9C,govCoverShortfall,govMoneyFx,govEventChoose,govSceneChoose,govReport,BILLS,GEVENTS,ST_SPEND,ST_REV,ST_REAL});

@@ -318,6 +318,155 @@ test("City Hall stories: every era starts in its own year, job and world", () =>
   }
 });
 
+test("FTA slow zones: both governor choices slow the subway, and funded fixes end them", () => {
+  const P = Object.assign({}, S.DEFAULTS);
+  // subway trips: Quincy and Cambridge on the Red Line, Malden and Boston on the Orange Line
+  const pairs = [["quincy", "cambridge"], ["malden", "boston"]];
+  for (const [i, lines] of [[0, ["Red", "Orange", "Blue"]], [1, ["Red", "Orange"]]]) {
+    const M = S.newModel(Object.assign({ seed: 3 }, PLACES.ma()));
+    for (let k = 0; k < 2; k++) S.step(M, P);
+    const G = S.govStart(M, {}); G.pending = null;
+    G.lastEvent = Infinity; // no other events, so only the FTA choice moves the lines
+    const idx = Object.fromEntries(M.zones.map((z, j) => [z.id, j]));
+    const tt = () => pairs.map(([a, b]) => M.tt[idx[a]][idx[b]]);
+    S.travelTimes(M); const before = tt();
+    for (const l of lines) assert.ok((M.transit.status[l] === undefined ? 1 : M.transit.status[l]) === 1, l + " starts at normal speed");
+    G.pending = { kind: "event", id: "fta", t: M.t }; G.events.push("fta");
+    S.govEventChoose(M, G, i);
+    for (const l of lines) {
+      assert.equal(M.transit.status[l], 1.3, "choice " + i + ": " + l + " is slowed");
+      assert.ok(M.transit.out[l] > 0, "choice " + i + ": " + l + " has months out");
+    }
+    S.travelTimes(M); const after = tt(); // recompute now, so only the slow zones differ
+    pairs.forEach((p, j) => assert.ok(after[j] > before[j], "choice " + i + ": " + p.join("-") + " takes longer (" + before[j].toFixed(1) + " -> " + after[j].toFixed(1) + ")"));
+    if (i === 0) {
+      for (let k = 0; k < 24; k++) { S.step(M, P); const g = M.gov2; if (g.pending && g.pending.kind !== "budget") g.pending = null; }
+      for (const l of lines) assert.ok((M.transit.status[l] === undefined ? 1 : M.transit.status[l]) === 1, l + " is back to full speed 24 months later");
+    }
+  }
+});
+
+// the name includes "saved economy restores" so the test:quick pattern runs it (package.json is outside this job's folder)
+test("Uninsured drag: a high uninsured rate lowers health care output, a saved economy restores the drag, and it lifts when coverage recovers", () => {
+  const P = Object.assign({}, S.DEFAULTS);
+  const setup = (unin) => {
+    const M = S.newModel(Object.assign({ seed: 3 }, PLACES.ma()));
+    for (let k = 0; k < 2; k++) S.step(M, P);
+    const G = S.govStart(M, {}); G.pending = null; G.lastEvent = Infinity; // no events, so only the uninsured rate differs
+    return M;
+  };
+  // hold the rate where the test puts it (the July budget would otherwise reset it)
+  const month = (M, unin) => { M.gov2.uninsured = unin; M.gov2.pending = null; S.step(M, P); };
+  const isH = (f) => S.SECTORS[f.sec || 0].id === "health";
+  const out = (M, h) => M.firms.filter((f) => isH(f) === h).reduce((s, f) => s + f.out, 0);
+  const low = setup(), high = setup();
+  month(low, 0.03); month(high, 0.10);
+  assert.equal(low.govHealth, 1, "no drag at 3% uninsured");
+  assert.ok(Math.abs(high.govHealth - 0.965) < 1e-9, "a drag at 10% uninsured (" + high.govHealth + ")");
+  // the drag set this month is still there when next month's production runs
+  month(low, 0.03); month(high, 0.10);
+  assert.ok(out(high, true) < out(low, true), "health output is lower at 10% (" + out(high, true).toFixed(1) + " vs " + out(low, true).toFixed(1) + ")");
+  assert.equal(out(high, false), out(low, false), "everything else matches");
+  assert.ok(high.healthCap < low.healthCap, "health capacity is lower at 10%");
+  // a saved and restored game keeps the drag
+  const back = S.deserialize(JSON.parse(JSON.stringify(S.serialize(high, true))));
+  assert.equal(back.govHealth, high.govHealth, "the drag survives a save and restore");
+  // once coverage is back to 4% or below, the drag lifts
+  month(back, 0.04);
+  assert.equal(back.govHealth, 1, "the drag lifts at 4% uninsured");
+  month(back, 0.04);
+  assert.equal(back.healthCap, 1 - 0.5 * back.nurseGap, "health capacity is back to what nurse staffing allows");
+});
+
+// the name includes "saved economy restores" so the test:quick pattern runs it
+test("Hospital closure: letting the market sort it out closes two hospitals for good, and a saved economy restores the closure", () => {
+  const P = Object.assign({}, S.DEFAULTS);
+  const isH = (f) => S.SECTORS[f.sec || 0].id === "health";
+  const healthOut = (M) => M.firms.filter(isH).reduce((s, f) => s + f.out, 0);
+  const setup = (choice) => {
+    const M = S.newModel(Object.assign({ seed: 3 }, PLACES.ma()));
+    for (let k = 0; k < 2; k++) S.step(M, P);
+    const G = S.govStart(M, {}); G.pending = null; G.lastEvent = Infinity; // no other events, so only this choice differs
+    const named = M.firms.filter((f) => isH(f) && f.name).sort((a, b) => a.workers.length - b.workers.length).slice(0, 2);
+    G.pending = { kind: "event", id: "hospital", t: M.t }; G.events.push("hospital");
+    S.govEventChoose(M, G, choice);
+    return { M, ids: named.map((f) => f.id) };
+  };
+  const month = (M) => { if (M.gov2.pending && M.gov2.pending.kind !== "budget") M.gov2.pending = null; S.step(M, P); };
+  const open = setup(0), shut = setup(1);
+  assert.equal(shut.ids.length, 2, "two named hospitals to close");
+  // no governor month has run yet, so the rescue game has no health factor set (it counts as 1)
+  assert.ok(shut.M.govHealth < (open.M.govHealth || 1), "the closure cuts health capacity right away (" + shut.M.govHealth + ")");
+  // health output over the six months (laid-off staff can find other health jobs, so the gap narrows over time)
+  let outOpen = 0, outShut = 0;
+  for (let k = 0; k < 6; k++) { month(open.M); month(shut.M); outOpen += healthOut(open.M); outShut += healthOut(shut.M); }
+  const staff = (M, id) => { const f = M.firms.find((x) => x.id === id); return f ? f.workers.length : 0; };
+  for (const id of shut.ids) {
+    assert.equal(staff(shut.M, id), 0, "closed hospital " + id + " has no workers six months later");
+    assert.ok(!shut.M.firms.some((f) => f.id === id), "closed hospital " + id + " is out of the economy");
+    assert.ok(open.M.firms.some((f) => f.id === id), "with the rescue, hospital " + id + " is still open");
+  }
+  assert.ok(shut.ids.reduce((s, id) => s + staff(open.M, id), 0) > 0, "with the rescue, the two hospitals still have staff");
+  assert.ok(outShut < outOpen, "health output is lower after the closure (" + outShut.toFixed(1) + " vs " + outOpen.toFixed(1) + ")");
+  assert.ok(Math.abs(shut.M.gov2.hospCut - 0.97) < 1e-9 && open.M.gov2.hospCut === undefined, "only the closure keeps a capacity cut");
+  // a saved and restored game keeps the hospitals closed and the capacity cut
+  const back = S.deserialize(JSON.parse(JSON.stringify(S.serialize(shut.M, true))));
+  for (const id of shut.ids) assert.ok(!back.firms.some((f) => f.id === id), "hospital " + id + " stays closed after a restore");
+  for (let k = 0; k < 2; k++) month(back);
+  assert.ok(Math.abs(back.gov2.hospCut - 0.97) < 1e-9 && back.govHealth <= 0.97 + 1e-9, "the capacity cut survives a restore (" + back.govHealth + ")");
+  for (const id of shut.ids) assert.equal(staff(back, id), 0, "hospital " + id + " does not hire again after a restore");
+});
+
+// the name includes "saved economy restores" so the test:quick pattern runs it
+test("9C cuts: a mid-year cut reaches coverage and the MBTA right away, spares school and local aid, and a saved economy restores it", () => {
+  const P = Object.assign({}, S.DEFAULTS);
+  const M = S.newModel(Object.assign({ seed: 3 }, PLACES.ma()));
+  for (let k = 0; k < 2; k++) S.step(M, P);
+  const G = S.govStart(M, {}); G.pending = null; G.lastEvent = Infinity;
+  M.stateAid = 1.04; G.aidG = 0.055; // as if July and a mid-year supplemental set them; 9C must leave them alone
+  const before = { unin: G.uninsured, fund: G.fund, aidG: G.aidG, stateAid: M.stateAid, ch70: G.spend.ch70, localaid: G.spend.localaid, mh: G.spend.masshealth };
+  G.flags.shortfall = -1; G.pending = { kind: "ninec", t: M.t, amt: 1 };
+  S.gov9C(M, G, 1); G.pending = null;
+  assert.ok(G.spend.masshealth < before.mh, "MassHealth was cut");
+  assert.ok(G.uninsured > before.unin, "the uninsured rate rises now (" + before.unin + " -> " + G.uninsured.toFixed(4) + ")");
+  assert.ok(G.fund < before.fund && M.transit.fund === G.fund, "MBTA funding falls now (" + before.fund + " -> " + G.fund.toFixed(3) + ")");
+  assert.equal(G.spend.ch70, before.ch70, "Chapter 70 untouched");
+  assert.equal(G.spend.localaid, before.localaid, "local aid untouched");
+  assert.equal(G.aidG, before.aidG, "school aid growth untouched");
+  assert.equal(M.stateAid, before.stateAid, "state aid to towns untouched");
+  const back = S.deserialize(JSON.parse(JSON.stringify(S.serialize(M, true))));
+  assert.equal(back.gov2.uninsured, G.uninsured, "the higher uninsured rate survives a restore");
+  assert.equal(back.gov2.fund, G.fund, "the lower MBTA funding survives a restore");
+  // with no 9C cut, July gives what the old inline July formulas gave
+  const cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const spend = {}; S.ST_SPEND.forEach((s, j) => { spend[s.k] = G.need[s.k] * (0.9 + 0.04 * j); });
+  const r = (k) => spend[k] / G.need[k];
+  const fx = S.govMoneyFx({ spend, need: G.need });
+  assert.equal(fx.aidG, cl(0.04 + (r("ch70") - 1) * 2, -0.02, 0.12));
+  assert.equal(fx.fund, cl(1 + (r("transport") - 1) * 2, 0.6, 1.3));
+  assert.equal(fx.uninsured, cl(0.03 + (1 - r("masshealth")) * 0.5, 0.02, 0.15));
+  assert.equal(fx.enrollMult, cl(1 + (r("highered") - 1) * 1.5, 0.8, 1.2));
+  assert.equal(fx.stateAid, cl(1 + (r("localaid") - 1) * 1.2 + (r("ch70") - 1) * 0.8, 0.8, 1.25));
+  assert.equal(fx.evictHelpAll, cl(1 - (r("housing") - 1) * 2 - (r("humansvc") - 1), 0.5, 1.3));
+});
+
+// the name includes "saved economy restores" so the test:quick pattern runs it
+test("9C timeout: ignoring a revenue shortfall covers it from the rainy day fund, and a saved economy restores the pending decision", () => {
+  const P = Object.assign({}, S.DEFAULTS);
+  const M0 = S.newModel(Object.assign({ seed: 3 }, PLACES.ma()));
+  for (let k = 0; k < 2; k++) S.step(M0, P);
+  const G0 = S.govStart(M0, {}); G0.pending = null; G0.lastEvent = Infinity;
+  G0.flags.shortfall = -0.8; G0.pending = { kind: "ninec", t: M0.t, amt: 0.8 };
+  const M = S.deserialize(JSON.parse(JSON.stringify(S.serialize(M0, true))));
+  assert.equal(M.gov2.pending.kind, "ninec", "the decision is still waiting after a restore");
+  const rainy = M.gov2.rainy;
+  S.step(M, P); // a month passes with no decision
+  assert.ok(!M.gov2.pending || M.gov2.pending.kind !== "ninec", "the decision timed out");
+  assert.ok(Math.abs(M.gov2.rainy - (rainy - 0.8)) < 1e-9, "the rainy day fund dropped by the shortfall (" + rainy + " -> " + M.gov2.rainy + ")");
+  assert.equal(M.gov2.flags.shortfall, 0);
+  assert.ok(M.gov2.inbox.some((n) => n.t === M.t && /rainy day fund/.test(n.txt)), "a note says so");
+});
+
 test("The Corner Office: a governor's budget goes through the Legislature and reaches the towns", () => {
   const M = S.newModel(Object.assign({ seed: 3 }, PLACES.ma())), P = Object.assign({}, S.DEFAULTS);
   for (let i = 0; i < 2; i++) S.step(M, P);
