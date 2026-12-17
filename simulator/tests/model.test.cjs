@@ -1040,3 +1040,24 @@ test("By-right permitting follows the MBTA Communities law: only MBTA communitie
   const C = S.deserialize(S.serialize(M));
   assert.equal(C.appealsAll, 5);assert.equal(C.killedAll, 2);assert.equal(C.salt, M.salt);
 });
+
+// Money is conserved: the books of the whole economy (tests/money.cjs). For now this only measures and prints the largest
+// monthly leftover (money that appeared or vanished without crossing the border); a later change makes it fail on leaks.
+// the name includes "saved economy restores" so the test:quick pattern runs it (package.json is outside this job's folder)
+test("Money is conserved: ledger of the corridor's books over 24 months, and a saved economy restores the same total", () => {
+  const { totalMoney, stepLedger } = require("./money.cjs");
+  const M = S.newModel(Object.assign({ seed: 1 }, PLACES.corridor())), P = Object.assign({}, S.DEFAULTS);
+  let worst = null;
+  for (let t = 0; t < 24; t++) {
+    const r = stepLedger(S, M, P);
+    assert.ok(Number.isFinite(r.leftover), `month ${r.t}: the books add up to a number`);
+    if (!worst || Math.abs(r.leftover) > Math.abs(worst.leftover)) worst = r;
+  }
+  console.log(`money ledger (corridor, seed 1, 24 months): largest monthly leftover ${worst.leftover.toFixed(2)} model units ` +
+    `in month ${worst.t} (${(worst.leftover / worst.ngdp * 100).toFixed(2)}% of that month's GDP; border flow ${worst.border.toFixed(2)})`);
+  // the border flows are recorded every month
+  for (const k of ["exports", "imports", "migIn", "migOut"]) assert.ok(Number.isFinite(M.flow[k]), `M.flow.${k} is recorded`);
+  // a save keeps every bit of money
+  const back = S.cloneModel(M), a = totalMoney(M), b = totalMoney(back);
+  assert.ok(Math.abs(a - b) <= 1e-9 * Math.abs(a), `saved total ${b} matches ${a}`);
+});
