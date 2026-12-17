@@ -4615,7 +4615,11 @@ function repStart(M,opts){opts=opts||{};if(!M.zones||M.net!=='ma'||typeof MA_DIS
   const idx={};M.zones.forEach((z,i)=>idx[z.id]=i);
   // a town split among districts: normalize its shares within the chamber, then pick a stable slice of its households
   const tot={};for(const x of MA_DISTRICTS)if(x.c===d.c)for(const[t,s]of x.t)tot[t]=(tot[t]||0)+s;
-  const parts=d.t.filter(([t])=>idx[t]!==undefined).map(([t,s])=>({zi:idx[t],id:t,share:Math.min(1,s/Math.max(1,tot[t]))})).filter(p=>p.share>=0.05);// slivers along a border don't count
+  const all=d.t.filter(([t])=>idx[t]!==undefined).map(([t,s])=>({zi:idx[t],id:t,share:Math.min(1,s/Math.max(1,tot[t]))}));
+  // slivers along a border don't count, but the district's largest town always stays: shares are by land area,
+  // so a dense Boston district can hold under 5% of the city's area and would otherwise end up with no voters
+  const main=all.reduce((a,p)=>!a||p.share>a.share?p:a,null);
+  const parts=all.filter(p=>p.share>=0.05||p===main);
   const R={chamber:d.c,dist:d.n,parts,seed:(M.seed^0x4e9)>>>0,t0:M.t,year0:opts.year||2027,trust:0.55,clout:0,committee:null,approval:0.6,inbox:[],paper:[],cases:[],cid:1,bills:[],amend:[],votes:[],flags:{},seen:[],pending:null,over:null,
     term:24,delivered:0,helped:0,loyal:0,rebel:0,boosts:[],lean:districtLean(M,parts)};
   // a computer-run governor files the budgets

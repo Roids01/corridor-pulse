@@ -1079,3 +1079,31 @@ test("Why? survives every shock: shocksRunning gives plain words for every shock
     .reduce((n, f) => n + (fs.readFileSync(path.join(srcDir, f), "utf8").match(/function shocksRunning\(/g) || []).length, 0);
   assert.equal(decl, 1, "shocksRunning is declared exactly once");
 });
+
+test("Every district has voters: each House and Senate district keeps its main town, even a small Boston slice (no clashing names)", () => {
+  const M = S.newModel(Object.assign({ seed: 1 }, PLACES.ma()));
+  // the four Boston districts that used to come up empty (each under 5% of Boston's land area)
+  for (const name of ["3rd Suffolk", "7th Suffolk", "8th Suffolk", "9th Suffolk"]) {
+    const R = S.repStart(M, { chamber: "House", district: name });
+    assert.equal(R.dist, name, `${name} is the district you get`);
+    assert.ok(R.parts.some((p) => p.id === "boston"), `${name} includes Boston (part)`);
+    assert.ok(S.repHH(M, R).length > 0, `${name} has voter households`);
+  }
+  for (const d of S.MA_DISTRICTS) {
+    const R = S.repStart(M, { chamber: d.c, district: d.n });
+    assert.equal(R.dist, d.n, `${d.c} ${d.n} is the district you get`);
+    assert.ok(R.parts.length > 0, `${d.c} ${d.n} has at least one town`);
+    assert.ok(S.repHH(M, R).length > 0, `${d.c} ${d.n} has at least one voter household`);
+  }
+  // 11th Suffolk (the default) is unchanged: the old rule (drop every share under 5%) gives the same towns and voters
+  const d = S.MA_DISTRICTS.find((x) => x.n === "11th Suffolk" && x.c === "House");
+  const tot = {}; for (const x of S.MA_DISTRICTS) if (x.c === "House") for (const [t, s] of x.t) tot[t] = (tot[t] || 0) + s;
+  const oldIds = d.t.map(([t, s]) => [t, Math.min(1, s / Math.max(1, tot[t]))]).filter(([, s]) => s >= 0.05).map(([t]) => t);
+  const R = S.repStart(M, { chamber: "House", district: "11th Suffolk" });
+  assert.deepEqual(R.parts.map((p) => p.id), oldIds, "11th Suffolk keeps the same towns");
+  const oldVoters = M.hh.filter((h) => { const z = M.zones[h.zone]; const i = oldIds.indexOf(z.id); if (i < 0) return false;
+    const share = Math.min(1, d.t.find(([t]) => t === z.id)[1] / Math.max(1, tot[z.id]));
+    return (((h.uid * 2654435761 + R.dist.length * 7919) >>> 0) % 1000) < share * 1000; }).map((h) => h.uid);
+  assert.deepEqual(S.repHH(M, R).map((h) => h.uid), oldVoters, "11th Suffolk keeps the same voters");
+  assert.ok(oldVoters.length > 0);
+});
