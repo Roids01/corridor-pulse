@@ -417,6 +417,56 @@ test("Hospital closure: letting the market sort it out closes two hospitals for 
   for (const id of shut.ids) assert.equal(staff(back, id), 0, "hospital " + id + " does not hire again after a restore");
 });
 
+// the name includes "saved economy restores" so the test:quick pattern runs it
+test("9C cuts: a mid-year cut reaches coverage and the MBTA right away, spares school and local aid, and a saved economy restores it", () => {
+  const P = Object.assign({}, S.DEFAULTS);
+  const M = S.newModel(Object.assign({ seed: 3 }, PLACES.ma()));
+  for (let k = 0; k < 2; k++) S.step(M, P);
+  const G = S.govStart(M, {}); G.pending = null; G.lastEvent = Infinity;
+  M.stateAid = 1.04; G.aidG = 0.055; // as if July and a mid-year supplemental set them; 9C must leave them alone
+  const before = { unin: G.uninsured, fund: G.fund, aidG: G.aidG, stateAid: M.stateAid, ch70: G.spend.ch70, localaid: G.spend.localaid, mh: G.spend.masshealth };
+  G.flags.shortfall = -1; G.pending = { kind: "ninec", t: M.t, amt: 1 };
+  S.gov9C(M, G, 1); G.pending = null;
+  assert.ok(G.spend.masshealth < before.mh, "MassHealth was cut");
+  assert.ok(G.uninsured > before.unin, "the uninsured rate rises now (" + before.unin + " -> " + G.uninsured.toFixed(4) + ")");
+  assert.ok(G.fund < before.fund && M.transit.fund === G.fund, "MBTA funding falls now (" + before.fund + " -> " + G.fund.toFixed(3) + ")");
+  assert.equal(G.spend.ch70, before.ch70, "Chapter 70 untouched");
+  assert.equal(G.spend.localaid, before.localaid, "local aid untouched");
+  assert.equal(G.aidG, before.aidG, "school aid growth untouched");
+  assert.equal(M.stateAid, before.stateAid, "state aid to towns untouched");
+  const back = S.deserialize(JSON.parse(JSON.stringify(S.serialize(M, true))));
+  assert.equal(back.gov2.uninsured, G.uninsured, "the higher uninsured rate survives a restore");
+  assert.equal(back.gov2.fund, G.fund, "the lower MBTA funding survives a restore");
+  // with no 9C cut, July gives what the old inline July formulas gave
+  const cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const spend = {}; S.ST_SPEND.forEach((s, j) => { spend[s.k] = G.need[s.k] * (0.9 + 0.04 * j); });
+  const r = (k) => spend[k] / G.need[k];
+  const fx = S.govMoneyFx({ spend, need: G.need });
+  assert.equal(fx.aidG, cl(0.04 + (r("ch70") - 1) * 2, -0.02, 0.12));
+  assert.equal(fx.fund, cl(1 + (r("transport") - 1) * 2, 0.6, 1.3));
+  assert.equal(fx.uninsured, cl(0.03 + (1 - r("masshealth")) * 0.5, 0.02, 0.15));
+  assert.equal(fx.enrollMult, cl(1 + (r("highered") - 1) * 1.5, 0.8, 1.2));
+  assert.equal(fx.stateAid, cl(1 + (r("localaid") - 1) * 1.2 + (r("ch70") - 1) * 0.8, 0.8, 1.25));
+  assert.equal(fx.evictHelpAll, cl(1 - (r("housing") - 1) * 2 - (r("humansvc") - 1), 0.5, 1.3));
+});
+
+// the name includes "saved economy restores" so the test:quick pattern runs it
+test("9C timeout: ignoring a revenue shortfall covers it from the rainy day fund, and a saved economy restores the pending decision", () => {
+  const P = Object.assign({}, S.DEFAULTS);
+  const M0 = S.newModel(Object.assign({ seed: 3 }, PLACES.ma()));
+  for (let k = 0; k < 2; k++) S.step(M0, P);
+  const G0 = S.govStart(M0, {}); G0.pending = null; G0.lastEvent = Infinity;
+  G0.flags.shortfall = -0.8; G0.pending = { kind: "ninec", t: M0.t, amt: 0.8 };
+  const M = S.deserialize(JSON.parse(JSON.stringify(S.serialize(M0, true))));
+  assert.equal(M.gov2.pending.kind, "ninec", "the decision is still waiting after a restore");
+  const rainy = M.gov2.rainy;
+  S.step(M, P); // a month passes with no decision
+  assert.ok(!M.gov2.pending || M.gov2.pending.kind !== "ninec", "the decision timed out");
+  assert.ok(Math.abs(M.gov2.rainy - (rainy - 0.8)) < 1e-9, "the rainy day fund dropped by the shortfall (" + rainy + " -> " + M.gov2.rainy + ")");
+  assert.equal(M.gov2.flags.shortfall, 0);
+  assert.ok(M.gov2.inbox.some((n) => n.t === M.t && /rainy day fund/.test(n.txt)), "a note says so");
+});
+
 test("The Corner Office: a governor's budget goes through the Legislature and reaches the towns", () => {
   const M = S.newModel(Object.assign({ seed: 3 }, PLACES.ma())), P = Object.assign({}, S.DEFAULTS);
   for (let i = 0; i < 2; i++) S.step(M, P);
