@@ -256,6 +256,16 @@ node simulator/build.mjs --standalone   # also writes dist/standalone.html (no s
 
 Commit the rebuilt `index.html`; Netlify publishes the folder as it is.
 
+No settings or `.env` file are needed to build, test or play.
+
+## Saving and loading
+
+A save (`serialize`/`deserialize` in `src/model.js`) keeps the whole economy: every household and business, policies, history, running shocks with the months they have left, the seawall's start month, hospital names and beds, and when the rent fund last helped each household. Loading a save, or cloning a game for "Compare policies", gives the same economy as playing on would.
+
+Older saves still load. A seawall saved as "not started" stays not started, hospitals missing from an old save get their real names back (in the same order as a new game, with no random numbers), and households the rent fund never helped can still get help.
+
+Shocks now last exactly as long as their news story says: "Tech downturn" runs 18 months whether you keep playing or save and reload. Before, each shock lost a month when it started and another on every load.
+
 ## Data
 
 | What | Source | Notes |
