@@ -67,6 +67,128 @@ test("saves from before ages and industries still load", () => {
   assert.ok(Number.isFinite(back.hist.gdp.at(-1)));
 });
 
+test("Shocks keep their months when added", () => {
+  const sec = (id) => S.SECTORS.findIndex((x) => x.id === id);
+  // each case: the shock, then [industry, its full length] for every sector hit it adds to export demand
+  const cases = [["techbust", [["prof", 18]]], ["warrisk", [["prof", 12], ["air", 9], ["make", 9]]]];
+  for (const [kind, hits] of cases) {
+    const M = run("corridor", { seed: 5, months: 6 }), P = Object.assign({}, S.DEFAULTS);
+    assert.equal((M.sshock || []).length, 0, "no other industry shocks are running");
+    S.applyShock(M, kind);
+    // right after it is added, every shock still has its full length
+    for (const [id, months] of hits) {
+      const x = M.sshock.find((s) => s.k === sec(id) && s.what.includes("exp"));
+      assert.equal(x.months, months, `${kind}: ${id} starts with ${months} months`);
+    }
+    // count the steps in which each shock still changes demand
+    const felt = hits.map(() => 0), longest = Math.max(...hits.map((h) => h[1]));
+    for (let t = 0; t < longest + 3; t++) {
+      S.step(M, P);
+      hits.forEach(([id], i) => { if (M.sx.exp[sec(id)] !== 1) felt[i]++; });
+    }
+    hits.forEach(([id, months], i) => assert.equal(felt[i], months, `${kind}: ${id} shapes demand for exactly ${months} months`));
+  }
+});
+
+// the name also contains "saved economy restores" so the test:quick pattern picks it up
+test("Shocks keep their months through save and clone (a saved economy restores its shocks)", () => {
+  const M = run("corridor", { seed: 5, months: 6 }), P = Object.assign({}, S.DEFAULTS);
+  S.applyShock(M, "techbust");
+  for (let t = 0; t < 4; t++) S.step(M, P);
+  // a lasting shock (saved as -1) must come back as never-ending
+  M.sshock.push({ k: 0, what: ["hh"], mult: 1.01, months: Infinity });
+  // Array.from: the engine runs in its own context, so copy into this one before comparing
+  const months = (X) => Array.from(X.sshock, (x) => x.months);
+  const left = months(M);
+  assert.ok(left.some((m) => isFinite(m) && m > 0), "a timed shock is still running");
+  const copies = {
+    clone: S.cloneModel(M),
+    compact: S.deserialize(JSON.parse(JSON.stringify(S.serialize(M, true)))),
+    full: S.deserialize(JSON.parse(JSON.stringify(S.serialize(M, false)))),
+  };
+  for (const [how, C] of Object.entries(copies)) {
+    assert.deepEqual(months(C), left, `${how}: same months left as the original`);
+    assert.equal(C.sshock.at(-1).months, Infinity, `${how}: a lasting shock stays never-ending`);
+  }
+  // the clone and the saved-and-loaded copy keep the same economy for another year
+  const A = copies.clone, B = copies.full;
+  for (let t = 0; t < 12; t++) { S.step(A, P); S.step(B, P); }
+  assert.deepEqual(Array.from(B.hist.gdp), Array.from(A.hist.gdp), "the loaded copy's GDP matches the clone's");
+  assert.deepEqual(months(B), months(A), "both copies' shocks run down together");
+  assert.deepEqual(months(A), left.map((m) => m - 12), "a year later each shock has exactly 12 fewer months");
+});
+
+test("a saved economy restores the seawall", () => {
+  const wall = Object.assign({}, S.DEFAULTS, { seawall: true });
+  const roundTrips = (M) => ({
+    compact: S.deserialize(JSON.parse(JSON.stringify(S.serialize(M, true)))),
+    full: S.deserialize(JSON.parse(JSON.stringify(S.serialize(M, false)))),
+  });
+  // saved before the wall starts: turning the seawall on after loading starts it and takes four years
+  const before = run("corridor", { seed: 6, months: 12 });
+  assert.equal(before.wallStart, undefined, "the wall has not started yet");
+  // an older save wrote an unset start as null; it must also load as "not started"
+  const old = JSON.parse(JSON.stringify(S.serialize(before, true)));
+  old.wallStart = null;
+  const copies = Object.assign(roundTrips(before), { old: S.deserialize(old) });
+  for (const [how, C] of Object.entries(copies)) {
+    assert.equal(C.wallStart, undefined, `${how}: loads as not started`);
+    S.step(C, wall);
+    assert.equal(typeof C.wallStart, "number", `${how}: the wall starts once the seawall is on`);
+    const start = C.wallStart;
+    while (C.t - start < 47) { S.step(C, wall); assert.ok(!C.wallDone, `${how}: not finished before 48 months`); }
+    S.step(C, wall); S.step(C, wall);
+    assert.ok(C.wallDone, `${how}: finished after about four years`);
+  }
+  // saved mid-construction: the start month is kept and the wall finishes on the same month as the original
+  const mid = run("corridor", { seed: 6, months: 30, P: { seawall: true } });
+  assert.equal(typeof mid.wallStart, "number");
+  assert.ok(!mid.wallDone, "still under construction");
+  for (const [how, C] of Object.entries(roundTrips(mid))) {
+    assert.equal(C.wallStart, mid.wallStart, `${how}: the start month is kept`);
+    assert.ok(!C.wallDone, `${how}: still under construction after loading`);
+  }
+  const C = roundTrips(mid).full, done = (X) => { let n = 0; while (!X.wallDone && n < 60) { S.step(X, wall); n++; } return n; };
+  assert.equal(done(C), done(mid), "the loaded wall finishes on the same month as the original");
+});
+
+test("a saved economy restores hospital names and the rent fund", () => {
+  const P = Object.assign({}, S.DEFAULTS);
+  const M = run("gb", { seed: 2, months: 3 });
+  // Array.from: the engine runs in its own context, so copy into this one before comparing
+  const names = (X) => Array.from(X.firms.filter((f) => f.name), (f) => [f.id, f.name, f.short, f.beds].join("|"));
+  assert.ok(names(M).length > 0, "the place has named hospitals");
+  // open the rent fund in the zone with the most renters
+  const zi = M.zones.map((z, i) => [M.hh.filter((h) => h.zone === i && h.renter).length, i]).sort((a, b) => b[0] - a[0])[0][1];
+  M.zones[zi].rentFund = 1;
+  assert.ok(M.hh.every((h) => h.rfT === undefined), "nobody has been helped yet");
+  // an older save: no hospital names, and "never helped" written as 0
+  const old = JSON.parse(JSON.stringify(S.serialize(M, true)));
+  delete old.fname; old.v = 3; old.hh.rfT = old.hh.rfT.map((v) => (v < 0 ? 0 : v));
+  const copies = {
+    compact: S.deserialize(JSON.parse(JSON.stringify(S.serialize(M, true)))),
+    full: S.deserialize(JSON.parse(JSON.stringify(S.serialize(M, false)))),
+    old: S.deserialize(old),
+  };
+  const helped = (X) => X.hh.filter((h) => h.rfT !== undefined).length;
+  const saved = names(M);
+  for (let t = 0; t < 8; t++) S.step(M, P);
+  assert.ok(M.t < 12 && helped(M) > 0, "the fund helps someone in the original's first year");
+  for (const [how, C] of Object.entries(copies)) {
+    if (how === "old") {
+      // an older save is renamed the way initHealth does it; staff counts have shifted since month 0, so the
+      // same hospitals come back, though not always on the same simulated employer
+      const noId = (a) => a.map((s) => s.replace(/^\d+\|/, "")).sort();
+      assert.deepEqual(noId(names(C)), noId(saved), "old: every hospital gets its real name back");
+    } else assert.deepEqual(names(C), saved, `${how}: hospital names, short names and beds come back`);
+    assert.equal(C.zones[zi].rentFund, 1, `${how}: the rent fund is still open`);
+    assert.ok(C.hh.every((h) => h.rfT === undefined), `${how}: households never helped still count as never helped`);
+    // still in the first year: households that were never helped can get help (a saved 0 used to block them until month 12)
+    for (let t = 0; t < 8; t++) S.step(C, P);
+    assert.ok(C.t < 12 && helped(C) > 0, `${how}: the fund helps households in the first year after loading`);
+  }
+});
+
 test("shocks and policies move things the right way", () => {
   // an Orange Line shutdown makes commutes longer in the months that follow
   const base = run("corridor", { seed: 9, months: 40 });
