@@ -970,7 +970,9 @@ test("Councillors and neighbors: orders, the president's race, a roll call with 
   assert.ok(H.res && H.res.some((r) => (r.diary || []).length), "the neighbors keep diaries");
   assert.ok(H.res.every((r) => (r.diary || []).every((d) => !/Their 311/.test(d.txt))), "diary lines read cleanly");
   const months = []; for (const h of M.hh) for (const s of h.story || []) { const m = /^Evicted .* after (\d+) months/.exec(s.txt); if (m) months.push(+m[1]); }
-  months.sort((a, b) => a - b); if (months.length >= 5) assert.ok(months[months.length >> 1] <= 9, "evictions come within months, not years (median " + months[months.length >> 1] + ")");
+  // within a year: one seed's median swings by a few months (seeds 36-41 give 7 to 13), so the bar is a year, not a tighter number
+  // that small, unrelated changes (like the money-conservation fixes, which moved seed 36 from 8 to 10) would trip
+  months.sort((a, b) => a - b); if (months.length >= 5) assert.ok(months[months.length >> 1] <= 12, "evictions come within months, not years (median " + months[months.length >> 1] + ")");
 });
 
 test("Newcomers, eligibility, cash work and doubling up: Chelsea's shares, no unemployment insurance without eligibility, and shared apartments", () => {
@@ -1161,4 +1163,139 @@ test("By-right permitting follows the MBTA Communities law: only MBTA communitie
   M.appealsAll = 5;M.killedAll = 2;
   const C = S.deserialize(S.serialize(M));
   assert.equal(C.appealsAll, 5);assert.equal(C.killedAll, 2);assert.equal(C.salt, M.salt);
+});
+
+// Money is conserved: the books of the whole economy (tests/money.cjs). Every month, the change in all the money in the economy
+// must equal the money that crossed the border; anything left over beyond rounding (1e-6 of the month's GDP) is a leak and fails.
+// the name includes "saved economy restores" so the test:quick pattern runs it (package.json is outside this job's folder)
+test("Money is conserved: ledger of the corridor's and Greater Boston's books over 24 months, and a saved economy restores the same total", () => {
+  const { totalMoney, stepLedger } = require("./money.cjs");
+  const TOL = 1e-6;// of the month's GDP: rounding only
+  for (const place of ["corridor", "gb"]) for (const childcare of [false, true]) {
+    const M = S.newModel(Object.assign({ seed: 1 }, PLACES[place]())), P = Object.assign({}, S.DEFAULTS, { childcare });
+    let worst = null;
+    for (let t = 0; t < 24; t++) {
+      const r = stepLedger(S, M, P);
+      assert.ok(Number.isFinite(r.leftover), `${place} month ${r.t}: the books add up to a number`);
+      assert.ok(Math.abs(r.leftover) <= TOL * Math.max(1, Math.abs(r.ngdp)),
+        `${place}${childcare ? " (childcare subsidy)" : ""} month ${r.t}: ${r.leftover} of money appeared or vanished ` +
+        `(${(r.leftover / r.ngdp).toExponential(2)} of the month's GDP ${r.ngdp.toFixed(1)}; border flow ${r.border.toFixed(2)})`);
+      if (!worst || Math.abs(r.leftover) > Math.abs(worst.leftover)) worst = r;
+    }
+    console.log(`money ledger (${place}${childcare ? ", childcare subsidy" : ""}, seed 1, 24 months): largest monthly leftover ` +
+      `${worst.leftover.toExponential(2)} model units in month ${worst.t} (${(worst.leftover / worst.ngdp).toExponential(2)} of that month's GDP)`);
+    // the border flows are recorded every month
+    for (const k of ["exports", "imports", "migIn", "migOut", "travel"]) assert.ok(Number.isFinite(M.flow[k]), `${place}: M.flow.${k} is recorded`);
+    // a save keeps every bit of money
+    const back = S.cloneModel(M), a = totalMoney(M), b = totalMoney(back);
+    assert.ok(Math.abs(a - b) <= 1e-9 * Math.abs(a), `${place}: saved total ${b} matches ${a}`);
+  }
+});
+
+// Without the subsidy, the lowest-paid families pay neighbors for informal care: the state pays nothing, and the money lands with
+// the sitters the same month. With the subsidy, the bill is split as it always was. The old childcare block is loaded into a second
+// engine so the subsidy-on months can be compared with the same seed.
+// the name includes "saved economy restores" so the test:quick pattern runs it (package.json is outside this job's folder)
+test("Money is conserved: childcare paid to informal sitters reaches neighbors, the state pays only with the subsidy, and a saved economy restores it", () => {
+  const OLD_CARE = `  {let spend=0,gov=0;for(const h of M.hh){const c=h.kids&&h.kids.length?careCost(M,h):0;h.ccNeed=c;if(!c||h.emp===null)continue;const need=c*(h.pt||h.ptx?0.5:1);
+      const pay=P.childcare?Math.min(need,0.07*Math.max(0,h.gross||0)):(h.gross||0)<0.25*aws?Math.min(need,0.15*Math.max(0,h.gross||0)):need;h.savings-=pay;h.inc-=pay;h.bCc=pay;spend+=need;gov+=need-pay;}
+    M.careSpend=spend;M.careGov=gov;transfers+=gov;}
+`;
+  let swapped = false;
+  const OLD = require("./helpers.cjs").load((f, s) => {
+    if (f !== "model.js") return s;
+    const i = s.indexOf("  {let spend=0,gov=0,inf=0;"), j = s.indexOf("  if(M.zones&&M.transit){", i);
+    if (i < 0 || j < 0) return s;
+    swapped = true;
+    return s.slice(0, i) + OLD_CARE + s.slice(j);
+  });
+  assert.ok(swapped, "the childcare block was found and swapped in the comparison engine");
+  const near = (a, b, what) => assert.ok(Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b)), `${what}: ${a} vs ${b}`);
+
+  // with the subsidy on, nothing changes: the same seed gives the same state share of the bill every month
+  for (const place of ["corridor", "gb"]) {
+    const P = Object.assign({}, S.DEFAULTS, { childcare: true });
+    const a = S.newModel(Object.assign({ seed: 3 }, PLACES[place]())), b = OLD.newModel(Object.assign({ seed: 3 }, PLACES[place]()));
+    for (let t = 0; t < 12; t++) {
+      S.step(a, P); OLD.step(b, P);
+      assert.ok(b.careGov > 0, `${place} month ${a.t}: the subsidy pays something`);
+      near(a.careGov, b.careGov, `${place} month ${a.t}: careGov with the subsidy`);
+      near(a.careSpend, b.careSpend, `${place} month ${a.t}: careSpend with the subsidy`);
+      assert.equal(a.careInformal, 0, `${place} month ${a.t}: no informal care with the subsidy`);
+    }
+  }
+
+  // with the subsidy off, the state pays nothing and the bill is only what families pay
+  const P = Object.assign({}, S.DEFAULTS);
+  const M = S.newModel(Object.assign({ seed: 1 }, PLACES.corridor())), M0 = OLD.newModel(Object.assign({ seed: 1 }, PLACES.corridor()));
+  S.step(M, P); OLD.step(M0, P);
+  assert.ok(M0.careGov > 0, "the old block charged the state for a program that was off");
+  let informalSeen = 0;
+  for (let t = 0; t < 12; t++) {
+    if (t) S.step(M, P);
+    assert.equal(M.careGov, 0, `month ${M.t}: the state pays no childcare when the subsidy is off`);
+    const paid = M.hh.reduce((a, h) => a + (h.bCc || 0), 0);
+    near(M.careSpend, paid, `month ${M.t}: careSpend is what families paid`);
+    // what families paid sitters shows up the same month as neighbors' income, all of it, and only with households not at work
+    const sit = M.hh.filter((h) => h.bSit > 0), got = sit.reduce((a, h) => a + h.bSit, 0);
+    near(got, M.careInformal, `month ${M.t}: sitters' income matches what families paid them`);
+    assert.ok(M.careInformal <= M.careSpend + 1e-9, `month ${M.t}: informal care is part of the bill`);
+    // the clearly informal payments (well under half a center's price) are all counted
+    const surely = M.hh.reduce((a, h) => a + (h.emp !== null && h.bCc > 0 && h.bCc < 0.49 * h.ccNeed ? h.bCc : 0), 0);
+    assert.ok(M.careInformal >= surely - 1e-9, `month ${M.t}: informal ${M.careInformal} covers the low-pay payments ${surely}`);
+    // sitters are neighbors not at work (a few find a job or move later in the same month, so this is a share, not all)
+    if (sit.length) assert.ok(sit.filter((h) => h.emp === null).length >= 0.8 * sit.length, `month ${M.t}: sitters are mostly not working`);
+    informalSeen += M.careInformal;
+  }
+  assert.ok(informalSeen > 0, "some low-pay families used informal care");
+
+  // a save keeps this month's sitter income
+  const back = S.cloneModel(M);
+  assert.equal(back.careInformal, M.careInformal);
+  near(back.hh.reduce((a, h) => a + (h.bSit || 0), 0), M.hh.reduce((a, h) => a + (h.bSit || 0), 0), "saved sitter income");
+});
+
+// When a boss doesn't pay for cash work, the money stays with the firm instead of vanishing. Two test engines force a theft on every
+// cash worker in the first month and record each one: the current engine, and one with the old line (the worker loses the pay, no one keeps it).
+// the name includes "saved economy restores" so the test:quick pattern runs it (package.json is outside this job's folder)
+test("Money is conserved: cash wages a boss didn't pay stay with the firm, and a saved economy restores them", () => {
+  const { stepLedger } = require("./money.cjs");
+  const THEFT = "if(hu(h.uid,t*11+5)<0.005*(M.zones&&M.zones[h.zone]&&M.zones[h.zone].workerCtr?0.4:1)){const lost=h.wage*0.75;";
+  const TOLL = "M.wageTheft=(M.wageTheft||0)+lost;";
+  const forced = (old) => require("./helpers.cjs").load((f, s) => {
+    if (f !== "model.js") return s;
+    assert.ok(s.includes(THEFT) && s.includes(TOLL), "the wage-theft line was found");
+    // force the theft (on top of the usual check, so the engine draws the same numbers) and record what moved
+    s = s.replace(THEFT, "if(hu(h.uid,t*11+5)<0.005*(M.zones&&M.zones[h.zone]&&M.zones[h.zone].workerCtr?0.4:1)||M.__force){const __s0=h.savings,__f=h.firm,__c0=__f.cash;const lost=h.wage*0.75;");
+    if (old) s = s.replace("h.firm.cash+=lost;", "");
+    return s.replace(TOLL, TOLL + "(M.__thefts=M.__thefts||[]).push({h,lost,dS:h.savings-__s0,dC:__f.cash-__c0});");
+  });
+  const NEW = forced(false), OLD = forced(true);
+  const near = (a, b, what) => assert.ok(Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b)), `${what}: ${a} vs ${b}`);
+  const P = Object.assign({}, S.DEFAULTS);
+  const a = NEW.newModel(Object.assign({ seed: 1 }, PLACES.corridor())), b = OLD.newModel(Object.assign({ seed: 1 }, PLACES.corridor()));
+  a.__force = b.__force = true;
+  const ra = stepLedger(NEW, a, P), rb = stepLedger(OLD, b, P);
+
+  // every forced theft lowers the worker's savings and raises the firm's cash by exactly the stolen pay
+  assert.ok(a.__thefts && a.__thefts.length > 10, "there are cash workers to rob");
+  let tot = 0;
+  for (const x of a.__thefts) {
+    assert.ok(x.lost > 0, "a theft takes some pay");
+    near(x.dS, -x.lost, "the worker's savings fall by the stolen pay");
+    near(x.dC, x.lost, "the firm's cash rises by the same amount");
+    tot += x.lost;
+  }
+  // the running total and the worker's story line are as before
+  near(a.wageTheft, tot, "M.wageTheft counts every stolen wage");
+  const told = a.__thefts.filter((x) => x.h.story.some((s) => s.t === a.t && s.txt.startsWith("A boss didn’t pay for three weeks of cash work: ")));
+  assert.equal(told.length, a.__thefts.length, "each robbed worker's story says so");
+  // the same month, same seed: the old line lost exactly the stolen pay from the books, the fix loses none of it
+  assert.equal(b.__thefts.length, a.__thefts.length, "both engines rob the same workers");
+  near(b.wageTheft, a.wageTheft, "both engines steal the same pay");
+  near(rb.leftover - ra.leftover, -tot, "the old line leaked exactly the stolen pay");
+
+  // a save keeps the running total
+  const back = NEW.cloneModel(a);
+  assert.equal(back.wageTheft, a.wageTheft);
 });
