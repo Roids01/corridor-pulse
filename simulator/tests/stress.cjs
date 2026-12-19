@@ -7,12 +7,14 @@
 // a scenario that sets them on the corridor is refused, so it can't silently test nothing.
 // A failure prints the scenario, seed and month: the same three always reproduce it exactly.
 const { S, PLACES } = require("./helpers.cjs");
+const { stepLedger } = require("./money.cjs");
 
 const PLACE_ENV = process.env.PLACE;
 const TOWN_ONLY = ["mbta3a", "override"];
 const TICKS = +(process.env.MONTHS || 240);
 const SEEDS = (process.env.SEEDS || "101,202,303,404,505").split(",").map(Number);
 const STUCK = 24; // months a neighborhood can sit at 0% or 100% vacancy before it's flagged
+const MONEY_TOL = 1e-6; // of the month's GDP: how far the books may be off from rounding alone (same as the unit test)
 
 // storms: a big storm plus a coastal flood every 18 months, on top of rising seas
 const storms = (M, t) => { if (t % 18 === 9) { S.applyShock(M, "storm"); S.applyShock(M, "flood"); } };
@@ -64,10 +66,14 @@ for (const sc of SCENARIOS) {
 
     for (let t = 0; t < TICKS; t++) {
       if (sc.each) sc.each(M, t, P);
-      S.step(M, P);
+      // only step() is measured: shocks and lever changes in sc.each happen between steps, outside the books
+      const r = stepLedger(S, M, P);
       const tag = `${sc.name} | seed=${seed} | month=${t}`;
 
       // Hard invariants: these are bugs
+      // money is conserved: the month's change in all the money in the economy equals the money that crossed the border (tests/money.cjs)
+      if (!(Math.abs(r.leftover) <= MONEY_TOL * Math.max(1, Math.abs(r.ngdp))))
+        fail(tag, `money appeared or vanished: leftover ${r.leftover} (${(r.leftover / r.ngdp).toExponential(2)} of the month's GDP ${r.ngdp.toFixed(1)}; border flow ${r.border.toFixed(2)})`);
       if (!M.hh.length) fail(tag, "no households left");
       for (const k in M.hist) { const v = M.hist[k].at(-1); if (v !== undefined && !(typeof v === "number" && Number.isFinite(v))) fail(tag, `hist.${k} is ${v}`); }
       for (const z of M.zones || []) {

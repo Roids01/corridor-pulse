@@ -36,6 +36,21 @@ Policies are a plain object (`DEFAULTS` in `model.js`); shocks are `applyShock(M
 
 The health-care employers in each place take the names of its hospitals (`src/data/hospitals.js`, with approximate beds), largest first. About 30% of their staff are registered nurses, and nursing posts are kept for nurses. When posts sit empty, hospitals pay travel nurses about twice a staff nurse's pay for half the gap and close beds for the rest (less care sold, higher prices), nurses' pay rises, and some nurses burn out and leave. Each year about 4.5% of the nursing workforce's worth of people start a two-year program; about 9 in 10 pass the NCLEX-RN the first time, and most who don't pass on a retake. *Train more nurses* funds about 70% more places; *Safe-staffing ratios* raise the nurses hospitals need by 15%.
 
+## Money is conserved
+
+The economy keeps its books the way a real one does: money moves from one pocket to another, and it only appears or disappears when it crosses the border. `tests/money.cjs` checks this every month.
+
+- **Money in the economy**: what households have saved (plus dividends and rent owed to them but not yet paid out), plus each firm's cash minus its debt, plus the bank's capital, minus the government's debt.
+- **Money crossing the border** (recorded each month in `M.flow`): exports (the rest of the world buying here) minus imports (households buying from outside); plus the savings newcomers bring, minus the savings of households that leave or die (less what an heir here inherits); minus what hospitals pay travel-nurse agencies, which are mostly outside the region.
+- **The check**: over one month, the change in money in the economy must equal the money that crossed the border. Anything left over beyond rounding (one millionth of the month's output) is a leak. The unit tests ("Money is conserved: …") check the corridor and Greater Boston, with and without the childcare subsidy, and the 20-year stress test checks every month of every run. Shocks happen between months, so only the month itself is measured.
+
+Two leaks were fixed to make the books balance:
+
+- **Informal childcare.** Without the childcare subsidy, families on the lowest pay pay neighbors about 15% of their income for care instead of paying a center. The model used to count the full center price as spending at childcare centers and bill the gap to the state, for a program that wasn't turned on. Now the state pays nothing, and what the family pays goes to neighbors who aren't working, as income the same month. With the subsidy on, nothing changed.
+- **Stolen cash wages.** When a boss doesn't pay for cash work, the money used to leave the worker's savings and go nowhere. Now it stays with the firm, in its cash.
+
+Not fixed yet: a worker paid in cash is hired at 85% of the usual wage, but the monthly payroll step recalculates wages, so the cut only lasts the first month.
+
 ## City Hall (`src/govern.js`, `src/hall-ui.js`)
 
 Run one city or town. *Run Chelsea as city manager* starts the corridor economy with Chelsea as your city; on the Greater Boston or Massachusetts map, click any town and choose *Run this town*. Your job comes from the town's charter (`src/data/ma-gov.js`, all 351 places): a city manager answers to the council, a mayor to voters, a town administrator or manager to the select board.
@@ -238,7 +253,7 @@ simulator/
       live-snapshot.js   today's numbers for "Start from today's numbers" (tools/snapshot.mjs)
       history.js         2019–2024 real data and events
       colleges.js        49 universities, colleges and community colleges (approximate enrollment); where labs cluster
-  tests/                 node --test: stability, people, determinism, saves, shocks, history; stress.cjs: 20-year policy stress runs
+  tests/                 node --test: stability, people, determinism, saves, shocks, history; stress.cjs: 20-year policy stress runs; money.cjs: the economy's books
   tools/                 Python scripts that regenerate data/greater-boston.js
 ```
 
@@ -249,7 +264,7 @@ The source files are plain scripts that share one scope; `build.mjs` concatenate
 ```sh
 npm test            # collector + simulator tests (about a minute)
 npm run build:sim   # rebuild simulator/index.html
-npm run test:stress # 20-year runs of 4 policy scenarios x 5 seeds; fails on impossible states (about 9 minutes)
+npm run test:stress # 20-year runs of 4 policy scenarios x 5 seeds; fails on impossible states and on money appearing or vanishing (about 9 minutes)
 SWEEP=1 npm run test:stress   # plus 10 risky policy combinations (the nightly sweep)
 node simulator/build.mjs --standalone   # also writes dist/standalone.html (no street map; e.g. for a claude.ai artifact)
 ```
