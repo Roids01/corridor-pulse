@@ -5,7 +5,8 @@
 // plus each firm's cash minus its debt, plus the bank's capital, minus the government's debt.
 // Money crossing the border (recorded by the engine in M.flow each month):
 //   exports (the rest of the world buying here) minus imports (households buying from outside),
-//   plus the savings newcomers bring, minus the savings of households that leave or die (less what an heir here inherits).
+//   plus the savings newcomers bring, minus the savings of households that leave or die (less what an heir here inherits),
+//   minus what hospitals pay travel-nurse agencies (mostly outside the region) when they are short of staff nurses.
 // Everything else should only move money around inside the economy, so the month's leftover should be zero.
 
 function totalMoney(M) {
@@ -18,7 +19,7 @@ function totalMoney(M) {
 // net money that came in from outside the economy this month
 function borderFlow(M) {
   const F = M.flow || {};
-  return (F.exports || 0) - (F.imports || 0) + (F.migIn || 0) - (F.migOut || 0);
+  return (F.exports || 0) - (F.imports || 0) + (F.migIn || 0) - (F.migOut || 0) - (F.travel || 0);
 }
 
 // run one month and report its books; leftover = change in total money - money crossing the border (0 when the books balance)

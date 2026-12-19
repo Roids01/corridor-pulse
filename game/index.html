@@ -1676,8 +1676,11 @@ function demography(M,P,t,aws){const Z=M.zones,occ=Z?Z.map(()=>0):null;if(Z)for(
       if(h.owner){const pool=M.hh.filter(x=>!x.owner&&!gone.has(x)&&x.skill>1);if(pool.length){const heir=pool[Math.floor(rnd()*pool.length)];heir.owner=true;heir.savings+=Math.max(0,h.savings)*0.5;migOut-=Math.max(0,h.savings)*0.5;/* what an heir here inherits stays in the region */story(heir,t,'Inherited shares in the region’s businesses');}}}
     M.hh=M.hh.filter(h=>!gone.has(h));M.departures=(M.departures||0)+out.length;}
   const add=(o,why,local)=>{const h=newHousehold(M,o);if(!local)migIn+=o.savings;if(Z)occ[h.zone]++;story(h,t,why);return h;};
-  // grown children setting up on their own, usually nearby
+  // grown children setting up on their own, usually nearby; their starting savings come from their parents
+  // (from outside the region if the parents left it this month)
+  const left=out.length?new Set(out):null;
   for(const p of grown){const z=pickHome(M,occ,(zz,i)=>(i===p.zone?6:1)/Math.max(0.2,zz.rentU));if(z===null)continue;
+    if(left&&left.has(p))migIn+=0.5*aws;else p.savings-=0.5*aws;
     add({age:18+rnd()*7,skill:Math.max(0.25,p.skill*Math.exp(gauss()*0.3-0.045+(Z&&Z[p.zone].school!==undefined?(Z[p.zone].school-55)*0.004:0))),savings:0.5*aws,zone:z,car:p.car&&rnd()<0.7},'Moved out of their parents’ home'+(Z?(z===p.zone?' and stayed in ':' to ')+Z[z].name:''),true);M.formed=(M.formed||0)+1;}
   // newcomers: from abroad (more when firms are short of workers) and from other states
   const lf=laborForce(M),vacRate=M.firms.reduce((a,f)=>a+(f.vac||0),0)/lf,pull=clampv(0.6+10*vacRate,0.4,1.6);
@@ -1851,19 +1854,23 @@ if(M.zones&&!M.traits)assignTraits(M);if(typeof econCycle==='function')econCycle
   // ---- production & wages ----
   const sick=pand?0.12:0;
   const hTot=M.firms.reduce((a,f)=>a+(isHealth(f)?f.workers.length:0),0)||1;
+  let travelPaid=0;// what hospitals paid nurse agencies, which are mostly outside the region: money leaving the economy
   for(const f of M.firms){f.L=f.workers.reduce((a,h)=>a+h.skill*(h.pt||1)*(h.ptx||1)*(M.zones&&commute(M,h)>maxC(M)?0.8:1),0);const out=M.A*f.L*(1-sick)*(isHealth(f)?(M.healthCap||1):1);f.inv=f.inv*0.85+out;f.out=out;
-    let wb=0;for(const h of f.workers){h.wage=payRate(M,f,h)*(h.pt||1)*(h.ptx||1)*(h.rn&&isHealth(f)?1+0.6*(M.nurseGap||0):1);wb+=h.wage;}if(isHealth(f)&&M.travelSpend)wb+=M.travelSpend*f.workers.length/hTot;f.wb=wb;f.energyCost=energyPrice*out;f.cash-=wb+f.energyCost;f.rev=0;f.sold=0;f.unmet=0;}
+    let wb=0;for(const h of f.workers){h.wage=payRate(M,f,h)*(h.pt||1)*(h.ptx||1)*(h.rn&&isHealth(f)?1+0.6*(M.nurseGap||0):1);wb+=h.wage;}if(isHealth(f)&&M.travelSpend){const x=M.travelSpend*f.workers.length/hTot;wb+=x;travelPaid+=x;}f.wb=wb;f.energyCost=energyPrice*out;f.cash-=wb+f.energyCost;f.rev=0;f.sold=0;f.unmet=0;}
   // energy is produced at home: half its revenue pays energy workers, half goes to owners
   {const en=M.firms.reduce((a,f)=>a+f.energyCost,0),own=M.hh.filter(h=>h.owner);for(const h of M.hh)h.div=(h.div||0)+en*0.5/M.nh;for(const h of own)h.div+=en*0.5/own.length;}
   // ---- household income ----
   const cf$=12*(M.money||1)/(M.cpi/(M.cpi0||M.cpi));// model units a month → today's dollars a year, at the prices the game started with
-  const ubiAmt=P.ubi/100*avgMonthlyWage(M);let taxes=0,transfers=0,ssTot=0;const depRate=Math.max(0,M.r-0.02)*0.6/12;let depInt=0;
+  const ubiAmt=P.ubi/100*avgMonthlyWage(M);let taxes=0,transfers=0,ssTot=0,spPay=0;const depRate=Math.max(0,M.r-0.02)*0.6/12;let depInt=0;
   for(const h of M.hh){let gross=0;h.bCc=0;h.bSit=0;h.bFa=0;h.bRt=0;h.bHo=0;h.bSp=0;/* this month's budget, for the household card */
     if(h.emp!==null)gross+=h.wage;else if(h.ret){const ss=h.dis||h.lowSS?tailSS(M,h):0.38*aws*Math.min(1.6,Math.max(0.6,h.skill));transfers+=ss;ssTot+=ss;h.savings+=ss;gross+=ss*0.85;h.savings-=ss*0.85;}else{h.unemp++;if(h.unemp<=12&&!h.inel&&!h.lastCash)transfers+=benefitAmt,h.savings+=benefitAmt;if(h.unemp===6)story(h,t,'Six months without work');}
-    if(h.sp>0)gross+=h.sp*(M.mw||0);// the second adult’s pay or check
+    // the second adult’s pay or check: beside a retiree or someone on disability it is a benefit check the state pays; otherwise part-time pay from local employers
+    if(h.sp>0){const x=h.sp*(M.mw||0);gross+=x;if(h.ret)transfers+=x;else spPay+=x;}
     if(P.eitc||P.snap){const x=antiPov(M,P,h,gross,cf$);if(x>0){gross+=x;transfers+=x;}}
     gross+=h.div||0;h.div=0;const di=h.savings>0?h.savings*depRate:0;depInt+=di;gross+=di;
     const ben=h.emp===null&&!h.ret&&h.unemp<=12&&!h.inel&&!h.lastCash?benefitAmt:0,tax=(gross-(h.cash?h.wage:0))*P.incomeTax/100;taxes+=tax;h.bTx=tax;h.gross=gross+ubiAmt+ben;h.inc=gross-tax+ubiAmt+ben;h.savings+=gross-tax+ubiAmt;transfers+=ubiAmt;}
+  // the second adults' part-time pay comes out of employers' cash, in proportion to their payrolls (the state pays if no one is hiring at all)
+  if(spPay>0){let wbT=0;for(const f of M.firms)wbT+=f.wb;if(wbT>0){for(const f of M.firms)f.cash-=spPay*f.wb/wbT;}else transfers+=spPay;}
   // Social Security and Medicare are pay-as-you-go: a payroll tax on today's workers covers today's retirees
   {let wb=0;for(const h of M.hh)if(h.emp!==null)wb+=h.wage;const need=ssTot+(M.medicare||0),rate=wb>0?Math.min(0.3,need/wb):0;M.payroll=rate;
     if(rate>0)for(const h of M.hh)if(h.emp!==null){const x=h.wage*rate;h.savings-=x;h.inc-=x;h.bTx=(h.bTx||0)+x;taxes+=x;}}
@@ -1939,7 +1946,10 @@ if(M.zones&&!M.traits)assignTraits(M);if(typeof econCycle==='function')econCycle
   const gw=SECTORS.map((x,k)=>bySec[k].length?x.gov*M.sx.gov[k]:0);const gScale=sumv(gw)/(sumv(SECTORS.map((x,k)=>bySec[k].length?x.gov:0))||1);G*=gScale;gLeft=G;{const raw=sumv(gw);for(let k=0;k<gw.length;k++)gw[k]*=DA[k];const adj=sumv(gw)||1;for(let k=0;k<gw.length;k++)gw[k]*=raw/adj;}
   {const gT=sumv(gw)||1;gLeft=0;for(let k=0;k<gw.length;k++)if(gw[k]>0)gLeft+=spread(k,G*gw[k]/gT);}
   // ---- town services, job training, homebuilding, flood repairs and the seawall ----
-  {const spendOn=(w,amt)=>{const tot=sumv(w);if(tot<=0||amt<=0)return amt;let left=0;for(let k=0;k<w.length;k++)if(w[k]>0)left+=spread(k,amt*w[k]/tot);return left;};
+  // these bills are already paid (by families, towns or the state), so the part providers can't fill from stock this month still reaches them,
+  // as cash for work they owe (like a booked contract): it isn't counted as sales, so prices and output aren't changed by it
+  {const spendOn=(w,amt)=>{const tot=sumv(w);if(tot<=0||amt<=0)return amt;let left=0;for(let k=0;k<w.length;k++)if(w[k]>0){const want=amt*w[k]/tot,l=spread(k,want),pool=bySec[k];
+      if(l>0&&pool&&pool.length){let lw=0;for(const f of pool)lw+=f.Lw;for(const f of pool)f.cash+=l*f.Lw/lw;}else left+=l;}return left;};
     if(M.townSpend)spendOn(TOWNW,M.townSpend);
     if(M.careSpend>(M.careInformal||0))spendOn(SECTORS.map(x=>x.id==='edu'?1:0),M.careSpend-(M.careInformal||0));// childcare centers (informal sitters were paid directly)
     if(M.trainSpend||M.ccSpend||M.nurseSpend)spendOn(SECTORS.map(x=>x.id==='edu'?1:0),(M.trainSpend||0)+(M.ccSpend||0)+(M.nurseSpend||0));
@@ -1965,7 +1975,9 @@ if(M.zones&&!M.traits)assignTraits(M);if(typeof econCycle==='function')econCycle
         if(f.distress>=3)bankruptNow.push(f);
         else{story(f,t,'Refused credit; cutting staff');const ws=shuffle(f.workers.slice());const cut=Math.ceil(ws.length*0.2);for(const h of ws.slice(0,cut))fire(M,h,'Laid off as '+firmLabel(f)+' ran short of cash');f.w*=0.98;}}}
     else f.distress=0;}
-  for(const f of bankruptNow){losses+=Math.max(0,f.debt-Math.max(0,f.cash))*0.5;for(const h of f.workers.slice())fire(M,h,firmLabel(f)+' went bankrupt');story(f,t,'Went bankrupt');M.firms=M.firms.filter(x=>x!==f);M.dead=(M.dead||[]);M.dead.push(f);if(M.dead.length>20)M.dead.shift();}
+  // a bankrupt firm's cash goes to the bank and the bank writes off the rest of the loan (there are no machines or buildings in the model to sell);
+  // in the rare case cash covers the loan, what is left goes to the owners
+  for(const f of bankruptNow){const gap=f.debt-f.cash;if(gap>=0)losses+=gap;else if(owners.length)for(const o of owners)o.div=(o.div||0)-gap/owners.length;else losses+=gap;for(const h of f.workers.slice())fire(M,h,firmLabel(f)+' went bankrupt');story(f,t,'Went bankrupt');M.firms=M.firms.filter(x=>x!==f);M.dead=(M.dead||[]);M.dead.push(f);if(M.dead.length>20)M.dead.shift();}
   M.bankrMonth=bankruptNow.length;
   if(bankruptNow.length>=3)logEv(M,bankruptNow.length+' firms went bankrupt this month','bad');
   // ---- entry ----
@@ -1984,7 +1996,7 @@ if(M.zones&&!M.traits)assignTraits(M);if(typeof econCycle==='function')econCycle
   if(govInt>0){let tot=0;for(const h of M.hh)tot+=Math.max(0,h.savings);for(const h of M.hh)if(h.savings>0)h.div=(h.div||0)+govInt*h.savings/tot;}
   const surplus=taxes+corp-(gSpent+transfers+govInt);M.gov.debt-=surplus;
   // the month's money, for the flows picture (per simulated household; rent is added when it's paid)
-  {let w=0;for(const h of M.hh)if(h.emp!==null)w+=h.wage;M.flow={t,wages:w,spend:spentAll,imports,exports:M.exports,migIn:M.migIn||0,migOut:M.migOut||0,taxes,corp,transfers:transfers+(M.zones?(M.vchCost||0)+(M.raftMonth||0):0),gov:gSpent,govInt,bank:bankIncome,mort:M.mortPaid||0,rent:M.rentPool||0};}
+  {let w=0;for(const h of M.hh)if(h.emp!==null)w+=h.wage;M.flow={t,wages:w,spend:spentAll,imports,exports:M.exports,migIn:M.migIn||0,migOut:M.migOut||0,travel:travelPaid,taxes,corp,transfers:transfers+(M.zones?(M.vchCost||0)+(M.raftMonth||0):0),gov:gSpent,govInt,bank:bankIncome,mort:M.mortPaid||0,rent:M.rentPool||0};}
   {const ng=M.hist.ngdp.length?M.hist.ngdp.slice(-12).reduce((a,b)=>a+b,0)*12/Math.min(12,M.hist.ngdp.length):1;M.carry=(surplus>0&&M.gov.debt/ng<0.6)?surplus*0.8:0;}
   // ---- statistics ----
   let rev=0,q=0;for(const f of M.firms){rev+=f.rev;q+=f.sold;}
@@ -2045,8 +2057,10 @@ function owning(M,P,t){if(M.mspread!=null)M.mspread+=(MORT_SPREAD-M.mspread)/36;
     h.renter=false;h.burden=0;h.bm=0;h.savings-=down;paid+=down;h.mbal=price-down;h.mrate=mr;h.mpay=annuity(h.mbal,mr,MORT_YEARS*12);bought++;
     story(h,t,'Bought a home in '+z.name+' for '+fmt$(price)+' with a '+(mr*100).toFixed(1)+'% mortgage');}
   // older owners sell and rent, or move in with family; the sale pays off what is owed
-  for(const h of M.hh){if(h.renter||h.age<72||rnd()>0.002)continue;const price=Z[h.zone].hp*h.size,eq=Math.max(0,price-(h.mbal||0));
-    h.renter=true;h.mbal=0;h.mpay=0;h.savings+=eq*0.5;sold++;story(h,t,'Sold the house and moved to a rental');}
+  let cashOut=0;for(const h of M.hh){if(h.renter||h.age<72||rnd()>0.002)continue;const price=Z[h.zone].hp*h.size,eq=Math.max(0,price-(h.mbal||0));
+    h.renter=true;h.mbal=0;h.mpay=0;h.savings+=eq*0.5;cashOut+=eq*0.5;sold++;story(h,t,'Sold the house and moved to a rental');}
+  // the buyers' cash (a down payment and a new loan) comes from savers, the same people mortgage payments go to below
+  if(cashOut>0){let tot=0;for(const h of M.hh)if(h.savings>0)tot+=h.savings;if(tot>0)for(const h of M.hh)if(h.savings>0)h.savings-=cashOut*h.savings/tot;}
   if(paid>0){let tot=0;for(const h of M.hh)if(h.savings>0)tot+=h.savings;if(tot>0)for(const h of M.hh)if(h.savings>0)h.div=(h.div||0)+paid*h.savings/tot;}
   M.boughtNow=bought;M.soldNow=sold;M.bought=(M.bought||0)+bought;M.mortAvg=nR?sumR/nR:mr;M.mortPaid=paid;}
 // ---- the rest of Greater Boston, beyond Chelsea's map: not simulated household by household, but felt ----
@@ -2082,7 +2096,7 @@ function housing(M,P,t){regionMonth(M);M.raftMonth=0;if(M.zones)for(const z of M
   // doubling up counts as one apartment in the market: the room they left is usually re-let, so it doesn't loosen rents or pull in movers
   const hostOf=new Map();if(M.traits)for(const h of M.hh)if(h.guests>0)hostOf.set(h.uid,h);
   for(const h of M.hh){if(!h.renter){h.burden=0;continue;}const z=Z[h.zone];
-    if(h.dbl){const host=hostOf.get(h.dbl);const share=0.45*h.rentL*h.size;h.savings-=share;h.bRt=share;h.inc-=share;if(host)host.savings+=share;h.burden=share/Math.max(0.01,h.gross||0.01);h.bm=0;continue;}
+    if(h.dbl){const host=hostOf.get(h.dbl);const share=0.45*h.rentL*h.size;h.savings-=share;h.bRt=share;h.inc-=share;if(host)host.savings+=share;else pool+=share;/* no host left: it goes to the landlord */h.burden=share/Math.max(0.01,h.gross||0.01);h.bm=0;continue;}
     const rent=h.sub?0.3*Math.max(0,h.gross||0):h.rentL*h.size;
     h.savings-=rent;h.inc-=rent;h.bRt=rent;pool+=rent;if(h.vch){const g=Math.max(0,h.rentL*h.size-rent);pool+=g;vchCost+=g;}h.burden=rent/Math.max(0.01,h.gross||0.01);
     if(h.burden>0.5&&!(h.savings>18*rent)&&(!h.ret||rnd()<0.2))h.bm++;else if(h.burden<=0.5)h.bm=Math.max(0,h.bm-1);}// savings that cover a year and a half of rent buy time; older renters on fixed incomes hang on far longer before they're forced out
