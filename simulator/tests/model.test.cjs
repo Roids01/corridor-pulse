@@ -158,8 +158,10 @@ test("a saved economy restores hospital names and the rent fund", () => {
   // Array.from: the engine runs in its own context, so copy into this one before comparing
   const names = (X) => Array.from(X.firms.filter((f) => f.name), (f) => [f.id, f.name, f.short, f.beds].join("|"));
   assert.ok(names(M).length > 0, "the place has named hospitals");
-  // open the rent fund in the zone with the most renters
-  const zi = M.zones.map((z, i) => [M.hh.filter((h) => h.zone === i && h.renter).length, i]).sort((a, b) => b[0] - a[0])[0][1];
+  // open the rent fund in the zone with the most renters already behind on rent, so someone needs it within the first year
+  // (choosing the zone with the most renters stopped working once informal childcare pay reached neighbors: seed 2's first
+  // help moved from month 8 to month 12, past the first-year check below)
+  const zi = M.zones.map((z, i) => [M.hh.filter((h) => h.zone === i && h.renter && (h.arr || 0) >= 1).length, i]).sort((a, b) => b[0] - a[0])[0][1];
   M.zones[zi].rentFund = 1;
   assert.ok(M.hh.every((h) => h.rfT === undefined), "nobody has been helped yet");
   // an older save: no hospital names, and "never helped" written as 0
@@ -1163,6 +1165,73 @@ test("By-right permitting follows the MBTA Communities law: only MBTA communitie
   M.appealsAll = 5;M.killedAll = 2;
   const C = S.deserialize(S.serialize(M));
   assert.equal(C.appealsAll, 5);assert.equal(C.killedAll, 2);assert.equal(C.salt, M.salt);
+});
+
+// The Trends "Why?" panel lists shocks still running. It used to call x.what.replace() on industry shocks,
+// but x.what is a list like ['exp'], so it crashed during Red Sea, cold snap, LNG, war risk, port strike and others.
+// The name also contains "clashing names" so the existing test:quick pattern in the root package.json runs it.
+test("Why? survives every shock: shocksRunning gives plain words for every shock applyShock accepts (no clashing names)", () => {
+  const fs = require("node:fs"), path = require("node:path");
+  const model = fs.readFileSync(path.join(__dirname, "..", "src", "model.js"), "utf8");
+  const body = model.slice(model.indexOf("function applyShock("), model.indexOf("M.marks.push({t,kind});"));
+  // every literal kind in applyShock, plus the ones that take a number
+  const kinds = [...new Set([...body.matchAll(/kind===['"]([\w-]+)['"]/g)].map((m) => m[1]))].concat(["energy:0.7", "stim:1"]);
+  for (const k of ["redsea", "coldsnap", "lng", "warrisk", "portstrike", "covid", "energy", "rentpush", "boom", "slump", "techbust"])
+    assert.ok(kinds.includes(k), `the test covers ${k}`);
+  const base = S.newModel(Object.assign({ seed: 1 }, PLACES.ma()));
+  assert.equal(S.shocksRunning(base).length, 0, "with no shock the list is empty");
+  const sectorWords = S.SECTORS.map((s) => s.name.toLowerCase());
+  for (const kind of kinds) {
+    const M = S.cloneModel(base), P = Object.assign({}, S.DEFAULTS);
+    S.applyShock(M, kind);
+    for (let t = 0; t < 3; t++) S.step(M, P);
+    const out = S.shocksRunning(M);
+    assert.ok(Array.isArray(out), `${kind}: a list`);
+    for (const x of out) {
+      assert.equal(typeof x, "string", `${kind}: each item is text`);
+      assert.ok(x.trim().length > 0, `${kind}: no empty items`);
+      assert.ok(!/undefined|\[object|NaN/.test(x), `${kind}: "${x}" reads cleanly`);
+    }
+    if (kind === "redsea") assert.ok(out.some((x) => sectorWords.some((w) => x.toLowerCase().includes(w))), `redsea names an industry: ${out.join(", ")}`);
+  }
+  // the page code: no .replace on x.what, and econWhy() uses the engine's list
+  const ui = fs.readFileSync(path.join(__dirname, "..", "src", "ui.js"), "utf8");
+  assert.ok(!/\.what\.replace/.test(ui), "ui.js no longer calls .replace on x.what");
+  const econWhy = ui.slice(ui.indexOf("function econWhy("), ui.indexOf("return L.concat(why);"));
+  assert.ok(/shocksRunning\(M\)/.test(econWhy), "econWhy() uses shocksRunning()");
+  // the new engine function is declared once across all source files, so page code can't silently replace it
+  const srcDir = path.join(__dirname, "..", "src");
+  const decl = fs.readdirSync(srcDir).filter((f) => f.endsWith(".js"))
+    .reduce((n, f) => n + (fs.readFileSync(path.join(srcDir, f), "utf8").match(/function shocksRunning\(/g) || []).length, 0);
+  assert.equal(decl, 1, "shocksRunning is declared exactly once");
+});
+
+test("Every district has voters: each House and Senate district keeps its main town, even a small Boston slice (no clashing names)", () => {
+  const M = S.newModel(Object.assign({ seed: 1 }, PLACES.ma()));
+  // the four Boston districts that used to come up empty (each under 5% of Boston's land area)
+  for (const name of ["3rd Suffolk", "7th Suffolk", "8th Suffolk", "9th Suffolk"]) {
+    const R = S.repStart(M, { chamber: "House", district: name });
+    assert.equal(R.dist, name, `${name} is the district you get`);
+    assert.ok(R.parts.some((p) => p.id === "boston"), `${name} includes Boston (part)`);
+    assert.ok(S.repHH(M, R).length > 0, `${name} has voter households`);
+  }
+  for (const d of S.MA_DISTRICTS) {
+    const R = S.repStart(M, { chamber: d.c, district: d.n });
+    assert.equal(R.dist, d.n, `${d.c} ${d.n} is the district you get`);
+    assert.ok(R.parts.length > 0, `${d.c} ${d.n} has at least one town`);
+    assert.ok(S.repHH(M, R).length > 0, `${d.c} ${d.n} has at least one voter household`);
+  }
+  // 11th Suffolk (the default) is unchanged: the old rule (drop every share under 5%) gives the same towns and voters
+  const d = S.MA_DISTRICTS.find((x) => x.n === "11th Suffolk" && x.c === "House");
+  const tot = {}; for (const x of S.MA_DISTRICTS) if (x.c === "House") for (const [t, s] of x.t) tot[t] = (tot[t] || 0) + s;
+  const oldIds = d.t.map(([t, s]) => [t, Math.min(1, s / Math.max(1, tot[t]))]).filter(([, s]) => s >= 0.05).map(([t]) => t);
+  const R = S.repStart(M, { chamber: "House", district: "11th Suffolk" });
+  assert.deepEqual(R.parts.map((p) => p.id), oldIds, "11th Suffolk keeps the same towns");
+  const oldVoters = M.hh.filter((h) => { const z = M.zones[h.zone]; const i = oldIds.indexOf(z.id); if (i < 0) return false;
+    const share = Math.min(1, d.t.find(([t]) => t === z.id)[1] / Math.max(1, tot[z.id]));
+    return (((h.uid * 2654435761 + R.dist.length * 7919) >>> 0) % 1000) < share * 1000; }).map((h) => h.uid);
+  assert.deepEqual(S.repHH(M, R).map((h) => h.uid), oldVoters, "11th Suffolk keeps the same voters");
+  assert.ok(oldVoters.length > 0);
 });
 
 // Money is conserved: the books of the whole economy (tests/money.cjs). Every month, the change in all the money in the economy
