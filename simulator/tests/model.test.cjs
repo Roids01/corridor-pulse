@@ -1414,3 +1414,31 @@ test("Flood repairs balance the books", () => {
   assert.equal(JSON.stringify(C.repairOwn), JSON.stringify(M.repairOwn), "a saved economy restores what flooded homeowners still owe");
   assert.equal(C.repairLeft, 5);
 });
+
+test("Spending on an empty industry leaves the region", () => {
+  const { stepLedger } = require("./money.cjs");
+  const TOL = 1e-6;// of the month's GDP: the same tolerance as the money test above
+  const P = Object.assign({}, S.DEFAULTS);
+  const M = S.newModel(Object.assign({ seed: 1 }, PLACES.gb()));
+  for (let t = 0; t < 12; t++) S.step(M, P);
+  const H = S.SECTORS.findIndex((x) => x.id === "health");
+  // close every hospital and clinic (and any that open again), between steps, so no money moves inside a month
+  const closeHealth = () => {
+    for (const f of M.firms.filter((f) => (f.sec || 0) === H))
+      for (const h of f.workers.slice()) { h.emp = null; h.firm = null; h.wage = 0; }
+    M.firms = M.firms.filter((f) => (f.sec || 0) !== H);
+  };
+  closeHealth();
+  assert.ok(!M.firms.some((f) => (f.sec || 0) === H), "the region has no health care firms");
+  for (let m = 0; m < 3; m++) {
+    closeHealth();
+    const r = stepLedger(S, M, P), F = M.flow;
+    assert.ok(Math.abs(r.leftover) <= TOL * Math.max(1, Math.abs(r.ngdp)),
+      `month ${r.t}: ${r.leftover} of money appeared or vanished (border flow ${r.border.toFixed(2)})`);
+    // Medicare and medical bills are still paid, to providers outside the region, and counted as imports
+    assert.ok(M.medicare > 0, "retirees' Medicare is still paid");
+    assert.ok(F.outside[H] >= M.medicare * (1 - 1e-9), `month ${r.t}: unplaced health care ${F.outside[H]} covers Medicare ${M.medicare}`);
+    assert.ok(F.imports >= F.outside.reduce((a, b) => a + b, 0), `month ${r.t}: imports include the unplaced spending`);
+    assert.ok(F.imports > F.outside[H], `month ${r.t}: households' own imports are still there too`);
+  }
+});

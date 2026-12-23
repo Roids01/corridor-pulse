@@ -1965,20 +1965,23 @@ if(M.zones&&!M.traits)assignTraits(M);if(typeof econCycle==='function')econCycle
   // ---- town services, job training, homebuilding, flood repairs and the seawall ----
   // these bills are already paid (by families, towns or the state), so the part providers can't fill from stock this month still reaches them,
   // as cash for work they owe (like a booked contract): it isn't counted as sales, so prices and output aren't changed by it
-  let repPaid=0,repOwn=0;
+  let repPaid=0,repOwn=0;const outside=SECTORS.map(()=>0);
   {const spendOn=(w,amt)=>{const tot=sumv(w);if(tot<=0||amt<=0)return amt;let left=0;for(let k=0;k<w.length;k++)if(w[k]>0){const want=amt*w[k]/tot,l=spread(k,want),pool=bySec[k];
-      if(l>0&&pool&&pool.length){let lw=0;for(const f of pool)lw+=f.Lw;for(const f of pool)f.cash+=l*f.Lw/lw;}else left+=l;}return left;};
-    if(M.townSpend)spendOn(TOWNW,M.townSpend);
-    if(M.careSpend>(M.careInformal||0))spendOn(SECTORS.map(x=>x.id==='edu'?1:0),M.careSpend-(M.careInformal||0));// childcare centers (informal sitters were paid directly)
-    if(M.trainSpend||M.ccSpend||M.nurseSpend)spendOn(SECTORS.map(x=>x.id==='edu'?1:0),(M.trainSpend||0)+(M.ccSpend||0)+(M.nurseSpend||0));
-    const hwv=SECTORS.map(x=>x.id==='health'?1:0);M.medicare=M.hh.reduce((a,h)=>a+(h.ret?0.07*aws:0),0);spendOn(hwv,M.medicare+medBills);
+      if(l>0&&pool&&pool.length){let lw=0;for(const f of pool)lw+=f.Lw;for(const f of pool)f.cash+=l*f.Lw/lw;}else{left+=l;outside[k]+=l;}}return left;};
+    // a bill for an industry with no firms here (say, no hospital left) is still paid, to providers outside the region
+    // (patients go to a Boston hospital): what spendOn() can't place is counted as imports, money crossing the border
+    const away=(left)=>{imports+=left;};
+    if(M.townSpend)away(spendOn(TOWNW,M.townSpend));
+    if(M.careSpend>(M.careInformal||0))away(spendOn(SECTORS.map(x=>x.id==='edu'?1:0),M.careSpend-(M.careInformal||0)));// childcare centers (informal sitters were paid directly)
+    if(M.trainSpend||M.ccSpend||M.nurseSpend)away(spendOn(SECTORS.map(x=>x.id==='edu'?1:0),(M.trainSpend||0)+(M.ccSpend||0)+(M.nurseSpend||0)));
+    const hwv=SECTORS.map(x=>x.id==='health'?1:0);M.medicare=M.hh.reduce((a,h)=>a+(h.ret?0.07*aws:0),0);away(spendOn(hwv,M.medicare+medBills));
     // flood repairs: this month's bill (one sixth of the full cost) goes to construction; flooded homeowners still here pay their
     // share of it, and business owners pay only what's left, so each repair dollar is charged once
     if(M.repairLeft>0&&M.repairSpend>0){repPaid=M.repairSpend;const owe=M.repairOwn||{};
       for(const h of M.hh){const x=owe[h.uid];if(x>0&&!h.gone){h.savings-=x;repOwn+=x;}}
       M.repairLeft--;if(!M.repairLeft){M.repairSpend=0;M.repairOwn=null;}}
     const bw=SECTORS.map(x=>x.id==='build'?1:0),cons=(M.devSpend||0)+(M.wsDev||0)+repPaid+(M.wallSpend||0);
-    if(cons>0){spendOn(bw,cons);const priv=(M.devSpend||0)+(M.wsDev||0)+repPaid-repOwn;if(priv>0){const ow=M.hh.filter(h=>h.owner&&h.savings>0),tot=ow.reduce((a,h)=>a+h.savings,0)||1;for(const h of ow)h.savings-=priv*h.savings/tot;}}}
+    if(cons>0){away(spendOn(bw,cons));const priv=(M.devSpend||0)+(M.wsDev||0)+repPaid-repOwn;if(priv>0){const ow=M.hh.filter(h=>h.owner&&h.savings>0),tot=ow.reduce((a,h)=>a+h.savings,0)||1;for(const h of ow)h.savings-=priv*h.savings/tot;}}}
   const gSpent=G-gLeft+(M.trainSpend||0)+(M.ccSpend||0)+(M.nurseSpend||0)+(M.wallSpend||0)+(M.medicare||0);
   // ---- firm accounts, credit, bankruptcy ----
   const loans0=M.firms.reduce((a,f)=>a+f.debt,0);const capRatio=loans0?M.bank.capital/loans0:1;
@@ -2019,7 +2022,8 @@ if(M.zones&&!M.traits)assignTraits(M);if(typeof econCycle==='function')econCycle
   if(govInt>0){let tot=0;for(const h of M.hh)tot+=Math.max(0,h.savings);for(const h of M.hh)if(h.savings>0)h.div=(h.div||0)+govInt*h.savings/tot;}
   const surplus=taxes+corp-(gSpent+transfers+govInt);M.gov.debt-=surplus;
   // the month's money, for the flows picture (per simulated household; rent is added when it's paid)
-  {let w=0;for(const h of M.hh)if(h.emp!==null)w+=h.wage;M.flow={t,wages:w,spend:spentAll,imports,exports:M.exports,migIn:M.migIn||0,migOut:M.migOut||0,travel:travelPaid,taxes,corp,transfers:transfers+(M.zones?(M.vchCost||0)+(M.raftMonth||0):0),gov:gSpent,govInt,bank:bankIncome,mort:M.mortPaid||0,rent:M.rentPool||0,repair:repPaid,repairOwn:repOwn};}
+  {let w=0;for(const h of M.hh)if(h.emp!==null)w+=h.wage;M.flow={t,wages:w,spend:spentAll,imports,exports:M.exports,migIn:M.migIn||0,migOut:M.migOut||0,travel:travelPaid,taxes,corp,transfers:transfers+(M.zones?(M.vchCost||0)+(M.raftMonth||0):0),gov:gSpent,govInt,bank:bankIncome,mort:M.mortPaid||0,rent:M.rentPool||0,repair:repPaid,repairOwn:repOwn,outside};}
+  M.imports=imports;// households' imports plus bills placed outside the region
   {const ng=M.hist.ngdp.length?M.hist.ngdp.slice(-12).reduce((a,b)=>a+b,0)*12/Math.min(12,M.hist.ngdp.length):1;M.carry=(surplus>0&&M.gov.debt/ng<0.6)?surplus*0.8:0;}
   // ---- statistics ----
   let rev=0,q=0;for(const f of M.firms){rev+=f.rev;q+=f.sold;}
