@@ -770,6 +770,21 @@ test("The finance director's plans all balance, and the Legislature's longer sto
   assert.ok(N.rep.sig && N.rep.sig.result, "the signature bill reaches an outcome");
 });
 
+test("Fixed-window scenes always show", () => {
+  // the State House setup from "The finance director's plans all balance…", for several seeds: a scene with a
+  // fixed window (lob1 can only start in months 5-14) must not be crowded out by optional scenes, votes or the press
+  const P = Object.assign({}, S.DEFAULTS);
+  for (const seed of [7, 8, 9, 10]) {
+    const N = S.newModel(Object.assign({ seed }, PLACES.ma()));
+    for (let i = 0; i < 2; i++) S.step(N, P); while ((N.t - 1) % 12 !== 0) S.step(N, P);
+    S.repStart(N, { chamber: "House", district: "11th Suffolk" }); const seen = [];
+    for (let i = 0; i < 26; i++) { S.step(N, P); const r = N.rep; if (!r || r.over) break; const k = r.pending && r.pending.kind;
+      if (k === "intro") r.pending = null; else if (k === "scene") { seen.push(r.pending.id); S.repSceneChoose(N, r, 0); }
+      else if (k === "speaker") S.repSpeaker(N, r, 0); else if (k === "committee") S.repCommittee(N, r, "housing"); else if (k === "budget") S.repBudget(N, r, [], true); else if (k === "vote") S.repVote(N, r, true); else if (k === "term") break; }
+    for (const id of ["sig1", "sig2", "sig3", "sig4", "sig5", "camp1-1", "lob1", "x-city"]) assert.ok(seen.includes(id), "seed " + seed + ": " + id);
+  }
+});
+
 test("Two philosophies: small government and democratic socialist paths have their own tools, story and platform", () => {
   for (const ideo of ["lib", "dsa"]) {
     const M = S.newModel(Object.assign({ seed: 31 }, PLACES.corridor())), P = Object.assign({}, S.DEFAULTS);
