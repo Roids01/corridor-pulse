@@ -770,6 +770,21 @@ test("The finance director's plans all balance, and the Legislature's longer sto
   assert.ok(N.rep.sig && N.rep.sig.result, "the signature bill reaches an outcome");
 });
 
+test("Fixed-window scenes always show", () => {
+  // the State House setup from "The finance director's plans all balance…", for several seeds: a scene with a
+  // fixed window (lob1 can only start in months 5-14) must not be crowded out by optional scenes, votes or the press
+  const P = Object.assign({}, S.DEFAULTS);
+  for (const seed of [7, 8, 9, 10]) {
+    const N = S.newModel(Object.assign({ seed }, PLACES.ma()));
+    for (let i = 0; i < 2; i++) S.step(N, P); while ((N.t - 1) % 12 !== 0) S.step(N, P);
+    S.repStart(N, { chamber: "House", district: "11th Suffolk" }); const seen = [];
+    for (let i = 0; i < 26; i++) { S.step(N, P); const r = N.rep; if (!r || r.over) break; const k = r.pending && r.pending.kind;
+      if (k === "intro") r.pending = null; else if (k === "scene") { seen.push(r.pending.id); S.repSceneChoose(N, r, 0); }
+      else if (k === "speaker") S.repSpeaker(N, r, 0); else if (k === "committee") S.repCommittee(N, r, "housing"); else if (k === "budget") S.repBudget(N, r, [], true); else if (k === "vote") S.repVote(N, r, true); else if (k === "term") break; }
+    for (const id of ["sig1", "sig2", "sig3", "sig4", "sig5", "camp1-1", "lob1", "x-city"]) assert.ok(seen.includes(id), "seed " + seed + ": " + id);
+  }
+});
+
 test("Two philosophies: small government and democratic socialist paths have their own tools, story and platform", () => {
   for (const ideo of ["lib", "dsa"]) {
     const M = S.newModel(Object.assign({ seed: 31 }, PLACES.corridor())), P = Object.assign({}, S.DEFAULTS);
@@ -1367,4 +1382,94 @@ test("Money is conserved: cash wages a boss didn't pay stay with the firm, and a
   // a save keeps the running total
   const back = NEW.cloneModel(a);
   assert.equal(back.wageTheft, a.wageTheft);
+});
+
+// Flood repairs are charged once: construction gets the full cost over 6 months, flooded homeowners pay their half of their
+// own home's cost month by month inside step(), and business owners pay only the rest. Checked for a flood that starts inside
+// step() (a high sea) and for one applied with applyShock between steps, which tests/money.cjs can't see happen.
+test("Flood repairs balance the books", () => {
+  const { totalMoney, stepLedger } = require("./money.cjs");
+  const TOL = 1e-6;// of the month's GDP: the same tolerance as the money test above
+  const P = Object.assign({}, S.DEFAULTS), Pseas = Object.assign({}, P, { seas: true });
+  const base = S.newModel(Object.assign({ seed: 1 }, PLACES.gb()));
+  for (let t = 0; t < 12; t++) S.step(base, P);
+  assert.ok(base.firms.some((f) => S.SECTORS[f.sec || 0].id === "build"), "the region has construction firms to pay");
+  const check = (r, how) => assert.ok(Math.abs(r.leftover) <= TOL * Math.max(1, Math.abs(r.ngdp)),
+    `${how} month ${r.t}: ${r.leftover} of money appeared or vanished (border flow ${r.border.toFixed(2)})`);
+  for (const how of ["inside step()", "applyShock between steps"]) {
+    const M = S.cloneModel(base);let paid = 0, own = 0;
+    if (how === "inside step()") {
+      M.sea = 6;// six feet of sea-level rise: a flood inside this step is all but certain
+      const r = stepLedger(S, M, Pseas);
+      assert.ok(M.lastFlood && M.lastFlood.t === M.t, "a flood started inside step()");
+      check(r, how);paid += M.flow.repair;own += M.flow.repairOwn;
+    } else {
+      M.sea = 3;// three feet of sea-level rise: Winthrop, East Boston and Revere flood hard
+      const owners = M.hh.filter((h) => !h.renter).map((h) => [h, h.savings]), before = totalMoney(M);
+      S.applyShock(M, "flood");
+      assert.ok(M.lastFlood && M.lastFlood.t === M.t, "the flood happened");
+      for (const [h, s] of owners) assert.equal(h.savings, s, "homeowners' savings don't drop at the moment of the flood");
+      assert.equal(totalMoney(M), before, "no money moves when the flood hits");
+    }
+    const F = M.lastFlood;
+    assert.ok(F.homes > 0 && F.repair > 0 && F.own > 0, `${how}: the flood damaged homes, some of them owned`);
+    // the rest of the 8 months (no more rising seas, so no second flood)
+    for (let t = how === "inside step()" ? 1 : 0; t < 8; t++) {
+      const r = stepLedger(S, M, P);check(r, how);paid += M.flow.repair;own += M.flow.repairOwn;
+    }
+    // construction receives the full repair cost; homeowners paid their half, less any who moved away (business owners covered those)
+    assert.ok(Math.abs(paid - F.repair) <= 1e-9 * F.repair, `${how}: construction got ${paid} of the ${F.repair} repair cost`);
+    assert.ok(own > 0.9 * F.own && own <= F.own * (1 + 1e-9), `${how}: homeowners paid ${own} of their ${F.own} share`);
+    assert.ok(!M.repairLeft && !M.repairSpend && !M.repairOwn, `${how}: the repair bill is finished after 6 months`);
+  }
+  // a save in the middle of the repairs keeps the homeowners' bill
+  const M = S.cloneModel(base);M.sea = 3;S.applyShock(M, "flood");S.step(M, P);
+  const C = S.cloneModel(M);
+  assert.ok(Object.keys(M.repairOwn).length > 0, "flooded homeowners still owe something");
+  assert.equal(JSON.stringify(C.repairOwn), JSON.stringify(M.repairOwn), "a saved economy restores what flooded homeowners still owe");
+  assert.equal(C.repairLeft, 5);
+});
+
+test("Spending on an empty industry leaves the region", () => {
+  const { stepLedger } = require("./money.cjs");
+  const TOL = 1e-6;// of the month's GDP: the same tolerance as the money test above
+  const P = Object.assign({}, S.DEFAULTS);
+  const M = S.newModel(Object.assign({ seed: 1 }, PLACES.gb()));
+  for (let t = 0; t < 12; t++) S.step(M, P);
+  const H = S.SECTORS.findIndex((x) => x.id === "health");
+  // close every hospital and clinic (and any that open again), between steps, so no money moves inside a month
+  const closeHealth = () => {
+    for (const f of M.firms.filter((f) => (f.sec || 0) === H))
+      for (const h of f.workers.slice()) { h.emp = null; h.firm = null; h.wage = 0; }
+    M.firms = M.firms.filter((f) => (f.sec || 0) !== H);
+  };
+  closeHealth();
+  assert.ok(!M.firms.some((f) => (f.sec || 0) === H), "the region has no health care firms");
+  for (let m = 0; m < 3; m++) {
+    closeHealth();
+    const r = stepLedger(S, M, P), F = M.flow;
+    assert.ok(Math.abs(r.leftover) <= TOL * Math.max(1, Math.abs(r.ngdp)),
+      `month ${r.t}: ${r.leftover} of money appeared or vanished (border flow ${r.border.toFixed(2)})`);
+    // Medicare and medical bills are still paid, to providers outside the region, and counted as imports
+    assert.ok(M.medicare > 0, "retirees' Medicare is still paid");
+    assert.ok(F.outside[H] >= M.medicare * (1 - 1e-9), `month ${r.t}: unplaced health care ${F.outside[H]} covers Medicare ${M.medicare}`);
+    assert.ok(F.imports >= F.outside.reduce((a, b) => a + b, 0), `month ${r.t}: imports include the unplaced spending`);
+    assert.ok(F.imports > F.outside[H], `month ${r.t}: households' own imports are still there too`);
+  }
+});
+
+test("Health care never stays empty", () => {
+  // high_tax_ubi from tests/stress.cjs: the corridor map, 20 years. Seed 101 used to lose every hospital and clinic by month 144:
+  // nurses laid off from short-staffed hospitals asked for more than hospitals offered, and once the last one closed no new one opened
+  const H = S.SECTORS.findIndex((x) => x.id === "health");
+  for (const seed of [101, 202]) {
+    const P = Object.assign({}, S.DEFAULTS, { incomeTax: 25, ubi: 20 });
+    const M = S.newModel(Object.assign({ seed }, PLACES.corridor()));
+    let empty = 0;
+    for (let t = 0; t < 240; t++) {
+      S.step(M, P);
+      empty = M.firms.some((f) => (f.sec || 0) === H) ? 0 : empty + 1;
+      assert.ok(empty < 6, `seed ${seed}, month ${t}: no health care firm for ${empty} months in a row`);
+    }
+  }
 });

@@ -53,6 +53,8 @@ const firmLabel=f=>{if(!f)return'a local employer';if(f.name)return f.name;const
 // ---- nurses: about 30% of hospital and clinic staff are registered nurses (more under safe-staffing ratios) ----
 const RN_SHARE=0.30,RN_RATIOS=1.15,NCLEX_PASS=0.9,NURSE_YEARS=2;
 const isHealth=f=>!!f&&SECTORS[f.sec||0].id==='health';
+// a registered nurse at a hospital is paid extra while nurses are short (up to 36% more at the worst gap)
+const rnPrem=(M,f,h)=>h.rn&&isHealth(f)?1+0.6*(M.nurseGap||0):1;
 // give the health employers in each place the names of its hospitals, largest first; tag registered nurses among their staff
 // names only, no random numbers: loading an older save that lacks the names reuses this
 function nameHospitals(M){if(M.zones&&typeof HOSPITALS!=='undefined'){const geo=isTowns(M)?'town':'cor';
@@ -309,16 +311,18 @@ function climate(M,P,t){if(P.seas){M.sea=(M.sea||0)+(0.03+0.0012*Math.min(240,t)
   if(building&&t-M.wallStart>=48){M.wallDone=true;logEv(M,'The seawall is finished: the most exposed waterfronts are protected','good');}
   for(const z of M.zones){z.dmg=(z.dmg||[]).filter(d=>{d.m--;if(d.m<=0){z.units+=d.n;return false;}return true;});}}
 function floodShare(M,z){const prot=(M.wallDone&&z.fr>=0.05?0.25:1)*(z.floodProt||1);return Math.min(0.7,(z.fr||0)*(1+1.2*(M.sea||0))*prot);}
-function coastalFlood(M,sev,manual){let hit=[],homes=0,rep=0;const occ=M.zones.map(()=>0);for(const h of M.hh)occ[h.zone]++;
+// repairs cost the full amount once, paid to construction over 6 months; homeowners owe half of their own home's cost,
+// charged month by month in step() (M.repairOwn, by household uid), and business owners pay the rest of each month's bill
+function coastalFlood(M,sev,manual){let hit=[],homes=0,rep=0,own=0;const occ=M.zones.map(()=>0),owe={};for(const h of M.hh)occ[h.zone]++;
   M.zones.forEach((z,i)=>{const share=floodShare(M,z)*sev;if(share<0.01)return;let n=0;
-    let out=0;for(const h of M.hh){if(h.zone!==i||h.gone||rnd()>share)continue;n++;if(h.renter&&!h.sub&&!h.flooded){h.flooded=true;out++;}const cost=4*(z.rentU||0.3)*h.size;if(!h.renter){h.savings-=cost*0.5;}rep+=cost;}
+    let out=0;for(const h of M.hh){if(h.zone!==i||h.gone||rnd()>share)continue;n++;if(h.renter&&!h.sub&&!h.flooded){h.flooded=true;out++;}const cost=4*(z.rentU||0.3)*h.size;if(!h.renter){owe[h.uid]=(owe[h.uid]||0)+cost*0.5/6;own+=cost*0.5;}rep+=cost;}
     // homes knocked out: empty ones first, then occupied ones, but never more occupied homes than the renters who are flooded out (owners stay and repair), so a town never holds more households than homes
     const lost=Math.min(Math.floor(n*0.5),Math.max(0,z.units-occ[i]-1)+Math.min(Math.floor(n*0.3),out));if(lost>0){z.units-=lost;z.dmg.push({n:lost,m:6});}
     if(n){homes+=n;hit.push([n,z.name]);}});
-  M.repairSpend=(M.repairSpend||0)*0+rep/6;M.repairLeft=6;
+  M.repairSpend=rep/6;M.repairOwn=owe;M.repairLeft=6;// a new flood's bill replaces what was left of the last one
   addSectorShock(M,'sea',['exp','hh'],0.3,2,null);addSectorShock(M,'retail',['exp'],0.8,2);
   if(M.transit){const tr=M.transit,N=netOf(M);for(const l in N.lines)if(N.lines[l].kind==='ferry'){tr.status[l]=0;tr.out[l]=1;}if(N.lines.Blue){tr.status.Blue=SHUTTLE;tr.out.Blue=1;}travelTimes(M);}
-  hit.sort((a,b)=>b[0]-a[0]);M.lastFlood={t:M.t,homes,places:hit.slice(0,4).map(x=>x[1])};
+  hit.sort((a,b)=>b[0]-a[0]);M.lastFlood={t:M.t,homes,places:hit.slice(0,4).map(x=>x[1]),repair:rep,own};
   logEv(M,(manual?'A 100-year coastal storm':'A coastal flood')+(hit.length?' floods homes in '+hit.slice(0,3).map(x=>x[1]).join(', '):' hits the coast')+'; ferries stop and the Blue Line runs shuttles','shock');}
 function drawAge(){const b=AGE_BANDS[pickW(AGE_BANDS.map(x=>x[2]))];return b[0]+rnd()*(b[1]-b[0]);}
 function startKids(age){const k=[];if(age<24||age>58)return k;const n=pickW([0.42,0.22,0.26,0.10]);for(let i=0;i<n;i++){const a=rnd()*Math.min(18,age-23);if(a>=0)k.push(a);}return k;}
@@ -563,8 +567,10 @@ if(M.zones&&!M.traits)assignTraits(M);if(typeof econCycle==='function')econCycle
     let pool=hiring;if(M.zones&&h.zone>=0&&M.tt){const key=h.zone*2+(h.car?1:0);pool=reach[key]||(reach[key]=hiring.filter(f=>f.zone<0||ttFor(M,h.zone,f.zone,h.car)*remoteF(M,f.sec)<=maxC(M)));if(!pool.length)continue;}
     if(h.rn){const hp=pool.filter(isHealth);if(hp.length)pool=hp;}// nurses look for nursing jobs first
     for(let k=0;k<SEARCH;k++){const f=pool[Math.floor(rnd()*pool.length)];if(f.unfilled<=0)continue;
-      const offer=Math.max(f.w*h.skill,M.mw);let eff=offer;
-      if(M.zones&&f.zone>=0&&h.zone>=0){const c=ttFor(M,h.zone,f.zone,h.car)*remoteF(M,f.sec);if(c>maxC(M))continue;eff=offer*(1-Math.max(0,c-25)/400);}
+      // a nurse weighs a hospital's offer with the shortage pay it really pays: without it, a nurse laid off from a short-staffed hospital
+      // asked for more than any hospital offered and sat out while hospitals went under for lack of nurses
+      const offer=Math.max(f.w*h.skill,M.mw);let eff=offer*rnPrem(M,f,h);
+      if(M.zones&&f.zone>=0&&h.zone>=0){const c=ttFor(M,h.zone,f.zone,h.car)*remoteF(M,f.sec);if(c>maxC(M))continue;eff*=1-Math.max(0,c-25)/400;}
       if(h.ccNeed>0&&eff-(P.childcare?Math.min(h.ccNeed,0.07*offer):h.ccNeed)<0.45*h.res)continue;// a job has to pay for the childcare it needs
       if(eff<h.res)continue;
       if(offer>f.p*M.A*h.skill*0.85)continue; // not productive enough at this wage
@@ -575,7 +581,7 @@ if(M.zones&&!M.traits)assignTraits(M);if(typeof econCycle==='function')econCycle
   const hTot=M.firms.reduce((a,f)=>a+(isHealth(f)?f.workers.length:0),0)||1;
   let travelPaid=0;// what hospitals paid nurse agencies, which are mostly outside the region: money leaving the economy
   for(const f of M.firms){f.L=f.workers.reduce((a,h)=>a+h.skill*(h.pt||1)*(h.ptx||1)*(M.zones&&commute(M,h)>maxC(M)?0.8:1),0);const out=M.A*f.L*(1-sick)*(isHealth(f)?(M.healthCap||1):1);f.inv=f.inv*0.85+out;f.out=out;
-    let wb=0;for(const h of f.workers){h.wage=payRate(M,f,h)*(h.pt||1)*(h.ptx||1)*(h.rn&&isHealth(f)?1+0.6*(M.nurseGap||0):1);wb+=h.wage;}if(isHealth(f)&&M.travelSpend){const x=M.travelSpend*f.workers.length/hTot;wb+=x;travelPaid+=x;}f.wb=wb;f.energyCost=energyPrice*out;f.cash-=wb+f.energyCost;f.rev=0;f.sold=0;f.unmet=0;}
+    let wb=0;for(const h of f.workers){h.wage=payRate(M,f,h)*(h.pt||1)*(h.ptx||1)*rnPrem(M,f,h);wb+=h.wage;}if(isHealth(f)&&M.travelSpend){const x=M.travelSpend*f.workers.length/hTot;wb+=x;travelPaid+=x;}f.wb=wb;f.energyCost=energyPrice*out;f.cash-=wb+f.energyCost;f.rev=0;f.sold=0;f.unmet=0;}
   // energy is produced at home: half its revenue pays energy workers, half goes to owners
   {const en=M.firms.reduce((a,f)=>a+f.energyCost,0),own=M.hh.filter(h=>h.owner);for(const h of M.hh)h.div=(h.div||0)+en*0.5/M.nh;for(const h of own)h.div+=en*0.5/own.length;}
   // ---- household income ----
@@ -616,7 +622,7 @@ if(M.zones&&!M.traits)assignTraits(M);if(typeof econCycle==='function')econCycle
     M.transitRiders=n;M.transitSpend=n*fare;// fares, or the state when fares are free, pay transit workers
     if(P.freeFares){M.fareCost=n*fare;}else{for(const h of M.hh)if(h.rides){h.savings-=fare;h.inc-=fare;h.bFa+=fare;}taxes+=n*fare;M.fareCost=0;}}
   colleges(M,P,t,aws);
-  if(M.zones){workspace(M,P,t,aws);towns(M,P,t,aws);if(M.hall&&typeof hallMonth==='function')hallMonth(M,P,t);if(M.school&&typeof schoolMonth==='function')schoolMonth(M,P,t);if(M.gov2&&typeof govMonth==='function')govMonth(M,P,t);if(M.rep&&typeof repMonth==='function')repMonth(M,P,t);if(typeof roleTrack==='function')roleTrack(M,t);climate(M,P,t);if(M.repairLeft>0){M.repairLeft--;if(!M.repairLeft)M.repairSpend=0;}}
+  if(M.zones){workspace(M,P,t,aws);towns(M,P,t,aws);if(M.hall&&typeof hallMonth==='function')hallMonth(M,P,t);if(M.school&&typeof schoolMonth==='function')schoolMonth(M,P,t);if(M.gov2&&typeof govMonth==='function')govMonth(M,P,t);if(M.rep&&typeof repMonth==='function')repMonth(M,P,t);if(typeof roleTrack==='function')roleTrack(M,t);climate(M,P,t);}
   // ---- housing: renters pay rent, the overburdened move, better-off renters move up ----
   if(M.zones)housing(M,P,t);
   // ---- consumption ----
@@ -667,14 +673,23 @@ if(M.zones&&!M.traits)assignTraits(M);if(typeof econCycle==='function')econCycle
   // ---- town services, job training, homebuilding, flood repairs and the seawall ----
   // these bills are already paid (by families, towns or the state), so the part providers can't fill from stock this month still reaches them,
   // as cash for work they owe (like a booked contract): it isn't counted as sales, so prices and output aren't changed by it
+  let repPaid=0,repOwn=0;const outside=SECTORS.map(()=>0);
   {const spendOn=(w,amt)=>{const tot=sumv(w);if(tot<=0||amt<=0)return amt;let left=0;for(let k=0;k<w.length;k++)if(w[k]>0){const want=amt*w[k]/tot,l=spread(k,want),pool=bySec[k];
-      if(l>0&&pool&&pool.length){let lw=0;for(const f of pool)lw+=f.Lw;for(const f of pool)f.cash+=l*f.Lw/lw;}else left+=l;}return left;};
-    if(M.townSpend)spendOn(TOWNW,M.townSpend);
-    if(M.careSpend>(M.careInformal||0))spendOn(SECTORS.map(x=>x.id==='edu'?1:0),M.careSpend-(M.careInformal||0));// childcare centers (informal sitters were paid directly)
-    if(M.trainSpend||M.ccSpend||M.nurseSpend)spendOn(SECTORS.map(x=>x.id==='edu'?1:0),(M.trainSpend||0)+(M.ccSpend||0)+(M.nurseSpend||0));
-    const hwv=SECTORS.map(x=>x.id==='health'?1:0);M.medicare=M.hh.reduce((a,h)=>a+(h.ret?0.07*aws:0),0);spendOn(hwv,M.medicare+medBills);
-    const bw=SECTORS.map(x=>x.id==='build'?1:0),cons=(M.devSpend||0)+(M.wsDev||0)+(M.repairSpend||0)+(M.wallSpend||0);
-    if(cons>0){spendOn(bw,cons);const priv=(M.devSpend||0)+(M.wsDev||0)+(M.repairSpend||0);if(priv>0){const ow=M.hh.filter(h=>h.owner&&h.savings>0),tot=ow.reduce((a,h)=>a+h.savings,0)||1;for(const h of ow)h.savings-=priv*h.savings/tot;}}}
+      if(l>0&&pool&&pool.length){let lw=0;for(const f of pool)lw+=f.Lw;for(const f of pool)f.cash+=l*f.Lw/lw;}else{left+=l;outside[k]+=l;}}return left;};
+    // a bill for an industry with no firms here (say, no hospital left) is still paid, to providers outside the region
+    // (patients go to a Boston hospital): what spendOn() can't place is counted as imports, money crossing the border
+    const away=(left)=>{imports+=left;};
+    if(M.townSpend)away(spendOn(TOWNW,M.townSpend));
+    if(M.careSpend>(M.careInformal||0))away(spendOn(SECTORS.map(x=>x.id==='edu'?1:0),M.careSpend-(M.careInformal||0)));// childcare centers (informal sitters were paid directly)
+    if(M.trainSpend||M.ccSpend||M.nurseSpend)away(spendOn(SECTORS.map(x=>x.id==='edu'?1:0),(M.trainSpend||0)+(M.ccSpend||0)+(M.nurseSpend||0)));
+    const hwv=SECTORS.map(x=>x.id==='health'?1:0);M.medicare=M.hh.reduce((a,h)=>a+(h.ret?0.07*aws:0),0);away(spendOn(hwv,M.medicare+medBills));
+    // flood repairs: this month's bill (one sixth of the full cost) goes to construction; flooded homeowners still here pay their
+    // share of it, and business owners pay only what's left, so each repair dollar is charged once
+    if(M.repairLeft>0&&M.repairSpend>0){repPaid=M.repairSpend;const owe=M.repairOwn||{};
+      for(const h of M.hh){const x=owe[h.uid];if(x>0&&!h.gone){h.savings-=x;repOwn+=x;}}
+      M.repairLeft--;if(!M.repairLeft){M.repairSpend=0;M.repairOwn=null;}}
+    const bw=SECTORS.map(x=>x.id==='build'?1:0),cons=(M.devSpend||0)+(M.wsDev||0)+repPaid+(M.wallSpend||0);
+    if(cons>0){away(spendOn(bw,cons));const priv=(M.devSpend||0)+(M.wsDev||0)+repPaid-repOwn;if(priv>0){const ow=M.hh.filter(h=>h.owner&&h.savings>0),tot=ow.reduce((a,h)=>a+h.savings,0)||1;for(const h of ow)h.savings-=priv*h.savings/tot;}}}
   const gSpent=G-gLeft+(M.trainSpend||0)+(M.ccSpend||0)+(M.nurseSpend||0)+(M.wallSpend||0)+(M.medicare||0);
   // ---- firm accounts, credit, bankruptcy ----
   const loans0=M.firms.reduce((a,f)=>a+f.debt,0);const capRatio=loans0?M.bank.capital/loans0:1;
@@ -700,11 +715,17 @@ if(M.zones&&!M.traits)assignTraits(M);if(typeof econCycle==='function')econCycle
   M.bankrMonth=bankruptNow.length;
   if(bankruptNow.length>=3)logEv(M,bankruptNow.length+' firms went bankrupt this month','bad');
   // ---- entry ----
-  const secDem=SECTORS.map(()=>0),secOut=SECTORS.map(()=>0);for(const f of M.firms){secDem[f.sec||0]+=f.lastSales;secOut[f.sec||0]+=f.out;}
+  // demand counts what local firms sold or turned away, plus what had to be bought outside the region because no firm here makes it
+  // (outside[], from spendOn above): without that, an industry with no firms looked like one with no customers
+  const secDem=SECTORS.map((_,k)=>outside[k]/Math.max(0.01,M.cpi)),secOut=SECTORS.map(()=>0);for(const f of M.firms){secDem[f.sec||0]+=f.lastSales;secOut[f.sec||0]+=f.out;}
+  const found=(f)=>{const avgS=M.firms.reduce((a,x)=>a+x.lastSales,0)/Math.max(1,M.firms.length);
+    f.expD=avgS*0.5;f.lastSales=f.expD;f.cash=aws*20;f.debt=f.cash;if(M.zones){const w=M.zones.map(z=>z.jobs*z.sj[f.sec]+0.0001);f.zone=pickW(w);}M.firms.push(f);story(f,t,'Founded with a bank loan ('+SECTORS[f.sec].name.toLowerCase()+')'+(M.zones?' in '+M.zones[f.zone].name:''));};
+  // an industry the region has (say, health care) that lost its last firm while people still paid for it outside the region gets a new firm
+  // right away, even when the region is at its firm limit M.nf: the limit only slows ordinary entry, and closings bring the count back down
+  for(let k=0;k<NS;k++)if(outside[k]>0&&M.mix[k]>0&&capRatio>0.05&&!M.firms.some(f=>(f.sec||0)===k)){const f=newFirm(M,M.cpi,aws);f.sec=k;found(f);}
   for(let k=0;k<Math.ceil(3*M.nf/NF0);k++)if(M.firms.length<M.nf&&capRatio>0.05&&rnd()<0.25+0.02*(M.nf-M.firms.length)*NF0/M.nf){const f=newFirm(M,M.cpi,aws);
     // new firms open where demand is outrunning what existing firms make
-    f.sec=pickW(SECTORS.map((_,j)=>Math.max(0.002,M.mix[j])*Math.pow(clampv(secDem[j]/Math.max(0.01,secOut[j]),0.5,2),3)));const avgS=M.firms.reduce((a,x)=>a+x.lastSales,0)/Math.max(1,M.firms.length);
-    f.expD=avgS*0.5;f.lastSales=f.expD;f.cash=aws*20;f.debt=f.cash;if(M.zones){const w=M.zones.map(z=>z.jobs*z.sj[f.sec]+0.0001);f.zone=pickW(w);}M.firms.push(f);story(f,t,'Founded with a bank loan ('+SECTORS[f.sec].name.toLowerCase()+')'+(M.zones?' in '+M.zones[f.zone].name:''));}
+    f.sec=pickW(SECTORS.map((_,j)=>Math.max(0.002,M.mix[j])*Math.pow(clampv(secDem[j]/Math.max(0.01,secOut[j]),0.5,2),3)));found(f);}
   // ---- bank ----
   M.bank.capital+=bankIncome-depInt-losses;
   const loans1=M.firms.reduce((a,f)=>a+f.debt,0);
@@ -715,7 +736,8 @@ if(M.zones&&!M.traits)assignTraits(M);if(typeof econCycle==='function')econCycle
   if(govInt>0){let tot=0;for(const h of M.hh)tot+=Math.max(0,h.savings);for(const h of M.hh)if(h.savings>0)h.div=(h.div||0)+govInt*h.savings/tot;}
   const surplus=taxes+corp-(gSpent+transfers+govInt);M.gov.debt-=surplus;
   // the month's money, for the flows picture (per simulated household; rent is added when it's paid)
-  {let w=0;for(const h of M.hh)if(h.emp!==null)w+=h.wage;M.flow={t,wages:w,spend:spentAll,imports,exports:M.exports,migIn:M.migIn||0,migOut:M.migOut||0,travel:travelPaid,taxes,corp,transfers:transfers+(M.zones?(M.vchCost||0)+(M.raftMonth||0):0),gov:gSpent,govInt,bank:bankIncome,mort:M.mortPaid||0,rent:M.rentPool||0};}
+  {let w=0;for(const h of M.hh)if(h.emp!==null)w+=h.wage;M.flow={t,wages:w,spend:spentAll,imports,exports:M.exports,migIn:M.migIn||0,migOut:M.migOut||0,travel:travelPaid,taxes,corp,transfers:transfers+(M.zones?(M.vchCost||0)+(M.raftMonth||0):0),gov:gSpent,govInt,bank:bankIncome,mort:M.mortPaid||0,rent:M.rentPool||0,repair:repPaid,repairOwn:repOwn,outside};}
+  M.imports=imports;// households' imports plus bills placed outside the region
   {const ng=M.hist.ngdp.length?M.hist.ngdp.slice(-12).reduce((a,b)=>a+b,0)*12/Math.min(12,M.hist.ngdp.length):1;M.carry=(surplus>0&&M.gov.debt/ng<0.6)?surplus*0.8:0;}
   // ---- statistics ----
   let rev=0,q=0;for(const f of M.firms){rev+=f.rev;q+=f.sold;}
@@ -979,7 +1001,7 @@ const HH_OPT=['hiredT','bCc','bSit','bFa','bRt','bHo','bSp','bTx','rides','townM
 const HH_KEYS=['fb','lep','inel','dis','lowSS','ptx','tail','tailE','tailP','sp','vch','rfT','cash','lastCash','dbl','guests','case','rn','rentL','newb','arr','raft','pt','ccNeed','mbal','mrate','mpay','cc','uid','age','size0','skill','savings','wage','unemp','lastWage','perm','div','inc','res','zone','size','burden','bm','gross'];
 const F_KEYS3=['sec'];
 const F_KEYS=['zone','id','p','w','inv','cash','debt','L','expD','lastSales','vac','unfilled','age','rev','revAvg','out','sold','unmet','wb','energyCost','distress'];
-const M_KEYS=['salt','appealsAll','killedAll','zoneNoCar','wallSpend','rentPool','vchCost','lastBuilt','flow','migIn','migOut','_rt','cyc','traits','filedM','wH','lawP','pmarks','wageTheft','wary','dAdj','t0c','mwScale','region','hall','school','gov2','rep','stateAid','evictHelpAll','roadPen','healthInit','nstud','nurseGap','nursesWorking','nursesNeeded','rnAll','travelNurses','travelSpend','healthCap','govHealth','newRN','nclexPass','nclexFail','nurseSpend','crowd','loads','driveShare','driveShare0','cordonPaid','realHH','mspread','live','cutBack','careSpend','careGov','careInformal','evictedNow','evictions','raftSpend','mortInit','bought','boughtNow','soldNow','mortAvg','mortPaid','enrollMult','ccEnrolled','ccSpend','wsDev','converted','campuses','bid','payroll','nh0','uid','departures','arrivals','formed','births','deaths','bz','dz','medicare','remoteOn','lock','cpi0','sea','wallStart','wallDone','repairSpend','repairLeft','devSpend','builtAll','townSpend','trainSpend','trainees','nh','nf','expBase','exports','imports','built3a','net','transitRiders','transitSpend','fareCost','carry','seed','sigma','place','money','t','t0','A','fid','r','cpi','energy','piE','lastRateLogged','mw','ngdpTrend','lastNGDP','potential','inRec','hotInfl','hiU','bankrMonth'];
+const M_KEYS=['salt','appealsAll','killedAll','zoneNoCar','wallSpend','rentPool','vchCost','lastBuilt','flow','migIn','migOut','_rt','cyc','traits','filedM','wH','lawP','pmarks','wageTheft','wary','dAdj','t0c','mwScale','region','hall','school','gov2','rep','stateAid','evictHelpAll','roadPen','healthInit','nstud','nurseGap','nursesWorking','nursesNeeded','rnAll','travelNurses','travelSpend','healthCap','govHealth','newRN','nclexPass','nclexFail','nurseSpend','crowd','loads','driveShare','driveShare0','cordonPaid','realHH','mspread','live','cutBack','careSpend','careGov','careInformal','evictedNow','evictions','raftSpend','mortInit','bought','boughtNow','soldNow','mortAvg','mortPaid','enrollMult','ccEnrolled','ccSpend','wsDev','converted','campuses','bid','payroll','nh0','uid','departures','arrivals','formed','births','deaths','bz','dz','medicare','remoteOn','lock','cpi0','sea','wallStart','wallDone','repairSpend','repairLeft','repairOwn','devSpend','builtAll','townSpend','trainSpend','trainees','nh','nf','expBase','exports','imports','built3a','net','transitRiders','transitSpend','fareCost','carry','seed','sigma','place','money','t','t0','A','fid','r','cpi','energy','piE','lastRateLogged','mw','ngdpTrend','lastNGDP','potential','inRec','hotInfl','hiU','bankrMonth'];
 function serialize(M,compact){const R=compact?(v=>v==null||!isFinite(v)?0:+(+v).toPrecision(6)):(v=>v==null?0:v);
   const o={v:4};const dc=v=>v!==null&&typeof v==='object'?JSON.parse(JSON.stringify(v)):v;for(const k of M_KEYS)o[k]=M[k]===undefined?null:dc(M[k]);
   if(M.wallStart===undefined)delete o.wallStart;// an unset seawall start stays unset (null would read as "already started")

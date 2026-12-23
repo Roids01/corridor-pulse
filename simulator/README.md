@@ -51,6 +51,14 @@ Two leaks were fixed to make the books balance:
 
 Not fixed yet: a worker paid in cash is hired at 85% of the usual wage, but the monthly payroll step recalculates wages, so the cut only lasts the first month.
 
+### Fixes, December 2026
+
+- **Flood repairs are charged once.** Construction firms get the full repair bill over 6 months. Each month, flooded homeowners pay their half of that month's bill and business owners pay only the rest. Before, homeowners paid their half up front and business owners were also billed the full cost, so the homeowners' money reached no one.
+- **Spending on an industry with no firms counts as imports.** If the region has no firm left in an industry (say, no hospital), the money people spend on it now goes to providers outside the region, like a Boston hospital. It used to vanish.
+- **Industries with unmet demand get a new firm.** When people are still paying for something the region no longer makes, a new firm opens within a few months, even if the region is at its limit on firms. The region no longer loses all its hospitals for good.
+- **Fixed-window scenes get priority before their window closes.** On Beacon Hill, a scene that can only happen in certain months of the term (like the towing-company lobbyist in months 5-14) goes ahead of optional scenes, roll calls and the reporter in its last 4 months. Key story beats still come first. Before, a busy term could crowd it out.
+- **The same seed now gives a slightly different economy than before.** Saved games still load.
+
 ## City Hall (`src/govern.js`, `src/hall-ui.js`)
 
 Run one city or town. *Run Chelsea as city manager* starts the corridor economy with Chelsea as your city; on the Greater Boston or Massachusetts map, click any town and choose *Run this town*. Your job comes from the town's charter (`src/data/ma-gov.js`, all 351 places): a city manager answers to the council, a mayor to voters, a town administrator or manager to the select board.
