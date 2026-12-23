@@ -188,7 +188,7 @@ The sea-lanes part of `shipping.html` watches the eleven sea passages that carry
 | Layer | Source | Refresh |
 |---|---|---|
 | Traffic at each chokepoint (ships a day vs. the 2023 average) | IMF PortWatch | hourly (PortWatch runs a few days behind) |
-| Live ship positions near each chokepoint and in Boston Harbor | aisstream.io (needs a free key) | every 15 min |
+| Live ship positions near each chokepoint and in Boston Harbor | Open Waters AIS (needs a free token) | every 30 min |
 | Brent, NY Harbor heating oil, Gulf Coast jet fuel, Henry Hub gas | U.S. EIA via FRED | hourly (data about a week behind) |
 | Attacks, piracy and suspicious approaches | NGA anti-shipping activity messages | hourly |
 | Shipping headlines, tagged by chokepoint | GDELT Project | hourly |
@@ -205,9 +205,11 @@ The *From Hormuz to Chelsea Creek* panel follows a price move from a chokepoint 
 
 **In the game.** `simulator/src/live.js` reads `/api/pulse` and `/api/shipping` on this site and, on athousandhouseholds.com, from `https://roidswarroom.netlify.app` (both APIs send CORS headers for athousandhouseholds.com and .org only). With it, *Start from today's numbers* also starts with an energy shock when Brent is up 10% or more over 90 days, the live box shows oil prices and disrupted chokepoints, and a city manager may face **Heating bills come due** in winter while energy costs are high (worded with the real NY Harbor price when it's available).
 
-**Collectors.** `netlify/functions/shipping-collect.mjs` (hourly at :47) saves blob `shipping`; `netlify/functions/ais-collect.mjs` (every 15 minutes) listens to aisstream.io for 18 seconds and saves `ais`, `ais-types` and `ais-history`. `netlify/functions/shipping.mjs` serves them at `/api/shipping`.
+**Collectors.** `netlify/functions/shipping-collect.mjs` (hourly at :47) saves blob `shipping`; `netlify/functions/ais-collect.mjs` (every 30 minutes) listens to Open Waters AIS for 18 seconds and saves `ais`, `ais-types` and `ais-history`. `netlify/functions/shipping.mjs` serves them at `/api/shipping`.
 
-**Live ships setup.** Sign up at aisstream.io, create an API key, and add it in Netlify → Site configuration → Environment variables as `AISSTREAM_API_KEY`. Without it the rest of the page works and the live-ships layer stays empty. aisstream.io uses shore-based receivers, so ships far out at sea, and some Gulf waters, are thin or missing.
+**Live ships setup.** Get a free token at [openwaters.io/ais/token](https://openwaters.io/ais/token/) (it needs a free account and never expires) and add it in Netlify → Site configuration → Environment variables as `OPENWATERS_TOKEN`. Without it the rest of the page works and the live-ships layer stays empty. To see how many ships Open Waters hears near each chokepoint, and from which sources, run `node tools/ais-check.mjs` on any computer (no token needed; with `OPENWATERS_TOKEN` set it also tries the live stream). Shore-based receivers supply the positions, so ships far out at sea, and some Gulf waters, are thin or missing.
+
+**Where ship positions may go.** Open Waters passes on data from several sources, each with its own terms. Their credits are under the sea-lanes map and must stay there. AISHub doesn't allow passing raw positions on, so ship positions stay out of `/api/export`, the monthly snapshots and the `data` branch.
 
 ## Hourly collector
 
@@ -318,13 +320,13 @@ Make a free account at develop.purpleair.com, create a read key, and add it in N
 The `pi/` folder turns a Raspberry Pi into two things (full steps in `pi/README.md`):
 
 - **A wall screen.** `pi/kiosk.sh` opens the site in Chromium kiosk mode with `?wall`.
-- **A continuous ship stream.** `pi/ais-stream.mjs` keeps one aisstream.io connection open all day and posts the current ships to `/api/ingest` every minute, instead of the 15-minute samples Netlify can take. Set the same long random `INGEST_TOKEN` in Netlify and in `pi/.env`. While the Pi is posting, the Netlify ship sampler stands aside; if the Pi goes quiet for 5 minutes, Netlify takes over again. `pi/corridor-ais.service` runs it at boot with systemd.
+- **A continuous ship stream.** `pi/ais-stream.mjs` keeps one Open Waters AIS connection open all day and posts the current ships to `/api/ingest` every minute, instead of the 15-minute samples Netlify can take. Set the same long random `INGEST_TOKEN` in Netlify and in `pi/.env`. While the Pi is posting, the Netlify ship sampler stands aside; if the Pi goes quiet for 5 minutes, Netlify takes over again. `pi/corridor-ais.service` runs it at boot with systemd.
 
 ## Settings in Netlify at a glance
 
 | Variable | What it turns on |
 |---|---|
-| `AISSTREAM_API_KEY` | Live ships and the Boston Harbor list |
+| `OPENWATERS_TOKEN` | Live ships and the Boston Harbor list |
 | `NTFY_TOPIC` | Phone alerts |
 | `ANTHROPIC_API_KEY` | Morning brief and Claude-written weekly digest |
 | `OPENSTATES_API_KEY` | Your state legislators and bills |

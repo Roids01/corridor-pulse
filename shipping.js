@@ -504,7 +504,7 @@
   const ZONE_NAME = { mystic: "Mystic River", creek: "Chelsea Creek", conley: "Conley Terminal", inner: "Inner Harbor", outer: "Outer Harbor" };
   function renderHarbor() {
     const A = DATA && DATA.ais, el = $("#harbor");
-    if (!A && !(HB && HB.t)) { el.innerHTML = '<p class="muted">Live ships appear here once the aisstream.io sampler has run.</p>'; return; }
+    if (!A && !(HB && HB.t)) { el.innerHTML = '<p class="muted">Live ships appear here once the Open Waters AIS sampler has run.</p>'; return; }
     const b = (A && A.boxes && A.boxes.boston) || { seen: HB ? HB.n : 0, tanker: HB ? HB.tankers : 0, cargo: HB ? HB.cargo : 0, moving: 0 };
     const a7 = aisSeries("boston");
     const ships = HB && HB.ships ? HB.ships : (A ? A.ships.filter((s) => s.box === "boston") : []);

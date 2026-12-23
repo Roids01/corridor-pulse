@@ -1,6 +1,6 @@
 # systemd service for the ship streamer. Install: see pi/README.md.
 [Unit]
-Description=Corridor Pulse live ship stream (aisstream.io)
+Description=Corridor Pulse live ship stream (Open Waters AIS)
 After=network-online.target
 Wants=network-online.target
 

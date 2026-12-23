@@ -271,13 +271,20 @@ export async function collectShipping(fetchFn, prev = null, now = Date.now()) {
   };
 }
 
-// ---------- AIS sampling (aisstream.io) ----------
-export const AIS_URL = "wss://stream.aisstream.io/v0/stream";
+// ---------- AIS sampling (Open Waters AIS, openwaters.io) ----------
+// The /v0/stream endpoint speaks the protocol of aisstream.io, which this used until it shut down on December 31, 2026.
+// A free personal token allows 2 streams at once and 400 square degrees; the boxes below add up to about 62.
+export const AIS_URL = "wss://ais.openwaters.io/v0/stream";
+// Open Waters refuses connections that don't say which app is calling and how to reach its owner.
+export const AIS_USER_AGENT = "corridor-pulse/1.0 (+https://roidswarroom.netlify.app)";
+export const AIS_WS_OPTIONS = { headers: { "User-Agent": AIS_USER_AGENT } };
+// The one message that starts the stream; it has to be sent within 3 seconds of connecting.
+export const aisSubscribe = (token) => JSON.stringify({ APIKey: token, BoundingBoxes: BOXES.map((b) => b.box), FilterMessageTypes: ["PositionReport", "ShipStaticData"] });
 export const shipKind = (type) => { const t = +type; if (t >= 80 && t <= 89) return "tanker"; if (t >= 70 && t <= 79) return "cargo"; if (t >= 60 && t <= 69) return "passenger"; return t ? "other" : "unknown"; };
 export const BOXES = [...CHOKEPOINTS.map((c) => ({ id: c.id, box: c.box })), LOCAL_BOX];
 export const inBox = (b, lat, lon) => lat >= b[0][0] && lat <= b[1][0] && lon >= b[0][1] && lon <= b[1][1];
 
-// Fold one aisstream message into the ships map and the type cache.
+// Fold one stream message into the ships map and the type cache.
 // `info` (optional) keeps each ship's destination, length and ETA for the Boston Harbor list.
 export function foldAis(msg, ships, types, now = Date.now(), info = null) {
   const md = msg.MetaData || {}; const mmsi = String(md.MMSI || "");
@@ -301,14 +308,15 @@ export function summarizeAis(ships, types, info = null) {
   for (const s of list) { const b = boxes[s.box]; if (!b) continue; b.seen++; if (s.k === "tanker") b.tanker++; if (s.k === "cargo") b.cargo++; if (s.sog > 1) b.moving++; }
   return { ships: list, boxes };
 }
-// Opens the stream, listens for `ms`, closes. WS is a WebSocket constructor (global in Node 22, or the ws package).
-export function sampleAis(WS, apiKey, ms = 18000, types = {}, info = {}) {
+// Opens the stream, listens for `ms`, closes. WS is the ws package's WebSocket (the one built into Node can't send a User-Agent).
+// A run that hears no ships always comes back with an error saying why, so it never passes for a quiet sea.
+export function sampleAis(WS, token, ms = 18000, types = {}, info = {}) {
   return new Promise((resolve) => {
     const ships = new Map(); let err = null; let done = false;
-    const ws = new WS(AIS_URL);
-    const finish = () => { if (done) return; done = true; try { ws.close(); } catch (e) {} resolve({ ...summarizeAis(ships, types, info), types, info, error: err }); };
+    const ws = new WS(AIS_URL, AIS_WS_OPTIONS);
+    const finish = () => { if (done) return; done = true; if (!ships.size && !err) err = `no ships heard in ${Math.round(ms / 1000)} seconds`; try { ws.close(); } catch (e) {} resolve({ ...summarizeAis(ships, types, info), types, info, error: err }); };
     const timer = setTimeout(finish, ms);
-    ws.onopen = () => ws.send(JSON.stringify({ APIKey: apiKey, BoundingBoxes: BOXES.map((b) => b.box), FilterMessageTypes: ["PositionReport", "ShipStaticData"] }));
+    ws.onopen = () => ws.send(aisSubscribe(token));
     ws.onmessage = async (ev) => {
       try {
         const raw = typeof ev.data === "string" ? ev.data : ev.data instanceof ArrayBuffer ? new TextDecoder().decode(ev.data) : typeof ev.data.text === "function" ? await ev.data.text() : String(ev.data);
@@ -316,8 +324,8 @@ export function sampleAis(WS, apiKey, ms = 18000, types = {}, info = {}) {
         foldAis(m, ships, types, Date.now(), info);
       } catch (e) {}
     };
-    ws.onerror = (e) => { err = err || "connection error"; };
-    ws.onclose = () => { clearTimeout(timer); finish(); };
+    ws.onerror = (e) => { err = err || (e && e.message) || "connection error"; };
+    ws.onclose = (e) => { clearTimeout(timer); if (!done && !err && e && e.code) err = `closed by the server (${e.code}${e.reason ? ": " + e.reason : ""})`; finish(); };
   });
 }
 // Keep the destination cache small: only what was heard in the last two days.
