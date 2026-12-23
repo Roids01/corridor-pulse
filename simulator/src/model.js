@@ -53,6 +53,8 @@ const firmLabel=f=>{if(!f)return'a local employer';if(f.name)return f.name;const
 // ---- nurses: about 30% of hospital and clinic staff are registered nurses (more under safe-staffing ratios) ----
 const RN_SHARE=0.30,RN_RATIOS=1.15,NCLEX_PASS=0.9,NURSE_YEARS=2;
 const isHealth=f=>!!f&&SECTORS[f.sec||0].id==='health';
+// a registered nurse at a hospital is paid extra while nurses are short (up to 36% more at the worst gap)
+const rnPrem=(M,f,h)=>h.rn&&isHealth(f)?1+0.6*(M.nurseGap||0):1;
 // give the health employers in each place the names of its hospitals, largest first; tag registered nurses among their staff
 // names only, no random numbers: loading an older save that lacks the names reuses this
 function nameHospitals(M){if(M.zones&&typeof HOSPITALS!=='undefined'){const geo=isTowns(M)?'town':'cor';
@@ -565,8 +567,10 @@ if(M.zones&&!M.traits)assignTraits(M);if(typeof econCycle==='function')econCycle
     let pool=hiring;if(M.zones&&h.zone>=0&&M.tt){const key=h.zone*2+(h.car?1:0);pool=reach[key]||(reach[key]=hiring.filter(f=>f.zone<0||ttFor(M,h.zone,f.zone,h.car)*remoteF(M,f.sec)<=maxC(M)));if(!pool.length)continue;}
     if(h.rn){const hp=pool.filter(isHealth);if(hp.length)pool=hp;}// nurses look for nursing jobs first
     for(let k=0;k<SEARCH;k++){const f=pool[Math.floor(rnd()*pool.length)];if(f.unfilled<=0)continue;
-      const offer=Math.max(f.w*h.skill,M.mw);let eff=offer;
-      if(M.zones&&f.zone>=0&&h.zone>=0){const c=ttFor(M,h.zone,f.zone,h.car)*remoteF(M,f.sec);if(c>maxC(M))continue;eff=offer*(1-Math.max(0,c-25)/400);}
+      // a nurse weighs a hospital's offer with the shortage pay it really pays: without it, a nurse laid off from a short-staffed hospital
+      // asked for more than any hospital offered and sat out while hospitals went under for lack of nurses
+      const offer=Math.max(f.w*h.skill,M.mw);let eff=offer*rnPrem(M,f,h);
+      if(M.zones&&f.zone>=0&&h.zone>=0){const c=ttFor(M,h.zone,f.zone,h.car)*remoteF(M,f.sec);if(c>maxC(M))continue;eff*=1-Math.max(0,c-25)/400;}
       if(h.ccNeed>0&&eff-(P.childcare?Math.min(h.ccNeed,0.07*offer):h.ccNeed)<0.45*h.res)continue;// a job has to pay for the childcare it needs
       if(eff<h.res)continue;
       if(offer>f.p*M.A*h.skill*0.85)continue; // not productive enough at this wage
@@ -577,7 +581,7 @@ if(M.zones&&!M.traits)assignTraits(M);if(typeof econCycle==='function')econCycle
   const hTot=M.firms.reduce((a,f)=>a+(isHealth(f)?f.workers.length:0),0)||1;
   let travelPaid=0;// what hospitals paid nurse agencies, which are mostly outside the region: money leaving the economy
   for(const f of M.firms){f.L=f.workers.reduce((a,h)=>a+h.skill*(h.pt||1)*(h.ptx||1)*(M.zones&&commute(M,h)>maxC(M)?0.8:1),0);const out=M.A*f.L*(1-sick)*(isHealth(f)?(M.healthCap||1):1);f.inv=f.inv*0.85+out;f.out=out;
-    let wb=0;for(const h of f.workers){h.wage=payRate(M,f,h)*(h.pt||1)*(h.ptx||1)*(h.rn&&isHealth(f)?1+0.6*(M.nurseGap||0):1);wb+=h.wage;}if(isHealth(f)&&M.travelSpend){const x=M.travelSpend*f.workers.length/hTot;wb+=x;travelPaid+=x;}f.wb=wb;f.energyCost=energyPrice*out;f.cash-=wb+f.energyCost;f.rev=0;f.sold=0;f.unmet=0;}
+    let wb=0;for(const h of f.workers){h.wage=payRate(M,f,h)*(h.pt||1)*(h.ptx||1)*rnPrem(M,f,h);wb+=h.wage;}if(isHealth(f)&&M.travelSpend){const x=M.travelSpend*f.workers.length/hTot;wb+=x;travelPaid+=x;}f.wb=wb;f.energyCost=energyPrice*out;f.cash-=wb+f.energyCost;f.rev=0;f.sold=0;f.unmet=0;}
   // energy is produced at home: half its revenue pays energy workers, half goes to owners
   {const en=M.firms.reduce((a,f)=>a+f.energyCost,0),own=M.hh.filter(h=>h.owner);for(const h of M.hh)h.div=(h.div||0)+en*0.5/M.nh;for(const h of own)h.div+=en*0.5/own.length;}
   // ---- household income ----
@@ -711,11 +715,17 @@ if(M.zones&&!M.traits)assignTraits(M);if(typeof econCycle==='function')econCycle
   M.bankrMonth=bankruptNow.length;
   if(bankruptNow.length>=3)logEv(M,bankruptNow.length+' firms went bankrupt this month','bad');
   // ---- entry ----
-  const secDem=SECTORS.map(()=>0),secOut=SECTORS.map(()=>0);for(const f of M.firms){secDem[f.sec||0]+=f.lastSales;secOut[f.sec||0]+=f.out;}
+  // demand counts what local firms sold or turned away, plus what had to be bought outside the region because no firm here makes it
+  // (outside[], from spendOn above): without that, an industry with no firms looked like one with no customers
+  const secDem=SECTORS.map((_,k)=>outside[k]/Math.max(0.01,M.cpi)),secOut=SECTORS.map(()=>0);for(const f of M.firms){secDem[f.sec||0]+=f.lastSales;secOut[f.sec||0]+=f.out;}
+  const found=(f)=>{const avgS=M.firms.reduce((a,x)=>a+x.lastSales,0)/Math.max(1,M.firms.length);
+    f.expD=avgS*0.5;f.lastSales=f.expD;f.cash=aws*20;f.debt=f.cash;if(M.zones){const w=M.zones.map(z=>z.jobs*z.sj[f.sec]+0.0001);f.zone=pickW(w);}M.firms.push(f);story(f,t,'Founded with a bank loan ('+SECTORS[f.sec].name.toLowerCase()+')'+(M.zones?' in '+M.zones[f.zone].name:''));};
+  // an industry the region has (say, health care) that lost its last firm while people still paid for it outside the region gets a new firm
+  // right away, even when the region is at its firm limit M.nf: the limit only slows ordinary entry, and closings bring the count back down
+  for(let k=0;k<NS;k++)if(outside[k]>0&&M.mix[k]>0&&capRatio>0.05&&!M.firms.some(f=>(f.sec||0)===k)){const f=newFirm(M,M.cpi,aws);f.sec=k;found(f);}
   for(let k=0;k<Math.ceil(3*M.nf/NF0);k++)if(M.firms.length<M.nf&&capRatio>0.05&&rnd()<0.25+0.02*(M.nf-M.firms.length)*NF0/M.nf){const f=newFirm(M,M.cpi,aws);
     // new firms open where demand is outrunning what existing firms make
-    f.sec=pickW(SECTORS.map((_,j)=>Math.max(0.002,M.mix[j])*Math.pow(clampv(secDem[j]/Math.max(0.01,secOut[j]),0.5,2),3)));const avgS=M.firms.reduce((a,x)=>a+x.lastSales,0)/Math.max(1,M.firms.length);
-    f.expD=avgS*0.5;f.lastSales=f.expD;f.cash=aws*20;f.debt=f.cash;if(M.zones){const w=M.zones.map(z=>z.jobs*z.sj[f.sec]+0.0001);f.zone=pickW(w);}M.firms.push(f);story(f,t,'Founded with a bank loan ('+SECTORS[f.sec].name.toLowerCase()+')'+(M.zones?' in '+M.zones[f.zone].name:''));}
+    f.sec=pickW(SECTORS.map((_,j)=>Math.max(0.002,M.mix[j])*Math.pow(clampv(secDem[j]/Math.max(0.01,secOut[j]),0.5,2),3)));found(f);}
   // ---- bank ----
   M.bank.capital+=bankIncome-depInt-losses;
   const loans1=M.firms.reduce((a,f)=>a+f.debt,0);

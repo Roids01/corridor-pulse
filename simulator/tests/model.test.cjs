@@ -1442,3 +1442,19 @@ test("Spending on an empty industry leaves the region", () => {
     assert.ok(F.imports > F.outside[H], `month ${r.t}: households' own imports are still there too`);
   }
 });
+
+test("Health care never stays empty", () => {
+  // high_tax_ubi from tests/stress.cjs: the corridor map, 20 years. Seed 101 used to lose every hospital and clinic by month 144:
+  // nurses laid off from short-staffed hospitals asked for more than hospitals offered, and once the last one closed no new one opened
+  const H = S.SECTORS.findIndex((x) => x.id === "health");
+  for (const seed of [101, 202]) {
+    const P = Object.assign({}, S.DEFAULTS, { incomeTax: 25, ubi: 20 });
+    const M = S.newModel(Object.assign({ seed }, PLACES.corridor()));
+    let empty = 0;
+    for (let t = 0; t < 240; t++) {
+      S.step(M, P);
+      empty = M.firms.some((f) => (f.sec || 0) === H) ? 0 : empty + 1;
+      assert.ok(empty < 6, `seed ${seed}, month ${t}: no health care firm for ${empty} months in a row`);
+    }
+  }
+});
