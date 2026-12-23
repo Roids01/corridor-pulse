@@ -1368,3 +1368,49 @@ test("Money is conserved: cash wages a boss didn't pay stay with the firm, and a
   const back = NEW.cloneModel(a);
   assert.equal(back.wageTheft, a.wageTheft);
 });
+
+// Flood repairs are charged once: construction gets the full cost over 6 months, flooded homeowners pay their half of their
+// own home's cost month by month inside step(), and business owners pay only the rest. Checked for a flood that starts inside
+// step() (a high sea) and for one applied with applyShock between steps, which tests/money.cjs can't see happen.
+test("Flood repairs balance the books", () => {
+  const { totalMoney, stepLedger } = require("./money.cjs");
+  const TOL = 1e-6;// of the month's GDP: the same tolerance as the money test above
+  const P = Object.assign({}, S.DEFAULTS), Pseas = Object.assign({}, P, { seas: true });
+  const base = S.newModel(Object.assign({ seed: 1 }, PLACES.gb()));
+  for (let t = 0; t < 12; t++) S.step(base, P);
+  assert.ok(base.firms.some((f) => S.SECTORS[f.sec || 0].id === "build"), "the region has construction firms to pay");
+  const check = (r, how) => assert.ok(Math.abs(r.leftover) <= TOL * Math.max(1, Math.abs(r.ngdp)),
+    `${how} month ${r.t}: ${r.leftover} of money appeared or vanished (border flow ${r.border.toFixed(2)})`);
+  for (const how of ["inside step()", "applyShock between steps"]) {
+    const M = S.cloneModel(base);let paid = 0, own = 0;
+    if (how === "inside step()") {
+      M.sea = 6;// six feet of sea-level rise: a flood inside this step is all but certain
+      const r = stepLedger(S, M, Pseas);
+      assert.ok(M.lastFlood && M.lastFlood.t === M.t, "a flood started inside step()");
+      check(r, how);paid += M.flow.repair;own += M.flow.repairOwn;
+    } else {
+      M.sea = 3;// three feet of sea-level rise: Winthrop, East Boston and Revere flood hard
+      const owners = M.hh.filter((h) => !h.renter).map((h) => [h, h.savings]), before = totalMoney(M);
+      S.applyShock(M, "flood");
+      assert.ok(M.lastFlood && M.lastFlood.t === M.t, "the flood happened");
+      for (const [h, s] of owners) assert.equal(h.savings, s, "homeowners' savings don't drop at the moment of the flood");
+      assert.equal(totalMoney(M), before, "no money moves when the flood hits");
+    }
+    const F = M.lastFlood;
+    assert.ok(F.homes > 0 && F.repair > 0 && F.own > 0, `${how}: the flood damaged homes, some of them owned`);
+    // the rest of the 8 months (no more rising seas, so no second flood)
+    for (let t = how === "inside step()" ? 1 : 0; t < 8; t++) {
+      const r = stepLedger(S, M, P);check(r, how);paid += M.flow.repair;own += M.flow.repairOwn;
+    }
+    // construction receives the full repair cost; homeowners paid their half, less any who moved away (business owners covered those)
+    assert.ok(Math.abs(paid - F.repair) <= 1e-9 * F.repair, `${how}: construction got ${paid} of the ${F.repair} repair cost`);
+    assert.ok(own > 0.9 * F.own && own <= F.own * (1 + 1e-9), `${how}: homeowners paid ${own} of their ${F.own} share`);
+    assert.ok(!M.repairLeft && !M.repairSpend && !M.repairOwn, `${how}: the repair bill is finished after 6 months`);
+  }
+  // a save in the middle of the repairs keeps the homeowners' bill
+  const M = S.cloneModel(base);M.sea = 3;S.applyShock(M, "flood");S.step(M, P);
+  const C = S.cloneModel(M);
+  assert.ok(Object.keys(M.repairOwn).length > 0, "flooded homeowners still owe something");
+  assert.equal(JSON.stringify(C.repairOwn), JSON.stringify(M.repairOwn), "a saved economy restores what flooded homeowners still owe");
+  assert.equal(C.repairLeft, 5);
+});
