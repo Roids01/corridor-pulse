@@ -2,7 +2,9 @@
   publish = "."
   # Each production deploy costs Netlify credits, so skip the deploy when a push changes nothing the site serves
   # (tests, notebooks, tools, CI, docs, the simulator's sources before they're built). Exit 0 = skip.
-  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- . ':(exclude)tests' ':(exclude)notebooks' ':(exclude)tools' ':(exclude).github' ':(exclude)README.md' ':(exclude)AGENTS.md' ':(exclude)CLAUDE.md' ':(exclude)CITATION.cff' ':(exclude)simulator/src' ':(exclude)simulator/tests' ':(exclude)simulator/build.mjs' ':(exclude)simulator/teach.mjs' ':(exclude)simulator/dist' ':(exclude)game' ':(exclude)pi'"
+  # The built simulator (simulator/index.html) is skipped too: the game's own site deploys it from game/, and deploying it
+  # here as well doubled the cost of every simulator merge. The copy at /simulator/ catches up with this site's next deploy.
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- . ':(exclude)tests' ':(exclude)notebooks' ':(exclude)tools' ':(exclude).github' ':(exclude)README.md' ':(exclude)AGENTS.md' ':(exclude)CLAUDE.md' ':(exclude)CITATION.cff' ':(exclude)simulator/src' ':(exclude)simulator/tests' ':(exclude)simulator/build.mjs' ':(exclude)simulator/teach.mjs' ':(exclude)simulator/dist' ':(exclude)simulator/tools' ':(exclude)simulator/README.md' ':(exclude)simulator/HOSTING.md' ':(exclude)simulator/index.html' ':(exclude)game' ':(exclude)pi'"
 
 [[headers]]
   for = "/*"
