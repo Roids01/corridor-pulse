@@ -18,7 +18,7 @@ Node 20 or newer is needed; `node -v` shows the version. If it's older, install 
 
 1. Make a long random token: `openssl rand -hex 24`
 2. In Netlify (Corridor Pulse project → Environment variables) add `INGEST_TOKEN` with that value, then redeploy.
-3. On the Pi: `cp pi/.env.example pi/.env` and fill in your aisstream.io key and the same token.
+3. On the Pi: `cp pi/.env.example pi/.env` and fill in your Open Waters token (free at [openwaters.io/ais/token](https://openwaters.io/ais/token/)) and the same `INGEST_TOKEN`.
 4. Try it: `node pi/ais-stream.mjs`. Every minute it prints how many ships it posted and `-> 200`.
 5. Keep it running after reboots:
 

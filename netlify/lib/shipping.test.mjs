@@ -1,8 +1,9 @@
 // Run with: npm test
 import test from "node:test";
 import assert from "node:assert/strict";
+import WebSocket, { WebSocketServer } from "ws";
 import { groupSeries, parseBaseline, trafficStatus, parsePriceCSV, parseAsam, parseNhc, parseEonetStorms, mergeStorms, filterShipNews,
-  foldAis, summarizeAis, sampleAis, collectShipping, matchChokepoint, appendAisHistory, shipKind, parseGatun, decodeBytes } from "./shipping.mjs";
+  foldAis, summarizeAis, sampleAis, collectShipping, matchChokepoint, appendAisHistory, shipKind, parseGatun, decodeBytes, BOXES } from "./shipping.mjs";
 
 const day = (i) => new Date(Date.UTC(2026, 9, 1) + i * 864e5);
 
@@ -109,6 +110,46 @@ test("sampleAis subscribes, listens and closes", async () => {
   assert.equal(sent.APIKey, "k");
   assert.equal(sent.BoundingBoxes.length, 12);
   assert.equal(r.boxes.malacca.seen, 1);
+});
+
+// A local stand-in for Open Waters AIS, following its documented behavior: a User-Agent is required, a confirmation frame
+// comes before any data, and a refusal is one {"error"} frame followed by a close.
+async function fakeOpenWaters(onSubscribe) {
+  const seen = {};
+  const srv = new WebSocketServer({ port: 0 }); await new Promise((r) => srv.on("listening", r));
+  srv.on("connection", (c, req) => { seen.ua = req.headers["user-agent"]; c.on("message", (d) => { seen.sub = JSON.parse(d.toString()); onSubscribe(c, seen.sub); }); });
+  const port = srv.address().port;
+  class LocalWS extends WebSocket { constructor(url, opts) { super(`ws://127.0.0.1:${port}`, opts); seen.url = url; } }
+  return { LocalWS, seen, close: () => new Promise((r) => { for (const c of srv.clients) c.terminate(); srv.close(r); }) };
+}
+
+test("the live stream works with Open Waters AIS: address, User-Agent, confirmation frame, ships", async () => {
+  const f = await fakeOpenWaters((c) => {
+    c.send(JSON.stringify({ MessageType: "SubscriptionConfirmation" }));
+    c.send(JSON.stringify({ MessageType: "ShipStaticData", MetaData: { MMSI: 7 }, Message: { ShipStaticData: { Type: 80, Destination: "CHELSEA@@@", Dimension: { A: 100, B: 83 } } } }));
+    c.send(JSON.stringify({ MessageType: "PositionReport", MetaData: { MMSI: 7, latitude: 42.38, longitude: -71.03, ShipName: "TEST TANKER" }, Message: { PositionReport: { Sog: 3 } } }));
+  });
+  const r = await sampleAis(f.LocalWS, "tok", 300); await f.close();
+  assert.equal(f.seen.url, "wss://ais.openwaters.io/v0/stream");
+  assert.match(f.seen.ua, /^corridor-pulse\/\d+\.\d+ \(\+https:\/\/.+\)$/);
+  assert.equal(f.seen.sub.APIKey, "tok");
+  assert.equal(r.error, null);
+  assert.equal(r.ships.length, 1);
+  assert.deepEqual([r.ships[0].k, r.ships[0].d, r.ships[0].len, r.ships[0].box], ["tanker", "CHELSEA", 183, "boston"]);
+});
+
+test("a stream that brings no ships says why", async () => {
+  const run = async (fn) => { const f = await fakeOpenWaters(fn); const r = await sampleAis(f.LocalWS, "tok", 250); await f.close(); assert.equal(r.ships.length, 0); return r.error; };
+  assert.equal(await run((c) => { c.send(JSON.stringify({ error: "Api Key Is Not Valid" })); c.close(); }), "Api Key Is Not Valid");
+  assert.equal(await run((c) => c.close(1008, "client too slow")), "closed by the server (1008: client too slow)");
+  assert.match(await run((c) => c.send(JSON.stringify({ MessageType: "SubscriptionConfirmation" }))), /^no ships heard in/);
+  class Nowhere extends WebSocket { constructor(url, opts) { super("ws://127.0.0.1:1", opts); } }
+  assert.match((await sampleAis(Nowhere, "tok", 1000)).error, /ECONNREFUSED|connection error/);
+});
+
+test("the ship boxes fit the free Open Waters token (400 square degrees)", () => {
+  const area = BOXES.reduce((a, { box: [[s, w], [n, e]] }) => a + (n - s) * (e - w), 0);
+  assert.ok(area > 50 && area < 400, `${area} square degrees`);
 });
 
 test("AIS history keeps a week of rows", () => {
