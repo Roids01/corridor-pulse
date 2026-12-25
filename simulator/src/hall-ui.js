@@ -100,6 +100,7 @@ function renderHall(){const el=$('hall-card');if(!el)return;const M=A.M,H=M.hall
   if(H.pending&&!H.over)h+=H.pending.kind==='event'?eventCard(M,H):H.pending.kind==='term'?termCard(M,H):H.pending.kind==='intro'?introCard(M,H):H.pending.kind==='scene'?sceneCard(M,H):budgetPanel(M,H,yr);
   if(H.budSnap&&!(H.pending&&H.pending.kind==='budget')&&M.t-H.budSnap.t>=2)h+=budgetAfter(M,H);
   if(H.orgs&&typeof streetPanel==='function')h+=streetPanel(M,H,'hall');
+  if(typeof twinCard==='function')h+=twinCard(M,H);
   if(H.issues&&H.issues.length&&typeof ledgerFront==='function')h+=ledgerFront(M,H,'hall');else if(H.paper&&H.paper.length)h+=paperStrip(M,H);
   if(H.lastVote&&H.lastVote.roll&&H.lastVote.roll.length&&M.t-H.lastVote.t<=2&&!H.pending)h+='<details class="hall-roll" open><summary>Budget night: the roll call, '+H.lastVote.roll.filter(r=>r.yes).length+' to '+H.lastVote.roll.filter(r=>!r.yes).length+' <span>who voted how, and why</span></summary>'+rollList(H,H.lastVote.roll)+'</details>';
   if(!(H.paper&&H.paper.length)&&H.lastVote)h+='<div class="hall-vote"><b>Last budget</b> ('+hwhen(H,H.lastVote.t)+'): '+esc(H.lastVote.log.join(' '))+'</div>';

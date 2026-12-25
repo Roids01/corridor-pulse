@@ -10,7 +10,8 @@
     ["Chelsea", "Chelsea", [
       ["/civic.html", "Chelsea Civic", "Chelsea Cívico", /^\/(civic(\.html)?|chelsea\/?)$/],
       ["/street.html", "My street", "Mi calle", /^\/street(\.html)?$/],
-      ["/council.html", "Council votes", "Votos del concejo", /^\/council(\.html)?$/]]],
+      ["/council.html", "Council votes", "Votos del concejo", /^\/council(\.html)?$/],
+      ["/game/twin/#live", "Live bus map", "Autobuses en vivo", /^\/game\/twin\/?/]]],
     ["A Thousand Households", "Mil Hogares", [
       ["/simulator/", "Simulator", "Simulador", /^\/simulator\/(index\.html)?$/],
       ["/simulator/teach.html", "Lessons", "Lecciones", /^\/simulator\/teach(\.html)?$/],

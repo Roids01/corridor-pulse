@@ -1,0 +1,67 @@
+{
+  "sources": [
+    {
+      "id": "osm",
+      "name": "OpenStreetMap",
+      "detail": "Streets and buildings, via the Overpass API",
+      "attribution": "© OpenStreetMap contributors",
+      "license": "ODbL 1.0",
+      "url": "https://www.openstreetmap.org/copyright",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "census-tiger",
+      "name": "U.S. Census Bureau TIGERweb",
+      "detail": "Census tract boundaries (Suffolk County, MA)",
+      "attribution": "U.S. Census Bureau, TIGER/Line",
+      "license": "Public domain (U.S. government work)",
+      "url": "https://tigerweb.geo.census.gov/",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "mbta-gtfs",
+      "name": "MBTA GTFS",
+      "detail": "Bus, Silver Line and commuter rail routes and stops (feed: Winter 2027, 2026-12-24T17:22:21+00:00, version D)",
+      "attribution": "Massachusetts Bay Transportation Authority",
+      "license": "MBTA Developers License Agreement",
+      "url": "https://www.mbta.com/developers/gtfs",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "census-acs",
+      "name": "American Community Survey",
+      "detail": "Residents, homes, incomes, cars and commutes by tract (5-year estimates, 2020-2024)",
+      "attribution": "U.S. Census Bureau",
+      "license": "Public domain (U.S. government work)",
+      "url": "https://www.census.gov/programs-surveys/acs",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "census-lodes",
+      "name": "LEHD job flows (LODES)",
+      "detail": "Where residents work and where workers live (2024)",
+      "attribution": "U.S. Census Bureau, LEHD",
+      "license": "Public domain (U.S. government work)",
+      "url": "https://lehd.ces.census.gov/data/",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "census-blocks",
+      "name": "2020 census blocks, towns and water",
+      "detail": "Homes per block, and the towns, rivers and harbor around Chelsea",
+      "attribution": "U.S. Census Bureau, TIGER/Line",
+      "license": "Public domain (U.S. government work)",
+      "url": "https://www.census.gov/geographies/mapping-files.html",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "mbta-ridership",
+      "name": "MBTA weekday ridership",
+      "detail": "Riders per route, October 2026, via the TransitMatters Data Dashboard",
+      "attribution": "MBTA, TransitMatters",
+      "license": "MBTA Developers License Agreement",
+      "url": "https://dashboard.transitmatters.org",
+      "date": "2026-12-24"
+    }
+  ]
+}

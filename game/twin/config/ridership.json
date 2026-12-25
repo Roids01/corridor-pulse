@@ -1,0 +1,14 @@
+{
+  "note": "Average weekday boardings on the whole route, all stops. The model is checked against these.",
+  "source": "MBTA weekly weekday ridership, read from the TransitMatters Data Dashboard on 2026-12-24",
+  "url": "https://dashboard.transitmatters.org",
+  "period": "October 2026",
+  "routes": {
+    "104": { "weeks": [6440, 6230, 6398, 6389] },
+    "111": { "weeks": [9797, 9740, 9629, 10016] },
+    "112": { "weeks": [843, 778, 718, 807] },
+    "114": { "weeks": [319, 241, 278, 275] },
+    "116": { "weeks": [12297, 11841, 12180, 11973] }
+  },
+  "unchecked": { "743": "The dashboard has no separate count for the SL3.", "CR-Newburyport": "No count by station was available." }
+}
