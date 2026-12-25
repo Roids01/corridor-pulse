@@ -26,14 +26,14 @@ export const CORE = [
   "state.js",               // the Corner Office: govern Massachusetts
   "data/ma-districts.js",   // State House and Senate districts as shares of towns
   "data/ma-finance.js",     // DESE school finance and DLS debt-exclusion votes by town
-  "house.js", "legis.js", "politics.js", "stories2.js", "term2.js", "school.js", "boston.js", "neighbors.js", "cycle.js", "ledger.js", "legis2.js", "tools2.js", "staff.js", "govstaff.js", "voices.js", "arcs.js", "ada.js", "ada2.js", "links.js", "school2.js", "sources.js", "civic2.js", "forecast.js", "ledger2.js",               // the State House: one of 160 representatives or 40 senators
+  "house.js", "legis.js", "politics.js", "stories2.js", "term2.js", "school.js", "boston.js", "neighbors.js", "cycle.js", "ledger.js", "legis2.js", "tools2.js", "staff.js", "govstaff.js", "voices.js", "arcs.js", "ada.js", "ada2.js", "links.js", "school2.js", "sources.js", "civic2.js", "forecast.js", "ledger2.js", "twinplan.js",               // the State House: one of 160 representatives or 40 senators
   "data/corridor.js",       // the 13 Chelsea and Boston neighbourhoods
   "data/corridor-geo.js",   // their boundaries
   "map.js",                 // the map canvas
   "city.js",                // city view: a day of commuters, trains and buses on the map
   "report.js",              // industries card and "what did it do?" reports
   "data/history.js",        // 2019-2024 data and events
-  "family.js", "duel.js", "tryit.js", "share.js", "history-check.js", "tour.js", "challenges.js", "art.js", "extras.js", "street.js", "mapstory.js", "econ.js", "econtabs.js", "theme.js", "ledger-ui.js", "hall-ui.js", "school-ui.js", "gov-ui.js", "house-ui.js", "lobby.js", "rolecharts.js", "feedback.js", "howto.js",
+  "family.js", "duel.js", "tryit.js", "share.js", "history-check.js", "tour.js", "challenges.js", "art.js", "extras.js", "street.js", "mapstory.js", "econ.js", "econtabs.js", "theme.js", "ledger-ui.js", "hall-ui.js", "school-ui.js", "gov-ui.js", "house-ui.js", "twin-ui.js", "lobby.js", "rolecharts.js", "feedback.js", "howto.js",
   "hhmoney.js",             // a household's month in dollars
   "ui.js"                   // the dashboard; starts everything
 ];

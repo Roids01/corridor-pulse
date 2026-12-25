@@ -1,0 +1,34 @@
+{
+  "note": "Every assumption the simulation makes that is not in the public data. Change a value, then run `npm run calibrate`.",
+  "seed": 1,
+  "walk": { "metersPerMinute": 80, "maxAccessMeters": 1100, "maxTransferMeters": 260 },
+  "vehicles": {
+    "bus": { "seats": 37, "crowded": 53, "full": 75 },
+    "articulated": { "seats": 57, "crowded": 80, "full": 110, "routes": ["743"] },
+    "train": { "seats": 700, "crowded": 900, "full": 1300, "routes": ["CR-Newburyport"] }
+  },
+  "fares": {
+    "bus": 1.7, "rapid": 2.4, "rail": 2.4, "rapidRoutes": ["743"], "railRoutes": ["CR-Newburyport"],
+    "paidShare": 0.8, "studentShare": 0.2,
+    "note": "paidShare: the part of the listed fare the average rider feels per trip, after passes, transfers and reduced fares. Set so ridership responds to fares about as published studies find (npm run calibrate prints it)."
+  },
+  "choice": {
+    "perMinute": 0.04, "walkWeight": 1.6, "longWalkExtra": 2.5, "waitWeight": 1.4, "transferMinutes": 6,
+    "valueOfTime": { "shareOfWage": 0.4, "min": 5, "max": 30 },
+    "carCostPerKm": 0.2, "parkingPerThousandJobs": 0.45, "parkingMax": 18,
+    "note": "Weighted minutes. longWalkExtra (added past 20 minutes on foot) was set so the average walk to work matches the census."
+  },
+  "school": { "walkUpToMeters": 1500, "teenTransitBeyondMeters": 1300, "teenTransitShare": 0.45, "attendance": 0.93 },
+  "errands": {
+    "toursPerAdult": 0.55, "distanceDecayKm": 1.7,
+    "shares": { "drive": 0.45, "walk": 0.4, "transit": 0.15 },
+    "note": "These shares are guesses. The transit share is checked against route 111, where Chelsea riders should make up most of the MBTA count but never pass it."
+  },
+  "work": { "attendance": 0.9, "fullDayHours": 8.6, "partDayShare": 0.2 },
+  "scenario": {
+    "tobinDetourMinutes": 18, "tobinCarMinutes": 12,
+    "moveAtBurden": 0.5, "moveChance": 0.35, "assistedRentBelow": 0.55,
+    "laneSaves": 0.15, "lostLaneCosts": 0.1, "stateLaneSaves": 0.1, "newRentOver": 1.2,
+    "note": "laneSaves: how much faster buses run on a street with a new lane. lostLaneCosts: how much slower Broadway gets without its lane. newRentOver: rent in new market-rate homes against the tract's median. All guesses."
+  }
+}

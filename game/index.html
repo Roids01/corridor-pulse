@@ -659,6 +659,9 @@ body.mode-lobby .lede{display:none}
 .street-svg .store{fill:var(--paper,var(--bg));stroke-width:.9}.street-svg .store-t{font:700 5.2px var(--mono,monospace);fill:currentColor;stroke:none;text-anchor:middle;letter-spacing:.04em}.street-svg .newb{stroke-dasharray:3 2}.street-svg .truck path,.street-svg .stBus path{fill:var(--paper,var(--bg))}
 .street figcaption{font-size:var(--fs-s);color:var(--muted);margin-top:2px;line-height:1.5}.street .lg{display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap}.street .lg i{display:inline-block;width:9px;height:11px;border:1px solid var(--pink,var(--ink))}
 .street .sw-lit{background:color-mix(in srgb,var(--mark) 62%,transparent)}.street .sw-idle{background:color-mix(in srgb,var(--mark) 22%,transparent)}.street .sw-late{background:color-mix(in srgb,var(--stamp,var(--red)) 30%,transparent);border-color:var(--stamp,var(--red))!important}.street .sw-empty{border-style:dashed!important}.street .sw-kid{width:6px!important;height:6px!important;border-radius:50%;background:var(--accent);border:none!important}
+.twin-card{margin:12px 0;padding:12px 14px;border:1px solid var(--rule,var(--line));background:var(--paper2,var(--surface))}.card .twin-card h3{margin:0 0 4px}.twin-card p{margin:4px 0}.twin-card ul{margin:4px 0 10px;padding-left:20px}.twin-card .primary{min-height:44px;margin-top:6px}
+body.twin-open{overflow:hidden}.twin-sheet{position:fixed;inset:0;z-index:1200;display:flex;flex-direction:column;background:#08393e}.twin-sheet[hidden]{display:none}.twin-sheet iframe{flex:1;width:100%;border:0;background:#dedfd9}
+.twin-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px max(12px,env(safe-area-inset-right)) 6px max(12px,env(safe-area-inset-left));padding-top:max(6px,env(safe-area-inset-top));color:#fff}.twin-bar button{min-height:44px;padding:0 16px;border:1px solid #fff;border-radius:4px;background:transparent;color:#fff;white-space:nowrap}
 .street-hh{display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:start;margin-top:8px;padding:8px;border:1px solid var(--rule,var(--line));background:var(--paper2,var(--surface));font-size:var(--fs-s)}.street-hh ul{margin:4px 0;padding-left:16px;font-size:var(--fs-s)}.street-hh .link{font-size:18px;line-height:1;border:none;background:none;cursor:pointer;color:var(--muted)}
 .portrait{width:52px;height:52px;color:var(--pink,var(--ink))}.portrait .fill{fill:currentColor}.portrait .thin{stroke-width:.8}
 .mood-grid{display:grid;gap:4px;margin:6px 0}.mt{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;padding:6px 7px;border:1px solid var(--rule,var(--line));border-radius:3px;color:var(--ink);font:inherit;font-size:var(--fs-s);cursor:pointer;min-width:0}
@@ -3062,7 +3065,7 @@ function laterMonth(M,H,t){const z=M.zones[H.z];
   // talks whose scene never got answered (or never came) end on trust after six months, so nothing hangs forever
   if(H.talks)for(const[id,t0]of Object.entries(H.talks))if(t-t0>=6&&!(H.pending&&H.pending.id==='talks-'+id)){const e=EFFS.find(x=>x.id===id),u=(H.orgs||[]).find(x=>x.id==='unions'),rel=u?u.rel:0.5;if(e)bargainSettle(M,H,e,hallRnd(H)<clampv(0.2+0.75*rel,0.1,0.9),1,t);else delete H.talks[id];}
   for(const L of H.later){if(L.done||t<L.t)continue;L.done=true;
-  if(L.id==='units'){const u=Math.max(1,Math.round(L.n/H.scale));z.units+=u;z.added=(z.added||0)+u;if(L.aff)H.builtAff+=L.aff;hallNote(H,t,(L.n>=400?'The new buildings opened: ':'The waterfront building opened: ')+L.n+' apartments'+(L.aff?', '+L.aff+' of them affordable':'')+'.','good');}
+  if(L.id==='units'){const u=Math.max(1,Math.round(L.n/H.scale));z.units+=u;z.added=(z.added||0)+u;if(L.aff)H.builtAff+=L.aff;(H.opened=H.opened||[]).push({t,n:L.n,aff:L.aff||0,u});hallNote(H,t,(L.n>=400?'The new buildings opened: ':'The waterfront building opened: ')+L.n+' apartments'+(L.aff?', '+L.aff+' of them affordable':'')+'.','good');}
   if(L.id==='fuel'){const yes=hallRnd(H)<L.p;if(yes){H.env-=6;fxBuzz(H,-0.04);}hallNote(H,t,'The state '+(yes?'approved':'denied')+' the fuel-storage permit on Chelsea Creek.',yes?'warn':'good');}
   if(L.id==='mitig'){const yes=hallRnd(H)<0.55;if(yes){H.detour=Math.max(0,(H.detour||0)-8);H.grant=(H.grant||0)+S$(H,0.5);}hallNote(H,t,'MassDOT '+(yes?'agreed to pay for police details and signal changes on the detours.':'said no to mitigation money.'),yes?'good':'warn');}
   // a savings tool that needed the unions: the more they trust City Hall, the likelier a deal; if they say no, it can come back in a later budget
@@ -7458,6 +7461,41 @@ if(typeof fcGrade==='function'){const _fcg=fcGrade;fcGrade=function(M,mode){cons
   const head=(good?'Six months on, the '+f.title.toLowerCase()+'’s forecast held up':'The '+f.title.toLowerCase()+'’s forecast missed badly'),sub=f.hit+' of '+f.rows.length+' numbers landed in range';
   if(mode==='city'&&typeof paper==='function')paper(X,M.t,head,sub);else if(mode==='gov'&&typeof gpaper==='function')gpaper(X,M.t,head,sub);else if(mode==='rep'&&typeof rpaper==='function')rpaper(X,M.t,head,sub);else if(mode==='school'&&typeof scPaper==='function')scPaper(X,M.t,head,sub);};}
 
+// ===== City Hall and the Chelsea Twin: which of your decisions change real streets =====
+// The twin (game/twin/, built in the ai_ops repository) is a map of the real Chelsea with a simulated weekday. This turns
+// the state of City Hall into the plan it understands. Nothing comes back into the economy: the twin only shows the result.
+// The same sizes as the decisions that build them (civic.js, story.js, ideology.js, chelsea.js): the waterfront project is
+// 240 or 300 homes, the old scrapyard near the Silver Line 420 or 500, and the rest are near the Silver Line.
+const TWIN_WHERE={240:'waterfront',300:'waterfront',420:'everett-ave',500:'everett-ave'};
+const TWIN_SITE={waterfront:'on the waterfront','everett-ave':'on the old scrapyard near the Silver Line',station:'by Chelsea Station'};
+function twinPlan(M,H){if(!M||!H||H.id!=='chelsea'||(H.era&&H.era!=='present'))return null;
+  const z=M.zones[H.z],f=H.flags||{},notes=[],p={v:1,lanes:null,lostLanes:[],stateLane:false,moreBuses:0,freeRoutes:[],newHomes:[]};
+  if((f.lanes==='full'||f.lanes==='rush')&&f.lanes2!=='removed'){p.lanes={streets:['Washington Avenue','Everett Avenue'],hours:f.lanes==='rush'?'rush':'all'};notes.push('Bus lanes on Washington and Everett avenues, '+(f.lanes==='rush'?'at rush hours':'all day'));}
+  if(!H.lanes){p.lostLanes.push('Broadway');notes.push('No more bus lane on Broadway');}
+  if(z.stateLanes){p.stateLane=true;notes.push('A state bus lane that speeds up the 111 over the Tobin');}
+  // busBoost scales the wait for a bus; 0.9 and 0.95 stand for the new lanes above, so they add no trips
+  const b=z.busBoost||1;if(b!==1&&b!==0.9&&b!==0.95){p.moreBuses=+(1/b-1).toFixed(2);notes.push(b<1?'About '+Math.round(p.moreBuses*100)+'% more bus trips from the MBTA':'The MBTA cut about '+Math.round(-p.moreBuses*100)+'% of bus trips');}
+  if((H.effUsed||[]).includes('busfree')){p.freeRoutes.push('112');notes.push('A fare-free bus route (the twin makes it the 112)');}
+  // homes from your decisions, by site; then whatever else the city's builders finished since you took office
+  const homes={waterfront:[0,0],'everett-ave':[0,0],station:[0,0]};let units=0;
+  for(const o of H.opened||[]){const s=homes[TWIN_WHERE[o.n]||'station'];s[0]+=o.n;s[1]+=o.aff;units+=o.u;}
+  for(const k in homes)if(homes[k][0])notes.push(homes[k][0]+' new apartments '+TWIN_SITE[k]+(homes[k][1]?', '+homes[k][1]+' of them affordable':''));
+  const rest=Math.round(Math.max(0,(z.added||0)-(H.added00||0)-units)*H.scale/10)*10;
+  if(rest>0){homes.station[0]+=rest;notes.push('About '+rest.toLocaleString('en-US')+' homes in other new buildings, drawn by Chelsea Station');}
+  p.newHomes=Object.keys(homes).filter(k=>homes[k][0]>0).map(k=>({site:k,homes:homes[k][0],affordable:homes[k][1]}));
+  p.worn=+clampv((100-H.q.works)/200,0.01,0.5).toFixed(2);// streets due for repaving, from the public works score
+  p.notes=notes;return p;}
+// what the twin sends back, as plain numbers; anything unexpected is dropped
+function twinResult(r){if(!r||typeof r!=='object')return null;const pair=v=>Array.isArray(v)&&v.length===2&&v.every(Number.isFinite)?v:null;
+  const t=pair(r.transitMinutes),n=pair(r.transitTrips);if(!t||!n)return null;const int=v=>Number.isFinite(v)?Math.max(0,Math.round(v)):0;
+  return{min:t,trips:n,crowded:pair(r.crowded),passedUp:pair(r.passedUp),slower:int(r.slower),faster:int(r.faster),people:r.added?int(r.added.people):0};}
+function twinSays(r){const s=[],d=r.min[1]-r.min[0],n=Math.round(r.trips[1]-r.trips[0]),N=v=>Math.abs(v).toLocaleString('en-US');
+  s.push(Math.abs(d)<0.05?'The average bus or train trip still takes '+r.min[1].toFixed(1)+' minutes.':'The average bus or train trip takes '+r.min[1].toFixed(1)+' minutes, '+Math.abs(d).toFixed(1)+(d<0?' less':' more')+' than without your changes.');
+  if(Math.abs(n)>=20)s.push(N(n)+(n>0?' more':' fewer')+' trips a day go by bus or train.');
+  if(r.people)s.push('The new buildings bring '+N(r.people)+' people.');
+  if(r.passedUp&&r.passedUp[1]-r.passedUp[0]>=20)s.push('Full buses pass waiting riders '+N(r.passedUp[1])+' times a day, up from '+N(r.passedUp[0])+'.');
+  return s;}
+
 // households, median income (ACS), renter share, typical rent ($/mo), share of jobs located here, and the industry mix of those jobs
 // industry mix order: health, education, tech/finance/professional, shops & food, construction, manufacturing, maritime, government & other, airport & tourism.
 // noCar: share of households without a car (approximate, from ACS neighborhood figures).
@@ -9676,6 +9714,7 @@ function renderHall(){const el=$('hall-card');if(!el)return;const M=A.M,H=M.hall
   if(H.pending&&!H.over)h+=H.pending.kind==='event'?eventCard(M,H):H.pending.kind==='term'?termCard(M,H):H.pending.kind==='intro'?introCard(M,H):H.pending.kind==='scene'?sceneCard(M,H):budgetPanel(M,H,yr);
   if(H.budSnap&&!(H.pending&&H.pending.kind==='budget')&&M.t-H.budSnap.t>=2)h+=budgetAfter(M,H);
   if(H.orgs&&typeof streetPanel==='function')h+=streetPanel(M,H,'hall');
+  if(typeof twinCard==='function')h+=twinCard(M,H);
   if(H.issues&&H.issues.length&&typeof ledgerFront==='function')h+=ledgerFront(M,H,'hall');else if(H.paper&&H.paper.length)h+=paperStrip(M,H);
   if(H.lastVote&&H.lastVote.roll&&H.lastVote.roll.length&&M.t-H.lastVote.t<=2&&!H.pending)h+='<details class="hall-roll" open><summary>Budget night: the roll call, '+H.lastVote.roll.filter(r=>r.yes).length+' to '+H.lastVote.roll.filter(r=>!r.yes).length+' <span>who voted how, and why</span></summary>'+rollList(H,H.lastVote.roll)+'</details>';
   if(!(H.paper&&H.paper.length)&&H.lastVote)h+='<div class="hall-vote"><b>Last budget</b> ('+hwhen(H,H.lastVote.t)+'): '+esc(H.lastVote.log.join(' '))+'</div>';
@@ -10261,6 +10300,37 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
   if(t.dataset.repFile){repFile(M,R,t.dataset.repFile);renderRep();return;}
   if(t.dataset.repCos){repCosponsor(M,R,t.dataset.repCos);renderRep();return;}
   if(t.dataset.repMore!==undefined){R.pending=null;R.reported=false;R.term+=24;R.terms=(R.terms||1)+1;return go();}});
+
+// ===== "Your streets": the Chelsea Twin inside City Hall =====
+// The card on the Desk, and the full-screen sheet that holds the twin in a frame. The frame lives outside the Desk because
+// the Desk is redrawn often. Shown only where the twin's files are on the same website, so not in the one-file copies.
+const TWIN={here:null,frame:null,ready:false,plan:null,sent:'',res:null,resFor:'',when:'',back:null};
+function twinBase(){try{if(!/^https?:$/.test(location.protocol)||/claude|anthropic/.test(location.hostname))return null;
+  return/^\/(simulator|game)\//.test(location.pathname)?'/game/twin/':new URL('twin/',location.href).pathname;}catch(e){return null;}}
+function twinCheck(){if(TWIN.here!==null)return;TWIN.here=false;const b=twinBase();if(!b)return;
+  fetch(b+'version.json').then(r=>r.ok?r.json():null).then(v=>{if(v&&v.commit){TWIN.here=true;renderHall();}}).catch(()=>{});}
+const twinWho=H=>H.seed+'/'+H.t0;
+function twinCard(M,H){twinCheck();if(!TWIN.here||H.over)return'';const p=twinPlan(M,H);if(!p)return'';
+  const res=TWIN.res&&TWIN.resFor===twinWho(H)?TWIN.res:null;
+  return'<section class="twin-card"><h3>Your streets</h3>'+(p.notes.length?'<p>Your decisions that show up on a map of the real Chelsea:</p><ul>'+p.notes.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>':'<p>Bus lanes, bus service, new buildings and road repairs show up on a map of the real Chelsea. You haven’t changed a bus route or opened a building yet.</p>')+
+    (res?'<p class="twin-res"><b>'+esc(TWIN.when)+':</b> '+esc(twinSays(res).join(' '))+'</p>':'')+
+    '<button type="button" class="primary" data-twin-open>'+(p.notes.length?'See it on the real map':'Open the map')+'</button></section>';}
+function twinSend(){const f=TWIN.frame;if(!f||!TWIN.ready||!TWIN.plan)return;const key=JSON.stringify(TWIN.plan);if(key===TWIN.sent)return;TWIN.sent=key;
+  f.contentWindow.postMessage({type:'city-plan',plan:TWIN.plan},location.origin);}
+function twinOpen(){const M=A.M,H=M.hall,p=H&&twinPlan(M,H);if(!p)return;if(playing)$('b-play').click();
+  p.when=hwhen(H,M.t);TWIN.plan=p;TWIN.back=document.activeElement;
+  let el=document.getElementById('twin-sheet');
+  if(!el){el=document.createElement('div');el.id='twin-sheet';el.className='twin-sheet';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Your streets, on the real map');
+    el.innerHTML='<div class="twin-bar"><b></b><button type="button" data-twin-close>Back to City Hall</button></div>';
+    const f=document.createElement('iframe');f.title='Chelsea Twin: your streets on a map of the real Chelsea';f.src=twinBase();el.appendChild(f);TWIN.frame=f;TWIN.ready=false;TWIN.sent='';document.body.appendChild(el);}
+  el.querySelector('b').textContent='Your Chelsea, '+p.when;el.hidden=false;document.body.classList.add('twin-open');el.querySelector('[data-twin-close]').focus();twinSend();}
+function twinClose(){const el=document.getElementById('twin-sheet');if(!el||el.hidden)return;el.hidden=true;document.body.classList.remove('twin-open');renderHall();
+  const b=document.querySelector('[data-twin-open]');if(b)b.focus();}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-twin-open],[data-twin-close]');if(!t)return;if(t.dataset.twinOpen!==undefined)twinOpen();else twinClose();});
+document.addEventListener('keydown',e=>{const el=document.getElementById('twin-sheet');if(!el||el.hidden)return;if(e.key==='Escape')twinClose();if(e.key==='Escape'||e.key===' '&&e.target===document.body)e.stopImmediatePropagation();},true);
+window.addEventListener('message',e=>{if(!TWIN.frame||e.source!==TWIN.frame.contentWindow||e.origin!==location.origin||!e.data||e.data.from!=='chelsea-twin')return;
+  if(e.data.type==='ready'){TWIN.ready=true;twinSend();}
+  if(e.data.type==='result'){const H=A.M.hall;TWIN.res=twinResult(e.data.result);TWIN.resFor=H?twinWho(H):'';TWIN.when=TWIN.plan?TWIN.plan.when:'';}});
 
 // the page is English; screen readers need to know which voice to use
 if(typeof document!=='undefined'&&!document.documentElement.lang)document.documentElement.lang='en';

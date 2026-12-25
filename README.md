@@ -10,6 +10,14 @@ Netlify bills in credits. As of November 2026: the Free plan has 300 a month and
 - **API answers are cached at Netlify's edge** (`Netlify-CDN-Cache-Control: durable`, for as long as each answer's `max-age`). Many visitors, tabs and wall screens polling the same address run the function about once per period instead of once per request. Usage counts go in one beacon per page view.
 - **Rough monthly total:** about 250 for functions, 15 per deploy, plus a little for traffic. That is too much for Free and comfortable on Personal.
 
+## The Chelsea Twin: live buses, and City Hall on real streets (December 24)
+
+`game/twin/` is a copy of the **Chelsea Twin** from the ai_ops repository: a map of the real Chelsea where about 40,000 made-up residents, matched to the census, live through a simulated weekday.
+
+- **Live bus map** (in the menu under Chelsea, `/game/twin/#live`). Real MBTA buses beside the ones the weekday timetable expects right now, by route, with a note when buses are bunched or service is thin. Positions come straight from the MBTA in the visitor's browser every 15 seconds, only while they're on screen. No key is needed and none of our functions run.
+- **Your streets** (on City Hall's Desk in A Thousand Households, today's Chelsea). Bus lanes, extra or cut bus service, a fare-free route, buildings you approved and the public works score show up on the real map, and the twin runs a day with them. The results come back to the Desk. They don't feed into the game's economy.
+- **To update the copy:** clone ai_ops next to this repository, then run `node tools/sync-twin.mjs`. Never edit `game/twin/` by hand; `version.json` there names the commit it came from.
+
 ## Simulator: 20-year stress tests, a flood fix, rules for AI agents (November 30)
 
 - **Stress tests** (`simulator/tests/stress.cjs`, `npm run test:stress`). Runs 20 simulated years under four policy scenarios (baseline; rent cap without MBTA Communities zoning; fare-free transit with a Prop 2½ override, on the Greater Boston map, since overrides and zoning are town powers; rising seas, no seawall and a big storm every 18 months), five seeds each, and fails on states that should never happen: negative or over-100% vacancy, a non-number anywhere in the history, no households left, a broken rent or levy. Warnings flag frozen homebuilding and neighborhoods stuck at 0% or 100% vacancy for two years. A failure names the scenario, seed and month that reproduce it exactly.

@@ -1,0 +1,22 @@
+{
+  "note": "School and place addresses, located with the Census TIGER address ranges (2024). Grades say who walks where in the model; school choice and out-of-district students are not modeled.",
+  "schools": [
+    { "id": "elc", "name": "Shurtleff Early Learning Center", "address": "99 Hawthorn St", "grades": ["PK", "K"], "position": [-71.03538, 42.39037] },
+    { "id": "burke", "name": "Mary C. Burke Elementary Complex", "address": "300 Crescent Ave", "grades": ["1-4"], "position": [-71.02052, 42.39792] },
+    { "id": "clark", "name": "Clark Avenue Middle School", "address": "8 Clark Ave", "grades": ["5-8"], "position": [-71.03031, 42.39583] },
+    { "id": "williams", "name": "Browne and Wright Middle Schools", "address": "180 Walnut St", "grades": ["5-8"], "position": [-71.03689, 42.39341] },
+    { "id": "chs", "name": "Chelsea High School", "address": "299 Everett Ave", "grades": ["9-12"], "position": [-71.04112, 42.40039] }
+  ],
+  "sites": [
+    { "id": "station", "name": "By Chelsea Station", "position": [-71.0405, 42.3975], "tract": "25025160400" },
+    { "id": "waterfront", "name": "On the waterfront, Marginal Street", "position": [-71.0345, 42.3868], "tract": "25025160200" },
+    { "id": "everett-ave", "name": "On lower Everett Avenue", "position": [-71.0398, 42.3945], "tract": "25025160400" }
+  ],
+  "colleges": [
+    { "id": "bhcc-chelsea", "name": "Bunker Hill CC, Chelsea", "share": 0.15, "position": [-71.0391, 42.39358] },
+    { "id": "bhcc", "name": "Bunker Hill CC, Charlestown", "share": 0.3, "position": [-71.0695, 42.3737] },
+    { "id": "downtown", "name": "Downtown Boston campuses", "share": 0.25, "position": [-71.0625, 42.3575] },
+    { "id": "fenway", "name": "Fenway and Longwood campuses", "share": 0.18, "position": [-71.0935, 42.3385] },
+    { "id": "umb", "name": "UMass Boston", "share": 0.12, "position": [-71.0385, 42.3135] }
+  ]
+}

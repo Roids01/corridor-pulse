@@ -1,0 +1,21 @@
+{
+  "id": "chelsea-ma",
+  "name": "Chelsea, MA",
+  "bbox": { "west": -71.0535, "south": 42.3825, "east": -71.0185, "north": 42.4030 },
+  "bufferMeters": 500,
+  "tractCounty": "25025",
+  "townGeoid": "2502513205",
+  "areaTracts": [
+    "25025160102", "25025160103", "25025160200", "25025160300", "25025160400",
+    "25025160501", "25025160502", "25025160601", "25025160602"
+  ],
+  "mustHaveNote": "Bus 117 was dropped in Dec 2026: it is no longer in the MBTA feed (the 104 now runs Malden - Chelsea - Airport).",
+  "mustHaveLines": [
+    { "id": "SL3", "label": "Silver Line SL3" },
+    { "id": "104", "label": "Bus 104" },
+    { "id": "111", "label": "Bus 111" },
+    { "id": "112", "label": "Bus 112" },
+    { "id": "116", "label": "Bus 116" },
+    { "id": "CR-Newburyport", "label": "Chelsea commuter rail (Newburyport/Rockport Line)" }
+  ]
+}

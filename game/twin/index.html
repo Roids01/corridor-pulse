@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Chelsea Twin</title>
+  <meta name="claude:search" content="A working model of Chelsea, Massachusetts on a real street map. About 40,000 made-up residents, matched to census totals, live in real buildings, commute, and ride the MBTA's actual weekday timetable. Play a day with a clock and watch people, cars and buses move, look up neighborhoods and commutes, or try a bus lane, a Tobin Bridge closure, new fares or a rent increase and compare. A city simulator or digital twin.">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+  <canvas id="map" aria-label="Map of Chelsea, MA"></canvas>
+
+  <div class="controls">
+    <button id="reset-view" type="button">Reset view</button>
+    <details id="layers">
+      <summary>Layers</summary>
+      <label><input type="checkbox" id="layer-streets" data-layer="streets" checked> Streets</label>
+      <label><input type="checkbox" id="layer-buildings" data-layer="buildings" checked> Buildings</label>
+      <label><input type="checkbox" id="layer-tracts" data-layer="tracts" checked> Tracts</label>
+      <label title="Bus, Silver Line, subway and commuter rail lines"><input type="checkbox" id="layer-routes" data-layer="routes" checked> Bus routes</label>
+      <label><input type="checkbox" id="layer-stops" data-layer="stops" checked> Stops</label>
+    </details>
+  </div>
+  <div id="card" class="card" role="status" hidden></div>
+  <p id="credit">© OpenStreetMap contributors<span>. Estimates from public data.</span></p>
+
+  <section id="panel" aria-label="Chelsea Twin">
+    <header>
+      <h1 id="title">Chelsea Twin</h1>
+      <p id="status">Loading the map…</p>
+      <button id="fold" type="button" aria-expanded="true" aria-controls="views">Hide panel</button>
+    </header>
+    <nav id="tabs" role="tablist" aria-label="Views">
+      <button type="button" role="tab" id="tab-day" aria-controls="day" aria-selected="true">Day</button>
+      <button type="button" role="tab" id="tab-residents" aria-controls="residents" aria-selected="false" tabindex="-1">Residents</button>
+      <button type="button" role="tab" id="tab-jobs" aria-controls="jobs" aria-selected="false" tabindex="-1">Jobs</button>
+      <button type="button" role="tab" id="tab-what-if" aria-controls="what-if" aria-selected="false" tabindex="-1">What if</button>
+      <button type="button" role="tab" id="tab-about" aria-controls="about" aria-selected="false" tabindex="-1">About</button>
+    </nav>
+    <div id="views">
+      <div id="loading" role="status">
+        <p id="loading-label">Loading the census</p>
+        <div class="progress"><span id="loading-bar"></span></div>
+        <p class="note">Your browser is building about 40,000 made-up residents and running their day. It takes a few seconds, longer on a phone.</p>
+      </div>
+
+      <div id="day" role="tabpanel" aria-labelledby="tab-day" hidden>
+        <div id="which-day" class="segmented" hidden>
+          <button type="button" id="show-base" aria-pressed="true">Normal day</button>
+          <button type="button" id="show-change" aria-pressed="false">Your what-if</button>
+        </div>
+        <div class="clock">
+          <button id="play" type="button" aria-label="Play">Play</button>
+          <output id="time" for="when">7:30 AM</output>
+          <label class="speed">Speed
+            <select id="speed">
+              <option value="60">Slow</option>
+              <option value="240" selected>Medium</option>
+              <option value="720">Fast</option>
+            </select>
+          </label>
+        </div>
+        <div class="when">
+          <div id="flow" aria-hidden="true"></div>
+          <input id="when" type="range" min="14400" max="91800" step="60" value="27000" aria-label="Time of day">
+        </div>
+        <ul id="now"></ul>
+        <div id="live">
+          <button type="button" id="live-toggle" aria-pressed="false">Show live MBTA buses</button>
+          <div id="live-panel" aria-live="polite" hidden></div>
+        </div>
+        <h2>Buses and trains today</h2>
+        <div id="routes"></div>
+      </div>
+
+      <div id="residents" role="tabpanel" aria-labelledby="tab-residents" hidden>
+        <label class="field" for="measure">Shade the map by
+          <select id="measure"></select>
+        </label>
+        <div id="ramp"></div>
+        <div id="tract-bars"></div>
+        <p class="note" id="residents-note"></p>
+        <div id="home"></div>
+      </div>
+
+      <div id="jobs" role="tabpanel" aria-labelledby="tab-jobs" hidden>
+        <div class="segmented">
+          <button type="button" id="jobs-out" aria-pressed="true">Where residents work</button>
+          <button type="button" id="jobs-in" aria-pressed="false">Where workers live</button>
+        </div>
+        <label class="field" for="jobs-tract">Tract
+          <select id="jobs-tract"><option value="">All of Chelsea</option></select>
+        </label>
+        <p id="jobs-lead" class="lead"></p>
+        <div id="jobs-bars"></div>
+        <h2 id="modes-title">How residents get to work</h2>
+        <div id="modes"></div>
+      </div>
+
+      <div id="what-if" role="tabpanel" aria-labelledby="tab-what-if" hidden>
+        <form id="change">
+          <div id="city-plan" hidden></div>
+          <fieldset>
+            <legend>Bus lanes</legend>
+            <div class="checks" id="lane-streets">
+              <label><input type="checkbox" id="street-washington" value="Washington Avenue"> Washington Ave</label>
+              <label><input type="checkbox" id="street-everett" value="Everett Avenue"> Everett Ave</label>
+              <label><input type="checkbox" id="lane-rush"> Rush hours only</label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Faster buses everywhere in Chelsea</legend>
+            <div class="slider"><label for="lane">Time saved between stops</label><output id="lane-out" for="lane">None</output>
+              <input id="lane" type="range" min="0" max="40" step="5" value="0"></div>
+            <div class="checks" id="lane-routes">
+              <label><input type="checkbox" id="lane-111" value="111" checked> 111</label>
+              <label><input type="checkbox" id="lane-116" value="116" checked> 116</label>
+              <label><input type="checkbox" id="lane-sl3" value="743"> SL3</label>
+              <label><input type="checkbox" id="lane-104" value="104"> 104</label>
+              <label><input type="checkbox" id="lane-112" value="112"> 112</label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>More buses</legend>
+            <div class="slider"><label for="more">Extra trips on Chelsea's bus routes and the SL3</label><output id="more-out" for="more">None</output>
+              <input id="more" type="range" min="0" max="50" step="5" value="0"></div>
+          </fieldset>
+          <fieldset>
+            <legend>New apartments</legend>
+            <label class="field" for="site">Where
+              <select id="site"></select>
+            </label>
+            <div class="slider"><label for="homes">Homes</label><output id="homes-out" for="homes">None</output>
+              <input id="homes" type="range" min="0" max="500" step="20" value="0"></div>
+          </fieldset>
+          <fieldset>
+            <legend>Tobin Bridge</legend>
+            <label class="switch"><input type="checkbox" id="tobin"> Closed all day</label>
+          </fieldset>
+          <fieldset>
+            <legend>Fares</legend>
+            <div class="slider"><label for="fare-bus">Bus</label><output id="fare-bus-out" for="fare-bus">$1.70, as now</output>
+              <input id="fare-bus" type="range" min="0" max="4" step="0.1" value="1.7"></div>
+            <div class="slider"><label for="fare-rapid">Subway and Silver Line</label><output id="fare-rapid-out" for="fare-rapid">$2.40, as now</output>
+              <input id="fare-rapid" type="range" min="0" max="5" step="0.1" value="2.4"></div>
+          </fieldset>
+          <fieldset>
+            <legend>Rent</legend>
+            <div class="slider"><label for="rent">Increase for market-rate renters</label><output id="rent-out" for="rent">None</output>
+              <input id="rent" type="range" min="0" max="50" step="5" value="0"></div>
+          </fieldset>
+          <div class="go">
+            <button id="run" type="submit" disabled>Run the day</button>
+            <button id="clear" type="button">Start over</button>
+          </div>
+          <div class="progress" id="run-progress" hidden><span id="run-bar"></span></div>
+        </form>
+        <div id="result" aria-live="polite"></div>
+      </div>
+
+      <div id="about" role="tabpanel" aria-labelledby="tab-about" hidden>
+        <p class="lead">Estimates from public data. Every resident here is made up. Their totals match the census, but no household is a real one.</p>
+        <h2>How close is it?</h2>
+        <div id="checks"></div>
+        <h2>What it leaves out</h2>
+        <ul class="plain" id="limits"></ul>
+        <h2>Map colors</h2>
+        <div id="legend-items"></div>
+        <h2>Sources</h2>
+        <ul class="plain" id="source-list"><li>Loading sources…</li></ul>
+      </div>
+    </div>
+  </section>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

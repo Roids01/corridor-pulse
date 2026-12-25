@@ -151,3 +151,28 @@ for (const [name, w, h] of SIZES) {
     assert.deepEqual(errors, []); await ctx.close();
   });
 }
+
+// City Hall's "Your streets" needs the twin's files next to the page, so this one runs from a small web server.
+for (const [name, w, h] of SIZES) test(`${name}: City Hall opens the Chelsea Twin with your decisions on it`, async () => {
+  const http = require("node:http"), fs = require("node:fs"), ROOT = path.join(SIM, "..", "game");
+  const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".woff2": "font/woff2" };
+  const server = http.createServer((q, r) => {
+    let f = path.join(ROOT, decodeURIComponent(q.url.split("?")[0])); if (f.endsWith(path.sep)) f = path.join(f, "index.html");
+    fs.readFile(f, (e, b) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { "Content-Type": TYPES[path.extname(f)] || "application/octet-stream" }); r.end(b); });
+  });
+  await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
+  const ctx = await browser.newContext({ viewport: { width: w, height: h } }), page = await ctx.newPage(), errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  try {
+    await page.goto(`http://127.0.0.1:${server.address().port}/`); await page.waitForTimeout(1500);
+    await closeHowto(page); await page.click(".lobby-feature"); await page.waitForSelector("[data-ideo]", { timeout: 90000 });
+    await page.evaluate(() => { const M = __eco.A.M, H = M.hall; H.flags.lanes = "full"; H.opened = [{ t: 1, n: 300, aff: 0, u: 0 }]; H.pending = null; __eco.step(); __eco.sel("chelsea"); }); // sel() redraws the Desk
+    await page.waitForSelector(".twin-card li"); assert.match(await page.textContent(".twin-card"), /Bus lanes on Washington.*300 new apartments on the waterfront/s);
+    await page.click("[data-twin-open]");
+    await page.frameLocator("#twin-sheet iframe").locator("#finding").waitFor({ timeout: 90000 });
+    assert.match(await page.frameLocator("#twin-sheet iframe").locator("#finding").textContent(), /300 new homes/);
+    await noSideScroll(page, "the twin"); await page.click("[data-twin-close]");
+    assert.match(await page.textContent(".twin-res"), /minutes/, "the results are on the Desk");
+    assert.ok(await page.isHidden("#twin-sheet")); assert.deepEqual(errors, []);
+  } finally { await ctx.close(); server.close(); }
+});
